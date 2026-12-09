@@ -103,11 +103,15 @@ export function couponValue(row) {
  return {pct: pct < 100 ? pct : 0, vnd};
 }
 
-export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity, limit = 50}) {
+export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity, limit = 50, startApi = 0, startPage = 1, maxPages = Infinity}) {
  const byMerchant = {}; let pages = 0, rows = 0, errors = 0;
  const seen = new Set();
- for (const api of COUPON_APIS) {
-  for (let p = 1; p <= 400 && Date.now() < deadline; p++) {
+ // 09/12: quét nối tiếp nhiều lượt; next = chỗ lượt sau bắt đầu, null = đã hết vòng.
+ let next = null;
+ for (let a = startApi; a < COUPON_APIS.length && !next; a++) {
+  const api = COUPON_APIS[a];
+  for (let p = a === startApi ? startPage : 1; p <= 400; p++) {
+   if (Date.now() >= deadline || pages >= maxPages) { next = {api: a, page: p}; break; }
    let body = null;
    for (let attempt = 0; attempt < 4 && !body; attempt++) {
     const r = await fetchImpl(`${api}?limit=${limit}&page=${p}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)}).catch(() => null);
@@ -134,12 +138,69 @@ export async function scanCoupons({token, fetchImpl = fetch, pauseMs = 1200, dea
   }
  }
  for (const m of Object.values(byMerchant)) m.items = m.items.sort((a, b) => (b.pct - a.pct) || (b.vnd - a.vnd)).slice(0, 300);
- return {pages, rows, errors, merchants: Object.keys(byMerchant).length, byMerchant};
+ return {pages, rows, errors, merchants: Object.keys(byMerchant).length, byMerchant, next};
+}
+
+// 09/12 Chủ tịch "Chia phần quét AccessTrade theo giờ rồi bật lại": gói miễn phí không đủ quét hết mỗi giờ
+// (Lazada 5.279 trang, ~14 trang/phút). Chế độ xoay vòng: mỗi lượt có ngân sách phút cố định, quét nối tiếp từ con trỏ
+// lượt trước (state/at-scan/cursor.json trên nhánh at-scan), theo khối BLOCK trang; làn nhanh (Shopee, Tiki, CellphoneS, mã)
+// lấy 58% thời gian, làn Lazada phần còn lại. Khối bị cắt giữa chừng thì lượt sau quét lại từ đầu khối (không mất món). Mỗi khối ghi một tệp <domain>-b<k>.json nên khối cũ được thay đúng chỗ, phủ đủ vòng.
+export const BLOCK = 20;
+export const FAST = ['shopee.vn', 'tiki.vn', 'cellphones.com.vn', 'coupons'];
+export function newCursor() { return {fast: {i: 0, page: 1, api: 0}, laz: {page: 1}, rounds: {fast: 0, laz: 0}}; }
+export function stepCursor(cur, lane, {domain, nextPage, done}) {
+ const c = structuredClone(cur ?? newCursor());
+ if (lane === 'laz') { if (done) { c.laz.page = 1; c.rounds.laz++; } else c.laz.page = nextPage; return c; }
+ if (done) { c.fast.i = (c.fast.i + 1) % FAST.length; c.fast.page = 1; c.fast.api = 0; if (c.fast.i === 0) c.rounds.fast++; }
+ else if (domain === 'coupons') { c.fast.api = nextPage.api; c.fast.page = nextPage.page; }
+ else c.fast.page = nextPage;
+ return c;
+}
+
+async function rotate({token, minutes, dir = 'state/at-scan'}) {
+ const {readFile} = await import('node:fs/promises');
+ await mkdir(dir, {recursive: true});
+ let cur; try { cur = JSON.parse(await readFile(`${dir}/cursor.json`, 'utf8')); } catch { cur = newCursor(); }
+ const t0 = Date.now(), fastEnd = t0 + minutes * 60000 * 0.58, end = t0 + minutes * 60000;
+ const log = [];
+ const save = async (name, body) => writeFile(`${dir}/${name}`, JSON.stringify({at: new Date().toISOString(), ...body}) + '\n');
+ for (const lane of ['fast', 'laz']) {
+  const laneEnd = lane === 'fast' ? fastEnd : end;
+  while (Date.now() < laneEnd - 20000) {
+   const domain = lane === 'laz' ? 'lazada.vn' : FAST[cur.fast.i];
+   if (domain === 'coupons') {
+    const {api, page} = cur.fast; const k = api * 100 + Math.floor((page - 1) / BLOCK);
+    const res = await scanCoupons({token, deadline: laneEnd, startApi: api, startPage: page, maxPages: BLOCK});
+    await save(`coupons-b${k}.json`, {schema: 'jayt-at-coupons-v1', from: {api, page}, ...res});
+    log.push(`coupons b${k} ${res.pages}tr`);
+    const cut = res.next && res.pages < BLOCK && (res.next.page - 1) % BLOCK !== 0;
+    cur = stepCursor(cur, 'fast', {domain, nextPage: cut ? {api, page: (Math.floor((page - 1) / BLOCK)) * BLOCK + 1} : res.next, done: !res.next});
+    if (!res.pages) break;
+    continue;
+   }
+   const from = lane === 'laz' ? cur.laz.page : cur.fast.page, k = Math.floor((from - 1) / BLOCK);
+   const to = (k + 1) * BLOCK;
+   const r = await scanDomain({domain, token, fromPage: from, toPage: to, deadline: laneEnd});
+   const totalPages = r.total ? Math.ceil(r.total / LIMIT) : null;
+   const done = r.pages > 0 && totalPages !== null && r.last_page >= totalPages;
+   await save(`${domain}-b${k}.json`, {schema: 'jayt-at-scan-v1', block: k, total_pages: totalPages, ...r});
+   log.push(`${domain} b${k} tr${r.from_page}-${r.last_page}/${totalPages ?? '?'} sau30=${r.deep30}`);
+   const cut = !done && r.last_page < to && r.pages > 0;
+   cur = stepCursor(cur, lane, {domain, nextPage: cut ? k * BLOCK + 1 : r.last_page + 1, done});
+   if (cut) break;
+   if (!r.pages) break;
+  }
+ }
+ cur.at = new Date().toISOString();
+ await writeFile(`${dir}/cursor.json`, JSON.stringify(cur) + '\n');
+ console.log('ROTATE', JSON.stringify({minutes, cursor: cur, log}));
+ return log.length;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  const token = process.env.ACCESSTRADE_API_TOKEN;
  if (!token) { console.log('AT_TOKEN_MISSING'); process.exit(1); }
+ if (process.env.SCAN_MODE === 'rotate') { process.exit((await rotate({token, minutes: Number(process.env.SCAN_MINUTES || 6)})) > 0 ? 0 : 1); }
  const domain = process.env.SCAN_DOMAIN;
  if (domain === 'coupons') {
   const res = await scanCoupons({token, deadline: Date.now() + Number(process.env.SCAN_MINUTES || 50) * 60000});
