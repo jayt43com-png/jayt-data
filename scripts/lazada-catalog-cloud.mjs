@@ -131,7 +131,7 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
        try {
         const response = await fetch(`/catalog/?ajax=true&q=${encodeURIComponent(q)}&page=${pageNo}`, {headers: {accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
         const body = await response.text();
-        try { return {ok: response.ok, status: response.status, json: JSON.parse(body), captcha: /captcha|robot|verify/i.test(body.slice(0, 2000))}; }
+        try { const json = JSON.parse(body); return {ok: response.ok, status: response.status, json, captcha: !Array.isArray(json?.mods?.listItems) && /captcha|robot|verify|punish/i.test(body.slice(0, 2000))}; }
         catch { return {ok: false, status: response.status, captcha: /captcha|robot|verify/i.test(body.slice(0, 2000))}; }
        } catch { return {ok: false, captcha: false}; }
       }, {q: query, pageNo}).catch(() => ({ok: false, captcha: false}))]);
