@@ -910,7 +910,7 @@ export async function runLazadaDeepDealsJob({
  const fetched = await fetchAccessTradePaged({
   path: source === 'top_products' ? ACCESSTRADE_TOP_PRODUCTS_PATH : ACCESSTRADE_DATAFEEDS_PATH,
   query: source === 'top_products'
-   ? {merchant: 'lazada', ...topProductsRange}
+   ? {merchant: process.env.LAZADA_TOP_MERCHANT || 'lazada', ...topProductsRange}
    : {domain: 'lazada.vn', ...updateRange},
   token: resolvedToken,
   fetchImpl,
@@ -938,7 +938,7 @@ export async function runLazadaDeepDealsJob({
  const primary = collectLazadaDeepDeals(sourceRows, {
   now,
   sourceUrl: source === 'top_products'
-   ? `${ACCESSTRADE_ORIGIN}${ACCESSTRADE_TOP_PRODUCTS_PATH}?merchant=lazada&date_from=${topProductsRange.date_from}&date_to=${topProductsRange.date_to}`
+   ? `${ACCESSTRADE_ORIGIN}${ACCESSTRADE_TOP_PRODUCTS_PATH}?merchant=${process.env.LAZADA_TOP_MERCHANT || 'lazada'}&date_from=${topProductsRange.date_from}&date_to=${topProductsRange.date_to}`
    : `${ACCESSTRADE_DATAFEEDS_ENDPOINT}&update_from=${updateRange.update_from}&update_to=${updateRange.update_to}`,
   sourceKind: source === 'top_products' ? 'ACCESSTRADE_TOP_PRODUCTS' : 'ACCESSTRADE_DATAFEED',
   minDiscountPct,
