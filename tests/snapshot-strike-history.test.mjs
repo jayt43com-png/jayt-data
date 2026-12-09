@@ -9,11 +9,11 @@ const snap = () => ({shelves: [{id: 'deals', items: [lock(), {id: 'shopee:shopee
 
 test('Lock&Lock dung gia 338.720d tu 02/11: gia gach 584.000d bi go o moi ke, ke ca o lon', () => {
   const s = snap();
-  const r = guardSnapshotStrike(s, new Map([[histKey('tiki.vn', '62_1454601'), {mx: 338720, n: 1, tu: '2026-11-02T12:03:16.710Z'}]]), now);
+  const r = guardSnapshotStrike(s, new Map([[histKey('tiki.vn', '62_1454601'), {mx: 280000, n: 1, tu: '2026-11-02T12:03:16.710Z'}]]), now);
   assert.equal(r.flagged, 2);
   for (const it of [s.shelves[0].items[0], s.hero.items[0]]) {
     assert.equal(it.price_original, undefined); assert.equal(it.discountEvidence, undefined);
-    assert.equal(it.unverifiedDiscount, true); assert.equal(it.sale_pct_declared, 0); assert.equal(it.history_peak_vnd, 338720);
+    assert.equal(it.unverifiedDiscount, true); assert.equal(it.sale_pct_declared, 0); assert.equal(it.history_peak_vnd, 280000);
     assert.equal(it.listed_price_original, 584000); assert.equal(it.reason, 'kiểm chưa đầy 1 giờ trước');
   }
   assert.equal(s.shelves[0].items[1].price_original, 200000);
@@ -28,7 +28,7 @@ test('khong co lich su hoac moi do < 3 ngay: khong doan', () => {
   assert.equal(judgeStrike({mx: 338720, n: 1, tu: '2026-12-08T00:00:00Z'}, 584000, 338720, now), null);
 });
 test('giam that tinh theo dinh lich su', () => {
-  assert.deepEqual(judgeStrike({mx: 2340000, n: 3, tu: '2026-11-01T00:00:00Z'}, 4618000, 1872000, now), {peak: 2340000, real: 20});
+  assert.deepEqual(judgeStrike({mx: 2000000, n: 3, tu: '2026-11-01T00:00:00Z'}, 4618000, 1872000, now), {peak: 2000000, real: 6});
   assert.equal(snapshotStrikeItems(snap()).length, 3);
 });
 test('SH781: price_original 653.000d hop le, bang chung 1.550.000d treo -> chi go bang chung', () => {
@@ -40,10 +40,10 @@ test('SH781: price_original 653.000d hop le, bang chung 1.550.000d treo -> chi g
 import {guardCatalogStrike} from '../lib/strike-history-guard.mjs';
 test('bang tra resolver.catalog: SH781 listing 1.550.000d, dinh 825.000d -> go', () => {
   const body = {resolver: {catalog: [{domain: 'tiki.vn', product_id: '62_580004', price_vnd: 604000, listing_price_vnd: 1550000, discount_rate: 61}, {domain: 'tiki.vn', product_id: '62_1', price_vnd: 100, listing_price_vnd: 110, discount_rate: 9}]}};
-  const h = new Map([[histKey('tiki.vn', '62_580004'), {mx: 825000, n: 14, tu: '2026-11-05T00:50:18Z'}], [histKey('tiki.vn', '62_1'), {mx: 110, n: 2, tu: '2026-11-01T00:00:00Z'}]]);
+  const h = new Map([[histKey('tiki.vn', '62_580004'), {mx: 700000, n: 14, tu: '2026-11-05T00:50:18Z'}], [histKey('tiki.vn', '62_1'), {mx: 110, n: 2, tu: '2026-11-01T00:00:00Z'}]]);
   assert.equal(guardCatalogStrike(body, h, now).flagged, 1);
   const r = body.resolver.catalog[0];
-  assert.equal(r.listing_price_vnd, null); assert.equal(r.discount_rate, 27); assert.equal(r.listed_listing_price_vnd, 1550000); assert.equal(r.unverifiedDiscount, true);
+  assert.equal(r.listing_price_vnd, null); assert.equal(r.discount_rate, 14); assert.equal(r.listed_listing_price_vnd, 1550000); assert.equal(r.unverifiedDiscount, true);
   assert.equal(body.resolver.catalog[1].listing_price_vnd, 110);
 });
 import {pickStrikeFixes} from '../scripts/deal-feed-strike-guard.mjs';

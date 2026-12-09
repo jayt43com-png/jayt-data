@@ -32,7 +32,8 @@ export function toD1Rows(bundle, now = Date.now()) {
 // Gia gach san treo cao hon dinh lich su 30 ngay > 15% la gia goc gia (luat 20d): danh dau unverifiedDiscount + list_over_history
 // (giao dien da an -X%, gach, "Bot") va ha discountRate ve muc giam that so voi dinh lich su, de mon khong dung dau ke "giam sau".
 // deal_history chi ghi khi gia doi, nen 1 dong cu >= 3 ngay = gia dung yen tu do. Chi ap khi lan do dau cach >= 3 ngay; khong co lich su thi giu nguyen (khong doan).
-export const HIST_OVER = 1.15, HIST_MIN_N = 1, HIST_MIN_DAYS = 3;
+// 09/12 Chu tich duyet ("oke"): o lon + danh sach deal chi chan khi gia gach >= 2 lan dinh lich su (truoc 1,15).
+export const HIST_OVER = 2, HIST_MIN_N = 1, HIST_MIN_DAYS = 3;
 export const histKey = (domain, id) => `${domain}|${String(id).split(':').pop()}`;
 export function guardStrikeVsHistory(rows, hist, now = Date.now()) {
   let flagged = 0;

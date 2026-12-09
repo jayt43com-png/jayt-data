@@ -7,13 +7,13 @@ const row = (p) => ({id: p.id, platform: p.platform, observed_at: '2026-12-09T07
 const elmich = {id: 'tiki:tiki.vn:62_145206264', domain: 'tiki.vn', platform: 'Tiki', priceVnd: 1872000, listingPriceVnd: 4618000, discountRate: 59};
 
 test('gia gach treo cao hon dinh lich su 30 ngay > 15%: danh dau va ha % ve muc that', () => {
-  const hist = new Map([[histKey('tiki.vn', elmich.id), {mx: 2340000, n: 2, tu: '2026-11-29T00:58:36Z'}]]);
+  const hist = new Map([[histKey('tiki.vn', elmich.id), {mx: 2000000, n: 2, tu: '2026-11-29T00:58:36Z'}]]);
   const {rows, flagged} = guardStrikeVsHistory([row(elmich)], hist, now);
   const p = JSON.parse(rows[0].payload);
   assert.equal(flagged, 1);
   assert.equal(p.unverifiedDiscount, true);
   assert.equal(p.list_over_history, true);
-  assert.equal(p.discountRate, 20);
+  assert.equal(p.discountRate, 6);
   assert.equal(p.listedDiscountRate, 59);
 });
 test('gia gach trong khoang lich su: giu nguyen', () => {
