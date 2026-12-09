@@ -8,6 +8,7 @@ import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
+import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
@@ -56,9 +57,13 @@ async function main() {
    r.items += eventImgSanitized.stripped;
   }
  }
+ // 09/12 TDH (Chu tich: o lon Lock&Lock -42% gia gach treo): bo gia gach cao hon dinh lich su JayT > 15% tren MOI ke, ke ca o lon.
+ let strike = {flagged: 0, ids: []};
+ if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => x.product_id)]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
+ r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
