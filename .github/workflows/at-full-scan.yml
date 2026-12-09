@@ -5,7 +5,7 @@ name: JayT AT full scan
 # Làn nhanh (Shopee, Tiki, CellphoneS, mã) 58% thời gian, làn Lazada phần còn lại. Không đụng main, không ghi D1.
 on:
   schedule:
-    - cron: '5 * * * *'
+    # - cron: '5 * * * *'  # TAT 10/12: 36 phut/luot, phut Actions thang 12 ~1675/2000
   workflow_dispatch:
     inputs:
       minutes:

@@ -3,7 +3,7 @@ on:
   schedule:
     # Hourly snapshot keeps today's OPC counter fresh; each snapshot includes
     # 35 Vietnamese calendar days and acts as the daily selector input too.
-    - cron: '15 * * * *'
+    - cron: '15 23 * * *'
   workflow_dispatch:
 permissions:
   contents: read

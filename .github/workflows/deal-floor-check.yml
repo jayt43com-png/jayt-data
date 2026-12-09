@@ -6,7 +6,7 @@ name: JayT deal floor check
 # không gửi mail báo lỗi mỗi giờ. Workflow chỉ đỏ khi bộ đo hỏng (không đọc được D1).
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */6 * * *'
   workflow_dispatch:
 
 permissions:
