@@ -509,6 +509,154 @@ export function parsePublicJsonFeed(text, source = {}, options = {}) {
   return { candidates, jsOnly: false };
 }
 
+function normalizeHttpUrl(raw) {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('//')) return `https:${trimmed}`;
+  return trimmed;
+}
+
+export function parseRenderedJsonResponses(jsonResponses, source = {}, options = {}) {
+  if (!Array.isArray(jsonResponses) || jsonResponses.length === 0) {
+    return { candidates: [], jsOnly: false, matchedResponses: 0 };
+  }
+
+  const parser = source?.parser || '';
+  const platform = String(source?.platform || '').trim().toLowerCase();
+  const sourceId = source?.id || 'rendered-xhr-json';
+  const officialScope = Boolean(source?.officialScope);
+  const trustOfficialDeclared = Boolean(source?.trustOfficialDeclared);
+
+  const candidates = [];
+  const seen = new Set();
+  let matchedResponses = 0;
+
+  function pushUnique(candidate) {
+    if (!candidate || !candidate.roomUrl) return;
+    const key = `${candidate.platform}|${candidate.sessionId || candidate.roomUrl}|${candidate.startsAt ?? ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push(candidate);
+  }
+
+  for (const entry of jsonResponses) {
+    if (!entry) continue;
+    let payload = entry && typeof entry === 'object' && 'data' in entry ? entry.data : entry;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+    }
+    if (!payload || typeof payload !== 'object') continue;
+
+    const beforeCount = candidates.length;
+
+    if (parser === 'public-json-feed') {
+      const feedParsed = parsePublicJsonFeed(JSON.stringify(payload), source, options);
+      for (const item of feedParsed.candidates || []) {
+        pushUnique(item);
+      }
+    } else if (parser === 'lazmall-html' || platform === 'lazada') {
+      walkBounded(payload, (obj) => {
+        const roomUrl = normalizeHttpUrl(
+          obj.liveUrl || obj.roomUrl || obj.jumpUrl || obj.h5Url || obj.pcUrl || obj.shareUrl || obj.url || ''
+        );
+        if (!isAllowedPlatformUrl(roomUrl, 'lazada')) return;
+
+        const hasLiveSignal =
+          obj.liveId !== undefined ||
+          obj.roomId !== undefined ||
+          obj.sessionId !== undefined ||
+          obj.isLive !== undefined ||
+          obj.liveStatus !== undefined ||
+          obj.scheduleTime !== undefined ||
+          obj.startTime !== undefined ||
+          obj.startsAt !== undefined;
+        if (!hasLiveSignal) return;
+
+        const brand = obj.shopName || obj.brandName || obj.brand || obj.sellerName || '';
+        const isLive =
+          obj.isLive === true || String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+
+        pushUnique({
+          platform: 'lazada',
+          sessionId: obj.liveId || obj.roomId || obj.sessionId || null,
+          brand: sanitizeText(String(brand || ''), 100),
+          shopName: sanitizeText(String(obj.shopName || brand || ''), 100),
+          shopId: obj.shopId || obj.sellerId || null,
+          title: sanitizeText(String(obj.title || obj.liveTitle || obj.name || ''), 140),
+          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.startsAt ?? null,
+          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          roomUrl,
+          linkKind: isLive || /lazlive|\/live/i.test(roomUrl) ? 'room' : 'shop',
+          liveVerified: isLive,
+          reminderCount: obj.reminderCount ?? obj.subscribeCount ?? null,
+          viewerCount: obj.viewerCount ?? obj.pv ?? null,
+          officialDeclared: Boolean(officialScope || obj.isLazMall || obj.lazmall || obj.isOfficial),
+          trustOfficialDeclared: officialScope || Boolean(obj.isLazMall || obj.lazmall),
+          sourceId,
+        });
+      });
+    } else if (parser === 'tiktok-public-html' || platform === 'tiktok') {
+      walkBounded(payload, (obj) => {
+        const roomId = obj.roomId || obj.room_id || obj.liveRoomId || obj.id_str || null;
+        const owner =
+          obj.owner && typeof obj.owner === 'object'
+            ? obj.owner
+            : obj.author && typeof obj.author === 'object'
+              ? obj.author
+              : null;
+        const uniqueId =
+          (typeof owner?.uniqueId === 'string' && owner.uniqueId.trim()) ||
+          (typeof owner?.unique_id === 'string' && owner.unique_id.trim()) ||
+          (typeof obj.uniqueId === 'string' && obj.uniqueId.trim()) ||
+          (typeof obj.unique_id === 'string' && obj.unique_id.trim()) ||
+          '';
+        const explicitUrl = normalizeHttpUrl(obj.roomUrl || obj.liveUrl || obj.shareUrl || '');
+        const roomUrl =
+          explicitUrl || (uniqueId ? `https://www.tiktok.com/@${uniqueId.replace(/^@/, '')}/live` : '');
+
+        if (!roomId && !explicitUrl) return;
+        if (!isAllowedPlatformUrl(roomUrl, 'tiktok')) return;
+
+        const isLive =
+          obj.isLive === true ||
+          obj.status === 2 ||
+          String(obj.liveStatus || obj.status || '').toLowerCase() === 'live';
+        const brand = owner?.nickname || uniqueId || obj.shopName || obj.brand || '';
+
+        pushUnique({
+          platform: 'tiktok',
+          sessionId: roomId ? String(roomId) : null,
+          brand: sanitizeText(String(brand), 100),
+          shopName: sanitizeText(String(owner?.nickname || brand), 100),
+          shopId: owner?.id || owner?.secUid || owner?.sec_uid || obj.shopId || null,
+          title: sanitizeText(String(obj.title || ''), 140),
+          startsAt: obj.startTime ?? obj.scheduleTime ?? obj.create_time ?? obj.startsAt ?? null,
+          expiresAt: obj.endTime ?? obj.expiresAt ?? null,
+          roomUrl,
+          linkKind: isLive || /\/live\b/i.test(roomUrl) ? 'room' : 'shop',
+          liveVerified: isLive,
+          reminderCount: obj.reminderCount ?? null,
+          viewerCount: obj.user_count ?? obj.viewerCount ?? obj.stats?.viewerCount ?? null,
+          officialDeclared: Boolean(obj.officialBrand || obj.official_store),
+          trustOfficialDeclared,
+          sourceId,
+        });
+      });
+    }
+
+    if (candidates.length > beforeCount) {
+      matchedResponses += 1;
+    }
+  }
+
+  return { candidates, jsOnly: false, matchedResponses };
+}
+
 export function parseBySourceType(body, source, options = {}) {
   const parser = source?.parser || '';
   switch (parser) {

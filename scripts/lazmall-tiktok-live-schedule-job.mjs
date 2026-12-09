@@ -13,7 +13,14 @@ import {
   readPreviousLiveSchedule,
   writeJsonAtomic,
 } from './lib/live-schedule-common.mjs';
-import { parseBySourceType } from './lib/live-source-parsers.mjs';
+import { parseBySourceType, parseRenderedJsonResponses } from './lib/live-source-parsers.mjs';
+import {
+  DEFAULT_MAX_PAGES_PER_RUN,
+  DEFAULT_PAGE_TIMEOUT_MS,
+  RENDER_STATUS,
+  createRenderSession,
+  isRenderEnabled,
+} from './lib/san-render.mjs';
 
 const DEFAULT_CONFIG_PATH = 'config/live-sources-lazmall-tiktok.json';
 const DEFAULT_OUT_PATH = 'state/out/lazmall-tiktok-live-schedule.json';
@@ -317,59 +324,170 @@ export async function runJob(options = {}) {
   const limits = config?.limits && typeof config.limits === 'object' ? config.limits : {};
   const linkConfig = options.linkConfig || buildLinkConfigFromEnv(env);
 
+  const renderEnabled = options.render === true || (options.render !== false && isRenderEnabled(env));
+  const renderTimeoutMs = Number.isFinite(options.renderTimeoutMs)
+    ? options.renderTimeoutMs
+    : DEFAULT_PAGE_TIMEOUT_MS;
+  const maxRenderPages = Number.isFinite(options.maxRenderPages)
+    ? options.maxRenderPages
+    : DEFAULT_MAX_PAGES_PER_RUN;
+  const createSession =
+    typeof options.createRenderSession === 'function' ? options.createRenderSession : createRenderSession;
+  let renderSession = options.renderSession || null;
+  let ownsRenderSession = false;
+
   const sourceReports = [];
   const allCandidates = [];
 
-  for (const source of allSources) {
-    const fetched = await fetchSource(source, { fetchImpl, timeoutMs });
-    if (!fetched.ok) {
+  try {
+    for (const source of allSources) {
+      const fetched = await fetchSource(source, { fetchImpl, timeoutMs });
+      if (!fetched.ok) {
+        sourceReports.push({
+          sourceId: source.id,
+          platform: source.platform,
+          parser: source.parser,
+          url: source.url,
+          httpStatus: fetched.httpStatus,
+          status: fetched.classification.status,
+          blockedReason: fetched.classification.reason,
+          evidence: fetched.classification.evidence,
+          latencyMs: fetched.latencyMs,
+          itemsParsed: 0,
+          itemsKept: 0,
+        });
+        continue;
+      }
+
+      const parsed = parseBySourceType(fetched.body, source, { now: nowMs, officialRegistry });
+      let candidates = Array.isArray(parsed.candidates) ? parsed.candidates : [];
+      let count = candidates.length;
+      let httpStatus = fetched.httpStatus;
+      let latencyMs = fetched.latencyMs;
+      let evidence = fetched.classification.evidence;
+      let finalStatus = SOURCE_STATUS.OK;
+      let reason = '';
+      let renderUsed = false;
+      let renderStatus = null;
+      let renderSource = null;
+
+      if (parsed.parseError) {
+        finalStatus = SOURCE_STATUS.HTTP_ERROR;
+        reason = parsed.parseError;
+      } else if (parsed.jsOnly) {
+        finalStatus = SOURCE_STATUS.JS_ONLY;
+        reason = 'Trang trả HTTP 200 nhưng tải dữ liệu bằng JS, không có lịch phiên trong HTML công khai';
+      } else if (count === 0) {
+        finalStatus = SOURCE_STATUS.EMPTY;
+        reason = 'Đọc được trang công khai nhưng không thấy phiên live hợp lệ';
+      }
+
+      const isRenderableParser =
+        source.parser === 'lazmall-html' || source.parser === 'tiktok-public-html';
+      const needsRender =
+        renderEnabled &&
+        isRenderableParser &&
+        !parsed.parseError &&
+        (finalStatus === SOURCE_STATUS.JS_ONLY || finalStatus === SOURCE_STATUS.EMPTY);
+
+      if (needsRender) {
+        if (!renderSession) {
+          renderSession = createSession({
+            maxPages: maxRenderPages,
+            pageTimeoutMs: renderTimeoutMs,
+            env,
+          });
+          ownsRenderSession = true;
+        }
+        const rendered = await renderSession.renderPage(source.url, { pageTimeoutMs: renderTimeoutMs });
+        latencyMs += Number.isFinite(rendered?.latencyMs) ? rendered.latencyMs : 0;
+        renderStatus = rendered?.status || null;
+
+        if (rendered?.status === RENDER_STATUS.BLOCKED || rendered?.blocked) {
+          renderUsed = true;
+          httpStatus = rendered.httpStatus || httpStatus;
+          finalStatus =
+            rendered.blockType === 'captcha' ? SOURCE_STATUS.CAPTCHA : SOURCE_STATUS.BLOCKED_IP;
+          reason =
+            rendered.reason || 'Gặp captcha hoặc yêu cầu đăng nhập khi dựng trang, dừng sạch không vượt';
+          evidence = `render:blocked:${rendered.blockType || 'unknown'}`;
+          candidates = [];
+          count = 0;
+        } else if (rendered?.status === RENDER_STATUS.TIMEOUT) {
+          renderUsed = true;
+          httpStatus = rendered.httpStatus || httpStatus;
+          finalStatus = SOURCE_STATUS.NETWORK_ERROR;
+          reason = rendered.reason || `Quá trần thời gian dựng trang (${renderTimeoutMs} ms)`;
+          evidence = 'render:timeout';
+          candidates = [];
+          count = 0;
+        } else if (rendered?.ok) {
+          renderUsed = true;
+          httpStatus = rendered.httpStatus || httpStatus;
+          const jsonParsed = parseRenderedJsonResponses(rendered.jsonResponses, source, {
+            now: nowMs,
+            officialRegistry,
+          });
+          if (Array.isArray(jsonParsed.candidates) && jsonParsed.candidates.length > 0) {
+            candidates = jsonParsed.candidates;
+            count = candidates.length;
+            finalStatus = SOURCE_STATUS.OK;
+            reason = '';
+            evidence = 'render:xhr-json';
+            renderSource = 'xhr_json';
+          } else {
+            const domParsed = parseBySourceType(rendered.html, source, { now: nowMs, officialRegistry });
+            const domCandidates = Array.isArray(domParsed.candidates) ? domParsed.candidates : [];
+            if (domCandidates.length > 0) {
+              candidates = domCandidates;
+              count = domCandidates.length;
+              finalStatus = SOURCE_STATUS.OK;
+              reason = '';
+              evidence = 'render:dom';
+              renderSource = 'dom';
+            } else if (domParsed.jsOnly) {
+              finalStatus = SOURCE_STATUS.JS_ONLY;
+              reason = 'Đã dựng trang bằng trình duyệt nhưng không bắt được JSON hay phiên live hợp lệ';
+              evidence = 'render:js-only';
+              renderSource = 'none';
+            } else {
+              finalStatus = SOURCE_STATUS.EMPTY;
+              reason = 'Đã dựng trang bằng trình duyệt nhưng không thấy phiên live hợp lệ';
+              evidence = 'render:empty';
+              renderSource = 'none';
+            }
+          }
+        } else {
+          evidence = `render:${rendered?.status || 'fallback'}`;
+          if (rendered?.reason) {
+            reason = `${reason} (${rendered.reason})`;
+          }
+        }
+      }
+
+      if (finalStatus === SOURCE_STATUS.OK && candidates.length > 0) {
+        allCandidates.push(...candidates);
+      }
+
       sourceReports.push({
         sourceId: source.id,
         platform: source.platform,
         parser: source.parser,
         url: source.url,
-        httpStatus: fetched.httpStatus,
-        status: fetched.classification.status,
-        blockedReason: fetched.classification.reason,
-        evidence: fetched.classification.evidence,
-        latencyMs: fetched.latencyMs,
-        itemsParsed: 0,
+        httpStatus,
+        status: finalStatus,
+        blockedReason: reason,
+        evidence,
+        latencyMs,
+        itemsParsed: count,
         itemsKept: 0,
+        ...(renderEnabled ? { renderUsed, renderStatus, renderSource } : {}),
       });
-      continue;
     }
-
-    const parsed = parseBySourceType(fetched.body, source, { now: nowMs, officialRegistry });
-    const count = Array.isArray(parsed.candidates) ? parsed.candidates.length : 0;
-
-    let finalStatus = SOURCE_STATUS.OK;
-    let reason = '';
-    if (parsed.parseError) {
-      finalStatus = SOURCE_STATUS.HTTP_ERROR;
-      reason = parsed.parseError;
-    } else if (parsed.jsOnly) {
-      finalStatus = SOURCE_STATUS.JS_ONLY;
-      reason = 'Trang trả HTTP 200 nhưng tải dữ liệu bằng JS, không có lịch phiên trong HTML công khai';
-    } else if (count === 0) {
-      finalStatus = SOURCE_STATUS.EMPTY;
-      reason = 'Đọc được trang công khai nhưng không thấy phiên live hợp lệ';
-    } else {
-      allCandidates.push(...parsed.candidates);
+  } finally {
+    if (ownsRenderSession && renderSession && typeof renderSession.close === 'function') {
+      await renderSession.close();
     }
-
-    sourceReports.push({
-      sourceId: source.id,
-      platform: source.platform,
-      parser: source.parser,
-      url: source.url,
-      httpStatus: fetched.httpStatus,
-      status: finalStatus,
-      blockedReason: reason,
-      evidence: fetched.classification.evidence,
-      latencyMs: fetched.latencyMs,
-      itemsParsed: count,
-      itemsKept: 0,
-    });
   }
 
   const built = buildLiveSchedule(allCandidates, {

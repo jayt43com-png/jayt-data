@@ -22,10 +22,26 @@ export function parseCliArgs(argv = []) {
     outDir: path.resolve(process.cwd(), 'data/san-an-uong'),
     configPath: DEFAULT_CONFIG_PATH,
     previousPath: null,
+    repoRoot: null,
+    f1LocalFiles: null,
+    telegramUrls: null,
+    f3JsonApiUrls: null,
     now: null,
     preferredDistrict: null,
     dryRun: false,
     strictExit: false,
+  };
+
+  const appendListOpt = (prop, rawVal) => {
+    const parts = String(rawVal || '')
+      .split(/[\r\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+    if (!Array.isArray(opts[prop])) opts[prop] = [];
+    for (const part of parts) {
+      if (!opts[prop].includes(part)) opts[prop].push(part);
+    }
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -43,7 +59,15 @@ export function parseCliArgs(argv = []) {
     else if (key === 'out-dir') opts.outDir = path.resolve(consumeVal());
     else if (key === 'config') opts.configPath = path.resolve(consumeVal());
     else if (key === 'previous') opts.previousPath = path.resolve(consumeVal());
-    else if (key === 'now') opts.now = consumeVal();
+    else if (key === 'repo-root') {
+      const val = consumeVal();
+      if (val) opts.repoRoot = path.resolve(val);
+    } else if (key === 'f1-files' || key === 'f1-file') appendListOpt('f1LocalFiles', consumeVal());
+    else if (key === 'telegram-urls' || key === 'telegram-url') {
+      appendListOpt('telegramUrls', consumeVal());
+    } else if (key === 'f3-json-urls' || key === 'f3-json-url') {
+      appendListOpt('f3JsonApiUrls', consumeVal());
+    } else if (key === 'now') opts.now = consumeVal();
     else if (key === 'district') opts.preferredDistrict = consumeVal();
     else if (key === 'dry-run') opts.dryRun = true;
     else if (key === 'strict-exit') opts.strictExit = true;
@@ -230,10 +254,15 @@ export async function runSanAnUongJob(options = {}) {
   // MODE FULL (F1-F3 gom keo + F4 doc dieu kien + Cong 4 dieu + F5 soat han + chong roi >50%)
   const harvest = await harvestSources({
     fetchImpl: options.fetchImpl,
+    readFileImpl: options.readFileImpl,
     sources: options.sources || SOURCE_REGISTRY,
     now: nowDate,
     timeoutMs: options.timeoutMs,
     env: options.env,
+    repoRoot: options.repoRoot,
+    f1LocalFiles: options.f1LocalFiles,
+    telegramUrls: options.telegramUrls,
+    f3JsonApiUrls: options.f3JsonApiUrls,
   });
 
   const extraRawDeals = Array.isArray(options.extraRawDeals) ? options.extraRawDeals : [];

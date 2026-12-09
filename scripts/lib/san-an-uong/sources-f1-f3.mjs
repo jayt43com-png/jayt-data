@@ -8,6 +8,13 @@ import {
   extractBestImageUrl,
 } from './html-utils.mjs';
 import { sanitizeRawCopy, normalizeSpaces, parseVndToken } from './parser-f4.mjs';
+import {
+  DEFAULT_MAX_PAGES_PER_RUN,
+  DEFAULT_PAGE_TIMEOUT_MS,
+  RENDER_STATUS,
+  createRenderSession,
+  isRenderEnabled,
+} from '../san-render.mjs';
 
 // Danh ba nguon tu BAO_CAO_DO_NGUON_SAN.md (09/12).
 // Chi bat 4 nguon cong khai doc duoc; cac nguon bi 403/JS/404/500 ghi ro, khong vuot chan.
@@ -433,6 +440,276 @@ export function parseTelegramShopeeFoodHtml(html, meta = {}) {
   return results;
 }
 
+const SOURCE_DEAL_DEFAULTS = {
+  pizzahut: { sourceId: 'pizzahut', machine: 'F1', brand: 'Pizza Hut', deliveryApp: null, itemKind: 'food' },
+  grabfood: { sourceId: 'grabfood', machine: 'F2', brand: 'GrabFood', deliveryApp: 'GrabFood' },
+  pasgo_danang: {
+    sourceId: 'pasgo_danang',
+    machine: 'F3',
+    brand: 'Pasgo',
+    deliveryApp: 'Pasgo',
+    locationScope: 'danang',
+    itemKind: 'food',
+  },
+};
+
+const DEAL_TEXT_SIGNAL_RE =
+  /(?:giảm|ưu\s*đãi|khuyến\s*mãi|mua\s*\d+\s*tặng|tặng|combo|voucher|freeship|miễn\s*phí|0\s*[đd]|\d+\s*%|deal|promo|offer|buffet)/i;
+
+function pickFirstNonEmptyString(obj, keys) {
+  for (const key of keys) {
+    const val = obj?.[key];
+    if (typeof val === 'string' && val.trim()) {
+      return val.trim();
+    }
+  }
+  return '';
+}
+
+function pickVoucherCode(obj) {
+  const raw = pickFirstNonEmptyString(obj, ['voucherCode', 'promoCode', 'couponCode', 'maGiamGia']);
+  if (raw && /^[A-Za-z0-9_-]{3,32}$/.test(raw)) {
+    return raw;
+  }
+  return undefined;
+}
+
+function hasDealJsonSignal(obj, title, description) {
+  if (!obj || typeof obj !== 'object') return false;
+  const signalKeys = [
+    'discount',
+    'discountPercent',
+    'discountAmount',
+    'discountText',
+    'promoDescription',
+    'promotionDescription',
+    'offerDescription',
+    'voucherCode',
+    'promoCode',
+    'couponCode',
+    'maGiamGia',
+    'uuDai',
+    'khuyenMai',
+    'giamGia',
+    'dealPrice',
+    'salePrice',
+    'promoPrice',
+    'originalPrice',
+    'minSpend',
+    'validUntil',
+    'validThrough',
+    'expiresAt',
+    'expiredAt',
+    'endDate',
+  ];
+  for (const key of signalKeys) {
+    const val = obj[key];
+    if (val !== undefined && val !== null && val !== '' && val !== false) {
+      return true;
+    }
+  }
+  if (obj.hasPromo === true || obj.promo?.hasPromo === true) return true;
+  return DEAL_TEXT_SIGNAL_RE.test(`${title} ${description}`);
+}
+
+export function extractDealsFromJsonResponses(jsonResponses, src = {}, meta = {}) {
+  if (!Array.isArray(jsonResponses) || jsonResponses.length === 0) return [];
+  const sourceId = src?.id || 'unknown';
+  const sourceUrl = meta.sourceUrl || src?.url || '';
+  const checkedAt = meta.checkedAt || formatVnIso(meta.now || new Date());
+  const defaults = SOURCE_DEAL_DEFAULTS[sourceId] || {
+    sourceId,
+    machine: src?.machine || 'F1',
+    brand: src?.name || sourceId,
+    deliveryApp: null,
+  };
+
+  const results = [];
+  const seen = new Set();
+  const skipNodes = new WeakSet();
+  const maxItems = 80;
+
+  function addDeal(deal) {
+    if (results.length >= maxItems || !deal?.title) return;
+    const key = `${deal.title.toLowerCase()}|${(deal.destinationUrl || '').toLowerCase()}|${deal.voucherCode || ''}|${deal.dealPrice ?? ''}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    results.push({
+      ...defaults,
+      ...deal,
+      sourceUrl,
+      destinationUrl: deal.destinationUrl || sourceUrl,
+      imageUrl: deal.imageUrl || '',
+      checkedAt,
+    });
+  }
+
+  function walk(node, depth, budget) {
+    if (
+      !node ||
+      typeof node !== 'object' ||
+      depth > 8 ||
+      budget.visited >= 3000 ||
+      results.length >= maxItems ||
+      skipNodes.has(node)
+    ) {
+      return;
+    }
+    budget.visited += 1;
+
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        walk(child, depth + 1, budget);
+        if (budget.visited >= 3000 || results.length >= maxItems) return;
+      }
+      return;
+    }
+
+    if (node.merchantBrief && typeof node.merchantBrief === 'object') {
+      const brief = node.merchantBrief;
+      const promoText =
+        typeof brief.promo?.description === 'string'
+          ? brief.promo.description
+          : typeof brief.promo?.title === 'string'
+            ? brief.promo.title
+            : '';
+      const hasPromo = brief.promo?.hasPromo === true || Boolean(promoText);
+      if (hasPromo) {
+        const title = sanitizeRawCopy(
+          String(brief.displayName || node.address?.name || node.name || '')
+        );
+        const description = sanitizeRawCopy([title, promoText].filter(Boolean).join(' - '));
+        if (title) {
+          const rawHref = pickFirstNonEmptyString(node, ['url', 'webUrl', 'deepLink', 'link']) ||
+            pickFirstNonEmptyString(brief, ['url', 'webUrl']);
+          const rawImg = pickFirstNonEmptyString(brief, ['photoHref', 'smallPhotoHref', 'imageUrl']);
+          addDeal({
+            title,
+            description: description || title,
+            destinationUrl: resolveUrl(rawHref, sourceUrl) || sourceUrl,
+            imageUrl: resolveUrl(rawImg, sourceUrl) || '',
+            district: pickFirstNonEmptyString(node, ['district', 'districtName']) || undefined,
+          });
+          skipNodes.add(brief);
+          if (brief.promo && typeof brief.promo === 'object') {
+            skipNodes.add(brief.promo);
+          }
+        }
+      }
+    }
+
+    const rawTitle = pickFirstNonEmptyString(node, [
+      'promoTitle',
+      'promotionTitle',
+      'dealTitle',
+      'offerTitle',
+      'campaignName',
+      'tieuDe',
+      'tenChuongTrinh',
+      'tenNhaHang',
+      'restaurantName',
+      'merchantName',
+      'title',
+      'name',
+    ]);
+
+    if (rawTitle && rawTitle.length >= 3 && rawTitle.length <= 240) {
+      const rawDesc =
+        pickFirstNonEmptyString(node, [
+          'promoDescription',
+          'promotionDescription',
+          'offerDescription',
+          'description',
+          'shortDescription',
+          'summary',
+          'subTitle',
+          'subtitle',
+          'uuDai',
+          'khuyenMai',
+          'discountText',
+        ]) ||
+        (typeof node.promo?.description === 'string' ? node.promo.description.trim() : '');
+      const extraDiscount = pickFirstNonEmptyString(node, ['discountText', 'uuDai', 'giamGia']);
+      const mergedDesc =
+        extraDiscount && rawDesc && !rawDesc.includes(extraDiscount)
+          ? `${rawDesc} ${extraDiscount}`
+          : rawDesc || extraDiscount || rawTitle;
+
+      const title = sanitizeRawCopy(rawTitle);
+      const description = sanitizeRawCopy(mergedDesc);
+
+      if (title && title.length >= 3 && hasDealJsonSignal(node, title, description)) {
+        const slugUrl = typeof node.slug === 'string' && node.slug.startsWith('/') ? node.slug : '';
+        const rawHref =
+          pickFirstNonEmptyString(node, ['url', 'link', 'href', 'deepLink', 'webUrl', 'detailUrl']) ||
+          slugUrl;
+        const firstImage = Array.isArray(node.images) && typeof node.images[0] === 'string' ? node.images[0] : '';
+        const rawImg =
+          pickFirstNonEmptyString(node, [
+            'imageUrl',
+            'image',
+            'photoUrl',
+            'photoHref',
+            'thumbnail',
+            'bannerUrl',
+            'coverImage',
+            'imgUrl',
+          ]) || firstImage;
+
+        addDeal({
+          title,
+          description: description || title,
+          destinationUrl: resolveUrl(rawHref, sourceUrl) || sourceUrl,
+          imageUrl: resolveUrl(rawImg, sourceUrl) || '',
+          expiresAt:
+            pickFirstNonEmptyString(node, [
+              'expiresAt',
+              'expiredAt',
+              'endDate',
+              'endTime',
+              'validThrough',
+              'validUntil',
+            ]) || undefined,
+          startsAt:
+            pickFirstNonEmptyString(node, ['startsAt', 'startDate', 'startTime', 'validFrom']) || undefined,
+          timeWindow: pickFirstNonEmptyString(node, ['timeWindow', 'khungGio']) || undefined,
+          voucherCode: pickVoucherCode(node),
+          district: pickFirstNonEmptyString(node, ['district', 'districtName', 'quan', 'area']) || undefined,
+          dealPrice: parseOptionalNumber(
+            node.dealPrice ?? node.salePrice ?? node.promoPrice ?? node.discountPrice ?? node.price
+          ),
+          originalPrice: parseOptionalNumber(
+            node.originalPrice ?? node.oldPrice ?? node.listPrice ?? node.basePrice ?? node.regularPrice
+          ),
+        });
+      }
+    }
+
+    for (const val of Object.values(node)) {
+      if (val && typeof val === 'object') {
+        walk(val, depth + 1, budget);
+        if (budget.visited >= 3000 || results.length >= maxItems) return;
+      }
+    }
+  }
+
+  for (const entry of jsonResponses) {
+    if (!entry || results.length >= maxItems) continue;
+    let payload = entry && typeof entry === 'object' && 'data' in entry ? entry.data : entry;
+    if (typeof payload === 'string') {
+      try {
+        payload = JSON.parse(payload);
+      } catch {
+        continue;
+      }
+    }
+    if (!payload || typeof payload !== 'object') continue;
+    walk(payload, 0, { visited: 0 });
+  }
+
+  return results;
+}
+
 const PARSERS_BY_SOURCE_ID = {
   pasgo_danang: parsePasgoDanangHtml,
   pizzahut: parsePizzaHutHtml,
@@ -448,118 +725,212 @@ export async function harvestSources(options = {}) {
   const env = options.env || process.env;
   const sourceList = Array.isArray(options.sources) ? options.sources : SOURCE_REGISTRY;
 
+  const renderEnabled = options.render === true || (options.render !== false && isRenderEnabled(env));
+  const renderTimeoutMs = Number.isFinite(options.renderTimeoutMs)
+    ? options.renderTimeoutMs
+    : DEFAULT_PAGE_TIMEOUT_MS;
+  const maxRenderPages = Number.isFinite(options.maxRenderPages)
+    ? options.maxRenderPages
+    : DEFAULT_MAX_PAGES_PER_RUN;
+  const createSession =
+    typeof options.createRenderSession === 'function' ? options.createRenderSession : createRenderSession;
+  let renderSession = options.renderSession || null;
+  let ownsRenderSession = false;
+
   const rawDeals = [];
   const sourceReports = [];
 
-  for (const src of sourceList) {
-    if (!src || typeof src !== 'object') continue;
-    const resolvedUrl = src.url || (src.urlEnv && env ? env[src.urlEnv] : null) || null;
+  try {
+    for (const src of sourceList) {
+      if (!src || typeof src !== 'object') continue;
+      const resolvedUrl = src.url || (src.urlEnv && env ? env[src.urlEnv] : null) || null;
 
-    if (src.status !== 'active' && src.status !== 'active_when_url_configured') {
-      sourceReports.push({
-        id: src.id,
-        name: src.name,
-        machine: src.machine,
-        status: 'skipped_known_issue',
-        knownIssue: src.status,
-        note: src.probeNote || '',
-        httpCode: null,
-        rawCount: 0,
-        checkedAt,
-      });
-      continue;
-    }
-
-    if (!resolvedUrl) {
-      sourceReports.push({
-        id: src.id,
-        name: src.name,
-        machine: src.machine,
-        status: 'skipped_missing_url',
-        knownIssue: 'url_not_configured',
-        note: src.probeNote || 'Chưa cấu hình URL công khai',
-        httpCode: null,
-        rawCount: 0,
-        checkedAt,
-      });
-      continue;
-    }
-
-    const parser = typeof src.parser === 'function' ? src.parser : PARSERS_BY_SOURCE_ID[src.id];
-    if (typeof parser !== 'function') {
-      sourceReports.push({
-        id: src.id,
-        name: src.name,
-        machine: src.machine,
-        status: 'error_no_parser',
-        httpCode: null,
-        rawCount: 0,
-        checkedAt,
-      });
-      continue;
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const response = await fetchImpl(resolvedUrl, {
-        method: 'GET',
-        headers: {
-          'user-agent': 'JayT-SanAnUong-Bot/1.0 (+https://jayt43.com/san; public-feed-reader)',
-          accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
-          'accept-language': 'vi-VN,vi;q=0.9,en;q=0.5',
-        },
-        signal: controller.signal,
-      });
-      const httpCode = Number(response?.status || 0);
-      const html = typeof response?.text === 'function' ? await response.text() : '';
-      const blockCheck = detectBlockOrCaptcha(httpCode, html);
-
-      if (blockCheck.blocked) {
+      if (src.status !== 'active' && src.status !== 'active_when_url_configured') {
         sourceReports.push({
           id: src.id,
           name: src.name,
           machine: src.machine,
-          url: resolvedUrl,
-          status: blockCheck.reason,
-          httpCode,
+          status: 'skipped_known_issue',
+          knownIssue: src.status,
+          note: src.probeNote || '',
+          httpCode: null,
           rawCount: 0,
-          marker: blockCheck.marker || null,
-          note: 'Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha',
           checkedAt,
         });
         continue;
       }
 
-      const parsed = parser(html, { sourceUrl: resolvedUrl, checkedAt, now: nowDate }) || [];
-      for (const item of parsed) {
-        rawDeals.push(item);
+      if (!resolvedUrl) {
+        sourceReports.push({
+          id: src.id,
+          name: src.name,
+          machine: src.machine,
+          status: 'skipped_missing_url',
+          knownIssue: 'url_not_configured',
+          note: src.probeNote || 'Chưa cấu hình URL công khai',
+          httpCode: null,
+          rawCount: 0,
+          checkedAt,
+        });
+        continue;
       }
 
-      sourceReports.push({
-        id: src.id,
-        name: src.name,
-        machine: src.machine,
-        url: resolvedUrl,
-        status: parsed.length > 0 ? 'ok' : 'empty_200',
-        httpCode,
-        rawCount: parsed.length,
-        checkedAt,
-      });
-    } catch (err) {
-      sourceReports.push({
-        id: src.id,
-        name: src.name,
-        machine: src.machine,
-        url: resolvedUrl,
-        status: 'fetch_error',
-        httpCode: null,
-        rawCount: 0,
-        error: err instanceof Error ? err.message : String(err),
-        checkedAt,
-      });
-    } finally {
-      clearTimeout(timer);
+      const parser = typeof src.parser === 'function' ? src.parser : PARSERS_BY_SOURCE_ID[src.id];
+      if (typeof parser !== 'function') {
+        sourceReports.push({
+          id: src.id,
+          name: src.name,
+          machine: src.machine,
+          status: 'error_no_parser',
+          httpCode: null,
+          rawCount: 0,
+          checkedAt,
+        });
+        continue;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const response = await fetchImpl(resolvedUrl, {
+          method: 'GET',
+          headers: {
+            'user-agent': 'JayT-SanAnUong-Bot/1.0 (+https://jayt43.com/san; public-feed-reader)',
+            accept: 'text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8',
+            'accept-language': 'vi-VN,vi;q=0.9,en;q=0.5',
+          },
+          signal: controller.signal,
+        });
+        const httpCode = Number(response?.status || 0);
+        const html = typeof response?.text === 'function' ? await response.text() : '';
+        clearTimeout(timer);
+        const blockCheck = detectBlockOrCaptcha(httpCode, html);
+
+        if (blockCheck.blocked) {
+          sourceReports.push({
+            id: src.id,
+            name: src.name,
+            machine: src.machine,
+            url: resolvedUrl,
+            status: blockCheck.reason,
+            httpCode,
+            rawCount: 0,
+            marker: blockCheck.marker || null,
+            note: 'Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha',
+            checkedAt,
+          });
+          continue;
+        }
+
+        let parsed = parser(html, { sourceUrl: resolvedUrl, checkedAt, now: nowDate }) || [];
+        let finalStatus = parsed.length > 0 ? 'ok' : 'empty_200';
+        let finalHttpCode = httpCode;
+        let renderUsed = false;
+        let renderStatus = null;
+        let renderSource = null;
+        let blockMarker = null;
+        let blockType = null;
+        let extraNote = null;
+
+        const shouldRender =
+          renderEnabled &&
+          parsed.length === 0 &&
+          src.id !== 'telegram_shopeefood' &&
+          src.skipRender !== true;
+
+        if (shouldRender) {
+          if (!renderSession) {
+            renderSession = createSession({
+              maxPages: maxRenderPages,
+              pageTimeoutMs: renderTimeoutMs,
+              env,
+            });
+            ownsRenderSession = true;
+          }
+          const rendered = await renderSession.renderPage(resolvedUrl, { pageTimeoutMs: renderTimeoutMs });
+          renderStatus = rendered?.status || null;
+
+          if (rendered?.status === RENDER_STATUS.BLOCKED || rendered?.blocked) {
+            renderUsed = true;
+            finalStatus = 'blocked';
+            finalHttpCode = rendered.httpStatus || httpCode;
+            blockType = rendered.blockType || null;
+            blockMarker = rendered.marker || null;
+            extraNote =
+              rendered.reason || 'Dừng đọc nguồn do gặp captcha hoặc yêu cầu đăng nhập khi dựng trang';
+          } else if (rendered?.status === RENDER_STATUS.TIMEOUT) {
+            renderUsed = true;
+            finalStatus = 'render_timeout';
+            finalHttpCode = rendered.httpStatus || httpCode;
+            extraNote = rendered.reason || `Quá trần thời gian dựng trang (${renderTimeoutMs} ms)`;
+          } else if (rendered?.ok) {
+            renderUsed = true;
+            finalHttpCode = rendered.httpStatus || httpCode;
+            const fromJson = extractDealsFromJsonResponses(rendered.jsonResponses, src, {
+              sourceUrl: resolvedUrl,
+              checkedAt,
+              now: nowDate,
+            });
+            if (fromJson.length > 0) {
+              parsed = fromJson;
+              finalStatus = 'ok';
+              renderSource = 'xhr_json';
+            } else {
+              const domBlock = detectBlockOrCaptcha(finalHttpCode, rendered.html);
+              if (domBlock.blocked) {
+                finalStatus = 'blocked';
+                blockMarker = domBlock.marker || domBlock.reason;
+                extraNote = 'Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha';
+              } else {
+                const fromDom =
+                  parser(rendered.html, { sourceUrl: resolvedUrl, checkedAt, now: nowDate }) || [];
+                parsed = fromDom;
+                finalStatus = parsed.length > 0 ? 'ok' : 'empty_200';
+                renderSource = parsed.length > 0 ? 'dom' : 'none';
+              }
+            }
+          } else if (rendered?.reason) {
+            extraNote = rendered.reason;
+          }
+        }
+
+        for (const item of parsed) {
+          rawDeals.push(item);
+        }
+
+        sourceReports.push({
+          id: src.id,
+          name: src.name,
+          machine: src.machine,
+          url: resolvedUrl,
+          status: finalStatus,
+          httpCode: finalHttpCode,
+          rawCount: parsed.length,
+          ...(blockMarker ? { marker: blockMarker } : {}),
+          ...(blockType ? { blockType } : {}),
+          ...(extraNote ? { note: extraNote } : {}),
+          ...(renderEnabled ? { renderUsed, renderStatus, renderSource } : {}),
+          checkedAt,
+        });
+      } catch (err) {
+        sourceReports.push({
+          id: src.id,
+          name: src.name,
+          machine: src.machine,
+          url: resolvedUrl,
+          status: 'fetch_error',
+          httpCode: null,
+          rawCount: 0,
+          error: err instanceof Error ? err.message : String(err),
+          checkedAt,
+        });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  } finally {
+    if (ownsRenderSession && renderSession && typeof renderSession.close === 'function') {
+      await renderSession.close();
     }
   }
 

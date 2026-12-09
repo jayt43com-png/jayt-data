@@ -35,7 +35,7 @@ concurrency:
 jobs:
   m1-live-lazmall-tiktok:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Lay ma nguon
         uses: actions/checkout@v4
@@ -46,11 +46,35 @@ jobs:
           node-version: '20'
 
       - name: Chay test offline node:test
-        run: node --test tests/lazmall-tiktok-live-schedule.test.mjs
+        run: node --test tests/lazmall-tiktok-live-schedule.test.mjs tests/san-render.test.mjs
+
+      - name: Cache Playwright va Chromium
+        if: vars.JAYT_RENDER == '' || vars.JAYT_RENDER == '1'
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+
+      - name: Cai Playwright Chromium headless
+        if: vars.JAYT_RENDER == '' || vars.JAYT_RENDER == '1'
+        run: |
+          PW_ROOT="$HOME/.cache/jayt-playwright"
+          mkdir -p "$PW_ROOT"
+          if [ ! -f "$PW_ROOT/package.json" ]; then
+            printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          fi
+          if [ ! -d "$PW_ROOT/node_modules/playwright" ]; then
+            npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          fi
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
 
       - name: Chay M1 lich live LazMall va TikTok Official
         id: run_m1
         env:
+          JAYT_RENDER: ${{ vars.JAYT_RENDER != '' && vars.JAYT_RENDER || '1' }}
           RUN_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'collect' }}
           RUN_PLATFORM: ${{ github.event_name == 'workflow_dispatch' && inputs.platform || 'all' }}
           JAYT_DEEPLINK_LAZADA_BASE: ${{ secrets.JAYT_DEEPLINK_LAZADA_BASE }}

@@ -24,14 +24,18 @@ on:
       - 'config/san-gate.json'
       - 'scripts/san-an-uong-job.mjs'
       - 'scripts/lib/san-an-uong/**'
+      - 'scripts/lib/san-render.mjs'
       - 'tests/san-an-uong.test.mjs'
+      - 'tests/san-render.test.mjs'
       - '.github/workflows/san-an-uong.yml'
   pull_request:
     paths:
       - 'config/san-gate.json'
       - 'scripts/san-an-uong-job.mjs'
       - 'scripts/lib/san-an-uong/**'
+      - 'scripts/lib/san-render.mjs'
       - 'tests/san-an-uong.test.mjs'
+      - 'tests/san-render.test.mjs'
       - '.github/workflows/san-an-uong.yml'
 
 permissions:
@@ -44,6 +48,7 @@ concurrency:
 jobs:
   san-an-uong:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -54,11 +59,35 @@ jobs:
           node-version: '20'
 
       - name: Run offline gate contract tests
-        run: node --test tests/san-an-uong.test.mjs
+        run: node --test tests/san-an-uong.test.mjs tests/san-render.test.mjs
+
+      - name: Cache Playwright and Chromium
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mode != 'sweep' && (vars.JAYT_RENDER == '' || vars.JAYT_RENDER == '1')
+        id: playwright-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+
+      - name: Install Playwright Chromium headless
+        if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && inputs.mode != 'sweep' && (vars.JAYT_RENDER == '' || vars.JAYT_RENDER == '1')
+        run: |
+          PW_ROOT="$HOME/.cache/jayt-playwright"
+          mkdir -p "$PW_ROOT"
+          if [ ! -f "$PW_ROOT/package.json" ]; then
+            printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          fi
+          if [ ! -d "$PW_ROOT/node_modules/playwright" ]; then
+            npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          fi
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
 
       - name: Run San An Uong job (F1-F5)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         env:
+          JAYT_RENDER: ${{ vars.JAYT_RENDER != '' && vars.JAYT_RENDER || '1' }}
           SAN_TELEGRAM_SHOPEEFOOD_URL: ${{ vars.SAN_TELEGRAM_SHOPEEFOOD_URL }}
           JOB_MODE: ${{ inputs.mode || 'full' }}
           JOB_DRY_RUN: ${{ inputs.dry_run || false }}
