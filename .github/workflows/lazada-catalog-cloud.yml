@@ -1,0 +1,63 @@
+name: Lazada public catalog cloud
+
+on:
+  # Bật schedule sau khi đo độ phủ và tần suất chặn của Lazada.
+  # schedule:
+  #   - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      min_pct:
+        description: 'Mức giảm tối thiểu; trần nghi giá ảo là 90%'
+        required: false
+        default: '30'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lazada-catalog-cloud
+  cancel-in-progress: false
+
+jobs:
+  harvest:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      MIN_PCT: ${{ inputs.min_pct || '30' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Run offline contract tests
+        run: node --test tests/lazada-catalog-cloud.test.mjs
+      - name: Harvest public Lazada listings
+        run: node scripts/lazada-catalog-cloud.mjs --min-pct "$MIN_PCT" --max-runtime-ms 1200000
+      - name: Commit inbox result with push retry
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state/inbox/lazada/lazada-catalog-cloud.json
+          if git diff --cached --quiet; then
+            echo "Khong co thay doi catalog Lazada"
+            exit 0
+          fi
+          cp state/inbox/lazada/lazada-catalog-cloud.json /tmp/lazada-catalog-cloud.json
+          for attempt in 1 2 3 4; do
+            git fetch -q origin "$GITHUB_REF_NAME"
+            git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp /tmp/lazada-catalog-cloud.json state/inbox/lazada/lazada-catalog-cloud.json
+            git add state/inbox/lazada/lazada-catalog-cloud.json
+            git commit -qm "chore(lazada): refresh public catalog deals" || exit 0
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            echo "Push catalog Lazada va cham, thu lai lan $attempt"
+            sleep $((attempt * 7))
+          done
+          echo "::error::Khong day duoc inbox catalog Lazada sau 4 lan thu"
+          exit 1

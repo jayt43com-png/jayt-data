@@ -85,14 +85,14 @@ const validHttps = (value, hostTest) => {
 
 export async function loadLazadaPortalCandidates({now = Date.now(), directory = 'state/inbox/lazada-affiliate'} = {}) {
  let names;
- try { names = (await readdir(directory)).filter(name => /^lazada-portal-offers.*\.json$/i.test(name)).sort(); }
- catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+ try { names = (await readdir(directory)).filter(name => /^lazada-portal-offers.*\.json$/i.test(name)).sort().map(name => ({name, filePath: join(directory, name), catalogCloud: false})); }
+ catch (error) { if (error.code === 'ENOENT') names = []; else throw error; }
+ names.push({name: 'lazada-catalog-cloud.json', filePath: join(directory, '..', 'lazada', 'lazada-catalog-cloud.json'), catalogCloud: true});
  const byId = new Map();
- for (const name of names) {
-  const filePath = join(directory, name);
+ for (const {name, filePath, catalogCloud} of names) {
   const sourceFile = filePath.replace(/\\/g, '/');
   const data = await optional(filePath);
-  if (!data || data.fixtureOnly === true) continue;
+  if (!data || data.fixtureOnly === true || (catalogCloud && data.schema !== 'lazada-deals-v1')) continue;
   const offers = Array.isArray(data.offers) ? data.offers : Array.isArray(data.records) ? data.records : [];
   for (const offer of offers) {
    if (!offer || typeof offer !== 'object' || offer.fixtureOnly === true) continue;
@@ -104,8 +104,8 @@ export async function loadLazadaPortalCandidates({now = Date.now(), directory = 
    const image = validHttps(offer.image);
    const observed = offer.verified_at ?? offer.observed_at ?? data.observed_at;
    const ts = sourceTime(observed);
-   if (!productId || !title || !Number.isSafeInteger(price) || price <= 0 ||
-       !Number.isInteger(pct) || pct < 10 || pct > 50 || !productUrl || !image ||
+    if (!productId || !title || !Number.isSafeInteger(price) || price <= 0 ||
+        !Number.isInteger(pct) || pct < (catalogCloud ? 30 : 10) || pct > (catalogCloud ? 90 : 50) || !productUrl || !image ||
        !Number.isFinite(ts) || ts > now || now - ts >= 72 * 3600000) continue;
    const observedIso = new Date(ts).toISOString();
    const affiliateUrl = LAZADA_AT_PREFIX + encodeURIComponent(productUrl);
