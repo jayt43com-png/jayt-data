@@ -6,7 +6,7 @@ name: TikTok Shop Deep Deals Cloud Scan
 on:
   # 08/12: may nha chay hang gio (qa\at-scan-nha.ps1, OPC JayT Vong Du Lieu).
   # 09/12 TĐH: lich may 2 ngay/luot doc % giam tu trang san pham TikTok (AT v2 khong co gia gach);
-  # ~12 phut/luot x 15 = ~180 phut/thang, ghi NGAN_SACH_GOI_MIEN_PHI.md (tran 1.400).
+  # ~6 phut/luot x 15 = ~90 phut/thang, ghi NGAN_SACH_GOI_MIEN_PHI.md (tran 1.400).
   schedule:
     - cron: '23 21 */2 * *'
   workflow_dispatch:
@@ -19,7 +19,7 @@ on:
       pdp_max:
         description: 'Số trang sản phẩm TikTok đọc % giảm mỗi lượt'
         required: false
-        default: '250'
+        default: '15'
         type: string
 
 permissions:
@@ -65,7 +65,7 @@ jobs:
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
           TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '140' }}
-          TIKTOK_PDP_MAX: ${{ inputs.pdp_max || '250' }}
+          TIKTOK_PDP_MAX: ${{ inputs.pdp_max || '15' }}
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
             --out-scan state/at-scan/tiktok.com.json \
@@ -101,7 +101,10 @@ jobs:
             const g = s.diagnostics || {};
             console.log('pdp', JSON.stringify({fetched: g.pdp_fetched, ok: g.pdp_ok, blocked: g.pdp_blocked, deep30: g.pdp_deep30, rows: s.rows}));
             if (!s.rows) { console.error('AT v2 TikTok 0 dong'); process.exit(1); }
-            if (g.pdp_fetched >= 20 && g.pdp_ok === 0) { console.error('Trang san pham TikTok bi chan toan bo tu IP GitHub'); process.exit(1); }
+            // 09/12 run 48308634203: IP GitHub bi captcha 16/19, Cloudflare SIN 4/4 -> trang san chi doc duoc tu may nha (bo do o qa/at-scan-nha.ps1).
+            // O may chi la chim canh 15 trang: doc duoc thi ghi ro de chuyen nguon len may.
+            if (g.pdp_ok > 0) console.log('::notice::Trang san pham TikTok doc duoc tu IP GitHub: ' + g.pdp_ok + '/' + g.pdp_fetched + ' - co the nang pdp_max');
+            else console.log('::warning::Trang san pham TikTok van bi chan tu IP GitHub (' + g.pdp_blocked + '/' + g.pdp_fetched + ')');
           "
 
       - name: Upload scan artifacts
