@@ -10,6 +10,7 @@ import {
  collectLazadaDeepDeals,
  evaluateDealPricing,
  fetchAccessTradePaged,
+ parseTimestampMs,
  normalizeLazadaDealRow,
  normalizeLazadaProductUrl,
  parseDeclaredDiscountPct,
@@ -414,5 +415,22 @@ describe('AccessTrade product_id dang <chien dich>_<sku>', () => {
   assert.ok(ok.record);
   const bad = normalizeLazadaDealRow(makeRawDeal(8, {product_id: '476_9999999'}), {now: FIXED_NOW, guardRecordImpl: passGuard});
   assert.equal(bad.held, 'PRODUCT_IDENTITY_INVALID');
+ });
+});
+describe('AccessTrade Lazada: kho xep cu -> moi', () => {
+ it('doc ngay dang dd-mm-yyyyThh:mm:ss theo gio Viet Nam, loai ngay sai', () => {
+  assert.equal(parseTimestampMs('15-09-2021T18:20:10'), Date.parse('2021-09-15T18:20:10+07:00'));
+  assert.ok(Number.isNaN(parseTimestampMs('31-02-2021T18:20:10')));
+ });
+ it('fromEnd: doc trang 1 lay total roi lat tu trang cuoi nguoc len trong so trang cho phep', async () => {
+  const seen = [];
+  const fetchImpl = async url => {
+   const page = Number(new URL(url).searchParams.get('page'));
+   seen.push(page);
+   return jsonResponse({total: 1000, data: Array.from({length: 100}, (_, i) => makeRawDeal(page * 1000 + i))});
+  };
+  const res = await fetchAccessTradePaged({token: 't', fetchImpl, limit: 100, maxPages: 4, delayMs: 0, sleepImpl: noopSleep, fromEnd: true});
+  assert.deepEqual(seen, [1, 10, 9, 8]);
+  assert.ok(res.warnings.includes('MAX_PAGES_REACHED'));
  });
 });

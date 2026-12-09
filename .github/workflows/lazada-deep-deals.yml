@@ -58,6 +58,7 @@ jobs:
             --min-discount "${MIN_DISCOUNT}"
             --min-deals "${MIN_DEALS}"
             --limit 100
+            --from-end
           )
           if [ "${STRICT_MIN}" = "true" ]; then
             ARGS+=(--strict-min)

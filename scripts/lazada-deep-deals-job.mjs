@@ -257,6 +257,15 @@ export function parseTimestampMs(raw) {
   const pad = n => String(n).padStart(2, '0');
   return Date.parse(`${y}-${pad(mo)}-${pad(d)}T${pad(hh)}:${pad(mi)}:${pad(ss)}+07:00`);
  }
+ // AccessTrade datafeed Lazada: "15-09-2021T18:20:10" (ngay-thang-nam, gio Viet Nam)
+ const dmy = /^(\d{2})-(\d{2})-(\d{4})[ T](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(s);
+ if (dmy) {
+  const d = Number(dmy[1]), mo = Number(dmy[2]), y = Number(dmy[3]);
+  const hh = Number(dmy[4]), mi = Number(dmy[5]), ss = Number(dmy[6] ?? 0);
+  if (!validCalendarDate(y, mo, d) || hh >= 24 || mi >= 60 || ss >= 60) return NaN;
+  const pad = n => String(n).padStart(2, '0');
+  return Date.parse(`${y}-${pad(mo)}-${pad(d)}T${pad(hh)}:${pad(mi)}:${pad(ss)}+07:00`);
+ }
  return NaN;
 }
 
@@ -517,7 +526,8 @@ export async function fetchAccessTradePaged({
  retries = DEFAULT_RETRIES,
  delayMs = DEFAULT_DELAY_MS,
  sleepImpl = ms => new Promise(r => setTimeout(r, ms)),
- strictPagination = false
+ strictPagination = false,
+ fromEnd = false
 } = {}) {
  if (typeof token !== 'string' || !token.trim() || /[\r\n]/.test(token)) {
   throw Error('ACCESSTRADE_TOKEN_REQUIRED');
@@ -527,7 +537,9 @@ export async function fetchAccessTradePaged({
  const safeMaxPages = Number.isInteger(maxPages) && maxPages >= 1 ? maxPages : DEFAULT_MAX_PAGES;
  const rows = [], warnings = [];
  let total = null, fetched = 0, pagesFetched = 0, prevSig = null, incomplete = false;
- for (let page = 1; page <= safeMaxPages; page++) {
+ // fromEnd: kho AccessTrade Lazada xep tu cu den moi (trang dau la gia 2021): doc trang 1 lay total roi lat tu trang cuoi nguoc len.
+ let lastPage = null;
+ for (let page = 1, step = 0; step < safeMaxPages; step++) {
   const url = new URL(path, ACCESSTRADE_ORIGIN);
   for (const [k, v] of Object.entries(query || {})) {
    if (v !== undefined && v !== null) url.searchParams.set(k, String(v));
@@ -570,12 +582,22 @@ export async function fetchAccessTradePaged({
   } else if (pageRows.length < safeLimit) {
    break;
   }
-  if (page >= safeMaxPages) {
+  if (step + 1 >= safeMaxPages) {
    warnings.push('MAX_PAGES_REACHED');
    incomplete = true;
    break;
   }
   if (delayMs > 0) await sleepImpl(delayMs);
+  if (fromEnd && total !== null) {
+   if (lastPage === null) {
+    lastPage = Math.ceil(total / safeLimit);
+    page = lastPage + 1;
+   }
+   page--;
+   if (page < 2) break;
+  } else {
+   page++;
+  }
  }
  return {rows, total, fetched, pagesFetched, warnings, incomplete};
 }
@@ -764,6 +786,7 @@ export async function runLazadaDeepDealsJob({
  guardRecordImpl,
  appendPriceHistoryImpl,
  enableProductFeedFallback = true,
+ fromEnd = false,
  dryRun = false
 } = {}) {
  if (!Number.isFinite(now)) throw Error('LAZADA_CLOCK_INVALID');
@@ -788,7 +811,8 @@ export async function runLazadaDeepDealsJob({
   timeoutMs,
   retries,
   delayMs,
-  sleepImpl
+  sleepImpl,
+  fromEnd
  });
  const warnings = [...fetched.warnings];
  const primary = collectLazadaDeepDeals(fetched.rows, {
@@ -939,7 +963,8 @@ export function parseCliArgs(argv) {
  const boolFlags = {
   '--dry-run': 'dryRun',
   '--strict-min': 'strictMin',
-  '--no-product-feed-fallback': 'noProductFeedFallback'
+  '--no-product-feed-fallback': 'noProductFeedFallback',
+  '--from-end': 'fromEnd'
  };
  for (let i = 0; i < argv.length; i++) {
   const flag = argv[i];
