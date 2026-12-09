@@ -34,6 +34,10 @@ on:
         description: 'That bai neu so deal nho hon min_deals (true/false)'
         required: false
         default: 'false'
+      top_merchant:
+        description: 'Merchant AccessTrade cho top_products (mac dinh lazada)'
+        required: false
+        default: 'lazada'
       updated_within_hours:
         description: 'Lay datafeed duoc cap nhat trong N gio gan nhat (mac dinh 72)'
         required: false
@@ -57,6 +61,7 @@ jobs:
       STRICT_MIN: ${{ inputs.strict_min || 'false' }}
       UPDATED_WITHIN_HOURS: ${{ inputs.updated_within_hours || '72' }}
       SOURCE: ${{ inputs.source || 'top_products' }}
+      LAZADA_TOP_MERCHANT: ${{ inputs.top_merchant || 'lazada' }}
       MODE: ${{ inputs.mode || 'deals' }}
     steps:
       - name: Checkout repository
