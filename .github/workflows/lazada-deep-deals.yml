@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      ACCESSTRADE_TOKEN: ${{ secrets.ACCESSTRADE_TOKEN }}
+      ACCESSTRADE_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       MIN_DISCOUNT: ${{ inputs.min_discount || '30' }}
       MIN_DEALS: ${{ inputs.min_deals || '100' }}
       STRICT_MIN: ${{ inputs.strict_min || 'false' }}
