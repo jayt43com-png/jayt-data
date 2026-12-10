@@ -46,6 +46,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: v2/jayt-data
+          # 10/12 M1: lượt chờ sau lượt dài vẫn chạy commit mới nhất của main, không chạy commit lúc kích hoạt
+          ref: main
           fetch-depth: 20
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -123,13 +125,13 @@ jobs:
           set +e
           mode=--dry-run; [ "$RUN_LIVE" = "true" ] && mode=--execute
           res="$V/runs/feed-results.txt"; : > "$res"
-          job() { n="$1"; shift; s=$(date +%s); out=$(timeout 1500 "$@" 2>&1); c=$?; echo "$n exit=$c secs=$(( $(date +%s) - s ))" | tee -a "$res"; echo "$out" | tail -n 4 | cut -c1-400; }
+          job() { n="$1"; shift; s=$(date +%s); out=$(timeout 600 "$@" 2>&1); c=$?; echo "$n exit=$c secs=$(( $(date +%s) - s ))" | tee -a "$res"; echo "$out" | tail -n 4 | cut -c1-400; }
           older() { [ ! -f "$1" ] || [ $(( $(date +%s) - $(stat -c %Y "$1") )) -ge $(( $2 * 3600 )) ]; }
           run=$(( ( $(date -u +%s) - $(date -u -d 2026-10-31 +%s) ) / 3600 / 4 ))
           cps=$(( 1 + (run * 20) % 140 )); tks=$(( 1 + (run * 20) % 900 ))
           job lazada-campaigns node "$V/qa/lazada-campaigns.mjs"
           if [ "$RUN_LIVE" = "true" ]; then job observe-prices node scripts/observe-prices-job.mjs; fi
-          job coupon-shopee node scripts/coupon-job.mjs --publisher-id "$JAYT_PUBLISHER_ID" $mode
+          # 10/12 M1: coupon-shopee chạy trong bước Build (runCloudJobs, có bộ đệm trang); chạy thêm ở đây là lặp, từng ăn hết 25 phút (exit 124)
           job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
           job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
           if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs; fi
@@ -180,7 +182,8 @@ jobs:
             export GIT_CONFIG_KEY_0="http.${GITHUB_SERVER_URL}/.extraheader"
             export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
           fi
-          timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local --dry-publish 2>&1 | tail -n 60
+          # 10/12 M1: gắn giờ từng dòng + lưu đủ log (v2/runs, tải về được) để đo phần nào kéo dài
+          timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local --dry-publish 2>&1 | while IFS= read -r l; do printf '%s %s\n' "$(date -u +%H:%M:%S)" "$l"; done | tee "$V/runs/build-candidate.log" | tail -n 60
           c=${PIPESTATUS[0]}; echo "candidate cloud-feed-jobs exit=$c"; exit $c
       - name: Data never-worse gate (compare candidate vs current D1)
         id: gate
