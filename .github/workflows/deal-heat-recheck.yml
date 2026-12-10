@@ -5,7 +5,7 @@ name: M3 Kiem lai deal theo do nong (gia + ton kho)
 # Doc D1 ~1.000 dong/luot x 48 = ~50.000 dong/ngay (tran 3,5 trieu); ghi <= ~150 dong/luot.
 on:
   schedule:
-    - cron: '10,40 * * * *'
+    - cron: '17,47 * * * *'  # 10/12: '10,40' khong tu kich lan nao trong 2 gio; doi phut it tai de GitHub dang ky lai
   workflow_dispatch:
     inputs:
       dry_run:
