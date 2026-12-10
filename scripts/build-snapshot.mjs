@@ -1,5 +1,6 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
+import {tagCouponChannels} from '../lib/coupon-channel.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
@@ -1650,6 +1651,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   }
   const carried = carryLiveVouchers(body, carryVouchersFrom, {now, maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024});
   if (carried) console.error('SNAPSHOT_VOUCHERS_CARRIED ' + JSON.stringify(carried));
+  console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(body)));
   const payload = d1PayloadText(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));

@@ -51,6 +51,7 @@ import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {attachDealsFinalPriceViews, attachSingleOfferFinalPriceViews, buildDealFinalPriceView, buildSingleOfferFinalPriceView, extractCouponPool, liveCouponToStackCoupon} from '../lib/deals-final-price-view.mjs';
 import {buildDiscountEvidence, extractSocialProof} from '../lib/deal-evidence.mjs';
 import {extractShopeeShopId, matchItemCoupons, normalizeCouponCandidate} from '../lib/item-coupon-matcher.mjs';
+import {tagCouponChannels} from '../lib/coupon-channel.mjs';
 import {normalizeDistrict} from '../lib/district-normalize.mjs';
 import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {buildHeroDeck, classifyDealBucket, cleanProductTitle, isBulkyAppliance, isChildrenBook, isExcludedJunkSku, isHeroBook, isMassAppealItem, isNicheAccessory, itemComboDomain, promoteHero} from '../lib/hero-pick.mjs';
@@ -7529,6 +7530,7 @@ export async function exportStudioBundle({
  // BUNDLE_COMPACT_SERIES=0 to turn it off), and the server-only / unread parts that the D1 row already drops (compactPayloadBody: copyFields, null maps, shelf sparkline) go here too. No deal is cut.
  const compactRefs = process.env.BUNDLE_COMPACT_REFS !== '0';
  const compactSeries = process.env.BUNDLE_COMPACT_SERIES !== '0';
+ try { console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(slimmedBundle))); } catch { /* 10/12 M2: nhãn kênh mã cho M4, không chặn gói */ }
  let outputBundle = slimmedBundle;
  if (process.env.BUNDLE_COMPACT_BODY !== '0' && slimmedBundle?.snapshot) {
   const {compactPayloadBody} = await import('../lib/payload-compact.mjs');
