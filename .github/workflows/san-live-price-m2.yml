@@ -1,11 +1,11 @@
 name: San Live M2 Gia Trong Live va M5 Ma Live
 
 on:
-  # schedule: (TDH 09/12: bat sau khi tinh tran D1 + khop ten secrets)
+  schedule: # 10/12 kho cong khai, secret da khop (29ed94ee), run 48445955294 dat
     # Chay moi 10 phut 24/24 theo ke hoach M2 (mien phi tren repo cong khai).
     # Neu repo rieng tu (tran 2.000 phut/thang), tat lich cron nay va goi workflow_dispatch
     # tu Cloudflare Worker cron chi khi M1 bao co phien dang live.
-    # - cron: '*/10 * * * *'
+    - cron: '*/10 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
