@@ -1,0 +1,16 @@
+name: offer-sources-probe
+# 11/12 M2: thử từng nguồn mã TikTok/Lazada trên runner GitHub (chỉ GET), để bật riêng nguồn đọc được.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node scripts/offer-sources-probe.mjs
