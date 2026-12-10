@@ -106,6 +106,7 @@ export function applyDanangEventPhoto(item, {raw = null, eventPhoto = null, used
 import menuFood from '../data/danang/quan_an_60.json' with {type: 'json'};
 import menuCafeResearch from '../data/danang/cafe_28.json' with {type: 'json'};
 import menuCafeArgon from '../data/danang/cafe_40_argon.json' with {type: 'json'};
+import foodyQuan from '../data/danang/foody_quan.json' with {type: 'json'}; // 10/12 M5: <= 30 quan chon loc (scripts/danang-foody-job.mjs)
 import {declaredSale, declaredPercentSale} from '../lib/declared-sale.mjs';
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
 import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
@@ -1269,6 +1270,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   })
   // 10/12 TĐH: lọc đúng như cổng DANANG_MENU_WINDOW (kể cả cửa sổ <= 35 ngày) để một quán hết hạn không chặn cả gói.
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now && time(row.expires_at) - time(row.observed_at) <= 35 * 86400000);
+ // 10/12 M5: quan chon loc qua cong chat luong (Foody, doc lai thu 2/5) di cung moi snapshot, khong phu thuoc buoc gan lai; qua 8 ngay chua doc lai thi bo
+ { const fq = input.foodyQuan ?? foodyQuan; if (fq && Array.isArray(fq.items) && fq.items.length >= 12 && fq.items.length <= 30 && now - Date.parse(fq.luc) < 8 * 86400000 && Date.parse(fq.luc) <= now) snapshot.dnQuan = {luc: fq.luc, nguon: fq.nguon, items: fq.items.filter(row => Date.parse(row.expires_at) > now)}; }
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
  { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
