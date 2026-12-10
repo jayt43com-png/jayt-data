@@ -29,7 +29,8 @@ export const LAZADA_OFFER_SOURCES = Object.freeze({
  dealngonPage: 'https://dealngon.vn/ma-giam-gia-lazada/'
 });
 
-const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
+// 11/12 M2: Chrome/140 bị iPrice trả 403 trên runner GitHub (offer-sources-probe 48666488484); Chrome/131 như tiktok-offers đọc được
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const DAY_MS = 24 * 3600000;
 const MAX_FUTURE_MS = 400 * DAY_MS;
 const MIN_OFFERS_DEFAULT = 10;
