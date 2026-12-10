@@ -64,8 +64,9 @@ describe('Lazada catalog cloud contract', () => {
 
  it('cli: ngưỡng deal sâu tường minh -> chấp nhận giá trị và giữ ba truy vấn mỗi phiên', () => {
   assert.deepEqual(parseCliArgs(['--min-pct', '50']), {
-   minPct: 50, pages: 2, perRun: 3, gapMs: 1500, maxRuntimeMs: 1200000, out: 'state/inbox/lazada/lazada-catalog-cloud.json'
+   minPct: 50, pages: 2, perRun: 3, gapMs: 1500, maxRuntimeMs: 1200000, out: 'state/inbox/lazada/lazada-catalog-cloud.json', queries: 0
   });
+  assert.equal(parseCliArgs(['--queries', '9']).queries, 9);
   assert.throws(() => parseCliArgs(['--per-run', '4']), /LAZADA_CATALOG_SESSION_LIMIT_INVALID/);
  });
 
@@ -142,5 +143,20 @@ describe('Lazada catalog cloud contract', () => {
    assert.match(records[0].affiliate_url, /^https:\/\/go\.isclix\.com\/deep_link\/\d+\/\d+\?url=/);
    assert.equal(records[0].product_url, 'https://www.lazada.vn/products/san-pham-i123456789012345.html');
   } finally { await rm(root, {recursive: true, force: true}); }
+ });
+});
+
+describe('10/12 M1: cong don mon Lazada <= 24 gio giua cac luot', () => {
+ it('giu mon cu con han, bo mon qua 24 gio va mon fixture, mon moi de len mon cu cung id', async () => {
+  const {mergeCatalogRecords} = await import('../scripts/lazada-catalog-cloud.mjs');
+  const now = Date.parse('2026-12-10T12:00:00Z');
+  const old = (id, h, pct = 40) => ({id, observed_at: new Date(now - h * 3600000).toISOString(), discountPct: pct, review_count: 100});
+  const out = mergeCatalogRecords([old('a', 2), old('b', 25), {...old('c', 1), fixtureOnly: true}, old('d', 3, 50)], [old('a', 0, 60), old('e', 0, 35)], now);
+  assert.deepEqual(out.map(r => r.id), ['a', 'd', 'e']);
+  assert.equal(out[0].discountPct, 60);
+ });
+ it('am: ban truoc rong hoac hong thi chi con mon moi', async () => {
+  const {mergeCatalogRecords} = await import('../scripts/lazada-catalog-cloud.mjs');
+  assert.deepEqual(mergeCatalogRecords(null, [{id: 'x', discountPct: 30, review_count: 1}], Date.now()).map(r => r.id), ['x']);
  });
 });

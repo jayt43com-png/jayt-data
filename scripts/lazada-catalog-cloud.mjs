@@ -1,4 +1,4 @@
-import {mkdir, rename, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -80,8 +80,8 @@ export function normalizeCatalogItems(listItems, {
 }
 
 export function parseCliArgs(argv = []) {
- const opts = {minPct: DEFAULT_MIN_PCT, pages: 2, perRun: 3, gapMs: 1500, maxRuntimeMs: 20 * 60 * 1000, out: CATALOG_OUTPUT};
- const values = {'--min-pct': 'minPct', '--pages': 'pages', '--per-run': 'perRun', '--gap-ms': 'gapMs', '--max-runtime-ms': 'maxRuntimeMs', '--out': 'out'};
+ const opts = {minPct: DEFAULT_MIN_PCT, pages: 2, perRun: 3, gapMs: 1500, maxRuntimeMs: 20 * 60 * 1000, out: CATALOG_OUTPUT, queries: 0};
+ const values = {'--min-pct': 'minPct', '--pages': 'pages', '--per-run': 'perRun', '--gap-ms': 'gapMs', '--max-runtime-ms': 'maxRuntimeMs', '--out': 'out', '--queries': 'queries'};
  for (let i = 0; i < argv.length; i++) {
   const key = values[argv[i]];
   if (!key || !argv[i + 1] || argv[i + 1].startsWith('--')) throw Error('LAZADA_CATALOG_ARGUMENT_INVALID');
@@ -102,7 +102,23 @@ const totalFrom = json => {
  return candidates.map(Number).find(value => Number.isSafeInteger(value) && value >= 0) ?? 0;
 };
 
-export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pages = 2, gapMs = 1500, maxRuntimeMs = 20 * 60 * 1000, out = CATALOG_OUTPUT, now = Date.now(), sleepImpl = sleep} = {}) {
+// 10/12 M1: lazada.vn chan khi goi day -> moi luot it truy van (6 luot/ngay so le), cong don mon con <= 24 gio (luat 19g)
+// tu ban truoc, va giu phan da doc khi bi chan giua chung thay vi bo ca luot.
+export const CARRY_MAX_AGE_MS = 24 * 3600000;
+export function mergeCatalogRecords(previous, fresh, now = Date.now()) {
+ const byId = new Map();
+ for (const r of Array.isArray(previous) ? previous : []) {
+  const at = Date.parse(r?.observed_at ?? '');
+  if (r?.id && r.fixtureOnly !== true && Number.isFinite(at) && at <= now && now - at <= CARRY_MAX_AGE_MS) byId.set(r.id, r);
+ }
+ for (const r of Array.isArray(fresh) ? fresh : []) if (r?.id) byId.set(r.id, r);
+ return [...byId.values()].sort((a, b) => b.discountPct - a.discountPct || b.review_count - a.review_count);
+}
+async function readPrevious(file) {
+ try { const j = JSON.parse((await readFile(file, 'utf8')).replace(/^﻿/, '')); return j?.schema === LAZADA_CATALOG_CLOUD_SCHEMA && Array.isArray(j.records) ? j.records : []; } catch { return []; }
+}
+
+export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pages = 2, gapMs = 1500, maxRuntimeMs = 20 * 60 * 1000, out = CATALOG_OUTPUT, now = Date.now(), sleepImpl = sleep, queries: queriesPerRun = 0} = {}) {
  if (!chromium?.launch) throw Error('PLAYWRIGHT_MISSING');
  const started = Date.now(), observedAt = new Date(now).toISOString();
  const watchdog = setTimeout(() => { process.stderr.write('LZC_WATCHDOG_EXIT\n'); process.exit(4); }, maxRuntimeMs + 120000);
@@ -114,7 +130,8 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
  const rowsById = new Map(), queryStats = {}, held = {};
  let blocked = false, requests = 0, rawRows = 0, sessions = 0;
  const offset = Math.floor(now / 3600000) % LAZADA_CATALOG_QUERIES.length;
- const queries = [...LAZADA_CATALOG_QUERIES.slice(offset), ...LAZADA_CATALOG_QUERIES.slice(0, offset)];
+ const rotated = [...LAZADA_CATALOG_QUERIES.slice(offset), ...LAZADA_CATALOG_QUERIES.slice(0, offset)];
+ const queries = queriesPerRun > 0 ? rotated.slice(0, queriesPerRun) : rotated;
  try {
   for (let offsetQuery = 0; offsetQuery < queries.length && Date.now() - started < maxRuntimeMs; offsetQuery += 3) {
    const context = await browser.newContext({locale: 'vi-VN', extraHTTPHeaders: {'accept-language': 'vi-VN,vi;q=0.9'}});
@@ -162,14 +179,16 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
   }
  } finally { await browser.close().catch(() => {}); }
  const timedOut = Object.keys(queryStats).length < queries.length;
- const records = [...rowsById.values()].sort((a, b) => b.discountPct - a.discountPct || b.review_count - a.review_count);
+ const freshRecords = [...rowsById.values()];
+ const records = mergeCatalogRecords(await readPrevious(resolve(out)), freshRecords, now);
  const payload = {
   schema: LAZADA_CATALOG_CLOUD_SCHEMA, job: 'lazada-catalog-cloud', platform: 'lazada', domain: 'lazada.vn',
   observed_at: observedAt, source: 'LAZADA_PUBLIC_CATALOG', price_verification: 'LAZADA_SEARCH_LISTING_READ',
-  status: blocked ? 'BLOCKED' : timedOut ? 'TIME_LIMIT' : records.length ? 'OK' : 'ZERO_DEALS', min_pct: minPct, max_suspect_pct: MAX_DEEP_PCT,
-  pages_fetched: requests, total_fetched: rawRows, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
+  status: blocked ? 'BLOCKED' : timedOut ? 'TIME_LIMIT' : freshRecords.length ? 'OK' : 'ZERO_DEALS', min_pct: minPct, max_suspect_pct: MAX_DEEP_PCT,
+  pages_fetched: requests, total_fetched: rawRows, fresh_count: freshRecords.length, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
  };
- const ok = !blocked && !timedOut && records.length > 0;
+ // Luot moi doc duoc mon (ke ca bi chan giua chung) thi ghi ban cong don; 0 mon moi = loi, giu ban cu.
+ const ok = freshRecords.length > 0;
  if (ok) await writeJsonAtomic(resolve(out), payload);
  return {...payload, ok, file: ok ? resolve(out) : null};
 }
