@@ -2,27 +2,27 @@
  "schema": "jayt-at-deep-deals-v1",
  "job": "at-deep-deals",
  "status": "PARTIAL",
- "observed_at": "2026-12-09T23:30:54.516Z",
- "generated_at": "2026-12-09T23:30:54.516Z",
+ "observed_at": "2026-12-10T00:55:40.849Z",
+ "generated_at": "2026-12-10T00:55:40.849Z",
  "max_age_hours": 10,
  "cap_per_platform": 200,
  "min_discount_pct": 30,
  "max_discount_pct": 90,
  "counts": {
-  "total": 441,
+  "total": 447,
   "by_platform": {
    "lazada": 200,
    "cellphones": 200,
    "tiki": 0,
    "shopee": 0,
-   "tiktokshop": 41
+   "tiktokshop": 47
   },
   "deep50_by_platform": {
    "lazada": 199,
    "cellphones": 58,
    "tiki": 0,
    "shopee": 0,
-   "tiktokshop": 19
+   "tiktokshop": 22
   }
  },
  "platforms": {
@@ -86,20 +86,17 @@
    "domain": "shopee.vn",
    "status": "NO_DATA",
    "files_expected": 4,
-   "files_used": 2,
-   "files_stale": 2,
+   "files_used": 0,
+   "files_stale": 4,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 882,
+   "scanned": 0,
    "qualified": 0,
    "kept": 0,
    "deep50": 0,
    "target_min_met": false,
-   "latest_scan_at": "2026-12-09T13:34:10.705Z",
-   "dropped": {
-    "ORIGINAL_PRICE_UNVERIFIED": 880,
-    "TITLE_INVALID": 2
-   }
+   "latest_scan_at": null,
+   "dropped": {}
   },
   "tiktokshop": {
    "domain": "tiktok.com",
@@ -109,12 +106,12 @@
    "files_stale": 0,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 42,
-   "qualified": 41,
-   "kept": 41,
-   "deep50": 19,
+   "scanned": 48,
+   "qualified": 47,
+   "kept": 47,
+   "deep50": 22,
    "target_min_met": false,
-   "latest_scan_at": "2026-12-09T23:30:54.516Z",
+   "latest_scan_at": "2026-12-10T00:55:40.849Z",
    "dropped": {
     "DISCOUNT_BELOW_THRESHOLD": 1
    }
@@ -124,9 +121,9 @@
  "warnings": [
   "Đã bỏ qua 6 tệp quét cũ hơn 10 giờ của sàn Lazada",
   "Chưa có tệp quét còn hạn cho sàn Tiki",
-  "Đã bỏ qua 2 tệp quét cũ hơn 10 giờ của sàn Shopee",
-  "Sàn Shopee hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100",
-  "Sàn TikTok Shop hiện có 41 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
+  "Đã bỏ qua 4 tệp quét cũ hơn 10 giờ của sàn Shopee",
+  "Chưa có tệp quét còn hạn cho sàn Shopee",
+  "Sàn TikTok Shop hiện có 47 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
  ],
  "diagnostics": {
   "scan_dir": "state/at-scan",
@@ -148,61 +145,61 @@
     "items": 2091
    },
    {
-    "file": "shopee.vn-b2.json",
-    "at": "2026-12-09T13:34:06.333Z",
-    "items": 797
-   },
-   {
-    "file": "shopee.vn-b3.json",
-    "at": "2026-12-09T13:34:10.705Z",
-    "items": 85
-   },
-   {
     "file": "tiktok.com.json",
-    "at": "2026-12-09T23:30:54.516Z",
-    "items": 42
+    "at": "2026-12-10T00:55:40.849Z",
+    "items": 48
    }
   ],
   "stale_files": [
    {
     "file": "lazada.vn-1.json",
     "at": "2026-12-09T02:04:00.749Z",
-    "age_hours": 21.4
+    "age_hours": 22.9
    },
    {
     "file": "lazada.vn-2.json",
     "at": "2026-12-09T11:03:34.887Z",
-    "age_hours": 12.5
+    "age_hours": 13.9
    },
    {
     "file": "lazada.vn-3.json",
     "at": "2026-12-08T20:04:36.937Z",
-    "age_hours": 27.4
+    "age_hours": 28.9
    },
    {
     "file": "lazada.vn-4.json",
     "at": "2026-12-09T05:02:53.992Z",
-    "age_hours": 18.5
+    "age_hours": 19.9
    },
    {
     "file": "lazada.vn-5.json",
     "at": "2026-12-08T13:31:00.767Z",
-    "age_hours": 34
+    "age_hours": 35.4
    },
    {
     "file": "lazada.vn-7.json",
     "at": "2026-12-08T08:36:03.329Z",
-    "age_hours": 38.9
+    "age_hours": 40.3
    },
    {
     "file": "shopee.vn-b0.json",
     "at": "2026-12-09T07:59:33.455Z",
-    "age_hours": 15.5
+    "age_hours": 16.9
    },
    {
     "file": "shopee.vn-b1.json",
     "at": "2026-12-09T08:00:25.715Z",
-    "age_hours": 15.5
+    "age_hours": 16.9
+   },
+   {
+    "file": "shopee.vn-b2.json",
+    "at": "2026-12-09T13:34:06.333Z",
+    "age_hours": 11.4
+   },
+   {
+    "file": "shopee.vn-b3.json",
+    "at": "2026-12-09T13:34:10.705Z",
+    "age_hours": 11.4
    }
   ],
   "missing_files": [
@@ -213,9 +210,7 @@
    "EXCLUDED_PRODUCT": 612,
    "DISCOUNT_BELOW_THRESHOLD": 459,
    "CAPPED_OVER_LIMIT": 44820,
-   "USED_ITEM": 683,
-   "ORIGINAL_PRICE_UNVERIFIED": 880,
-   "TITLE_INVALID": 2
+   "USED_ITEM": 683
   }
  },
  "go_links": {
@@ -282,6 +277,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fnuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
    "url": "https://www.lazada.vn/products/nuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
    "observed_at": "2026-12-09T17:04:20.172Z"
+  },
+  "at-tiktokshop-1738517046116976224": {
+   "id": "tiktokshop:1738517046116976224",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738517046116976224",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738517046116976224%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738517046116976224?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-lazada-476_1604458104": {
    "id": "lazada:476_1604458104",
@@ -1617,15 +1620,7 @@
    "go_link": "/go/at-tiktokshop-1738472372925990484",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738472372925990484%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738472372925990484?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
-  "at-tiktokshop-1738472385416562260": {
-   "id": "tiktokshop:1738472385416562260",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738472385416562260",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738472385416562260%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738472385416562260?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-lazada-476_1729462638": {
    "id": "lazada:476_1729462638",
@@ -1833,15 +1828,7 @@
    "go_link": "/go/at-tiktokshop-1736124208046704610",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736124208046704610%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1736124208046704610?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
-  "at-tiktokshop-1731177987160639672": {
-   "id": "tiktokshop:1731177987160639672",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1731177987160639672",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731177987160639672%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1731177987160639672?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_67563": {
    "id": "cellphones:3049_67563",
@@ -1857,7 +1844,7 @@
    "go_link": "/go/at-tiktokshop-1734278377008891809",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734278377008891809%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1734278377008891809?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_67521": {
    "id": "cellphones:3049_67521",
@@ -1897,7 +1884,7 @@
    "go_link": "/go/at-tiktokshop-1732109826925037438",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732109826925037438%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1732109826925037438?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_54417": {
    "id": "cellphones:3049_54417",
@@ -1913,7 +1900,7 @@
    "go_link": "/go/at-tiktokshop-1734467682069677060",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734467682069677060%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1734467682069677060?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_96604": {
    "id": "cellphones:3049_96604",
@@ -1939,13 +1926,37 @@
    "url": "https://cellphones.com.vn/tai-nghe-chup-tai-alpha-works-lite-500.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1738601066133030194": {
-   "id": "tiktokshop:1738601066133030194",
+  "at-tiktokshop-1738490519890724768": {
+   "id": "tiktokshop:1738490519890724768",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738601066133030194",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738601066133030194%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738601066133030194?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "go_link": "/go/at-tiktokshop-1738490519890724768",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738490519890724768%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738490519890724768?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738496832248317185": {
+   "id": "tiktokshop:1738496832248317185",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738496832248317185",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738496832248317185%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738496832248317185?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738514309227186146": {
+   "id": "tiktokshop:1738514309227186146",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738514309227186146",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738514309227186146%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738514309227186146?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738750146501052243": {
+   "id": "tiktokshop:1738750146501052243",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738750146501052243",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738750146501052243%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738750146501052243?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_84368": {
    "id": "cellphones:3049_84368",
@@ -1963,21 +1974,13 @@
    "url": "https://cellphones.com.vn/tai-nghe-chup-tai-baseus-bowie-h1i.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1730301812041680958": {
-   "id": "tiktokshop:1730301812041680958",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1730301812041680958",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730301812041680958%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1730301812041680958?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
   "at-tiktokshop-1732678987329275577": {
    "id": "tiktokshop:1732678987329275577",
    "platform": "tiktokshop",
    "go_link": "/go/at-tiktokshop-1732678987329275577",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732678987329275577%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1732678987329275577?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_109740": {
    "id": "cellphones:3049_109740",
@@ -2009,7 +2012,7 @@
    "go_link": "/go/at-tiktokshop-1738897428292535705",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738897428292535705%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738897428292535705?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_102238": {
    "id": "cellphones:3049_102238",
@@ -2026,14 +2029,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-chieu-mini-eroc-mega-full-hd.html",
    "url": "https://cellphones.com.vn/may-chieu-mini-eroc-mega-full-hd.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
-  },
-  "at-tiktokshop-1738839733043758976": {
-   "id": "tiktokshop:1738839733043758976",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738839733043758976",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738839733043758976%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738839733043758976?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
   },
   "at-cellphones-3049_118597": {
    "id": "cellphones:3049_118597",
@@ -2115,14 +2110,6 @@
    "url": "https://cellphones.com.vn/tai-nghe-bluetooth-edifier-w110t.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1736488484763239592": {
-   "id": "tiktokshop:1736488484763239592",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1736488484763239592",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
   "at-cellphones-3049_126606": {
    "id": "cellphones:3049_126606",
    "platform": "cellphones",
@@ -2171,6 +2158,14 @@
    "url": "https://cellphones.com.vn/tai-nghe-khong-day-qcy-airlybuds-lite.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
+  "at-tiktokshop-1736488484763239592": {
+   "id": "tiktokshop:1736488484763239592",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1736488484763239592",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
   "at-cellphones-3049_79129": {
    "id": "cellphones:3049_79129",
    "platform": "cellphones",
@@ -2217,7 +2212,7 @@
    "go_link": "/go/at-tiktokshop-1738767303349535757",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738767303349535757%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738767303349535757?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_134106": {
    "id": "cellphones:3049_134106",
@@ -2355,14 +2350,6 @@
    "url": "https://cellphones.com.vn/beecube-remotee-lightning.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1738407187431392565": {
-   "id": "tiktokshop:1738407187431392565",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738407187431392565",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738407187431392565%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738407187431392565?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
   "at-cellphones-3049_121761": {
    "id": "cellphones:3049_121761",
    "platform": "cellphones",
@@ -2395,21 +2382,13 @@
    "url": "https://cellphones.com.vn/usb-kingston-datatraveler-exodia-dtx-64gb.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1738948296537900503": {
-   "id": "tiktokshop:1738948296537900503",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738948296537900503",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738948296537900503%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738948296537900503?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
   "at-tiktokshop-1730314033794222431": {
    "id": "tiktokshop:1730314033794222431",
    "platform": "tiktokshop",
    "go_link": "/go/at-tiktokshop-1730314033794222431",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730314033794222431%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1730314033794222431?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1738714798031668391": {
    "id": "tiktokshop:1738714798031668391",
@@ -2417,7 +2396,39 @@
    "go_link": "/go/at-tiktokshop-1738714798031668391",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738714798031668391%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738714798031668391?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738408384966133038": {
+   "id": "tiktokshop:1738408384966133038",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738408384966133038",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738408384966133038%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738408384966133038?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738478744768972355": {
+   "id": "tiktokshop:1738478744768972355",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738478744768972355",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738478744768972355%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738478744768972355?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738481751032628868": {
+   "id": "tiktokshop:1738481751032628868",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738481751032628868",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738481751032628868%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738481751032628868?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738499658832250819": {
+   "id": "tiktokshop:1738499658832250819",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738499658832250819",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738499658832250819%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738499658832250819?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1738732940169873177": {
    "id": "tiktokshop:1738732940169873177",
@@ -2425,7 +2436,15 @@
    "go_link": "/go/at-tiktokshop-1738732940169873177",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738732940169873177%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738732940169873177?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1738774508308366584": {
+   "id": "tiktokshop:1738774508308366584",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738774508308366584",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738774508308366584%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738774508308366584?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_106668": {
    "id": "cellphones:3049_106668",
@@ -2603,21 +2622,13 @@
    "url": "https://cellphones.com.vn/op-lung-iphone-16e-15-13-14-tgvis-space-explore.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1738636157703521543": {
-   "id": "tiktokshop:1738636157703521543",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738636157703521543",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738636157703521543%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738636157703521543?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
   "at-tiktokshop-1738953027686139552": {
    "id": "tiktokshop:1738953027686139552",
    "platform": "tiktokshop",
    "go_link": "/go/at-tiktokshop-1738953027686139552",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738953027686139552%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738953027686139552?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_101942": {
    "id": "cellphones:3049_101942",
@@ -2689,7 +2700,7 @@
    "go_link": "/go/at-tiktokshop-1738408872074642707",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738408872074642707%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738408872074642707?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_114740": {
    "id": "cellphones:3049_114740",
@@ -3145,7 +3156,7 @@
    "go_link": "/go/at-tiktokshop-1738812491426465742",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738812491426465742%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738812491426465742?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_57103": {
    "id": "cellphones:3049_57103",
@@ -3361,7 +3372,7 @@
    "go_link": "/go/at-tiktokshop-1731407455739743216",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731407455739743216%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1731407455739743216?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-cellphones-3049_29949": {
    "id": "cellphones:3049_29949",
@@ -3603,21 +3614,13 @@
    "url": "https://cellphones.com.vn/op-lung-samsung-galaxy-a36-zagg-crystal-palace-lite-clear.html",
    "observed_at": "2026-12-09T22:26:31.215Z"
   },
-  "at-tiktokshop-1729991245881248165": {
-   "id": "tiktokshop:1729991245881248165",
+  "at-tiktokshop-1738764203559388561": {
+   "id": "tiktokshop:1738764203559388561",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1729991245881248165",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991245881248165%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1729991245881248165?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
-  "at-tiktokshop-1732565966714275237": {
-   "id": "tiktokshop:1732565966714275237",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1732565966714275237",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732565966714275237%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1732565966714275237?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "go_link": "/go/at-tiktokshop-1738764203559388561",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738764203559388561%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738764203559388561?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1736201160599111446": {
    "id": "tiktokshop:1736201160599111446",
@@ -3625,15 +3628,23 @@
    "go_link": "/go/at-tiktokshop-1736201160599111446",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736201160599111446%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1736201160599111446?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
-  "at-tiktokshop-1736238576703407301": {
-   "id": "tiktokshop:1736238576703407301",
+  "at-tiktokshop-1729991245881248165": {
+   "id": "tiktokshop:1729991245881248165",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1736238576703407301",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736238576703407301%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1736238576703407301?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "go_link": "/go/at-tiktokshop-1729991245881248165",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991245881248165%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1729991245881248165?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1732565966714275237": {
+   "id": "tiktokshop:1732565966714275237",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1732565966714275237",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732565966714275237%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1732565966714275237?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1732566875402831269": {
    "id": "tiktokshop:1732566875402831269",
@@ -3641,7 +3652,15 @@
    "go_link": "/go/at-tiktokshop-1732566875402831269",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732566875402831269%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1732566875402831269?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1736238576703407301": {
+   "id": "tiktokshop:1736238576703407301",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1736238576703407301",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736238576703407301%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1736238576703407301?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1736786766928381125": {
    "id": "tiktokshop:1736786766928381125",
@@ -3649,7 +3668,7 @@
    "go_link": "/go/at-tiktokshop-1736786766928381125",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736786766928381125%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1736786766928381125?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1738453211099595973": {
    "id": "tiktokshop:1738453211099595973",
@@ -3657,7 +3676,7 @@
    "go_link": "/go/at-tiktokshop-1738453211099595973",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738453211099595973%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738453211099595973?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1729619471961656105": {
    "id": "tiktokshop:1729619471961656105",
@@ -3665,7 +3684,15 @@
    "go_link": "/go/at-tiktokshop-1729619471961656105",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729619471961656105%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1729619471961656105?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1734082044394768015": {
+   "id": "tiktokshop:1734082044394768015",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1734082044394768015",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734082044394768015%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1734082044394768015?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1729622970679396577": {
    "id": "tiktokshop:1729622970679396577",
@@ -3673,7 +3700,7 @@
    "go_link": "/go/at-tiktokshop-1729622970679396577",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729622970679396577%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1729622970679396577?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1731583500171576517": {
    "id": "tiktokshop:1731583500171576517",
@@ -3681,7 +3708,7 @@
    "go_link": "/go/at-tiktokshop-1731583500171576517",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731583500171576517%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1731583500171576517?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1738196738795997167": {
    "id": "tiktokshop:1738196738795997167",
@@ -3689,7 +3716,7 @@
    "go_link": "/go/at-tiktokshop-1738196738795997167",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738196738795997167%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738196738795997167?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1738894218960668558": {
    "id": "tiktokshop:1738894218960668558",
@@ -3697,7 +3724,7 @@
    "go_link": "/go/at-tiktokshop-1738894218960668558",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738894218960668558%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738894218960668558?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-lazada-476_6205637702": {
    "id": "lazada:476_6205637702",
@@ -3713,15 +3740,7 @@
    "go_link": "/go/at-tiktokshop-1733712064083691255",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733712064083691255%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1733712064083691255?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
-  },
-  "at-tiktokshop-1729756126645291205": {
-   "id": "tiktokshop:1729756126645291205",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1729756126645291205",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729756126645291205%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1729756126645291205?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1732310349289260767": {
    "id": "tiktokshop:1732310349289260767",
@@ -3729,7 +3748,23 @@
    "go_link": "/go/at-tiktokshop-1732310349289260767",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732310349289260767%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1732310349289260767?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1729756126645291205": {
+   "id": "tiktokshop:1729756126645291205",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1729756126645291205",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729756126645291205%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1729756126645291205?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1729623758302775493": {
+   "id": "tiktokshop:1729623758302775493",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1729623758302775493",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729623758302775493%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1729623758302775493?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1730811615793481832": {
    "id": "tiktokshop:1730811615793481832",
@@ -3737,7 +3772,7 @@
    "go_link": "/go/at-tiktokshop-1730811615793481832",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730811615793481832%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1730811615793481832?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
   },
   "at-tiktokshop-1731025095048202437": {
    "id": "tiktokshop:1731025095048202437",
@@ -3745,7 +3780,15 @@
    "go_link": "/go/at-tiktokshop-1731025095048202437",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731025095048202437%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1731025095048202437?region=VN&local=en",
-   "observed_at": "2026-12-09T23:30:54.516Z"
+   "observed_at": "2026-12-10T00:55:40.849Z"
+  },
+  "at-tiktokshop-1737645614222181381": {
+   "id": "tiktokshop:1737645614222181381",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1737645614222181381",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737645614222181381%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1737645614222181381?region=VN&local=en",
+   "observed_at": "2026-12-10T00:55:40.849Z"
   }
  },
  "records": [
@@ -4019,6 +4062,40 @@
     "scan_file": "lazada.vn-0.json",
     "observed_at": "2026-12-09T17:04:20.172Z",
     "source_updated_at": "2026-12-09T17:04:20.172Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738517046116976224",
+   "product_id": "1738517046116976224",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Dr.e BayFU Dạng Túi 10ml - SPF50+ PA++++, Chống Nước, Không Bết Dính, Bảo Vệ Da Tối Ưu Cho Mọi Loại Da,kem chống nắng nâng tone da dầu，",
+   "category": null,
+   "shop_name": "MirenWell",
+   "currency": "VND",
+   "price_vnd": 11520,
+   "price_original": 96000,
+   "sale_pct_declared": 88,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 88%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/755f5f8e6d99471bab10adcc9196cc1a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738517046116976224?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738517046116976224%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738517046116976224",
+   "go_link": "/go/at-tiktokshop-1738517046116976224",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -9684,53 +9761,19 @@
    "discount_label": "Sàn khai giảm 76%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/91a4eaf24ee4428f876b0a91e02defe1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/91a4eaf24ee4428f876b0a91e02defe1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738472372925990484?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738472372925990484%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738472372925990484",
    "go_link": "/go/at-tiktokshop-1738472372925990484",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1738472385416562260",
-   "product_id": "1738472385416562260",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Beplain Kem chống nắng Sunmuse Moisture Sunscreen SPF50+ PA++++ 50ml",
-   "category": null,
-   "shop_name": "Watsonstore online",
-   "currency": "VND",
-   "price_vnd": 95000,
-   "price_original": 413000,
-   "sale_pct_declared": 76,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 76%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8f99be6270e844ff814c034a826f4173~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738472385416562260?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738472385416562260%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738472385416562260",
-   "go_link": "/go/at-tiktokshop-1738472385416562260",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -10602,53 +10645,19 @@
    "discount_label": "Sàn khai giảm 72%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5eb436ca2f5a4d16a21694122703b44c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5eb436ca2f5a4d16a21694122703b44c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736124208046704610?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736124208046704610%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1736124208046704610",
    "go_link": "/go/at-tiktokshop-1736124208046704610",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1731177987160639672",
-   "product_id": "1731177987160639672",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "[MUA 1 TẶNG 1 - Date 05/2027] Kem Chống Nắng Vật Lý Lai Hóa Học THE SAEM Pink Sun Cream EX SPF50+/PA++++ 50g x 2 Skincare Sunscreen",
-   "category": null,
-   "shop_name": "THE SAEM VietNam",
-   "currency": "VND",
-   "price_vnd": 178200,
-   "price_original": 614000,
-   "sale_pct_declared": 70,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 70%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/539bce9d55774e1fba9d3ff459e7a420~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1731177987160639672?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731177987160639672%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1731177987160639672",
-   "go_link": "/go/at-tiktokshop-1731177987160639672",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -10704,19 +10713,19 @@
    "discount_label": "Sàn khai giảm 64%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f12cf3c4bfe4271a129ebf6e9f85d94~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f12cf3c4bfe4271a129ebf6e9f85d94~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1734278377008891809?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734278377008891809%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1734278377008891809",
    "go_link": "/go/at-tiktokshop-1734278377008891809",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -10879,14 +10888,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732109826925037438%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1732109826925037438",
    "go_link": "/go/at-tiktokshop-1732109826925037438",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -10942,19 +10951,19 @@
    "discount_label": "Sàn khai giảm 60%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/00df2ffb245e4b69b90c6295234d8345~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/00df2ffb245e4b69b90c6295234d8345~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1734467682069677060?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734467682069677060%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1734467682069677060",
    "go_link": "/go/at-tiktokshop-1734467682069677060",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -11060,17 +11069,17 @@
    }
   },
   {
-   "id": "tiktokshop:1738601066133030194",
-   "product_id": "1738601066133030194",
+   "id": "tiktokshop:1738490519890724768",
+   "product_id": "1738490519890724768",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Sữa rửa mặt 377, làm sạch sâu, hỗ trợ giảm mụn, không khô căng",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
    "category": null,
-   "shop_name": "Nysa Beauty Store",
+   "shop_name": "Touch Up Kit",
    "currency": "VND",
-   "price_vnd": 56961,
-   "price_original": 142000,
+   "price_vnd": 40180,
+   "price_original": 98000,
    "sale_pct_declared": 59,
    "price_tier": "B",
    "price_evidence_tier": "TIER_B_DECLARED_ONLY",
@@ -11078,19 +11087,121 @@
    "discount_label": "Sàn khai giảm 59%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a0af8a0b282e4194ba45cdc83143fae6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738601066133030194?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738601066133030194%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738601066133030194",
-   "go_link": "/go/at-tiktokshop-1738601066133030194",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738490519890724768?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738490519890724768%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738490519890724768",
+   "go_link": "/go/at-tiktokshop-1738490519890724768",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738496832248317185",
+   "product_id": "1738496832248317185",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "Pulse Beauty",
+   "currency": "VND",
+   "price_vnd": 40180,
+   "price_original": 98000,
+   "sale_pct_declared": 59,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 59%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738496832248317185?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738496832248317185%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738496832248317185",
+   "go_link": "/go/at-tiktokshop-1738496832248317185",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738514309227186146",
+   "product_id": "1738514309227186146",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "Dream Pop Beauty",
+   "currency": "VND",
+   "price_vnd": 40180,
+   "price_original": 98000,
+   "sale_pct_declared": 59,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 59%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738514309227186146?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738514309227186146%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738514309227186146",
+   "go_link": "/go/at-tiktokshop-1738514309227186146",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738750146501052243",
+   "product_id": "1738750146501052243",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "AuraMist Glow",
+   "currency": "VND",
+   "price_vnd": 39749,
+   "price_original": 97000,
+   "sale_pct_declared": 59,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 59%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738750146501052243?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738750146501052243%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738750146501052243",
+   "go_link": "/go/at-tiktokshop-1738750146501052243",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -11162,40 +11273,6 @@
    }
   },
   {
-   "id": "tiktokshop:1730301812041680958",
-   "product_id": "1730301812041680958",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "KEM CHỐNG NẮNG HALAVI MULTI-LAYER SUNSCREEN",
-   "category": null,
-   "shop_name": "Hoài Vân Beauty Shop",
-   "currency": "VND",
-   "price_vnd": 285126,
-   "price_original": 679000,
-   "sale_pct_declared": 58,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 58%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/1f46a11ea9b84180aaf662de5fb01d71~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1730301812041680958?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730301812041680958%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1730301812041680958",
-   "go_link": "/go/at-tiktokshop-1730301812041680958",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
    "id": "tiktokshop:1732678987329275577",
    "product_id": "1732678987329275577",
    "platform": "tiktokshop",
@@ -11214,19 +11291,19 @@
    "discount_label": "Sàn khai giảm 58%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1fe1ef6b1b424188a46618ffc6d0d603~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p19-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1fe1ef6b1b424188a46618ffc6d0d603~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1732678987329275577?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732678987329275577%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1732678987329275577",
    "go_link": "/go/at-tiktokshop-1732678987329275577",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -11350,19 +11427,19 @@
    "discount_label": "Sàn khai giảm 56%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/88a2c2bc8b5a49be81d517c24475221d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/88a2c2bc8b5a49be81d517c24475221d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738897428292535705?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738897428292535705%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738897428292535705",
    "go_link": "/go/at-tiktokshop-1738897428292535705",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -11431,40 +11508,6 @@
     "scan_file": "cellphones.com.vn.json",
     "observed_at": "2026-12-09T22:26:31.215Z",
     "source_updated_at": "2026-12-09T22:26:31.215Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1738839733043758976",
-   "product_id": "1738839733043758976",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "[35mlx3] SET 3 Kem chống nắng Nâng Tone White Truffle Tone Up Suncream 35ml SPF50+ PA++++",
-   "category": null,
-   "shop_name": "d'Alba piedmont VN",
-   "currency": "VND",
-   "price_vnd": 855000,
-   "price_original": 1943000,
-   "sale_pct_declared": 55,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 55%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/6d7622302f064187a28d988b7d701dba~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738839733043758976?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738839733043758976%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738839733043758976",
-   "go_link": "/go/at-tiktokshop-1738839733043758976",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
    }
   },
   {
@@ -11808,40 +11851,6 @@
    }
   },
   {
-   "id": "tiktokshop:1736488484763239592",
-   "product_id": "1736488484763239592",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "🔥Gấu Bông túi đậu mèo chất lượng cao, Chất liệu thân thiện với da, đổ đầy kép hạt bông lông vũ, mềm mại, giảm áp lực và đàn hồi tốt.Nhiều Kiểu Mèo Để Lựa Chọn, Lựa chọn hàng đầu cho những người yêu m",
-   "category": null,
-   "shop_name": "AuraToys",
-   "currency": "VND",
-   "price_vnd": 130660,
-   "price_original": 278000,
-   "sale_pct_declared": 53,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 53%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e82161c20a724756812690552db2d0e6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1736488484763239592",
-   "go_link": "/go/at-tiktokshop-1736488484763239592",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
    "id": "cellphones:3049_126606",
    "product_id": "3049_126606",
    "platform": "cellphones",
@@ -12046,6 +12055,40 @@
    }
   },
   {
+   "id": "tiktokshop:1736488484763239592",
+   "product_id": "1736488484763239592",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "🔥Gấu Bông túi đậu mèo chất lượng cao, Chất liệu thân thiện với da, đổ đầy kép hạt bông lông vũ, mềm mại, giảm áp lực và đàn hồi tốt.Nhiều Kiểu Mèo Để Lựa Chọn, Lựa chọn hàng đầu cho những người yêu m",
+   "category": null,
+   "shop_name": "AuraToys",
+   "currency": "VND",
+   "price_vnd": 127880,
+   "price_original": 272000,
+   "sale_pct_declared": 52,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 52%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e82161c20a724756812690552db2d0e6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1736488484763239592?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736488484763239592%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1736488484763239592",
+   "go_link": "/go/at-tiktokshop-1736488484763239592",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
    "id": "cellphones:3049_79129",
    "product_id": "3049_79129",
    "platform": "cellphones",
@@ -12234,19 +12277,19 @@
    "discount_label": "Sàn khai giảm 51%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/7d093dfbc58d410f821eab099d340285~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/7d093dfbc58d410f821eab099d340285~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738767303349535757?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738767303349535757%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738767303349535757",
    "go_link": "/go/at-tiktokshop-1738767303349535757",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -12828,40 +12871,6 @@
    }
   },
   {
-   "id": "tiktokshop:1738407187431392565",
-   "product_id": "1738407187431392565",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "La Roche - Posay Anthelios UVMUNE400 Kem Chống Nắng 50ml SPF50+ PA++++ Chống Tia UVA UVB Không Nhờn Da Dầu Hỗn Hợp",
-   "category": null,
-   "shop_name": "kentinac0c0",
-   "currency": "VND",
-   "price_vnd": 340000,
-   "price_original": 680000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ee745091ee884803aad8260c5d1dc334~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738407187431392565?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738407187431392565%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738407187431392565",
-   "go_link": "/go/at-tiktokshop-1738407187431392565",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
    "id": "cellphones:3049_121761",
    "product_id": "3049_121761",
    "platform": "cellphones",
@@ -12998,40 +13007,6 @@
    }
   },
   {
-   "id": "tiktokshop:1738948296537900503",
-   "product_id": "1738948296537900503",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Sữa Rửa Mặt Kiểm Soát Dầu cho da dầu – làm sạch bụi bẩn, da dịu nhẹ",
-   "category": null,
-   "shop_name": "Elowyn Glow",
-   "currency": "VND",
-   "price_vnd": 117481,
-   "price_original": 235000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/bd750fdfa9c344b5ab6dc3fe356d1acf~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738948296537900503?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738948296537900503%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738948296537900503",
-   "go_link": "/go/at-tiktokshop-1738948296537900503",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
    "id": "tiktokshop:1730314033794222431",
    "product_id": "1730314033794222431",
    "platform": "tiktokshop",
@@ -13050,19 +13025,19 @@
    "discount_label": "Sàn khai giảm 50%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/59100f39477444e593b0a42e0ddb2099~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/59100f39477444e593b0a42e0ddb2099~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1730314033794222431?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730314033794222431%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1730314033794222431",
    "go_link": "/go/at-tiktokshop-1730314033794222431",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -13089,14 +13064,150 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738714798031668391%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738714798031668391",
    "go_link": "/go/at-tiktokshop-1738714798031668391",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738408384966133038",
+   "product_id": "1738408384966133038",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "HikeVintage Knit Vest",
+   "currency": "VND",
+   "price_vnd": 49000,
+   "price_original": 98000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738408384966133038?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738408384966133038%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738408384966133038",
+   "go_link": "/go/at-tiktokshop-1738408384966133038",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738478744768972355",
+   "product_id": "1738478744768972355",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "Mướt Mà Beauty",
+   "currency": "VND",
+   "price_vnd": 49000,
+   "price_original": 98000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738478744768972355?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738478744768972355%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738478744768972355",
+   "go_link": "/go/at-tiktokshop-1738478744768972355",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738481751032628868",
+   "product_id": "1738481751032628868",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "One Drop Beauty",
+   "currency": "VND",
+   "price_vnd": 49000,
+   "price_original": 98000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738481751032628868?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738481751032628868%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738481751032628868",
+   "go_link": "/go/at-tiktokshop-1738481751032628868",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738499658832250819",
+   "product_id": "1738499658832250819",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "Waffle Glow Co.",
+   "currency": "VND",
+   "price_vnd": 49000,
+   "price_original": 98000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738499658832250819?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738499658832250819%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738499658832250819",
+   "go_link": "/go/at-tiktokshop-1738499658832250819",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -13118,19 +13229,53 @@
    "discount_label": "Sàn khai giảm 50%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8469ad5f6e724bc3aaec2149340c06fc~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8469ad5f6e724bc3aaec2149340c06fc~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738732940169873177?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738732940169873177%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738732940169873177",
    "go_link": "/go/at-tiktokshop-1738732940169873177",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738774508308366584",
+   "product_id": "1738774508308366584",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem Chống Nắng Tông 11.11Mall LancerKing SPF50+ PA+++ 50g - Kiềm Dầu Nhẹ, Thoáng Da, Dùng Hằng Ngày",
+   "category": null,
+   "shop_name": "PureEclat Cosme",
+   "currency": "VND",
+   "price_vnd": 49000,
+   "price_original": 98000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p19-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c2a565116383400dbac13b74bd05bf9d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738774508308366584?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738774508308366584%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738774508308366584",
+   "go_link": "/go/at-tiktokshop-1738774508308366584",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -13882,40 +14027,6 @@
    }
   },
   {
-   "id": "tiktokshop:1738636157703521543",
-   "product_id": "1738636157703521543",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "CeraVe Sữa Rửa Mặt Foaming Facial Cleanser 236ml Cho Da Dầu Làm Sạch Sâu Dịu Nhẹ Cung Cấp Độ Ẩm Chăm Sóc Da Nam Và Nữ",
-   "category": null,
-   "shop_name": "CeraVault VN",
-   "currency": "VND",
-   "price_vnd": 280198,
-   "price_original": 560000,
-   "sale_pct_declared": 49,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 49%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4ee64c08cf5543e9b1c1f92341f33126~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738636157703521543?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738636157703521543%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738636157703521543",
-   "go_link": "/go/at-tiktokshop-1738636157703521543",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
    "id": "tiktokshop:1738953027686139552",
    "product_id": "1738953027686139552",
    "platform": "tiktokshop",
@@ -13934,19 +14045,19 @@
    "discount_label": "Sàn khai giảm 49%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/46e29eac1c914b939a30f09296c4aa69~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/46e29eac1c914b939a30f09296c4aa69~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738953027686139552?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738953027686139552%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738953027686139552",
    "go_link": "/go/at-tiktokshop-1738953027686139552",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -14240,19 +14351,19 @@
    "discount_label": "Sàn khai giảm 48%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1cb7814c9396441298288f9b2f4403e1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1cb7814c9396441298288f9b2f4403e1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738408872074642707?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738408872074642707%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738408872074642707",
    "go_link": "/go/at-tiktokshop-1738408872074642707",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -16178,19 +16289,19 @@
    "discount_label": "Sàn khai giảm 47%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f98218205b446b989085fc9bbdf9469~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f98218205b446b989085fc9bbdf9469~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738812491426465742?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738812491426465742%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738812491426465742",
    "go_link": "/go/at-tiktokshop-1738812491426465742",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -17096,19 +17207,19 @@
    "discount_label": "Sàn khai giảm 46%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/b2ec16c5320543e29649a983c2904e71~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/b2ec16c5320543e29649a983c2904e71~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1731407455739743216?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731407455739743216%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1731407455739743216",
    "go_link": "/go/at-tiktokshop-1731407455739743216",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18132,71 +18243,37 @@
    }
   },
   {
-   "id": "tiktokshop:1729991245881248165",
-   "product_id": "1729991245881248165",
+   "id": "tiktokshop:1738764203559388561",
+   "product_id": "1738764203559388561",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Combo 2 Bigsize - Nước tẩy trang bí đao Cocoon tẩy sạch makeup & giảm dầu 500ml",
+   "title": "Kem chống nắng mặt và cơ thể thương hiệu Sakura (Nhật Bản), bảo vệ khỏi tia UV, chống nước, chỉ số SPF 50, trọng lượng 50 g, mã K8K5",
    "category": null,
-   "shop_name": "Cocoon Vietnam",
+   "shop_name": "Forestmoonsee",
    "currency": "VND",
-   "price_vnd": 349000,
-   "price_original": 602000,
-   "sale_pct_declared": 42,
+   "price_vnd": 59248,
+   "price_original": 106000,
+   "sale_pct_declared": 44,
    "price_tier": "B",
    "price_evidence_tier": "TIER_B_DECLARED_ONLY",
    "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 42%",
+   "discount_label": "Sàn khai giảm 44%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/38a9f56debff4d15a20eef2fe70de44e~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1729991245881248165?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991245881248165%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1729991245881248165",
-   "go_link": "/go/at-tiktokshop-1729991245881248165",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c47445af3e804d40889251f9bae05b17~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738764203559388561?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738764203559388561%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738764203559388561",
+   "go_link": "/go/at-tiktokshop-1738764203559388561",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1732565966714275237",
-   "product_id": "1732565966714275237",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "COMBO 1 Bigsize - Nước tẩy trang bí đao Cocoon tẩy sạch makeup & giảm dầu 500ml + 1 Bigsize Gel bí đao rửa mặt Cocoon 310ml",
-   "category": null,
-   "shop_name": "Cocoon Vietnam",
-   "currency": "VND",
-   "price_vnd": 349000,
-   "price_original": 602000,
-   "sale_pct_declared": 42,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 42%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c7e8533593124ad5bcc291c2bbb9dae5~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732565966714275237?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732565966714275237%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1732565966714275237",
-   "go_link": "/go/at-tiktokshop-1732565966714275237",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18209,8 +18286,8 @@
    "category": null,
    "shop_name": "LUCENBASE COSMETIC.VN",
    "currency": "VND",
-   "price_vnd": 111860,
-   "price_original": 196000,
+   "price_vnd": 109480,
+   "price_original": 192000,
    "sale_pct_declared": 42,
    "price_tier": "B",
    "price_evidence_tier": "TIER_B_DECLARED_ONLY",
@@ -18218,19 +18295,121 @@
    "discount_label": "Sàn khai giảm 42%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0a8c85d71e4245feb0b178113680692a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0a8c85d71e4245feb0b178113680692a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736201160599111446?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736201160599111446%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1736201160599111446",
    "go_link": "/go/at-tiktokshop-1736201160599111446",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1729991245881248165",
+   "product_id": "1729991245881248165",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Combo 2 Bigsize - Nước tẩy trang bí đao Cocoon tẩy sạch makeup & giảm dầu 500ml",
+   "category": null,
+   "shop_name": "Cocoon Vietnam",
+   "currency": "VND",
+   "price_vnd": 303630,
+   "price_original": 523000,
+   "sale_pct_declared": 41,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 41%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/38a9f56debff4d15a20eef2fe70de44e~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1729991245881248165?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991245881248165%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1729991245881248165",
+   "go_link": "/go/at-tiktokshop-1729991245881248165",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1732565966714275237",
+   "product_id": "1732565966714275237",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "COMBO 1 Bigsize - Nước tẩy trang bí đao Cocoon tẩy sạch makeup & giảm dầu 500ml + 1 Bigsize Gel bí đao rửa mặt Cocoon 310ml",
+   "category": null,
+   "shop_name": "Cocoon Vietnam",
+   "currency": "VND",
+   "price_vnd": 303630,
+   "price_original": 523000,
+   "sale_pct_declared": 41,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 41%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c7e8533593124ad5bcc291c2bbb9dae5~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1732565966714275237?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732565966714275237%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1732565966714275237",
+   "go_link": "/go/at-tiktokshop-1732565966714275237",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1732566875402831269",
+   "product_id": "1732566875402831269",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "COMBO 2 Bigsize - Sữa rửa mặt nghệ Hưng Yên Cocoon giúp da sạch mịn và rạng rỡ 310ml",
+   "category": null,
+   "shop_name": "Cocoon Vietnam",
+   "currency": "VND",
+   "price_vnd": 312330,
+   "price_original": 521000,
+   "sale_pct_declared": 40,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 40%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/6008a97d3956466da7c0b8cc29784ce3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1732566875402831269?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732566875402831269%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1732566875402831269",
+   "go_link": "/go/at-tiktokshop-1732566875402831269",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18252,53 +18431,19 @@
    "discount_label": "Sàn khai giảm 39%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5a8cf6e8cf1747aaa37ee5b997b721e1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5a8cf6e8cf1747aaa37ee5b997b721e1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736238576703407301?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736238576703407301%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1736238576703407301",
    "go_link": "/go/at-tiktokshop-1736238576703407301",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1732566875402831269",
-   "product_id": "1732566875402831269",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "COMBO 2 Bigsize - Sữa rửa mặt nghệ Hưng Yên Cocoon giúp da sạch mịn và rạng rỡ 310ml",
-   "category": null,
-   "shop_name": "Cocoon Vietnam",
-   "currency": "VND",
-   "price_vnd": 359000,
-   "price_original": 598000,
-   "sale_pct_declared": 39,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 39%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/6008a97d3956466da7c0b8cc29784ce3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732566875402831269?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732566875402831269%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1732566875402831269",
-   "go_link": "/go/at-tiktokshop-1732566875402831269",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18320,19 +18465,19 @@
    "discount_label": "Sàn khai giảm 38%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/43cd853a6a774472bc61eb3dfcb3d3f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/43cd853a6a774472bc61eb3dfcb3d3f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736786766928381125?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736786766928381125%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1736786766928381125",
    "go_link": "/go/at-tiktokshop-1736786766928381125",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18354,19 +18499,19 @@
    "discount_label": "Sàn khai giảm 37%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e6e14c165bdb4108aed0885f5aeb58f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e6e14c165bdb4108aed0885f5aeb58f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738453211099595973?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738453211099595973%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738453211099595973",
    "go_link": "/go/at-tiktokshop-1738453211099595973",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18393,14 +18538,48 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729619471961656105%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1729619471961656105",
    "go_link": "/go/at-tiktokshop-1729619471961656105",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1734082044394768015",
+   "product_id": "1734082044394768015",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Áo Khoác Dạ Cúc Bấm Cổ Cao Phối Tay Kẻ Caro Nữ , Bran TĐZ Thu Đông Mặc Tết 2027",
+   "category": null,
+   "shop_name": "TĐZ - STORE",
+   "currency": "VND",
+   "price_vnd": 253820,
+   "price_original": 397000,
+   "sale_pct_declared": 36,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 36%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f6c3177560d427fb6663f38effb5055~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1734082044394768015?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734082044394768015%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1734082044394768015",
+   "go_link": "/go/at-tiktokshop-1734082044394768015",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18427,14 +18606,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729622970679396577%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1729622970679396577",
    "go_link": "/go/at-tiktokshop-1729622970679396577",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18456,19 +18635,19 @@
    "discount_label": "Sàn khai giảm 35%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ffaf9aa2f5ee423ab161ec821661b0f3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ffaf9aa2f5ee423ab161ec821661b0f3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1731583500171576517?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731583500171576517%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1731583500171576517",
    "go_link": "/go/at-tiktokshop-1731583500171576517",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18490,19 +18669,19 @@
    "discount_label": "Sàn khai giảm 35%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c17da8607fda4e92b40cade0fc6f8843~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c17da8607fda4e92b40cade0fc6f8843~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738196738795997167?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738196738795997167%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738196738795997167",
    "go_link": "/go/at-tiktokshop-1738196738795997167",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18524,19 +18703,19 @@
    "discount_label": "Sàn khai giảm 35%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/204add6797d94d3fb5707f5ff1865a46~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/204add6797d94d3fb5707f5ff1865a46~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738894218960668558?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738894218960668558%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738894218960668558",
    "go_link": "/go/at-tiktokshop-1738894218960668558",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18592,19 +18771,53 @@
    "discount_label": "Sàn khai giảm 33%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4dd9923c169f46709c9e528ceea17512~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4dd9923c169f46709c9e528ceea17512~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1733712064083691255?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733712064083691255%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1733712064083691255",
    "go_link": "/go/at-tiktokshop-1733712064083691255",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1732310349289260767",
+   "product_id": "1732310349289260767",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Combo 2 Sữa Rửa Mặt Cho Mọi Loại Da Cỏ Mềm Chiết Xuất Tơ Tằm 150ml Giúp Làm Sạch Dịu Nhẹ",
+   "category": null,
+   "shop_name": "Cỏ Mềm",
+   "currency": "VND",
+   "price_vnd": 208799,
+   "price_original": 312000,
+   "sale_pct_declared": 33,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 33%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c537f4ad64054538a01708b8077e4826~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1732310349289260767?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732310349289260767%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1732310349289260767",
+   "go_link": "/go/at-tiktokshop-1732310349289260767",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18626,33 +18839,33 @@
    "discount_label": "Sàn khai giảm 32%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d60941a1b8514f9ea7585334615abdf4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d60941a1b8514f9ea7585334615abdf4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1729756126645291205?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729756126645291205%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1729756126645291205",
    "go_link": "/go/at-tiktokshop-1729756126645291205",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
-   "id": "tiktokshop:1732310349289260767",
-   "product_id": "1732310349289260767",
+   "id": "tiktokshop:1729623758302775493",
+   "product_id": "1729623758302775493",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Combo 2 Sữa Rửa Mặt Cho Mọi Loại Da Cỏ Mềm Chiết Xuất Tơ Tằm 150ml Giúp Làm Sạch Dịu Nhẹ",
+   "title": "Skin1004 Sữa rửa mặt Madagascar Centella Ampoule Foam 125ml",
    "category": null,
-   "shop_name": "Cỏ Mềm",
+   "shop_name": "SammiShop Offical",
    "currency": "VND",
-   "price_vnd": 239999,
-   "price_original": 358000,
+   "price_vnd": 272580,
+   "price_original": 401000,
    "sale_pct_declared": 32,
    "price_tier": "B",
    "price_evidence_tier": "TIER_B_DECLARED_ONLY",
@@ -18660,19 +18873,19 @@
    "discount_label": "Sàn khai giảm 32%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c537f4ad64054538a01708b8077e4826~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732310349289260767?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732310349289260767%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1732310349289260767",
-   "go_link": "/go/at-tiktokshop-1732310349289260767",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ddf9fd441459465dacb8799e54a341d9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1729623758302775493?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729623758302775493%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1729623758302775493",
+   "go_link": "/go/at-tiktokshop-1729623758302775493",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18694,19 +18907,19 @@
    "discount_label": "Sàn khai giảm 32%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/466aa47039644196a6289d32491af3d8~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/466aa47039644196a6289d32491af3d8~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1730811615793481832?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730811615793481832%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1730811615793481832",
    "go_link": "/go/at-tiktokshop-1730811615793481832",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   },
   {
@@ -18728,19 +18941,53 @@
    "discount_label": "Sàn khai giảm 31%",
    "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
    "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d928233459f641adbd181d5bb4b1deaa~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d928233459f641adbd181d5bb4b1deaa~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1731025095048202437?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731025095048202437%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1731025095048202437",
    "go_link": "/go/at-tiktokshop-1731025095048202437",
-   "observed_at": "2026-12-09T23:30:54.516Z",
-   "source_updated_at": "2026-12-09T23:30:54.516Z",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-09T23:30:54.516Z",
-    "source_updated_at": "2026-12-09T23:30:54.516Z"
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1737645614222181381",
+   "product_id": "1737645614222181381",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Kem chống nắng dưỡng ẩm cho da mặt với màng lọc UV khoáng 30g, SPF 30 UVA/UVB, bảo vệ da khỏi nắng hàng ngày, công thức dịu nhẹ với dầu Moringa, thấm nhanh, lotion chống nắng cho mặt, chăm sóc da hàng",
+   "category": null,
+   "shop_name": "HuShop",
+   "currency": "VND",
+   "price_vnd": 72520,
+   "price_original": 104000,
+   "sale_pct_declared": 30,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 30%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5ce480f5593146fe85493bba17944830~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1737645614222181381?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737645614222181381%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1737645614222181381",
+   "go_link": "/go/at-tiktokshop-1737645614222181381",
+   "observed_at": "2026-12-10T00:55:40.849Z",
+   "source_updated_at": "2026-12-10T00:55:40.849Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-10T00:55:40.849Z",
+    "source_updated_at": "2026-12-10T00:55:40.849Z"
    }
   }
  ]
