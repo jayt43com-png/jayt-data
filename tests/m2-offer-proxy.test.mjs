@@ -45,6 +45,8 @@ test('proxy fetch: gửi khóa; URL bị chặn đọc qua Worker; Worker lỗi/
  const f1 = makeOfferProxyFetch(W, {key: 'abc', baseFetch: mk('2026-12-11T05:59:00Z'), now: () => now});
  assert.equal(await (await f1(SOURCES.dorabot_lazada)).text(), 'cached');
  assert.equal(seen[0], 'abc');
+ await makeOfferProxyFetch(W, {key: 'abc\r\n', baseFetch: mk('2026-12-11T05:59:00Z'), now: () => now})(SOURCES.dorabot_lazada);
+ assert.equal(seen.at(-1), 'abc', 'khóa dính xuống dòng được cắt');
  assert.equal(await (await f1('https://iprice.vn/o-nha-mua-sam/jcb-voucher-tiktok-shop/')).text(), 'cached');
  assert.equal(await (await f1('https://dealngon.vn/ma-giam-gia-lazada/')).text(), 'direct');
  assert.equal(await (await makeOfferProxyFetch(W, {key: 'abc', baseFetch: mk('2026-12-11T05:59:00Z', 404), now: () => now})(SOURCES.dorabot_lazada)).text(), 'direct');
