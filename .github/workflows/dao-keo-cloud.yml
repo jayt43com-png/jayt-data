@@ -20,7 +20,7 @@ jobs:
           node-version: '24'
       - run: node --test tests/dn-keo-d1.test.mjs
       - name: Dao uu dai
-        run: cd dao-keo && node dao-keo.mjs | tail -n 45
+        run: cd dao-keo && set -o pipefail && node dao-keo.mjs 2>&1 | tail -n 45
       - name: Luu goi len nhanh at-scan
         run: |
           git config user.name "github-actions[bot]"

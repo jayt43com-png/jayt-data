@@ -22,7 +22,7 @@ for (const u of posts) {
 }
 let cu = 0; try { cu = JSON.parse(fs.readFileSync(path.join(DIR, 'tho.json'), 'utf8')).raw.length; } catch { }
 fs.appendFileSync(path.join(DIR, 'nhat-ky.txt'), new Date().toISOString() + ' tho=' + raw.length + ' cu=' + cu + (raw.length < Math.max(40, cu / 2) ? ' LOI it qua, giu ban cu' : ' dat') + '\n');
-if (raw.length < Math.max(40, cu / 2)) process.exit(1);
+if (raw.length < Math.max(40, cu / 2)) { console.error('DAO_KEO_IT tho=' + raw.length + ' cu=' + cu + ' ' + JSON.stringify(log.map(x => [x.http, x.uu_dai ?? x.trang, x.loi || '', String(x.nguon).slice(-40)]))); process.exit(1); } /* 10/12 M5: in ly do de vong may khong do im lang */
 fs.writeFileSync(path.join(DIR, 'tho.json'), JSON.stringify({ luc: new Date().toISOString(), log, raw }, null, 1));
 const con = raw.filter(x => !x.hsd || x.hsd >= todayVN);
 console.log('trang', posts.length, 'tho', raw.length, 'con han', con.length, 'co ma', con.filter(x => x.code).length);
