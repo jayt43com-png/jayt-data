@@ -6,7 +6,7 @@ name: TikTok Shop Deep Deals Cloud Scan
 on:
   # Nguon chay tren GitHub la AccessTrade feed va lich su gia; khong doc trang TikTok bi captcha.
   schedule:
-    - cron: '23 */12 * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
       max_calls:

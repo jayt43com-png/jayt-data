@@ -2,8 +2,8 @@ name: Lazada public catalog cloud
 
 on:
   # Bật schedule sau khi đo độ phủ và tần suất chặn của Lazada.
-  # schedule:
-  #   - cron: '17 */4 * * *'
+  schedule:
+    - cron: '17 2,14 * * *'  # 10/12: 2 lan/ngay (09:17, 21:17 VN), Lazada chan khi goi day
   workflow_dispatch:
     inputs:
       min_pct:
