@@ -42,6 +42,17 @@ jobs:
           elif [ -n "$num" ]; then
             gh issue close "$num" --comment "Dat lai 100% luc run ${{ github.run_id }}."
           fi
+      - name: Bao dong dem luot bam chet (Issue rieng dem-bam; khong dung affiliate-boc vi cong deploy M6 chan theo nhan do, se chan luon ban sua)
+        run: |
+          ok=$(node -e "console.log(require('./state/cloud/affiliate-audit.json').demBam.ok)")
+          num=$(gh issue list --label dem-bam --state open --json number --jq '.[0].number' || true)
+          if [ "$ok" != "true" ]; then
+            body=$(node -e "const r=require('./state/cloud/affiliate-audit.json');console.log('click_daily ghi lan cuoi: '+r.demBam.lastDay+' ('+r.demBam.rule+'). Khong do duoc khach bam /go nen khong doi soat duoc don AccessTrade. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}')")
+            gh label create dem-bam --color B60205 --description 'M3-A: dem luot bam /go ngung ghi > 24 gio' 2>/dev/null || true
+            if [ -z "$num" ]; then gh issue create --title "M3-A: dem luot bam /go ngung ghi" --label dem-bam --body "$body"; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "click_daily co dong moi lai luc run ${{ github.run_id }}."
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

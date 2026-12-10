@@ -1,7 +1,7 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withCampaign, normalizeDealPayload, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
-import {classifyLink, collectFromHtml, tally} from '../scripts/affiliate-audit.mjs';
+import {classifyLink, collectFromHtml, tally, clickFreshness} from '../scripts/affiliate-audit.mjs';
 
 const P = 'https://go.isclix.com/deep_link/7056405346456083290';
 const sh = encodeURIComponent('https://shopee.vn/product/43806869/24036048685');
@@ -33,4 +33,13 @@ test('M3-A: phan loai link khach bam', () => {
   assert.deepEqual(e.map((x) => x.res.kind), ['tho']);
   const t = tally([{source: 'a', id: 1, link: 'l', res: {kind: 'ok', domain: 'shopee.vn'}}, {source: 'a', id: 2, link: 'l', res: {kind: 'tho', domain: 'shopee.vn'}}]);
   assert.equal(t.pct, 50);
+});
+
+test('dem-bam: bao chet khi click_daily khong co dong hom nay/hom qua (gio VN)', async () => {
+  const now = new Date('2026-12-10T12:00:00Z');
+  const q = day => async () => ({results: [{day}]});
+  assert.equal((await clickFreshness(q('2026-11-10'), now)).ok, false);
+  assert.equal((await clickFreshness(q(null), now)).ok, false);
+  assert.equal((await clickFreshness(q('2026-12-09'), now)).ok, true);
+  assert.equal((await clickFreshness(q('2026-12-10'), now)).ok, true);
 });

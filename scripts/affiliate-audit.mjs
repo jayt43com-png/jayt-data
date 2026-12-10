@@ -96,6 +96,14 @@ export async function fixLiveDeals(query, liveRows, nowIso) {
   return fixed;
 }
 
+export async function clickFreshness(query, now = new Date()) {
+  const vn = ms => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
+  const r = await query('SELECT MAX(day) AS day FROM click_daily', []);
+  const last = (r.results || [])[0]?.day || null;
+  const yesterday = vn(now.getTime() - 86400000);
+  return {lastDay: last, ok: !!last && last >= yesterday, rule: 'click_daily phai co dong ngay ' + yesterday + ' tro ve sau'};
+}
+
 export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false} = {}) {
   const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
   const liveRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
@@ -119,7 +127,9 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
     try { const t = await fetchHtml(p); html[p] = 'ok'; entries.push(...collectFromHtml(p, t)); } catch (e) { html[p] = 'loi: ' + String(e?.message || e).slice(0, 60); }
   }
   const t = tally(entries);
-  return {generatedAt: now.toISOString(), ...t, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
+  // 10/12 M3-A: dem luot bam /go chet tu 10/11 ma khong ai biet. click_daily theo ngay VN: hom nay hoac hom qua phai co dong.
+  const demBam = await clickFreshness(query, now);
+  return {generatedAt: now.toISOString(), ...t, demBam, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
 }
 
 async function main() {
@@ -131,6 +141,7 @@ async function main() {
   const r = await runAudit({query, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix')});
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
+  console.log(`dem-bam: click_daily cuoi ${r.demBam.lastDay} -> ${r.demBam.ok ? 'ok' : 'CHET (khong co dong moi trong 24 gio)'}`);
   console.log(`affiliate-audit: ${r.ok}/${r.total} link boc dung chien dich (${r.pct}%) | tu sua deal song ${r.fixedLive}, snapshot ${r.fixedSnapshot} | deal song ${r.liveRows}, routes ${r.snapshotRows} | html ${JSON.stringify(r.html)}`);
   for (const x of r.rows.filter((x) => x.ok < x.total)) console.log(`  CHUA DAT ${x.source} ${x.domain}: ${x.total - x.ok}/${x.total} ${JSON.stringify(x.loi)}`);
   if (process.env.AUDIT_STRICT === '1' && r.ok < r.total) process.exitCode = 3;
