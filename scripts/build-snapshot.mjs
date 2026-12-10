@@ -1266,7 +1266,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    return {...row, shelf: target, observed_at: options.checkedAt, expires_at: options.expiresAt,
     ...(photo ? {image: photo} : {photo_reason: danangMenuPhotoReason(row, input.danangLandmarks)})};
   })
-  .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now);
+  // 10/12 TĐH: lọc đúng như cổng DANANG_MENU_WINDOW (kể cả cửa sổ <= 35 ngày) để một quán hết hạn không chặn cả gói.
+  .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now && time(row.expires_at) - time(row.observed_at) <= 35 * 86400000);
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
  { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
