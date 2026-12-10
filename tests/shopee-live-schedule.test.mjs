@@ -25,6 +25,12 @@ test('bọc link: chỉ https shopee.vn (cả live.shopee.vn) mới thành deep_
  for (const bad of ['http://shopee.vn/shop/1', 'https://evilshopee.vn/x', 'https://shopee.vn.evil.com/x', 'javascript:alert(1)', '', null]) assert.equal(wrapShopeeAffiliate(bad), null, String(bad));
 });
 
+test('chuẩn hóa: plan thiếu uid thì lùi về trang shop, ghi rõ link_kind=shop', () => {
+ const [r] = normalizeShopeeLive({plans: [plan({uid: undefined})], lives: [], now: NOW});
+ assert.equal(r.room_url, 'https://shopee.vn/shop/1681448687');
+ assert.equal(r.link_kind, 'shop');
+});
+
 test('chuẩn hóa: phiên đặt lịch có giờ thật, hãng, link phòng qua JayT, hạn = giờ bắt đầu', () => {
  const rows = normalizeShopeeLive({plans: [plan()], lives: [], now: NOW});
  assert.equal(rows.length, 1);
@@ -34,7 +40,10 @@ test('chuẩn hóa: phiên đặt lịch có giờ thật, hãng, link phòng qu
  assert.equal(r.starts_at, new Date(NOW + 2 * H).toISOString());
  assert.equal(r.expires_at, r.starts_at);
  assert.equal(r.observed_at, new Date(NOW).toISOString());
- assert.equal(r.room_url, 'https://shopee.vn/shop/1681448687');
+ // M4 10/12: link phong cua nguoi phat (share_url Shopee tra trong /plan/<id>), shop la duong phu
+ assert.equal(r.room_url, 'https://live.shopee.vn/share?from=plan&uid=1682245862');
+ assert.equal(r.shop_url, 'https://shopee.vn/shop/1681448687');
+ assert.equal(r.link_kind, 'streamer_room');
  assert.equal(r.aff_link, SHOPEE_LIVE_AFF_PREFIX + encodeURIComponent(r.room_url));
  assert.equal(r.remind_count, 596);
  assert.match(r.image, /^https:\/\/down-vn\.img\.susercontent\.com\/file\/vn-11134104-81ztc-mwfcfo4r4i6i32$/);
