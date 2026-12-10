@@ -123,14 +123,21 @@ export async function openPageCache(file, {now = Date.now} = {}) {
 // one page at a time (WAVE 1, no cache, growing pause) merge only the NEW ids by union; publication still needs the unchanged completeness gate (98% of the provider count).
 export const REPAIR_PASSES = 3;
 export async function fetchCouponPagesComplete(token, opts) {
- const progress = opts.progress ?? {}, waitImpl = opts.waitImpl ?? wait;
+ const progress = opts.progress ?? {}, waitImpl = opts.waitImpl ?? wait, clock = typeof opts.clock === 'function' ? opts.clock : Date.now; // đồng hồ đo riêng, không tiêu nhịp now() của nguồn
+ const t0 = clock();
  const first = await fetchCouponPages(token, {...opts, progress});
+ const firstPassMs = Math.max(1, clock() - t0);
  const pages = [], ids = new Set();
  for (const p of first.pages) { const rows = p.rows.filter(r => { const id = String(r?.id ?? ''); if (!id || ids.has(id)) return false; ids.add(id); return true; }); pages.push({...p, rows}); }
  let stop = first.stop, repairs = 0;
  const firstPassUnique = ids.size;
  const deficient = () => progress.provider_count !== null && ids.size < progress.provider_count;
+ // 11/12 M2: một lượt vá đọc lại TOÀN BỘ trang (~10 phút trên runner). Đã >= 98% (ngưỡng đăng) thì chỉ vá khi còn giờ tới repairUntil;
+ // < 98% vẫn vá vì không vá thì cổng 98% chặn cả bảng mã. Trước đây vá cả khi thiếu 1 id -> coupon-shopee HELD JOB_TIME_BUDGET 10 lượt liền.
+ const publishable = () => progress.provider_count !== null && ids.size * 100 >= progress.provider_count * 98;
+ const outOfTime = () => Number.isFinite(opts.repairUntil) && clock() + firstPassMs > opts.repairUntil;
  while (opts.repair !== false && deficient() && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED', 'REPEATED_PAGE', 'MAX_PAGES_REACHED'].includes(stop) && repairs < REPAIR_PASSES) {
+  if (publishable() && outOfTime()) { progress.repair_skipped = 'BUDGET'; break; }
   repairs++; await waitImpl(Math.round(5000 * repairs * repairs * Number(process.env.JAYT_REPAIR_WAIT_SCALE ?? 1)));
   const sub = {}, got = await fetchCouponPages(token, {...opts, progress: sub, pageCache: null, wave: 1});
   let added = 0;
@@ -139,7 +146,7 @@ export async function fetchCouponPagesComplete(token, opts) {
   if (!['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(got.stop)) break;
   if (!added && repairs >= 2) break;
  }
- Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, first_pass_unique: firstPassUnique, stop});
+ Object.assign(progress, {pages_fetched: pages.length, unique_rows: ids.size, repair_passes: repairs, first_pass_unique: firstPassUnique, first_pass_ms: firstPassMs, fetch_ms: Math.max(1, clock() - t0), stop});
  return {pages, ...progress, stop};
 }
 export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitImpl = wait, progress = {}, maxPages = MAX_PAGES, pageCache = null, wave = 3, paceMs = 0, rateLimitWaits = []}) {
@@ -454,12 +461,13 @@ export async function runCouponJob(options, {fetchImpl = (...args) => globalThis
    const token = await readToken(options.envFile);
    const pageCache = options.pageCacheFile ? await openPageCache(options.pageCacheFile, {now}) : null;
    let fetched;
-   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {wave: 1, paceMs: 1100, rateLimitWaits: [15000, 30000, 60000]} : {})}); }
+   try { fetched = await fetchCouponPagesComplete(token, {merchantId, fetchImpl, now, waitImpl, progress, pageCache, ...(options.execute ? {repairUntil: Date.now() + Number(env.JAYT_COUPON_REPAIR_MS || 480000), wave: 1, paceMs: 1100, rateLimitWaits: [15000, 30000, 60000]} : {})}); }
    finally { await pageCache?.flush().catch(() => {}); }
    // A complete pass starts the next run from fresh pages; only an interrupted pass leaves pages for resuming.
    if (pageCache && ['SHORT_PAGE', 'PROVIDER_COUNT_REACHED'].includes(fetched.stop)) { pageCache.clear(); await pageCache.flush().catch(() => {}); }
    pages = fetched.pages; stop = fetched.stop;
    progress.stop = stop;
+   if (options.execute) console.log('COUPON_FETCH ' + JSON.stringify({pages: fetched.pages_fetched, unique: fetched.unique_rows, provider: fetched.provider_count, first_pass_unique: fetched.first_pass_unique, repairs: fetched.repair_passes, repair_skipped: fetched.repair_skipped || null, first_pass_s: Math.round((fetched.first_pass_ms || 0) / 1000), fetch_s: Math.round((fetched.fetch_ms || 0) / 1000), stop}));
   }
   // Overlapping pages must not inflate completeness. Without a count, only a
   // clean end is safe; with one, at most 2% of unique ids may be missing.
