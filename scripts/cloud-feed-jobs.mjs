@@ -1073,7 +1073,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});
-  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: resolveSnapshotPublish(query, {dryPublish}), d1PayloadOutputFile: dryPublish ? join(root, 'site-snapshot-d1-payload.json') : undefined, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
+  const publishedSnapshot = await runBuildSnapshot({input, now, outputFile: join(root, 'site-snapshot.json'), routesFile: join(root, 'snapshot-routes.json'), publish: resolveSnapshotPublish(query, {dryPublish}), carryVouchersFrom: previous, d1PayloadOutputFile: dryPublish ? join(root, 'site-snapshot-d1-payload.json') : undefined, retainInput: true, optimizedOutputFile: 'state/out/coupons-optimized.json', failedPlatforms: cloudResult.failedPlatforms,
    retainedPlatforms: retainedSnapshotPlatforms(buildSnapshot(previousInput ?? {}, {now}), buildSnapshot(merged, {now}), cloudResult.failedPlatforms),
    inputOutputFile: join(root, 'snapshot-input.json'), light: light ? {selected: light.selected, checked: light.checked, elapsedMs: light.elapsedMs,
     missingAdapters: light.prices.filter(row => row?.reason === 'PRICE_ADAPTER_MISSING').length,

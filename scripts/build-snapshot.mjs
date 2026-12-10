@@ -1,5 +1,5 @@
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
-import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
+import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
 import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
@@ -1505,7 +1505,22 @@ export function restrictToImageProven(catalog, harvest) {
  return {...catalog, records: catalog.records.filter(row => ids.has(String(row.id)) || ids.has(String(row.product_id)))};
 }
 export async function writeRetainedInput(file, input) { await mkdir(dirname(file), {recursive: true}); await writeFile(file + '.tmp', JSON.stringify(input, null, 1) + '\n'); await rename(file + '.tmp', file); }
-export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, d1PayloadOutputFile, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = [], probeLocalImages = null} = {}) {
+/* 10/12 M2: two writers (cloud loop, home backup loop) replace site_snapshot_current; only the cloud loop
+ * runs publish-d1-enrich, which adds the Lazada/TikTok/Tiki/CellphoneS vouchers. A home write at 04:10 left
+ * D1 with Shopee only and the home page showed 30/53/232 codes between loads. Carry the previous D1 row's
+ * vouchers that are still valid (expiry in the future, row <= 24 h old) together with their /go routes. */
+export function carryLiveVouchers(body, previous, {now = Date.now(), maxBytes, maxAgeMs = 24 * 3600000} = {}) {
+ const prevSnap = previous?.snapshot;
+ const gen = Date.parse(prevSnap?.generatedAt ?? '');
+ if (!body?.snapshot || !Array.isArray(prevSnap?.shelves) || !Array.isArray(previous?.routes) || !Number.isFinite(gen) || now - gen > maxAgeMs) return null;
+ const shelves = prevSnap.shelves.filter(sh => /^vouchers-/.test(sh?.id ?? ''));
+ if (!shelves.length) return null;
+ if (!Array.isArray(body.routes)) body.routes = [];
+ const fill = fillD1FromBundle(body, {snapshot: {shelves}, routes: previous.routes}, {now, maxBytes, minTips: 0});
+ return Object.keys(fill.vouchers).length ? {vouchers: fill.vouchers, routes: fill.routes, held: fill.held, from: prevSnap.generatedAt} : null;
+}
+
+export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site-snapshot.json', routesFile = 'src/snapshot-routes.json', now = Date.now(), allowFixtures = false, root = '.', publish, d1PayloadOutputFile, htmlFile, retainInput = false, rewrite, apiKey, optimizedOutputFile, failedPlatforms, light, inputOutputFile, retainedPlatforms = [], probeLocalImages = null, carryVouchersFrom = null} = {}) {
  input ??= inputFile ? await optional(inputFile) : await snapshotInputs({root, now});
  if (!input) throw Error('SNAPSHOT_INPUT_MISSING');
   input = {...input, danangPhotos: await loadDanangPhotos(root)};
@@ -1633,6 +1648,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
     console.error(`LIVE_DEALS_ROUTES_MERGED added=${merged.added} skippedBudget=${merged.skippedBudget} totalRoutes=${body.routes.length}`);
    }
   }
+  const carried = carryLiveVouchers(body, carryVouchersFrom, {now, maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024});
+  if (carried) console.error('SNAPSHOT_VOUCHERS_CARRIED ' + JSON.stringify(carried));
   const payload = d1PayloadText(body);
   const sizes = payloadSizes(body);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
