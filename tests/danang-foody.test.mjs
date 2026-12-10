@@ -27,7 +27,7 @@ test('quận: chỉ 6 quận nội thành', () => {
 });
 test('dòng Foody đủ trường thì qua cổng chất lượng, có nguồn cho ảnh, giá, giờ, điểm', () => {
  const {row} = foodyRow(item(), page(), NOW);
- assert.equal(row.shelf, 'danang-places'); assert.equal(row.open_label, '06:00 - 14:00, 17:00 - 21:00');
+ assert.equal(row.shelf, 'danang-places'); assert.equal(row.name_vi, 'Quán Ăn Dimsum - Ngô Gia Tự'); assert.equal(row.title, row.name_vi); assert.equal(row.open_label, '06:00 - 14:00, 17:00 - 21:00');
  assert.equal(row.imageSource, 'https://www.foody.vn/da-nang/dimsum'); assert.equal(row.price_range.min_vnd, 25000);
  assert.equal(row.review_note, 'Foody 7,6/10 từ 309 lượt đánh giá');
  const gate = selectVenueQuality([row], {now: Date.parse(NOW)});
