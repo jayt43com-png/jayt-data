@@ -36,12 +36,20 @@ export async function grab(url, fetchImpl = fetch) {
  } catch { return {status: 0, body: '', verdict: 'FETCH_ERROR'}; }
 }
 
-export async function handle(req, fetchImpl = fetch, now = Date.now()) {
+// 11/12 TĐH: bắt buộc khóa bí mật (Worker secret OFFER_KEY = GitHub secret JAYT_OFFER_KEY) qua header x-jayt-key; thiếu/sai => 404 như không tồn tại.
+export function keyOk(req, env) {
+ const want = env && env.OFFER_KEY, got = req.headers.get('x-jayt-key') || '';
+ if (!want || got.length !== want.length) return false;
+ let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i);
+ return d === 0;
+}
+
+export async function handle(req, env = {}, fetchImpl = fetch, now = Date.now()) {
  const u = new URL(req.url);
+ if (!keyOk(req, env)) return new Response('not found', {status: 404});
  if (u.pathname === '/status') {
-  const out = {at: new Date(now).toISOString(), sources: {}};
-  for (const [k, url] of Object.entries(SOURCES)) { const g = await grab(url, fetchImpl); out.sources[k] = {status: g.status, bytes: g.body.length, verdict: g.verdict}; }
-  out.ok_count = Object.values(out.sources).filter(s => s.verdict === 'OK').length;
+  const out = {};
+  for (const [k, url] of Object.entries(SOURCES)) { const g = await grab(url, fetchImpl); out[k] = g.status; } // chỉ mã HTTP
   return new Response(JSON.stringify(out), {headers: {'content-type': 'application/json'}});
  }
  if (u.pathname === '/raw') {
@@ -51,7 +59,7 @@ export async function handle(req, fetchImpl = fetch, now = Date.now()) {
   if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {'x-source-status': String(g.status)}});
   return new Response(g.body, {headers: {'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});
  }
- return new Response('jayt-offers-cron: /status, /raw?u=<url>');
+ return new Response('not found', {status: 404});
 }
 
-export default { fetch: req => handle(req) };
+export default { fetch: (req, env) => handle(req, env) };

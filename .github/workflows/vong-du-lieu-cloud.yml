@@ -122,6 +122,7 @@ jobs:
         working-directory: v2/jayt-data
         env:
           RUN_LIVE: ${{ steps.budget.outputs.run_live }}
+          JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: |
           set +e
           mode=--dry-run; [ "$RUN_LIVE" = "true" ] && mode=--execute
