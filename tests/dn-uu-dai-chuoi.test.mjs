@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {dnUuDaiChuoi, dnUuDaiChuoiKhoi} from '../lib/dn-uu-dai-chuoi.mjs';
+
+const hl = (o = {}) => ({id: 'vp:highlands:1', chain_id: 'highlands', chain_name: 'Highlands Coffee', promo_label: 'Mua 1 tặng 1', promo_badge: 'Mua 1 tặng 1 · khách mới · hạn 30/12',
+ title: 'Khách mới: mua 1 Trà size L tặng 1 Chanh Đá Xay size M', conditions: 'Đơn tối thiểu 1 ly size L. Lấy mã qua Zalo mini app Highlands rồi xuất trình tại quầy.',
+ da_nang_branches: ['74 Bạch Đằng, Hải Châu, Đà Nẵng'], starts_at: '2026-12-01', expires_at: '2026-12-30', source_url: 'https://2ly.vn/highlands-coffee#ma-22', ...o});
+const now = Date.parse('2026-12-10T12:00:00Z');
+
+test('Highlands lay ma qua Zalo, con han, co chi nhanh Da Nang -> vao khoi, nut /go JayT', () => {
+ const [r] = dnUuDaiChuoi({items: [hl()]}, now);
+ assert.equal(r.go, '/go/brand-highlands-zalo'); assert.equal(r.han, '2026-12-30'); assert.equal(r.val, 'Mua 1 tặng 1'); assert.deepEqual(r.chi_nhanh, ['74 Bạch Đằng, Hải Châu, Đà Nẵng']);
+});
+
+test('bo: het han, chua bat dau, khong co chi nhanh Da Nang, khong qua Zalo, chuoi khong co duong JayT, thieu han', () => {
+ const bo = [hl({expires_at: '2026-12-09'}), hl({starts_at: '2026-12-11'}), hl({da_nang_branches: []}), hl({conditions: 'Xuất trình tại quầy.'}),
+  hl({chain_id: 'katinat', chain_name: 'Katinat'}), hl({expires_at: ''})];
+ assert.deepEqual(dnUuDaiChuoi({items: bo}, now), []);
+});
+
+test('ngay cuoi cung van hien (han tinh theo ngay Viet Nam)', () => {
+ assert.equal(dnUuDaiChuoi({items: [hl({expires_at: '2026-12-10'})]}, Date.parse('2026-12-10T16:00:00Z')).length, 1); // 23:00 giờ VN
+ assert.equal(dnUuDaiChuoi({items: [hl({expires_at: '2026-12-10'})]}, Date.parse('2026-12-10T17:30:00Z')).length, 0); // 00:30 ngày 11
+});
+
+test('khoi snapshot: luc = generated_at; khong co uu dai thi null', () => {
+ const k = dnUuDaiChuoiKhoi({generated_at: '2026-12-10T05:00:00Z', items: [hl()]}, now);
+ assert.equal(k.luc, '2026-12-10T05:00:00.000Z'); assert.equal(k.items.length, 1);
+ assert.equal(dnUuDaiChuoiKhoi({items: []}, now), null);
+});

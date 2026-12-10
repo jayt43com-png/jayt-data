@@ -1,6 +1,7 @@
 // Đưa gói Đà Nẵng vào dòng snapshot D1 mà trang đọc. Không đổi bảng, chỉ ghi khi dòng chưa đổi lúc đang sửa.
 // Dùng: node scripts/dn-keo-d1.mjs <goi.json> [--key dnKeo|dnQuan] [--dry-run]
 //  dnKeo  = ưu đãi quán, rạp, app (dao-keo/goi.json)
+//  dnUuDaiChuoi = 11/12 M5: uu dai chuoi con han + duong JayT (state/out/venue-promos.json)
 //  dnQuan = 10/12 M5: <= 30 quán chọn lọc đã qua cổng chất lượng (data/danang/foody_quan.json)
 import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
 import {readFile} from 'node:fs/promises';
@@ -47,9 +48,11 @@ async function main() {
   console.log(JSON.stringify({status: 'SAVED', key, luc: g.luc, items: g.items.length})); return;
  }
  const ki = process.argv.indexOf('--key'), key = ki > 0 ? process.argv[ki + 1] : 'dnKeo';
- if (!['dnKeo', 'dnQuan'].includes(key)) throw new Error('key la ' + key);
+ if (!['dnKeo', 'dnQuan', 'dnUuDaiChuoi'].includes(key)) throw new Error('key la ' + key);
  const dry = process.argv.includes('--dry-run'), raw = JSON.parse(await readFile(process.argv[2], 'utf8'));
- const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: raw.items} : raw, loi = key === 'dnQuan' ? quanDat(g) : goiDat(g);
+ // dnUuDaiChuoi: dau vao la state/out/venue-promos.json, loc qua lib/dn-uu-dai-chuoi.mjs (con han, chi nhanh Da Nang, duong JayT)
+ const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: raw.items} : key === 'dnUuDaiChuoi' ? (raw?.luc && Array.isArray(raw?.items) && !raw?.generated_at ? raw : (await import('../lib/dn-uu-dai-chuoi.mjs')).dnUuDaiChuoiKhoi(raw)) : raw;
+ const loi = key === 'dnQuan' ? quanDat(g) : key === 'dnUuDaiChuoi' ? (g ? '' : 'khong co uu dai chuoi con han') : goiDat(g);
  if (loi) { console.log(JSON.stringify({status: 'HELD', key, loi})); process.exitCode = 2; return; }
  const query = await d1();
  const row = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];

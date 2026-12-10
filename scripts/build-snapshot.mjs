@@ -23,6 +23,7 @@ import {compactPayloadBody, packPayload} from '../lib/payload-compact.mjs';
 import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
+import {dnUuDaiChuoiKhoi} from '../lib/dn-uu-dai-chuoi.mjs';
 import {liveScheduleBlock} from '../lib/shopee-live-schedule.mjs';
 import {danangLandmarksBlock, venueImages, brandMatcher, eventPhotoMatcher, danangLedgerReasons, danangPhotoReason, danangMenuPhotoReason, danangPhotoCoverage, hasAiPhotoMarker, isAiPhotoMarker, DANANG_PHOTO_REASONS} from '../lib/danang-photo-block.mjs';
 import {isAllowedEventImageUrl} from '../lib/venue-events.mjs';
@@ -215,6 +216,7 @@ const ISOLATABLE_SOURCES = Object.freeze({
  danangCoffeeCandidates: 'docs-argon/danang_40_quan_ca_phe.json',
  danangEventCandidates: 'docs-argon/danang_su_kien_tuan.json',
  movieShowtimes: 'state/out/movie-showtimes.json',
+ venuePromosDn: 'state/out/venue-promos.json',
  cinemaShowtimes: 'state/out/cinema-showtimes.json',
  danangLandmarks: 'state/cloud/images/danang-landmark-ledger.json',
  danangOsm: 'state/out/danang-osm-venues.json',
@@ -1274,6 +1276,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now && time(row.expires_at) - time(row.observed_at) <= 35 * 86400000);
  // 10/12 M5: quan chon loc qua cong chat luong (Foody, doc lai thu 2/5) di cung moi snapshot, khong phu thuoc buoc gan lai; qua 8 ngay chua doc lai thi bo
  { const fq = input.foodyQuan ?? foodyQuan; if (fq && Array.isArray(fq.items) && fq.items.length >= 12 && fq.items.length <= 30 && now - Date.parse(fq.luc) < 8 * 86400000 && Date.parse(fq.luc) <= now) snapshot.dnQuan = {luc: fq.luc, nguon: fq.nguon, items: fq.items.filter(row => Date.parse(row.expires_at) > now)}; }
+ // 10/12 M5: uu dai chuoi con han co chi nhanh Da Nang + duong JayT (Highlands qua Zalo) di thang vao snapshot, khong cho quan trung ten chuoi
+ { const ud = dnUuDaiChuoiKhoi(input.venuePromosDn, now); if (ud) snapshot.dnUuDaiChuoi = ud; }
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }
  // 21/11 DN-03: official showtimes (Metiz), read within 24 h; absent when stale or missing.
  { const showtimes = movieShowtimesBlock(input.movieShowtimes, now); if (showtimes) snapshot.movieShowtimes = showtimes; }
