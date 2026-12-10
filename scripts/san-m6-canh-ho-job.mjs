@@ -125,12 +125,13 @@ export async function runSanM6Job(options = {}) {
       rawPrices = readPricesFromJsonFile(options.priceFile);
     } else {
       const priceRes = await d1.query(
-        `SELECT id, session_id, platform, item_key, shop_id, item_id,
-                product_url, live_url, live_price, final_price,
-                in_stock, is_official, observed_at
+        // 10/12 TĐH: khớp cột bảng live_price của migrations/001_live_price_m2_m5.sql (shop, item, price, at).
+        `SELECT id, session_id, platform, NULL AS item_key, shop AS shop_id, item AS item_id,
+                NULL AS product_url, NULL AS live_url, price AS live_price, final_price,
+                in_stock, NULL AS is_official, at AS observed_at
          FROM live_price
-         WHERE observed_at >= ?
-         ORDER BY observed_at DESC
+         WHERE at >= ?
+         ORDER BY at DESC
          LIMIT ?`,
         [windowStartIso, cfg.maxPriceRowsPerRun]
       );
