@@ -1,0 +1,59 @@
+name: M3-A Doi soat don AccessTrade hang ngay
+# 10/12 M3-A buoc 5: so don AccessTrade 7 ngay (theo ngay/san) voi luot bam /go JayT (D1 click_daily).
+# Chi ghi so dem (kho cong khai). Co canh bao => mot Issue nhan doi-soat-at (cap nhat moi ngay, tu dong khi het).
+# Doc D1 < 200 dong/ngay; AccessTrade 1-2 lan goi/ngay.
+on:
+  schedule:
+    - cron: '41 1 * * *'
+  workflow_dispatch:
+concurrency:
+  group: at-doi-soat
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  doi-soat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/at-doi-soat.test.mjs
+      - name: Khoa AccessTrade (che trong log)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/.env.at"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' | grep '^ACCESSTRADE_API_TOKEN=' > "$f" || true; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          v=$(grep -m1 '^ACCESSTRADE_API_TOKEN=' "$f" | cut -d= -f2-); [ -n "$v" ] && echo "::add-mask::$v"
+          [ -n "$v" ] && echo "ACCESSTRADE_ENV_FILE=$f" >> "$GITHUB_ENV" || true
+      - name: Doi soat
+        run: node scripts/at-doi-soat.mjs state/cloud/at-doi-soat.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Canh bao (mot Issue, tu dong khi het)
+        run: |
+          n=$(node -e "console.log(require('./state/cloud/at-doi-soat.json').canhBao.length)")
+          num=$(gh issue list --label doi-soat-at --state open --json number --jq '.[0].number' || true)
+          if [ "$n" != "0" ]; then
+            body=$(node -e "const r=require('./state/cloud/at-doi-soat.json');console.log('Doi soat '+r.days[0]+'..'+r.days.at(-1)+' (run ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}):\n\n'+r.canhBao.map(x=>'- '+x).join('\n')+'\n\nTong: '+JSON.stringify(r.tong))")
+            gh label create doi-soat-at --color D93F0B --description 'M3-A: doi soat don AccessTrade co canh bao' 2>/dev/null || true
+            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "M3-A: doi soat AccessTrade co canh bao" --label doi-soat-at --body "$body"; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "Het canh bao luc run ${{ github.run_id }}."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: at-doi-soat-${{ github.run_id }}
+          path: state/cloud/at-doi-soat.json
+          retention-days: 14
