@@ -30,7 +30,7 @@ export function pickBatch(rows, nowMs, {hot = HOT_COUNT, slices = ROTATE_SLICES}
 export function planUpdates(results, nowIso) {
   const byPlatform = {};
   for (const x of results) (byPlatform[x.platform] ??= []).push(x);
-  const hide = [], stock = [], report = {};
+  const hide = [], stock = [], fix = [], report = {};
   for (const [p, list] of Object.entries(byPlatform)) {
     const blocked = list.filter((x) => x.j.verdict === 'khong-soat-duoc').length / list.length;
     const s = report[p] = {soat: list.length, dung: 0, an: 0, khongSoatDuoc: 0, lyDo: {}, sanBiChan: blocked > BLOCK_SHARE_LIMIT};
@@ -39,6 +39,13 @@ export function planUpdates(results, nowIso) {
       if (DROP.has(v) && !s.sanBiChan) { s.an++; s.lyDo[v] = (s.lyDo[v] || 0) + 1; hide.push({id: x.id, reason: v}); continue; }
       if (v === 'dung') {
         s.dung++;
+        // 10/12 M3 tu sua (luat 19e: gia lon tren the = gia khach thay khi mo san). Mau 30 mon: CellphoneS 2/30 san re hon gia JayT ghi.
+        // Gia trang lech > 0,5% => gia the = gia trang; bo gia sau ma cu (tinh tren gia cu), luot dang sau ghep ma lai.
+        const page = Number(x.j.pagePrice), ours = Number(x.priceVnd), list = Number(x.listingPriceVnd);
+        if (page > 0 && ours > 0 && Math.abs(page - ours) / ours > 0.005) {
+          s.suaGia = (s.suaGia || 0) + 1;
+          fix.push({id: x.id, priceVnd: page, from: ours, ...(list > page ? {discountRate: Math.round((list - page) / list * 100)} : {})});
+        }
         stock.push({id: x.id, verifiedAt: nowIso, ...(Number.isSafeInteger(x.j.stockLeft) ? {stock_left: x.j.stockLeft, stock_read_at: nowIso, stock_source: x.url} : {}),
           ...(Number.isSafeInteger(x.j.sold) ? {sold: x.j.sold, sold_read_at: nowIso} : {})});
         continue;
@@ -46,7 +53,7 @@ export function planUpdates(results, nowIso) {
       s.khongSoatDuoc++;
     }
   }
-  return {hide, stock, report};
+  return {hide, stock, fix, report};
 }
 
 async function pool(items, n, fn) {
@@ -67,19 +74,20 @@ export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(
     let j = judge(r.deal, await fetcher(url, c.parse, timeoutMs));
     // 10/12: Lazada tra 404 chap chon (1/3 mon "het ban" doc lai ra 200). Het ban phai doc lai lan 2 van 404 moi an.
     if (j.verdict === 'het-ban' && judge(r.deal, await fetcher(url, c.parse, timeoutMs)).verdict !== 'het-ban') j = {verdict: 'khong-soat-duoc', note: '404-chap-chon'};
-    return {id: r.id, platform: r.deal.platform, url, j};
+    return {id: r.id, platform: r.deal.platform, url, j, priceVnd: r.deal.priceVnd, listingPriceVnd: r.deal.listingPriceVnd};
   });
-  const {hide, stock, report} = planUpdates(results, nowIso);
+  const {hide, stock, fix, report} = planUpdates(results, nowIso);
   if (!dryRun) {
     for (const h of hide) await query('UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, \'$.hiddenReason\', ?, \'$.hiddenAt\', ?) WHERE id = ?', [HIDDEN_AT, h.reason, nowIso, h.id]);
     for (const s of stock) {
       const pairs = Object.entries(s).filter(([k]) => k !== 'id');
       await query(`UPDATE live_deals_multi SET payload = json_set(payload, ${pairs.map(() => '?, ?').join(', ')}) WHERE id = ?`, [...pairs.flatMap(([k, v]) => ['$.' + k, v]), s.id]);
     }
+    for (const f of fix) await query(`UPDATE live_deals_multi SET payload = json_remove(json_set(payload, '$.priceVnd', ?, '$.verifiedPriceVnd', ?, '$.priceFixedFrom', ?, '$.priceFixedAt', ?${f.discountRate != null ? ", '$.discountRate', ?" : ''}), '$.final_price_view', '$.price_after_coupon') WHERE id = ?`, [f.priceVnd, f.priceVnd, f.from, nowIso, ...(f.discountRate != null ? [f.discountRate] : []), f.id]);
     // Doi moc phien ban de Worker bo ban nho dem (cung cach publish-live-deals-multi).
-    if (hide.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [nowIso]);
+    if (hide.length || fix.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [nowIso]);
   }
-  return {generatedAt: nowIso, visible: rows.length, hot: hot.length, slice: slice.length, slot, restTotal, hidden: hide.length, hiddenList: hide, stockUpdated: stock.filter((s) => 'stock_left' in s).length, perPlatform: report, dryRun};
+  return {generatedAt: nowIso, visible: rows.length, hot: hot.length, slice: slice.length, slot, restTotal, hidden: hide.length, hiddenList: hide, priceFixed: fix.length, fixList: fix, stockUpdated: stock.filter((s) => 'stock_left' in s).length, perPlatform: report, dryRun};
 }
 
 async function main() {
@@ -89,6 +97,6 @@ async function main() {
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
   for (const [p, s] of Object.entries(r.perPlatform)) console.log(`${p}: soat ${s.soat}, dung ${s.dung}, an ${s.an} ${JSON.stringify(s.lyDo)}, khong soat duoc ${s.khongSoatDuoc}${s.sanBiChan ? ' (SAN CHAN MAY DOC)' : ''}`);
-  console.log(`deal-heat-recheck: hien ${r.visible}, soat nong ${r.hot} + lat ${r.slot} (${r.slice}/${r.restTotal}), an ${r.hidden}, ghi so luong ${r.stockUpdated}${r.dryRun ? ' (dry-run)' : ''}`);
+  console.log(`deal-heat-recheck: hien ${r.visible}, soat nong ${r.hot} + lat ${r.slot} (${r.slice}/${r.restTotal}), an ${r.hidden}, sua gia ${r.priceFixed}, ghi so luong ${r.stockUpdated}${r.dryRun ? ' (dry-run)' : ''}`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().catch((e) => { console.error('DEAL_HEAT_RECHECK_FAILED', e?.message); process.exit(1); });

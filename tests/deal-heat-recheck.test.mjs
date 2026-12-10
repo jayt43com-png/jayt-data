@@ -57,3 +57,16 @@ test('runHeatRecheck: 404 chap chon (lan 2 doc duoc) khong an mon', async () => 
   assert.equal(r.hidden, 0);
   assert.equal(n, 2);
 });
+
+test('tu sua gia: san re hon > 0,5% => gia the = gia san, bo gia sau ma cu, doi moc phien ban', async () => {
+  const rows = [{id: 'c1', deal: {platform: 'CellphoneS', discountRate: 40, priceVnd: 3490000, listingPriceVnd: 5000000, sourceUrl: 'https://cellphones.com.vn/a.html'}}];
+  const sqls = [];
+  const query = async (sql, params) => { sqls.push([sql, params]); return sql.startsWith('SELECT') ? {results: rows.map((r) => ({id: r.id, payload: JSON.stringify(r.deal)}))} : {results: []}; };
+  const r = await runHeatRecheck({query, fetcher: async () => ({state: 'read', price: 2990000, inStock: true}), now: new Date('2026-12-10T06:00:00Z')});
+  assert.equal(r.priceFixed, 1);
+  const upd = sqls.find(([s]) => s.includes('json_remove'));
+  assert.ok(upd && upd[0].includes('$.final_price_view') && upd[1][0] === 2990000 && upd[1][2] === 3490000 && upd[1][4] === 40);
+  assert.ok(sqls.some(([s]) => s.includes('SET published_at')));
+  const same = await runHeatRecheck({query, fetcher: async () => ({state: 'read', price: 3495000, inStock: true}), now: new Date('2026-12-10T06:00:00Z')});
+  assert.equal(same.priceFixed, 0, 'lech <= 0,5% giu nguyen');
+});
