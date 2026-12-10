@@ -123,6 +123,7 @@ import {entertainmentAction} from '../lib/entertainment-links.mjs';
 import {SHELVES, safeImage, validateSnapshot, snapshotRegistry, expiringIds, saleSlotValid, SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MIN_REMAINING_MS} from '../lib/site-snapshot.mjs';
 import schema from '../config/site-snapshot-v1.schema.json' with {type: 'json'};
 import {SNAPSHOT_TABLE, SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {fitSnapshotBudget, assertSnapshotSize} from '../lib/snapshot-size-budget.mjs';
 import {deriveFields, generateCopy, prepareCopyVariants} from './copy-engine.mjs';
 import {currentPlatformLeads} from '../lib/platform-lead-by-category.mjs';
 import {currentBestHours} from '../lib/best-hours.mjs';
@@ -1660,8 +1661,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const carried = carryLiveVouchers(body, carryVouchersFrom, {now, maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024});
   if (carried) console.error('SNAPSHOT_VOUCHERS_CARRIED ' + JSON.stringify(carried));
   console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(body)));
-  const payload = d1PayloadText(body);
-  const sizes = payloadSizes(body);
+  // 11/12 M1 P0: goi > 3 MB lam Worker loi 1102; cat theo bac tren ban sao, khong dong vao snapshot ghi tep.
+  const fitBody = structuredClone(body);
+  const fit = fitSnapshotBudget(fitBody, {toText: d1PayloadText});
+  console.error('SNAPSHOT_SIZE_FIT ' + JSON.stringify(fit));
+  const payload = d1PayloadText(fitBody);
+  const sizes = payloadSizes(fitBody);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
   const liveFile = resolve(root, 'state/out/snapshot-live.json'), liveBytes = Buffer.byteLength(payload);
@@ -1677,6 +1682,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    await rename(d1PayloadOutputFile + '.tmp', d1PayloadOutputFile);
   }
   if (publish) {
+   assertSnapshotSize(payload); // qua tran thi KHONG ghi, goi cu giu nguyen
    try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
     if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
     if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }

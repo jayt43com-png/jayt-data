@@ -1,0 +1,27 @@
+name: JayT snapshot size gate
+# 11/12 M1 P0: goi site_snapshot_current > 3 MB lam Worker loi 1102. Moi gio doc 1 dong, qua tran thi cat theo bac roi ghi lai.
+on:
+  schedule:
+    - cron: '50 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: snapshot-fit-d1
+  cancel-in-progress: false
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/snapshot-size-budget.test.mjs
+      - name: Cat goi D1 ve duoi tran
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+        run: node scripts/snapshot-fit-d1.mjs | tee -a "$GITHUB_STEP_SUMMARY"

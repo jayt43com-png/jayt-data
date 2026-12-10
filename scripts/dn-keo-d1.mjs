@@ -2,6 +2,7 @@
 // Dùng: node scripts/dn-keo-d1.mjs <goi.json> [--key dnKeo|dnQuan] [--dry-run]
 //  dnKeo  = ưu đãi quán, rạp, app (dao-keo/goi.json)
 //  dnQuan = 10/12 M5: <= 30 quán chọn lọc đã qua cổng chất lượng (data/danang/foody_quan.json)
+import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
 const MAX = 8.5 * 1024 * 1024;
@@ -58,6 +59,7 @@ async function main() {
  const text = JSON.stringify(payload), bytes = Buffer.byteLength(text);
  if (bytes > MAX) { console.log(JSON.stringify({status: 'HELD_SIZE', bytes})); process.exitCode = 2; return; }
  if (dry) { console.log(JSON.stringify({status: 'DRY_RUN', key, bytes, items: g.items.length})); return; }
+ if (snapshotTooLarge(text)) throw Object.assign(Error('SNAPSHOT_PAYLOAD_TOO_LARGE'), {code: 'SNAPSHOT_PAYLOAD_TOO_LARGE'});
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  console.log(JSON.stringify({status: Number(res?.meta?.changes ?? res?.changes) === 0 ? 'SKIPPED_NEWER' : 'PUBLISHED', key, bytes, items: g.items.length}));
 }

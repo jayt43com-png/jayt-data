@@ -3,6 +3,7 @@
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
+import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
@@ -67,6 +68,7 @@ async function main() {
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
+ if (snapshotTooLarge(text)) throw Object.assign(Error('SNAPSHOT_PAYLOAD_TOO_LARGE'), {code: 'SNAPSHOT_PAYLOAD_TOO_LARGE'});
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  const changed = Number(res?.meta?.changes ?? res?.changes ?? NaN);
  const liveRoutes = extractLiveDealsRoutes(bundle);

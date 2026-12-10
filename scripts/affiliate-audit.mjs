@@ -3,6 +3,7 @@
 // Kiem TINH 100% link khach bam duoc, KHONG goi tracker (go.isclix.com / click.accesstrade.vn khong bao gio bi fetch o day).
 // Nguon: D1 live_deals_multi (deal dang hien), site_snapshot_current (routes /go, resolver, lich live, gia theo san), HTML trang chinh.
 // Moi link phai la deep link JayT: go.isclix.com/deep_link/<pub>/<campaign>?url=<dich> voi campaign dung cua san, dich dung ten mien.
+import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
 import {writeFile, mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -113,6 +114,7 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
   if (fix && snapshot) {
     fixedSnapshot = normalizeSnapshotBody(snapshot);
     // Chi ghi neu dong chua bi vong khac thay trong luc doc (cung cach dn-keo-d1).
+    if (fixedSnapshot && snapshotTooLarge(JSON.stringify(snapshot))) { console.error('SNAPSHOT_PAYLOAD_TOO_LARGE: bo qua ghi lai goi'); fixedSnapshot = 0; }
     if (fixedSnapshot) { const w = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [JSON.stringify(snapshot), snapRow.generated_at]); if (!Number(w?.meta?.changes)) fixedSnapshot = 0; }
   }
   // /go tra ca dong da an / cu (khach bam lai the cu, link da chia se): kiem va sua ca dong ngoai 24 gio con thieu chien dich.

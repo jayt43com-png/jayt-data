@@ -1,3 +1,4 @@
+import {assertSnapshotSize} from '../lib/snapshot-size-budget.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, realpathSync} from 'node:fs';
@@ -283,6 +284,7 @@ export async function publishSnapshotToD1({
    CLOUDFLARE_DATABASE_ID: databaseId,
    CLOUDFLARE_API_TOKEN_V3: apiToken
   });
+  assertSnapshotSize(payloadJson);
   const res = await query(SNAPSHOT_WRITE, [generatedAt, payloadJson]);
   const changes = Number(res?.meta?.changes ?? res?.changes ?? NaN);
   return {ok: true, dryRun: false, transport, database: dbTarget, table, rowId, generatedAt, bytes, sha256, routesCount, changes: Number.isFinite(changes) ? changes : null, columnsUsed: ['id', 'generated_at', 'payload']};
