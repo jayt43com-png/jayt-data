@@ -12,7 +12,7 @@ on:
       max_calls:
         description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
         required: false
-        default: '140'
+        default: '420'
         type: string
 
 permissions:
