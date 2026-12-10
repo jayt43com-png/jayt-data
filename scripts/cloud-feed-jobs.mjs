@@ -555,6 +555,21 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  return input;
 }
 
+/* 10/12 M2: the cloud coupon capture was HELD 22 runs in a row because ONE ambiguous or
+ * suspicious code held all 85 valid ones. Drop such codes individually; hold the whole
+ * capture only for a source error, a fixture, no valid code, or a bulk anomaly (> half held). */
+export const couponHeldReasons = rows => rows.reduce((out, row) => ({...out, [row.reason]: (out[row.reason] ?? 0) + 1}), {});
+export function couponSnapshotHold(normalized) {
+ const records = normalized.records.length, held = normalized.held.length;
+ const bulk = held > records;
+ if (records && !normalized.sourceErrors.length && !normalized.fixtureOnly && !bulk) return null;
+ return {status: 'HELD', reason: 'CLOUD_COUPON_SNAPSHOT_HELD',
+  detail: {records, held, fixtureOnly: normalized.fixtureOnly,
+   reasons: [...new Set([...normalized.sourceErrors].map(row => row.reason)
+    .concat(!records ? ['COUPON_NO_VALID_CURRENT_CODES'] : [], normalized.fixtureOnly ? ['COUPON_FIXTURE_HELD'] : [],
+     bulk ? ['COUPON_BULK_HELD'] : []))].sort(), dropped: couponHeldReasons(normalized.held)}};
+}
+
 // The D1 row keeps the registry once (resolver.links); re-attach it to the retained input, which omits it to stay under the row size limit.
 // 14/11: the catalog rows are stored once as well (resolver.catalog); recordsFromResolver re-attaches them.
 export const retainedInput = payload => {
@@ -781,13 +796,11 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
      // Only a complete, unfiltered capture covers all four marketplaces.
      if (!capture.acquisition?.partial && !capture.merchant && !capture.merchant_id && !normalized.sourceErrors.length)
       healthCompletePlatforms = ['shopee', 'tiktokshop', 'lazada', 'tiki'];
-     if (!normalized.records.length || normalized.held.length || normalized.sourceErrors.length || normalized.fixtureOnly) {
-      return {status: 'HELD', reason: 'CLOUD_COUPON_SNAPSHOT_HELD',
-       detail: {records: normalized.records.length, fixtureOnly: normalized.fixtureOnly,
-        reasons: [...new Set([...normalized.held, ...normalized.sourceErrors].map(row => row.reason)
-         .concat(!normalized.records.length ? ['COUPON_NO_VALID_CURRENT_CODES'] : [], normalized.fixtureOnly ? ['COUPON_FIXTURE_HELD'] : []))].sort()}};
-     }
+     const hold = couponSnapshotHold(normalized);
+     if (hold) return hold;
      staged['coupon-snapshot'] = capture;
+     // 10/12 M2: held codes are dropped one by one downstream (build-snapshot keeps .records only).
+     return {...result, accepted: normalized.records.length, dropped: couponHeldReasons(normalized.held)};
     }
     return result;
    },

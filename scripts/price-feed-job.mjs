@@ -221,12 +221,13 @@ export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args)
    const codes = [...new Set([body?.errors, body?.result?.[0]?.errors].flatMap(errors => Array.isArray(errors) ? errors : [])
     .map(error => error?.code).filter(code => Number.isSafeInteger(code) && code >= 0 && code <= 4294967295))].slice(0, 5);
    const error = new D1RequestError(failure, status, codes, attempt);
-   if (attempt === 3 || !(failure === 'TIMEOUT' || status === 429 || status >= 500)) {
+   // 10/12 M2: a dropped connection (TRANSPORT, no HTTP status) held coupon-shopee 3 runs; retry it like a timeout.
+   if (attempt === 3 || !(failure === 'TIMEOUT' || failure === 'TRANSPORT' || status === 429 || status >= 500)) {
     // 14/11: say WHICH statement failed (head of the SQL, sizes, D1 error codes); never the bound values or row data.
     console.error('D1_STATEMENT_FAILED ' + JSON.stringify(d1StatementFailure(sql, params, failure, status, codes, attempt)));
     throw error;
    }
-   await sleep(250 * attempt);
+   await sleep((failure === 'TRANSPORT' ? 1500 : 250) * attempt);
   }
  };
 }
