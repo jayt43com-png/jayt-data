@@ -95,6 +95,20 @@ export async function publishRows(query, rows, publishedAt) {
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
   return {written, skip, curBy, hidden};
 }
+// 10/12 M1 (NGAN_SACH_GOI_MIEN_PHI): tran D1 rieng cua job nay moi luot; cham tran thi dung, khong ghi tiep.
+// 12 luot/ngay x tran 30k doc = 360k (~10% tran 3,5 trieu). Ghi that ~2-3k/luot (1.000 dong x 2 chi muc + dong an); tran 8k/luot la chan an toan.
+export const D1_BUDGET = {read: Number(process.env.JAYT_D1_READ_CAP || 30000), write: Number(process.env.JAYT_D1_WRITE_CAP || 8000)};
+export function withD1Budget(query, budget = D1_BUDGET) {
+  const used = {read: 0, write: 0};
+  const guarded = async (sql, params) => {
+    if (used.read >= budget.read || used.write >= budget.write) throw Object.assign(Error(`D1_BUDGET_EXCEEDED read=${used.read}/${budget.read} write=${used.write}/${budget.write}`), {code: 'D1_BUDGET_EXCEEDED'});
+    const r = await query(sql, params);
+    used.read += Number(r?.meta?.rows_read) || 0; used.write += Number(r?.meta?.rows_written) || 0;
+    return r;
+  };
+  guarded.used = used;
+  return guarded;
+}
 async function main() {
   const file = process.argv[2]; const dry = process.argv.includes('--dry-run');
   if (!file) { console.error('usage: node scripts/publish-live-deals-multi.mjs <bundle.json> [--dry-run]'); process.exit(64); }
@@ -104,7 +118,7 @@ async function main() {
   if (dry) { console.log(JSON.stringify({status: 'DRY_RUN', rows: rows.length, byPlatform: by})); return; }
   const config = await readFile('wrangler.toml', 'utf8');
   const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
-  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+  const query = withD1Budget(d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN}));
   await query('CREATE TABLE IF NOT EXISTS live_deals_multi (id TEXT PRIMARY KEY, platform TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT NOT NULL)');
   await query('CREATE INDEX IF NOT EXISTS live_deals_multi_observed ON live_deals_multi (observed_at)');
   const publishedAt = new Date().toISOString();
@@ -117,7 +131,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

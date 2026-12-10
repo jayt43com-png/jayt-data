@@ -67,3 +67,11 @@ test('toD1Rows: best_coupon dạng id trong gói nén được giải nén thàn
   assert.equal(typeof p.best_coupon, 'object');
   assert.equal(p.best_coupon.code, 'X1'); assert.equal(p.best_coupon.discount_vnd, 13500);
 });
+
+test('10/12 M1: tran D1 rieng moi luot - cham tran thi dung, dem dong doc/ghi tu meta', async () => {
+  const {withD1Budget} = await import('../scripts/publish-live-deals-multi.mjs');
+  const q = withD1Budget(async () => ({results: [], meta: {rows_read: 600, rows_written: 10}}), {read: 1000, write: 100});
+  await q('SELECT 1'); await q('SELECT 1');
+  assert.deepEqual(q.used, {read: 1200, write: 20});
+  await assert.rejects(q('SELECT 1'), /D1_BUDGET_EXCEEDED/);
+});
