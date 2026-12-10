@@ -139,3 +139,12 @@ test('xoay vong: lan Lazada noi trang, het 5.279 trang thi quay ve 1', () => {
  c = stepCursor(c, 'laz', {domain: 'lazada.vn', nextPage: 5280, done: true});
  assert.equal(c.laz.page, 1); assert.equal(c.rounds.laz, 1);
 });
+
+test('lan Shopee rieng: con tro shp noi trang, het vong quay ve 1 (10/12 M1)', async () => {
+ const {newCursor, stepCursor} = await import('../scripts/at-full-scan.mjs');
+ let c = stepCursor(newCursor(), 'shp', {domain: 'shopee.vn', nextPage: 21, done: false});
+ assert.equal(c.shp.page, 21);
+ c = stepCursor(c, 'shp', {domain: 'shopee.vn', nextPage: 64, done: true});
+ assert.equal(c.shp.page, 1); assert.equal(c.rounds.shp, 1);
+ assert.equal(c.fast.i, 0); assert.equal(c.laz.page, 1);
+});
