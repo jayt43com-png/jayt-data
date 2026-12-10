@@ -151,7 +151,7 @@ test('deal-evidence (20:55B): dung discountEvidence + social proof that, tu choi
  assert.deepEqual(extractSocialProof({sold: 0, rating_avg: 6, review_count: -1}), {});
 });
 
-test('phu-ma CellphoneS (the ngan hang tu ap): the chung ghep dung >=60% mon, the rieng iPhone 18 bi tu choi tren LG/Samsung', () => {
+test('phu-ma CellphoneS (the ngan hang): uu dai chi cho chu the KHONG tru vao gia cuoi', () => {
  const bankOffers = [
   {
    id: 'cellphones:campaign-partner-vikki-payoo',
@@ -187,24 +187,12 @@ test('phu-ma CellphoneS (the ngan hang tu ap): the chung ghep dung >=60% mon, th
  const iphone18 = {id: 'cellphones:cellphones.com.vn:2', title: 'iPhone 18 Pro Max 256GB', platform: 'cellphones', priceVnd: 34990000, status: 'AVAILABLE'};
  const cheapCable = {id: 'cellphones:cellphones.com.vn:3', title: 'Cáp sạc Anker USB-C', platform: 'cellphones', priceVnd: 250000, status: 'AVAILABLE'};
 
- const rLg = matchItemCoupons(lgWasher, bankOffers, {now: NOW, includeAutoApply: true});
- assert.ok(rLg.best_coupon);
- assert.equal(rLg.best_coupon.code, null);
- assert.equal(rLg.best_coupon.auto_apply, true);
- assert.equal(rLg.best_coupon.offer_kind, 'BANK_CARD');
- assert.equal(rLg.best_coupon.voucher_id, 'cellphones:campaign-partner-acb-bank');
- assert.equal(rLg.best_coupon.save_vnd, 700000);
- assert.equal(rLg.price_after_coupon, 11300000);
- assert.equal(rLg.coupons_applicable.some(c => c.voucher_id.includes('iphone-18')), false);
- assert.deepEqual(schemaErrors(rLg.best_coupon, schema.$defs.bestCoupon, schema, 'best_coupon'), []);
-
- const rIp = matchItemCoupons(iphone18, bankOffers, {now: NOW, includeAutoApply: true});
- assert.equal(rIp.best_coupon.voucher_id, 'cellphones:campaign-partner-mastercard-vikki-digital-bank-iphone-18');
- assert.equal(rIp.best_coupon.save_vnd, 2000000);
-
- const rCable = matchItemCoupons(cheapCable, bankOffers, {now: NOW, includeAutoApply: true});
- assert.equal(rCable.best_coupon, null);
- assert.deepEqual(rCable.coupons_applicable, []);
+ // 10/12 M2 (luật 20d + jayt-gio-ma): ưu đãi chỉ cho chủ thẻ/ví/trả góp không phải giá mọi khách trả -> không vào best_coupon/price_after_coupon.
+ for (const item of [lgWasher, iphone18, cheapCable]) {
+  const r = matchItemCoupons(item, bankOffers, {now: NOW, includeAutoApply: true});
+  assert.equal(r.best_coupon, null, item.title);
+  assert.deepEqual(r.coupons_applicable, [], item.title);
+ }
 });
 
 test('phu-ma Shopee Freeship (FSV-*): gan coupons_applicable shipping_only khi >=45k, KHONG tru vao price_after_coupon', () => {
