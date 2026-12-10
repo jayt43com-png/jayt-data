@@ -172,7 +172,6 @@ export function newCursor() { return {fast: {i: 0, page: 1, api: 0}, laz: {page:
 export function stepCursor(cur, lane, {domain, nextPage, done}) {
  const c = structuredClone(cur ?? newCursor());
  if (lane === 'laz') { if (done) { c.laz.page = 1; c.rounds.laz++; } else c.laz.page = nextPage; return c; }
- if (lane === 'shp') { c.shp ??= {page: 1}; c.rounds.shp ??= 0; if (done) { c.shp.page = 1; c.rounds.shp++; } else c.shp.page = nextPage; return c; }
  if (done) { c.fast.i = (c.fast.i + 1) % FAST.length; c.fast.page = 1; c.fast.api = 0; if (c.fast.i === 0) c.rounds.fast++; }
  else if (domain === 'coupons') { c.fast.api = nextPage.api; c.fast.page = nextPage.page; }
  else c.fast.page = nextPage;
@@ -183,16 +182,13 @@ async function rotate({token, minutes, dir = 'state/at-scan'}) {
  const {readFile} = await import('node:fs/promises');
  await mkdir(dir, {recursive: true});
  let cur; try { cur = JSON.parse(await readFile(`${dir}/cursor.json`, 'utf8')); } catch { cur = newCursor(); }
- // 10/12 M1: làn Shopee riêng (30% thời gian, con trỏ shp) — làn nhanh cũ mất ~1 ngày/vòng nên tệp Shopee quá 10 giờ,
- // at-deep loại hết (Shopee deep = 0). Làn nhanh bỏ qua shopee.vn khi đã có làn riêng.
- const t0 = Date.now(), shpEnd = t0 + minutes * 60000 * 0.3, fastEnd = t0 + minutes * 60000 * 0.65, end = t0 + minutes * 60000;
+ const t0 = Date.now(), fastEnd = t0 + minutes * 60000 * 0.58, end = t0 + minutes * 60000;
  const log = [];
  const save = async (name, body) => writeFile(`${dir}/${name}`, JSON.stringify({at: new Date().toISOString(), ...body}) + '\n');
- for (const lane of ['shp', 'fast', 'laz']) {
-  const laneEnd = lane === 'shp' ? shpEnd : lane === 'fast' ? fastEnd : end;
+ for (const lane of ['fast', 'laz']) {
+  const laneEnd = lane === 'fast' ? fastEnd : end;
   while (Date.now() < laneEnd - 20000) {
-   const domain = lane === 'laz' ? 'lazada.vn' : lane === 'shp' ? 'shopee.vn' : FAST[cur.fast.i];
-   if (lane === 'fast' && domain === 'shopee.vn') { cur = stepCursor(cur, 'fast', {domain, nextPage: 1, done: true}); continue; }
+   const domain = lane === 'laz' ? 'lazada.vn' : FAST[cur.fast.i];
    if (domain === 'coupons') {
     const {api, page} = cur.fast; const k = api * 100 + Math.floor((page - 1) / BLOCK);
     const res = await scanCoupons({token, deadline: laneEnd, startApi: api, startPage: page, maxPages: BLOCK});
@@ -203,7 +199,7 @@ async function rotate({token, minutes, dir = 'state/at-scan'}) {
     if (!res.pages) break;
     continue;
    }
-   const from = lane === 'laz' ? cur.laz.page : lane === 'shp' ? (cur.shp?.page ?? 1) : cur.fast.page, k = Math.floor((from - 1) / BLOCK);
+   const from = lane === 'laz' ? cur.laz.page : cur.fast.page, k = Math.floor((from - 1) / BLOCK);
    const to = (k + 1) * BLOCK;
    const r = await scanDomain({domain, token, fromPage: from, toPage: to, deadline: laneEnd});
    const totalPages = r.total ? Math.ceil(r.total / LIMIT) : null;
