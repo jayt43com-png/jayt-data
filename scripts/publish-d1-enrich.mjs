@@ -3,7 +3,7 @@
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
-import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
+import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
@@ -63,8 +63,10 @@ async function main() {
  if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
  r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
+ // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
+ const fit = fitSnapshotBudget(payload);
  const text = JSON.stringify(payload);
- const info = {items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ const info = {fit,items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
