@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {publishRows} from '../scripts/publish-live-deals-multi.mjs';
+import {publishRows, toD1Rows} from '../scripts/publish-live-deals-multi.mjs';
 
 const T1 = '2026-12-09T01:00:00.000Z', T2 = '2026-12-09T02:00:00.000Z';
 const row = (id, platform, at) => ({id, platform, observed_at: at, payload: JSON.stringify({id, goPath: '/go/snapshot-' + id})});
@@ -54,4 +54,16 @@ test('mon an qua 7 ngay bi don, toi da 900 dong', async () => {
   assert.equal(r.hidden, 900);
   const r2 = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), '2026-12-17T02:00:00.000Z');
   assert.equal(r2.hidden, 0); assert.equal(db.prepare('SELECT COUNT(*) n FROM live_deals_multi').get().n, 1200);
+});
+// 10/12 M2: gói nén (best_coupon = chuỗi id + couponCatalog) phải được giải nén trước khi ghi D1.
+test('toD1Rows: best_coupon dạng id trong gói nén được giải nén thành đối tượng mã', async () => {
+  const {compactStudioBundle} = await import('../lib/compact-studio-bundle.mjs');
+  const coupon = {id: 'shopee:platform-x#1', code: 'X1', platform: 'shopee', discount_vnd: 13500, save_vnd: 13500, min_spend: 0, expires_at: '2099-01-01T00:00:00.000Z', checked_at: '2026-12-10T04:00:00.000Z'};
+  const deal = {id: 'shopee:1', platform: 'Shopee', imageRemote: 'https://cf.shopee.vn/a.jpg', observedAt: '2026-12-10T04:00:00.000Z', goPath: '/go/snapshot-' + '1'.repeat(24), priceVnd: 45000, price_after_coupon: 31500, best_coupon: coupon, coupons_applicable: [coupon]};
+  const packed = compactStudioBundle({snapshot: {shelves: [{id: 'deals', items: [structuredClone(deal)]}]}, liveDealsMulti: [structuredClone(deal)], routes: []});
+  const rows = toD1Rows(packed, Date.parse('2026-12-10T05:00:00Z'));
+  assert.equal(rows.length, 1);
+  const p = JSON.parse(rows[0].payload);
+  assert.equal(typeof p.best_coupon, 'object');
+  assert.equal(p.best_coupon.code, 'X1'); assert.equal(p.best_coupon.discount_vnd, 13500);
 });

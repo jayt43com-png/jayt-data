@@ -8,11 +8,15 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {d1Client} from './price-feed-job.mjs';
 import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
+import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
 const MIN_PER_PLATFORM_KEEP = 0.5; // chot "khong bao gio te hon": san nao roi > 1/2 so voi lan dang co tren D1 thi KHONG ghi de san do
 export function toD1Rows(bundle, now = Date.now()) {
+  // 10/12 M2: since 09/12 the bundle is compacted (best_coupon / coupons_applicable -> string ids + snapshot.couponCatalog).
+  // Rows written raw carried only the id (171/765 deals), the card had no coupon object and "Chép mã và mua" vanished. Hydrate first.
+  bundle = hydrateStudioBundle(bundle);
   const rows = [];
   // 08/12 TDH: link mua di kem tung deal (payload.route). Snapshot D1 da cham tran (9,1 MB bi D1 tu choi, ma 7500)
   // nen 631 link moi khong vao duoc bang tra -> /go/snapshot-* 404. Worker tra tiep route trong bang nay.
