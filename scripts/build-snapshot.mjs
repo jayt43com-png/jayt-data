@@ -1667,9 +1667,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(body)));
   // 11/12 M1 P0: goi > 3 MB lam Worker loi 1102; cat theo bac tren ban sao, khong dong vao snapshot ghi tep.
   const fitBody = structuredClone(body);
-  const fit = fitSnapshotBudget(fitBody, {toText: d1PayloadText});
+  // 11/12: luon nen phan chi vong du lieu doc lai (input, bang chung chuyen huong) vao packed, khong mat du lieu; truoc chi nen khi > 7 MB nen goi 4,84 MB bi chan.
+  const fit = fitSnapshotBudget(fitBody, {toText: b => d1PayloadText(b, 0)});
   console.error('SNAPSHOT_SIZE_FIT ' + JSON.stringify(fit));
-  const payload = d1PayloadText(fitBody);
+  const payload = d1PayloadText(fitBody, 0);
   const sizes = payloadSizes(fitBody);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
