@@ -14,6 +14,7 @@ import {
 import {
  PUBLISHER_ID,
  LIVE_DEALS_PER_PLATFORM,
+ LIVE_DEALS_CAP_LAZADA,
  cspSafeRemoteImage,
  exportStudioBundle,
  validateExportedBundle
@@ -326,8 +327,10 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
 
   for (const titlePlat of ['Shopee', 'Lazada', 'Tiki', 'CellphoneS']) {
    const rows = bundle.liveDealsMulti.filter(d => d.platform === titlePlat);
-   assert.equal(rows.length, LIVE_DEALS_PER_PLATFORM, `${titlePlat} phải đạt ${LIVE_DEALS_PER_PLATFORM} deal`);
-   assert.equal(rows.filter(d => d.discountRate >= 30).length, LIVE_DEALS_PER_PLATFORM, `${titlePlat} phải đạt 100% >= 30%`);
+   // 10/12 M1: Lazada có trần riêng LIVE_DEALS_CAP_LAZADA (400): đạt ít nhất trần chung, không quá trần riêng.
+   if (titlePlat === 'Lazada') assert.ok(rows.length >= LIVE_DEALS_PER_PLATFORM && rows.length <= LIVE_DEALS_CAP_LAZADA, `Lazada phải đạt ${LIVE_DEALS_PER_PLATFORM}..${LIVE_DEALS_CAP_LAZADA} deal, có ${rows.length}`);
+   else assert.equal(rows.length, LIVE_DEALS_PER_PLATFORM, `${titlePlat} phải đạt ${LIVE_DEALS_PER_PLATFORM} deal`);
+   assert.equal(rows.filter(d => d.discountRate >= 30).length, rows.length, `${titlePlat} phải đạt 100% >= 30%`);
   }
   // TikTok giữ trung thực 5 dòng bậc C (không bịa giảm giá khi AT có 0 dòng)
   const liveTiktok = bundle.liveDealsMulti.filter(d => d.platform === 'TikTok');
@@ -337,7 +340,7 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
   // Kiểm tra publish-live-deals-multi (toD1Rows): 100% có imageRemote hợp lệ
   const d1Rows = toD1Rows(bundle, NOW);
   for (const titlePlat of ['Shopee', 'Lazada', 'Tiki', 'CellphoneS']) {
-   assert.equal(d1Rows.filter(r => r.platform === titlePlat).length, LIVE_DEALS_PER_PLATFORM);
+   assert.equal(d1Rows.filter(r => r.platform === titlePlat).length, bundle.liveDealsMulti.filter(d => d.platform === titlePlat).length);
   }
   assert.equal(d1Rows.filter(r => r.platform === 'TikTok').length, 5);
   // 08/12: moi dong mang link mua cua chinh no (Worker tra /go/snapshot-* trong live_deals_multi khi snapshot D1 cham tran)
@@ -349,7 +352,7 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
 
   // Kiểm tra route gọn dưới trần 800 & D1 payload < 8,5 MB, không cắt deal
   const liveRoutes = extractLiveDealsRoutes(bundle, {maxRoutes: 1200});
-  assert.equal(liveRoutes.length, 4 * LIVE_DEALS_PER_PLATFORM + 5);
+  assert.equal(liveRoutes.length, bundle.liveDealsMulti.length); // 10/12 M1: Lazada trần riêng nên không còn 4 x trần chung + 5
   assert.equal(liveRoutes.every(validSnapshotRoute), true);
 
   const d1Payload = {snapshot: structuredClone(baseSnapshot), routes: [...baseRoutes]};
