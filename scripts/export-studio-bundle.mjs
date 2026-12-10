@@ -1594,7 +1594,17 @@ function buildListingOfferItem(row, route, localImagePath) {
  return item;
 }
 
-export function makeLiveDealMulti({id, platformKey, name, category = null, priceVnd, listingPriceVnd = null, discountRate = null, salePctDeclared, dealTier, listingTier, unitsSold, route, localImagePath, observedAtIso, sourceUpdatedAtIso, sourceUrl = null}) {
+export const SHOPEE_FLASH_MIN_LEFT_MS = 2 * 3600 * 1000;
+export function pickShopeeFlashLive(doc, now, maxSourceAgeMs) {
+ const raw = new Map((Array.isArray(doc?.records) ? doc.records : []).map(r => [String(r?.id ?? ''), r]));
+ return normalizeAtDeepLiveRecords(doc, {platforms: ['shopee'], now, maxSourceAgeMs}).records.flatMap(rec => {
+  const src = raw.get(rec.id) ?? raw.get(`shopee:${rec.product_id}`) ?? [...raw.values()].find(r => String(r?.product_id ?? '') === String(rec.product_id));
+  const exp = Date.parse(src?.expires_at ?? '');
+  return Number.isFinite(exp) && exp - now >= SHOPEE_FLASH_MIN_LEFT_MS ? [{...rec, expires_at: new Date(exp).toISOString()}] : [];
+ });
+}
+
+export function makeLiveDealMulti({id, platformKey, name, category = null, priceVnd, listingPriceVnd = null, discountRate = null, salePctDeclared, dealTier, listingTier, unitsSold, route, localImagePath, observedAtIso, sourceUpdatedAtIso, sourceUrl = null, expiresAtIso = null}) {
  const titleCase = TITLECASE_PLATFORM[platformKey];
  if (!titleCase || !route || !localImagePath || !Number.isSafeInteger(priceVnd) || priceVnd <= 0) return null;
  const cleanCategory = extractUnitAndCategory(name, category).category;
@@ -1622,7 +1632,8 @@ export function makeLiveDealMulti({id, platformKey, name, category = null, price
   ...(verifiedSrcUrl ? {sourceUrl: verifiedSrcUrl} : {}),
   image: localImagePath,
   observedAt: observedAtIso,
-  sourceUpdatedAt: sourceUpdatedAtIso
+  sourceUpdatedAt: sourceUpdatedAtIso,
+  ...(expiresAtIso ? {expiresAt: expiresAtIso} : {})
  };
 }
 
@@ -3503,8 +3514,11 @@ export async function exportStudioBundle({
   ...harvestedShopeeExtra.map(x => x.route?.goPath).filter(Boolean)
  ]);
  const atDeepShopeeRecords = normalizeAtDeepLiveRecords(atDeepData, {platforms: ['shopee'], now, maxSourceAgeMs}).records;
+ // 10/12 M1: deal Shopee Flash Sale (scripts/shopee-flash-deals.mjs) có hạn thật = hết phiên. Bật bằng JAYT_SHOPEE_FLASH_LIVE=1
+ // khi Worker đã lọc expiresAt (studio muc1-deal-2); chỉ lấy món còn >= 2 giờ (một vòng mây) để không hiện quá hạn (luật 19e).
+ const shopeeFlashRecords = process.env.JAYT_SHOPEE_FLASH_LIVE === '1' ? pickShopeeFlashLive(await readJsonOptional(join(sourceRoot, 'state/out/shopee-flash-deals.json')), now, maxSourceAgeMs) : [];
  const shopeeDeepLiveCandidates = [];
- for (const rec of [...atDeepShopeeRecords, ...shopeeExtraInputs.map(e => e.rec)]) {
+ for (const rec of [...shopeeFlashRecords, ...atDeepShopeeRecords, ...shopeeExtraInputs.map(e => e.rec)]) {
   const obsMs = parseTimeMs(rec.observed_at);
   if (!hasValid24hWindow(obsMs)) continue;
   const pid = rec.product_id ?? String(rec.id ?? '').replace(/^shopee:(?:shopee(?:\.vn)?:)?/i, '');
@@ -6463,7 +6477,8 @@ export async function exportStudioBundle({
    salePctDeclared: entry.rec.sale_pct_declared ?? entry.rec.declaredSalePct,
    dealTier: 'B', route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.rec, 'shopee', entry.route)
+   sourceUrl: resolveDealSourceUrl(entry.rec, 'shopee', entry.route),
+   expiresAtIso: entry.rec.expires_at ?? null
   });
   if (row && !liveShopee.some(x => x.id === row.id)) liveShopee.push(row);
   if (liveShopee.length >= LIVE_DEALS_PER_PLATFORM) break;
