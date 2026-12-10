@@ -95,6 +95,34 @@ export async function publishRows(query, rows, publishedAt) {
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
   return {written, skip, curBy, hidden};
 }
+// 10/12 M3: may kiem nong (deal-heat-recheck) doc trang san, an mon het hang / tang gia, sua gia lech. Vong 2 gio ghi
+// INSERT OR REPLACE tu nguon cu se dua mon do tro lai. Giu ket luan cua may kiem 24 gio: mon da an thi khong ghi lai,
+// mon da sua gia ma nguon van ra gia cu thi giu gia da kiem.
+export const HEAT_KEEP_MS = 86400000;
+export async function readHeatVerdicts(query) {
+  const res = await query('SELECT id, payload FROM live_deals_multi WHERE payload LIKE \'%"priceFixedAt"%\' OR payload LIKE \'%"hiddenReason"%\'');
+  const olds = new Map();
+  for (const x of res.results || []) { try { olds.set(x.id, JSON.parse(x.payload)); } catch {} }
+  return olds;
+}
+export function keepHeatVerdict(rows, olds, nowMs = Date.now()) {
+  const kept = {hidden: 0, fixed: 0}, out = [];
+  for (const r of rows) {
+    const old = olds.get(r.id);
+    if (!old) { out.push(r); continue; }
+    if (old.hiddenReason && nowMs - Date.parse(old.hiddenAt) < HEAT_KEEP_MS) { kept.hidden++; continue; }
+    if (old.priceFixedAt && nowMs - Date.parse(old.priceFixedAt) < HEAT_KEEP_MS) {
+      const p = JSON.parse(r.payload);
+      if (Number(p.priceVnd) === Number(old.priceFixedFrom)) {
+        for (const k of ['priceVnd', 'verifiedPriceVnd', 'priceFixedFrom', 'priceFixedAt', 'discountRate']) if (old[k] != null) p[k] = old[k];
+        delete p.final_price_view; delete p.price_after_coupon;
+        kept.fixed++; out.push({...r, payload: JSON.stringify(p)}); continue;
+      }
+    }
+    out.push(r);
+  }
+  return {rows: out, kept};
+}
 // 10/12 M1 (NGAN_SACH_GOI_MIEN_PHI): tran D1 rieng cua job nay moi luot; cham tran thi dung, khong ghi tiep.
 // 12 luot/ngay x tran 30k doc = 360k (~10% tran 3,5 trieu). Ghi that ~2-3k/luot (1.000 dong x 2 chi muc + dong an); tran 8k/luot la chan an toan.
 export const D1_BUDGET = {read: Number(process.env.JAYT_D1_READ_CAP || 30000), write: Number(process.env.JAYT_D1_WRITE_CAP || 8000)};
@@ -124,14 +152,16 @@ async function main() {
   const publishedAt = new Date().toISOString();
   let guarded = {rows, flagged: 0};
   try { guarded = guardStrikeVsHistory(rows, await readHistory(query, rows)); } catch (e) { console.error('history guard skipped', e?.message || e); }
-  const {written, skip, curBy, hidden} = await publishRows(query, guarded.rows, publishedAt);
+  let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
+  try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
+  const {written, skip, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
   const liveRoutes = extractLiveDealsRoutes(bundle);
   if (liveRoutes.length) {
     await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

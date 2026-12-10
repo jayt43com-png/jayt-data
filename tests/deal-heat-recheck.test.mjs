@@ -70,3 +70,21 @@ test('tu sua gia: san re hon > 0,5% => gia the = gia san, bo gia sau ma cu, doi 
   const same = await runHeatRecheck({query, fetcher: async () => ({state: 'read', price: 3495000, inStock: true}), now: new Date('2026-12-10T06:00:00Z')});
   assert.equal(same.priceFixed, 0, 'lech <= 0,5% giu nguyen');
 });
+
+import {keepHeatVerdict} from '../scripts/publish-live-deals-multi.mjs';
+test('vong 2 gio khong dua lai mon may kiem vua an, giu gia da sua khi nguon con gia cu', () => {
+  const now = Date.UTC(2026, 11, 10, 8), h = ms => new Date(now - ms).toISOString();
+  const row = (id, price) => ({id, platform: 'CellphoneS', observed_at: h(0), payload: JSON.stringify({id, priceVnd: price, discountRate: 50, final_price_view: {x: 1}})});
+  const olds = new Map([
+    ['an', {hiddenReason: 'het-hang', hiddenAt: h(3600e3)}],
+    ['an-cu', {hiddenReason: 'het-hang', hiddenAt: h(25 * 3600e3)}],
+    ['sua', {priceVnd: 375000, verifiedPriceVnd: 375000, priceFixedFrom: 390000, priceFixedAt: h(3600e3), discountRate: 53}],
+    ['sua-nguon-moi', {priceVnd: 375000, priceFixedFrom: 390000, priceFixedAt: h(3600e3)}]
+  ]);
+  const {rows, kept} = keepHeatVerdict([row('an', 1), row('an-cu', 1), row('sua', 390000), row('sua-nguon-moi', 360000), row('moi', 5)], olds, now);
+  assert.deepEqual(rows.map(r => r.id), ['an-cu', 'sua', 'sua-nguon-moi', 'moi']);
+  assert.deepEqual(kept, {hidden: 1, fixed: 1});
+  const s = JSON.parse(rows[1].payload);
+  assert.equal(s.priceVnd, 375000); assert.equal(s.discountRate, 53); assert.equal(s.final_price_view, undefined);
+  assert.equal(JSON.parse(rows[2].payload).priceVnd, 360000);
+});

@@ -21,6 +21,13 @@ test('gia doi thi bo ma ghep cu, gia giu thi giu', async () => {
  assert.ok((await merge(d, old, iso)).best_coupon);
  const c = await merge(d, {...old, priceVnd: 90000}, iso); assert.equal(c.best_coupon, undefined); assert.equal(c.priceVnd, 100000); assert.equal(c.goPath, '/go/a');
 });
+test('M3: gia may kiem da sua thi nguon cu khong ghi de (24 gio), gia nguon moi thi theo nguon', async () => {
+ const d = toDeal(tiki(), SITES.tiki, now); // nguon 100000
+ const old = {id: 'a', priceVnd: 95000, verifiedPriceVnd: 95000, priceFixedFrom: 100000, priceFixedAt: new Date(now - 3600e3).toISOString(), goPath: '/go/a'};
+ assert.equal((await merge(d, old, iso)).priceVnd, 95000);
+ assert.equal((await merge(d, {...old, priceFixedAt: new Date(now - 25 * 3600e3).toISOString()}, iso)).priceVnd, 100000);
+ assert.equal((await merge(d, {...old, priceFixedFrom: 110000}, iso)).priceVnd, 100000);
+});
 test('buoc xoay du 3 san, trang hop le; JSON NaN doc duoc', () => {
  const s = Array.from({length: 18}, (_, i) => stepOf(i, now)); assert.equal(new Set(s.map(x => x.key + x.page)).size, 18); assert.ok(s.every(x => x.page >= 1));
  assert.equal(parseFeed('{"data":[{"desc": NaN,"name":"NaN"}]}').data[0].name, 'NaN');

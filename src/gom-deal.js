@@ -46,6 +46,8 @@ export async function merge(d, old, iso) {
   const out = {...old, ...seen};
   for (const k of ['hiddenReason', 'hiddenAt', 'hiddenPriceVnd']) delete out[k];
   if (Number(old.priceVnd) === d.priceVnd) return out;
+  // 10/12 M3: may kiem nong da doc trang san va sua gia; nguon van ra gia cu thi giu gia da kiem (toi 24 gio).
+  if (Number(old.priceFixedFrom) === d.priceVnd && Date.parse(iso) - Date.parse(old.priceFixedAt) < HIDE_MS) return out;
   for (const k of PRICE_BOUND) delete out[k];
   return {...out, ...price};
  }
