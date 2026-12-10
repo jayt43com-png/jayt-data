@@ -28,6 +28,9 @@ export const DEFAULT_KEYWORDS = Object.freeze([
   'tai nghe', 'sạc dự phòng', 'bàn phím', 'chuột', 'loa',
   'nồi chiên', 'bình giữ nhiệt', 'cà phê', 'trà', 'sách',
   'đồ gia dụng', 'phụ kiện', 'mỹ phẩm',
+  // 10/12 TĐH: phủ thêm nhóm hay giảm sâu để lịch sử giá đủ món (48 deal >=30% từ 1.367 món).
+  'quần jean', 'váy', 'balo', 'ví', 'kính mát', 'nồi cơm điện', 'máy sấy tóc',
+  'bàn chải điện', 'kem dưỡng', 'tẩy trang', 'mặt nạ', 'đồ chơi', 'tã', 'khăn', 'ốp lưng',
 ]);
 
 export const DEFAULT_SORT_FIELDS = Object.freeze([

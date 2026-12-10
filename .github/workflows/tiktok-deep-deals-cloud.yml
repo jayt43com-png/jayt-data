@@ -25,7 +25,7 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
 
     steps:
       - name: Checkout repository
@@ -57,7 +57,7 @@ jobs:
       - name: Scan TikTok Shop deep deals and build state/out/at-deep-deals.json
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
-          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '140' }}
+          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '420' }}
           TIKTOK_PDP_MAX: '0'
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
