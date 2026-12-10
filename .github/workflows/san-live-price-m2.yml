@@ -60,14 +60,14 @@ jobs:
           LIVE_SCHEDULE_PATH: ${{ vars.LIVE_SCHEDULE_PATH || 'state/out/shopee-live-schedule.json' }}
           AT_FEED_URL: ${{ secrets.AT_FEED_URL }}
           AT_FEED_PATH: ${{ vars.AT_FEED_PATH }}
-          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN }}
+          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN || secrets.ACCESSTRADE_API_TOKEN }}
           LIVE_ITEM_API_TEMPLATE: ${{ vars.LIVE_ITEM_API_TEMPLATE }}
           ITEM_PAGE_URLS_PATH: ${{ vars.ITEM_PAGE_URLS_PATH }}
           VOUCHERS_URL: ${{ vars.VOUCHERS_URL }}
           VOUCHERS_PATH: ${{ vars.VOUCHERS_PATH }}
-          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID }}
-          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_D1_DATABASE_ID: ${{ secrets.CF_D1_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           LIVE_PRICE_HEARTBEAT_MINUTES: ${{ vars.LIVE_PRICE_HEARTBEAT_MINUTES || '120' }}
           LIVE_PRICE_MAX_ITEMS_PER_SHOP: ${{ vars.LIVE_PRICE_MAX_ITEMS_PER_SHOP || '40' }}
           DRY_RUN: ${{ inputs.dry_run == 'true' && '1' || '0' }}
