@@ -26,6 +26,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: jayt-vong-du-lieu-cloud
@@ -211,6 +212,11 @@ jobs:
         working-directory: v2/jayt-data
         continue-on-error: true
         run: node scripts/dn-keo-d1.mjs --lay dnKeo /tmp/dnk-d1.json || true
+      # 11/12 M1 (TDH): giu goi dang chay truoc khi ghi, de buoc do sau ghi tra lai neu Worker loi.
+      - name: Save current D1 snapshot (rollback copy)
+        if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
+        working-directory: v2/jayt-data
+        run: node scripts/snapshot-probe.mjs --save "$RUNNER_TEMP/snapshot-before.json"
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
@@ -255,6 +261,13 @@ jobs:
           [ -f data/danang/foody_quan.json ] && node scripts/dn-keo-d1.mjs data/danang/foody_quan.json --key dnQuan 2>&1 | tail -n 1
           node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
           exit $bad
+      # 11/12 M1 (TDH): do sau moi lan ghi site_snapshot_current (snapshot + d1-enrich + Da Nang): lite 3 lan, 5xx/1102 thi tra goi cu va mo Issue.
+      - name: Probe snapshot lite after write (rollback on 5xx/1102)
+        if: always() && steps.snap.outcome == 'success'
+        working-directory: v2/jayt-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/snapshot-probe.mjs --check "$RUNNER_TEMP/snapshot-before.json"
       - name: Record cloud D1 write flag (state/cloud/vong-cloud-last.json)
         if: always() && steps.gate.outputs.allow_publish == 'true' && steps.snap.outcome == 'success' && !cancelled()
         working-directory: v2/jayt-data

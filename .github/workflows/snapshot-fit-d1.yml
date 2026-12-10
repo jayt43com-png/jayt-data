@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  issues: write
 concurrency:
   group: snapshot-fit-d1
   cancel-in-progress: false
@@ -24,4 +25,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
-        run: node scripts/snapshot-fit-d1.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          node scripts/snapshot-probe.mjs --save "$RUNNER_TEMP/snapshot-before.json"
+          node scripts/snapshot-fit-d1.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/snapshot-probe.mjs --check "$RUNNER_TEMP/snapshot-before.json" | tee -a "$GITHUB_STEP_SUMMARY"
