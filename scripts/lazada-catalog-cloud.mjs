@@ -6,7 +6,9 @@ export const LAZADA_CATALOG_CLOUD_SCHEMA = 'lazada-deals-v1';
 export const LAZADA_CATALOG_QUERIES = [
  'khăn giấy', 'nước giặt', 'nước rửa chén', 'dầu gội', 'sữa rửa mặt', 'kem chống nắng', 'kem đánh răng', 'bàn chải điện', 'sữa tắm', 'nước tẩy trang',
  'tai nghe bluetooth', 'sạc dự phòng', 'cáp sạc', 'chuột không dây', 'bàn phím', 'loa bluetooth', 'bình giữ nhiệt', 'nồi chiên không dầu', 'quạt mini', 'đèn bàn',
- 'cà phê', 'sữa hạt', 'bánh snack', 'mì ăn liền', 'balo', 'dép'
+ 'cà phê', 'sữa hạt', 'bánh snack', 'mì ăn liền', 'balo', 'dép',
+ // 10/12 M1: thêm nhóm hàng hay giảm sâu (Lazada >= 300 deal ≥30%)
+ 'ốp lưng', 'áo thun', 'son môi', 'kính mát', 'đồng hồ', 'túi xách', 'giày thể thao', 'chảo chống dính', 'hộp đựng thực phẩm', 'máy sấy tóc', 'serum', 'nước hoa', 'gối', 'đồ chơi trẻ em'
 ];
 export const DEFAULT_MIN_PCT = 30;
 export const MAX_DEEP_PCT = 90;
