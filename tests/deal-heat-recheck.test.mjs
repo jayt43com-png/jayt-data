@@ -29,8 +29,8 @@ test('planUpdates: an het hang/gia tang kem ly do, ghi so luong co gio doc, san 
     {id: 'e', platform: 'Lazada', url: 'u-e', j: {verdict: 'khong-soat-duoc'}},
     {id: 'f', platform: 'Lazada', url: 'u-f', j: {verdict: 'khong-soat-duoc'}},
   ], now);
-  assert.deepEqual(r.hide, [{id: 'a', reason: 'het-hang'}, {id: 'b', reason: 'gia-tang'}]);
-  assert.deepEqual(r.stock, [{id: 'c', verifiedAt: now, stock_left: 7, stock_read_at: now, stock_source: 'u-c', sold: 120, sold_read_at: now}]);
+  assert.deepEqual(r.hide, [{id: 'a', reason: 'het-hang', basis: 'trang-san'}, {id: 'b', reason: 'gia-tang', basis: 'trang-san'}]);
+  assert.deepEqual(r.stock, [{id: 'c', verifiedAt: now, verifiedBasis: 'trang-san', stock_left: 7, stock_read_at: now, stock_source: 'u-c', sold: 120, sold_read_at: now}]);
   assert.equal(r.report.Lazada.sanBiChan, true);
   assert.equal(r.report.Lazada.an, 0);
 });
@@ -43,7 +43,7 @@ test('runHeatRecheck: an mon tren D1 va doi moc phien ban; khong co so thi khong
   const r = await runHeatRecheck({query, fetcher, now: new Date('2026-12-10T06:00:00Z')});
   assert.equal(r.hidden, 1);
   assert.equal(r.stockUpdated, 0);
-  assert.ok(sqls.some(([s, p]) => s.includes('SET observed_at') && p[1] === 'het-hang' && p[3] === 'd001'));
+  assert.ok(sqls.some(([s, p]) => s.includes('SET observed_at') && p[1] === 'het-hang' && p[3] === 'trang-san' && p[4] === 'd001'));
   assert.ok(sqls.some(([s]) => s.includes('SET published_at')));
   assert.ok(!sqls.some(([s, p]) => s.includes('json_set') && p.includes('$.stock_left')));
 });
@@ -65,7 +65,7 @@ test('tu sua gia: san re hon > 0,5% => gia the = gia san, bo gia sau ma cu, doi 
   const r = await runHeatRecheck({query, fetcher: async () => ({state: 'read', price: 2990000, inStock: true}), now: new Date('2026-12-10T06:00:00Z')});
   assert.equal(r.priceFixed, 1);
   const upd = sqls.find(([s]) => s.includes('json_remove'));
-  assert.ok(upd && upd[0].includes('$.final_price_view') && upd[1][0] === 2990000 && upd[1][2] === 3490000 && upd[1][4] === 40);
+  assert.ok(upd && upd[0].includes('$.final_price_view') && upd[1][0] === 2990000 && upd[1][2] === 3490000 && upd[1][4] === 'trang-san' && upd[1][5] === 40);
   assert.ok(sqls.some(([s]) => s.includes('SET published_at')));
   const same = await runHeatRecheck({query, fetcher: async () => ({state: 'read', price: 3495000, inStock: true}), now: new Date('2026-12-10T06:00:00Z')});
   assert.equal(same.priceFixed, 0, 'lech <= 0,5% giu nguyen');
@@ -87,4 +87,33 @@ test('vong 2 gio khong dua lai mon may kiem vua an, giu gia da sua khi nguon con
   const s = JSON.parse(rows[1].payload);
   assert.equal(s.priceVnd, 375000); assert.equal(s.discountRate, 53); assert.equal(s.final_price_view, undefined);
   assert.equal(JSON.parse(rows[2].payload).priceVnd, 360000);
+});
+
+import {partnerPath, partnerRowPrice, judgePartner} from '../lib/partner-price-check.mjs';
+import {runHeatRecheck as runHeat2} from '../scripts/deal-heat-recheck.mjs';
+test('nguon doi tac: duong tra, gia theo san, ket luan co can cu', () => {
+  assert.equal(partnerPath({platform: 'Shopee', id: 'shopee:shopee:322_24036048685'}), '/v1/datafeeds?domain=shopee.vn&sku=24036048685');
+  assert.equal(partnerPath({platform: 'Lazada', id: 'lazada:476_6065558828'}), '/v1/datafeeds?domain=lazada.vn&product_id=476_6065558828');
+  assert.equal(partnerPath({platform: 'Lazada', id: 'lazada:2471930444'}), null);
+  assert.equal(partnerPath({platform: 'TikTok', id: 'tiktokshop:tiktok.com:1'}), null);
+  assert.equal(partnerRowPrice('Lazada', {price: 214000, discount: 89964}), 89964);
+  assert.equal(partnerRowPrice('Shopee', {price: 167500, discount: 47}), 167500);
+  const at = '2026-12-10T08:00:00.000Z', d = {platform: 'Shopee', priceVnd: 100000};
+  assert.equal(judgePartner(d, null, at).verdict, 'khong-soat-duoc');
+  assert.deepEqual([judgePartner(d, {price: 100000, status_discount: 1}, at).verdict, judgePartner(d, {price: 100000}, at).basis], ['dung', 'nguon-doi-tac']);
+  assert.equal(judgePartner(d, {price: 110000}, at).verdict, 'gia-tang');
+  assert.equal(judgePartner(d, {price: 90000}, at).pagePrice, 90000);
+});
+test('luot kiem: Shopee doi chieu doi tac, sua gia ghi can cu, khong thay thi khong an', async () => {
+  const p = (id, price) => ({id, payload: JSON.stringify({id, platform: 'Shopee', priceVnd: price, discountRate: 50, sourceUrl: 'https://shopee.vn/product/1/' + id.split('_').pop()})});
+  const rows = [p('shopee:shopee:322_111111', 100000), p('shopee:shopee:322_222222', 100000), p('shopee:shopee:322_333333', 100000), p('shopee:shopee:322_444444', 100000)];
+  const sqls = [];
+  const query = async (sql, params) => { sqls.push([sql, params]); return sql.startsWith('SELECT') ? {results: rows} : {}; };
+  const src = {111111: {price: 100000}, 222222: {price: 90000}, 333333: null, 444444: {price: 130000}};
+  const r = await runHeat2({query, now: new Date('2026-12-10T08:00:00Z'), partnerToken: 't', partnerFetch: async (path) => ({row: src[path.split('=').pop()]})});
+  assert.deepEqual(r.partner, {checked: 4, khongThay: 1, loi: 0});
+  assert.deepEqual(r.perPlatform.Shopee.canCu, {'nguon-doi-tac': 3});
+  assert.deepEqual(r.hiddenList.map(h => [h.id, h.reason, h.basis]), [['shopee:shopee:322_444444', 'gia-tang', 'nguon-doi-tac']]);
+  assert.deepEqual(r.fixList.map(f => [f.id, f.priceVnd, f.basis]), [['shopee:shopee:322_222222', 90000, 'nguon-doi-tac']]);
+  assert.ok(sqls.some(([s, a]) => s.includes('priceFixedBasis') && a.includes('nguon-doi-tac')));
 });

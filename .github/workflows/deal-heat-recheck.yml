@@ -32,6 +32,16 @@ jobs:
           node-version: '24'
       - name: Test hop dong
         run: node --test tests/deal-heat-recheck.test.mjs tests/live-deal-verify.test.mjs
+      - name: Khoa AccessTrade cho doi chieu nguon doi tac (Shopee, Lazada bi chan; che trong log)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/.env.at"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' | grep '^ACCESSTRADE_API_TOKEN=' > "$f" || true; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          v=$(grep -m1 '^ACCESSTRADE_API_TOKEN=' "$f" | cut -d= -f2-); [ -n "$v" ] && echo "::add-mask::$v"
+          if [ -n "$v" ]; then echo "ACCESSTRADE_ENV_FILE=$f" >> "$GITHUB_ENV"; else echo "khong co khoa AccessTrade: bo qua doi chieu doi tac"; fi
       - name: Kiem lai theo do nong
         run: |
           args="state/cloud/deal-heat-recheck.json"
