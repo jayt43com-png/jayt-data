@@ -107,9 +107,13 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
     // Chi ghi neu dong chua bi vong khac thay trong luc doc (cung cach dn-keo-d1).
     if (fixedSnapshot) { const w = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [JSON.stringify(snapshot), snapRow.generated_at]); if (!Number(w?.meta?.changes)) fixedSnapshot = 0; }
   }
-  const fixedLive = fix ? await fixLiveDeals(query, liveRows, now.toISOString()) : 0;
+  // /go tra ca dong da an / cu (khach bam lai the cu, link da chia se): kiem va sua ca dong ngoai 24 gio con thieu chien dich.
+  const oldRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [since, '%deep_link/' + PUB + '?url=%'])).results || [];
+  const fixedLive = fix ? await fixLiveDeals(query, [...liveRows, ...oldRows], now.toISOString()) : 0;
   const liveAfter = fixedLive ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || []) : liveRows;
   const entries = collectFromD1({liveRows: liveAfter, snapshot});
+  const oldLeft = fix ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [since, '%deep_link/' + PUB + '?url=%'])).results || []) : oldRows;
+  for (const e of collectFromD1({liveRows: oldLeft})) entries.push({...e, source: 'deal-cu-an'});
   const html = {};
   if (fetchHtml) for (const p of pages) {
     try { const t = await fetchHtml(p); html[p] = 'ok'; entries.push(...collectFromHtml(p, t)); } catch (e) { html[p] = 'loi: ' + String(e?.message || e).slice(0, 60); }
