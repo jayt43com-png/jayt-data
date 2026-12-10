@@ -2,10 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path';
 const DIR = import.meta.dirname, H = { 'user-agent': 'Mozilla/5.0 (compatible; JayTDealBot/1.0; +https://jayt43.com)', 'accept-language': 'vi-VN,vi;q=0.9' };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), log = [];
-const get0 = async u => { try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(25000) }); return { s: r.status, t: r.ok ? await r.text() : '' }; } catch (e) { return { s: 0, t: '', e: e.cause?.code || e.message }; } };
-/* 10/12 M5: vouchersan chặn IP GitHub (403) -> đọc lại qua Worker Cloudflare chỉ-đọc jayt-lay-vouchersan (workers/lay-vouchersan-worker.mjs) */
-const QUA_CF = process.env.DAO_KEO_CF ?? 'https://jayt-lay-vouchersan.jaytran1009.workers.dev/?u=';
-const get = async u => { const r = await get0(u); if (QUA_CF && (r.s === 403 || r.s === 429 || r.s === 0) && /^https:\/\/(www\.)?vouchersan\.com\//.test(u)) { const q = await get0(QUA_CF + encodeURIComponent(u)); if (q.s === 200) return { ...q, qua: 'cf' }; } return r; };
+const get = async u => { try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(25000) }); return { s: r.status, t: r.ok ? await r.text() : '' }; } catch (e) { return { s: 0, t: '', e: e.cause?.code || e.message }; } };
 const dec = s => String(s || '').replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 const todayVN = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 // 1. vouchersan.com: mọi bài đồ ăn, đồ uống, ShopeeFood, GrabFood
