@@ -14,3 +14,8 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/offer-sources-probe.mjs
+      - name: Chay that 2 job vao thu muc tam (khong ghi kho)
+        run: |
+          node scripts/tiktok-offers-job.mjs --out-dir /tmp/tt || true
+          node scripts/lazada-offers-job.mjs --out-dir /tmp/lz || true
+          for f in /tmp/tt/*.json /tmp/lz/*.json; do [ -f "$f" ] && node -e "const j=require('$f');const a=j.offers||j.records||j.items||[];const n=a.filter(o=>(o.discount_vnd>0)||(o.max_discount_vnd>0)||(o.discount_percent>0&&o.max_discount_vnd>0)).length;console.log('OUT','$f',a.length,'co_so_tien',n)"; done
