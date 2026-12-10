@@ -88,10 +88,10 @@ function money(value) {
  return number;
 }
 
-function product(row) {
+function product(row, {categoryOptional = false} = {}) {
  need(row.length === HEADERS.length, 'FEED_CSV_INVALID');
  const [spid, name, url, listing, sale, image, , category] = row;
- need(identifier(spid) && name.trim() && category.trim(), 'FEED_IDENTITY_INVALID');
+ need(identifier(spid) && name.trim() && (categoryOptional || category.trim()), 'FEED_IDENTITY_INVALID');
  const source = new URL(url);
  const id = source.pathname.match(/-p([1-9]\d{0,19})\.html$/)?.[1];
  need(source.origin === 'https://tiki.vn' && !source.username && !source.password && id, 'FEED_URL_INVALID');
@@ -113,7 +113,32 @@ export function isBook(category, approved = []) {
  return approved.includes(category) || category.replace(/&gt;/g, '>').split(/[>|/]/).some(part => /^(?:sách(?:\s|$)|books?$)/iu.test(part.trim()));
 }
 
-export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], peakLight = false, now = Date.now}) {
+// 10/12 (M3): datafeed.accesstrade.me refuses every connection (port 80 and 443, home machine and GitHub
+// alike) since 08/12; the CSV job failed 13 runs in a row as FEED_JOB_FAILED. AccessTrade API v1 serves the
+// same Tiki feed (43,823 rows, 50 per page). One run reads a window of pages; the start page rotates every
+// 2 hours so the whole feed is covered in about two days (luật 16). API rows carry no category (cate is
+// empty), so books / small deals cannot be proven here; the window keeps rows with a real discount >= 20%
+// as private price observations instead. A row older than MAX_AGE_MS (update_time) is skipped.
+export const API_WINDOW_PAGES = 40, API_ROTATE_MS = 2 * 3600000;
+export function apiStartPage(providerCount, now, windowPages = API_WINDOW_PAGES) {
+ const pages = Math.max(1, Math.ceil(providerCount / 50));
+ const windows = Math.max(1, Math.ceil(pages / windowPages));
+ return (Math.floor(now / API_ROTATE_MS) % windows) * windowPages + 1;
+}
+export function apiRowToFeedRow(x, now) {
+ if (!x || x.domain !== 'tiki.vn' || !identifier(String(x.sku ?? ''))) return null;
+ const m = String(x.update_time ?? '').match(/^(\d{2})-(\d{2})-(\d{4})(?:T(\d{2}):(\d{2}):(\d{2}))?$/);
+ if (!m) return null;
+ const updated = Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)) - 7 * 3600000;
+ if (!(updated <= now + 300000) || now - updated >= MAX_AGE_MS) return null;
+ return [String(x.sku), String(x.name ?? ''), String(x.url ?? ''), String(x.price ?? ''), String(x.discount ?? ''), String(x.image ?? ''), '', String(x.cate ?? '')];
+}
+async function* apiFeedRows(pages, now) {
+ yield HEADERS;
+ for (const page of pages) for (const x of page.rows) { const row = apiRowToFeedRow(x, now); if (row) yield row; }
+}
+
+export async function collectFeed(stream, {spids, lastModified, previousRows = INITIAL_ROWS, bookCategories = [], peakLight = false, now = Date.now, rowSource, discountObservations = false}) {
  const observed = Date.parse(lastModified), started = now();
  need(Number.isFinite(observed) && observed <= started, 'FEED_CLOCK_INVALID');
  need(started - observed < MAX_AGE_MS, 'FEED_STALE');
@@ -123,14 +148,14 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  const wanted = new Set(spids), jayt = new Map(), books = new Map();
  let total = 0, header = false;
  const held = [];
- for await (const row of csvRows(stream)) {
+ for await (const row of (rowSource ?? csvRows(stream))) {
   if (!header) {
    need(row.length === 8 && row.every((v, i) => v === HEADERS[i]), 'FEED_HEADER_INVALID');
    header = true; continue;
   }
   total++;
   let item;
-  try { item = product(row); }
+  try { item = product(row, {categoryOptional: !!rowSource}); }
   catch (error) {
    // A structurally valid CSV can contain one bad product. Keep file/envelope
    // failures fatal, and preserve the mass-loss/identity guards below.
@@ -142,7 +167,8 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
    need(!jayt.has(item.spid), 'FEED_DUPLICATE_SPID');
    jayt.set(item.spid, item);
   } else if ((!peakLight && isBook(row[7], bookCategories) && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) ||
-    item.price_vnd < 50000 && smallDealCategory(row[7])) {
+    item.price_vnd < 50000 && smallDealCategory(row[7]) ||
+    discountObservations && BigInt(item.price_vnd) * 100n <= BigInt(item.listing_price_vnd) * 80n) {
    if (books.has(item.spid)) need(JSON.stringify(books.get(item.spid)) === JSON.stringify(item), 'FEED_DUPLICATE_SPID');
    else if (books.size < MAX_SELECTED - spids.length) books.set(item.spid, item);
   }
@@ -151,7 +177,8 @@ export async function collectFeed(stream, {spids, lastModified, previousRows = I
  need(total * 2 >= previousRows, 'FEED_ROWS_BELOW_HALF');
  if (!jayt.size && !books.size && held.length) throw Error(held[0].reason);
  // The feed never carried every JayT item (25 of 44 on 31/10): a missing spid keeps its old state, a mass loss stops the run.
- need(jayt.size * 2 >= wanted.size, 'FEED_JAYT_SPID_MISSING');
+ // A rotating API window cannot hold every JayT spid; those keep their old state (the Worker's tiki_products queue checks them directly).
+ need(rowSource || jayt.size * 2 >= wanted.size, 'FEED_JAYT_SPID_MISSING');
  need(now() - observed < MAX_AGE_MS, 'FEED_STALE');
  const items = [...jayt.values(), ...books.values()].map(item => ({...item,
   platform: 'tiki', observedAt: iso(observed),
@@ -249,9 +276,26 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
  try {
   const spids = JSON.parse(await readFile(options.spidsFile, 'utf8'));
   const bookCategories = options.bookCategoriesFile ? JSON.parse(await readFile(options.bookCategoriesFile, 'utf8')) : [];
-  let lastModified = options.lastModified, received_at;
+  let lastModified = options.lastModified, received_at, rowSource, api;
+  const envFile = options.envFile ?? env?.ACCESSTRADE_ENV_FILE;
+  let apiError;
+  if (!options.feedFile && envFile && options.source !== 'csv') try {
+   // API v1 window (see apiStartPage). The token is read from the private env file, never printed.
+   const {readToken, fetchDealPages} = await import('./deal-feed-job.mjs');
+   const token = await readToken(envFile);
+   const probe = await fetchDealPages(token, {domain: 'tiki.vn', fetchImpl, now, maxPages: 1, startPage: 1});
+   const providerCount = probe.pages[0]?.provider_count;
+   need(Number.isSafeInteger(providerCount) && providerCount > 0, 'FEED_EMPTY');
+   const start_page = apiStartPage(providerCount, now());
+   const fetched = await fetchDealPages(token, {domain: 'tiki.vn', fetchImpl, now, maxPages: API_WINDOW_PAGES, startPage: start_page, paceMs: options.paceMs ?? 1100, extraWaits: [5000, 15000], sleep: ms => sleep(ms)});
+   need(fetched.pages.length > 0, 'FEED_EMPTY');
+   received_at = iso(now()); lastModified = new Date(now()).toUTCString();
+   api = {source: 'ACCESSTRADE_API_V1', provider_count: providerCount, start_page, pages_read: fetched.pages.length, stop: fetched.stop,
+    rows_read: fetched.pages.reduce((n, p) => n + p.rows.length, 0)};
+   rowSource = apiFeedRows(fetched.pages, now());
+  } catch (error) { apiError = error; } // API failed: try the legacy CSV once; if that fails too, report the API reason.
   if (options.feedFile) { stream = createReadStream(options.feedFile); received_at = iso(now()); }
-  else {
+  else if (!api) try {
    need(!lastModified, 'FEED_HEADER_OVERRIDE_FORBIDDEN');
    controller = new AbortController();
    timer = setTimeout(() => controller.abort(), 300000);
@@ -264,9 +308,11 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    received_at = iso(now()); stream = response.body;
    need(response.status === 200 && stream, 'FEED_HTTP_FAILED');
    lastModified = response.headers.get('last-modified');
-  }
+  } catch (error) { throw apiError ?? error; }
   // Offline dry-run never instantiates the D1 client or needs a credential.
-  const feed = await collectFeed(stream, {spids, lastModified, bookCategories, peakLight: options.peakLight, previousRows:options.execute ? 1 : options.previousRows ?? INITIAL_ROWS, now});
+  const feed = await collectFeed(stream, {spids, lastModified, bookCategories, peakLight: options.peakLight, previousRows:options.execute || api ? 1 : options.previousRows ?? INITIAL_ROWS, now, rowSource, discountObservations: !!api});
+  // A window is judged against the provider's own row count, not against a full CSV download.
+  if (api) { feed.total_rows = api.provider_count; Object.assign(feed, {api}); }
   // Private price observations have no buy action; the public offer layer owns tracking.
   // Validate any supplied links without requiring them in the source price CSV.
   const links = options.affiliateLinksFile ? JSON.parse(await readFile(options.affiliateLinksFile, 'utf8')) : options.affiliateLinks || {};
@@ -277,7 +323,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    feed.held.push(...guard.held);
    if (!feed.items.length) return {status: 'HELD', reason: 'AFFILIATE_AND_TRUTH_GUARD', guard, records: 0, writes: 0};
   }
-  if (!options.execute) return {status:'DRY_RUN', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, observed_at:feed.observed_at, writes:0};
+  if (!options.execute) return {status:'DRY_RUN', ...(api ? {api} : {}), total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, observed_at:feed.observed_at, writes:0};
   await appendFeedPriceHistory(feed.items.map(row => ({...row, id: 'tiki:' + row.product_id + ':' + row.spid, platform: 'tiki',
    spid: row.spid, observed_at: feed.observed_at,
    source_url: JSON.parse(row.seller).product_url, source_kind: 'ACCESSTRADE_DATAFEED'})),
@@ -300,7 +346,7 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
      !(Date.parse(old.observed_at) > Date.parse(feed.observed_at) - 12 * 3600000)) changed.push(item);
    }
   }
-  if (!changed.length) return {status: 'PUBLISHED', total_rows: feed.total_rows, records: feed.items.length, held: feed.held.length, guard, changed_records: 0, writes: 0, observed_at: feed.observed_at};
+  if (!changed.length) return {status: 'PUBLISHED', ...(api ? {api} : {}), total_rows: feed.total_rows, records: feed.items.length, held: feed.held.length, guard, changed_records: 0, writes: 0, observed_at: feed.observed_at};
   const runId = randomUUID();
   let batchCount = 0;
   for (const batch of batches(changed)) {
@@ -311,10 +357,10 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
   // The trigger publishes history + current prices atomically, or rolls back all.
   await query(`INSERT INTO price_feed_runs (run_id, requested_at, received_at, observed_at, published_at, expires_at, total_rows, selected_rows, batches, baseline_rows)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (run_id) DO NOTHING`, [runId, requested_at, received_at, feed.observed_at, iso(now()), feed.expires_at, feed.total_rows, changed.length, batchCount, options.previousRows ?? INITIAL_ROWS]);
-  return {status:'PUBLISHED', total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, changed_records: changed.length, observed_at:feed.observed_at};
+  return {status:'PUBLISHED', ...(api ? {api} : {}), total_rows:feed.total_rows, records:feed.items.length, held: feed.held.length, guard, changed_records: changed.length, observed_at:feed.observed_at};
  } catch (error) {
   // Only locally defined codes survive; transport errors can echo the token.
-  const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
+  const codes = /^(?:FEED_(?:FIELD_TOO_LARGE|CSV_INVALID|PRICE_INVALID|IDENTITY_INVALID|URL_INVALID|SPID_MISMATCH|IMAGE_INVALID|DISCOUNT_INVALID|CLOCK_INVALID|STALE|HEADER_INVALID|DUPLICATE_SPID|EMPTY|ROWS_BELOW_HALF|JAYT_SPID_MISSING|NO_SELECTION|ITEM_TOO_LARGE|HEADER_OVERRIDE_FORBIDDEN|HTTP_FAILED)|SPID_FILE_INVALID|PREVIOUS_ROWS_INVALID|ACCESSTRADE_(?:ENV_FILE_REQUIRED|API_TOKEN_MISSING)|DEAL_SOURCE_[A-Z0-9_]+|ENVELOPE_REJECTED|PROVIDER_PAGE_LIMIT_VIOLATION|BOOK_CATEGORIES_INVALID|D1_CONFIG_REQUIRED|D1_REQUEST_FAILED)$/;
   return {status:'HELD', reason:error?.message === 'FEED_RATE_LIMITED' ? error.message : codes.test(error?.message || '') ? error.message : 'FEED_JOB_FAILED', records:0,
    ...(error?.http_status === 429 ? {http_status: 429} : {}), ...d1Diagnostics(error)};
  } finally {
@@ -347,9 +393,14 @@ export function argumentsFor(args) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
- let result;
- try { result = await runFeedJob(argumentsFor(process.argv.slice(2))); }
- catch { result = {status:'HELD', reason:'ARGUMENTS_INVALID', records:0}; }
- console.log(JSON.stringify(result));
- if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
+ // No top-level await: the API path imports deal-feed-job, which imports this module; a pending
+ // top-level await here would deadlock that cycle (seen 10/12 as "unsettled top-level await").
+ const report = result => {
+  console.log(JSON.stringify(result));
+  if (result.status === 'HELD') { console.error('LEO_THANG ' + result.reason); process.exitCode = 1; }
+ };
+ let options;
+ try { options = argumentsFor(process.argv.slice(2)); } catch { options = null; }
+ if (!options) report({status:'HELD', reason:'ARGUMENTS_INVALID', records:0});
+ else runFeedJob(options).then(report, () => report({status:'HELD', reason:'FEED_JOB_FAILED', records:0}));
 }
