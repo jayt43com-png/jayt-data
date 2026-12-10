@@ -72,7 +72,22 @@ async function readHistory(query, rows, now = Date.now()) {
 // Ghi de mon moi truoc, roi an mon da roi (observed_at = HIDDEN_AT: Worker chi hien dong moi nen tu bo qua), dong van con de /go mo dung san.
 // Mon an giu toi da 7 ngay va HIDDEN_MAX dong, vi moi luot bam link cu quet ca bang (han muc doc D1).
 export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
-const HIDDEN_CUT = '2000-01-01T00:00:00.000Z', HIDDEN_DAYS = 7, HIDDEN_MAX = 900;
+// 10/12 M1 (TĐH, M6 đo D1): Worker đọc deal quét cả bảng (1.761 dòng, 673 dòng ẩn). /go nay tra bảng resolver_links theo khóa 'go:<goPath>' (7 ngày),
+// nên chỉ giữ HIDDEN_MAX dòng ẩn cho Worker cũ còn tra LIKE; đặt JAYT_LDM_HIDDEN_MAX=0 khi Worker studio tra resolver_links đã lên.
+const HIDDEN_CUT = '2000-01-01T00:00:00.000Z', HIDDEN_DAYS = 7, HIDDEN_MAX = Number(process.env.JAYT_LDM_HIDDEN_MAX ?? 200);
+export const GO_ALIAS_DAYS = 7;
+// Ghi bảng tra /go theo khóa chính (resolver_links đã có sẵn, không đổi lược đồ). Chỉ ghi lại khi link đổi hoặc hạn còn < 6 ngày: ít dòng ghi.
+export async function publishGoAliases(query, rows, publishedAt) {
+  const at = Date.parse(publishedAt), exp = new Date(at + GO_ALIAS_DAYS * 86400000).toISOString(), renew = new Date(at + (GO_ALIAS_DAYS - 1) * 86400000).toISOString();
+  const items = [];
+  for (const r of rows) { let p; try { p = JSON.parse(r.payload); } catch { continue; } if (!/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(String(p?.goPath || '')) || !p?.route?.aff_link) continue; items.push(['go:' + p.goPath, exp, JSON.stringify({goPath: p.goPath, id: p.id, platform: p.platform, name: p.name, route: {aff_link: p.route.aff_link, destination_url: p.route.destination_url}})]); }
+  for (let i = 0; i < items.length; i += 25) {
+    const chunk = items.slice(i, i + 25);
+    await query('INSERT INTO resolver_links (id, expires_at, payload) VALUES ' + chunk.map(() => '(?, ?, ?)').join(', ') + ' ON CONFLICT(id) DO UPDATE SET expires_at = excluded.expires_at, payload = excluded.payload WHERE resolver_links.payload <> excluded.payload OR resolver_links.expires_at < ?', [...chunk.flat(), renew]);
+  }
+  await query("DELETE FROM resolver_links WHERE id >= 'go:' AND id < 'go;' AND expires_at < ?", [publishedAt]);
+  return items.length;
+}
 export async function publishRows(query, rows, publishedAt) {
   const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
   // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
@@ -158,13 +173,15 @@ async function main() {
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
   const {written, skip, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  let goAliases = 0;
+  try { goAliases = await publishGoAliases(query, heat.rows.filter(r => !skip.has(r.platform)), publishedAt); } catch (e) { console.error('go aliases skipped', e?.message || e); }
   const liveRoutes = extractLiveDealsRoutes(bundle);
   if (liveRoutes.length) {
     await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

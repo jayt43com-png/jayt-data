@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
-import {publishRows, toD1Rows} from '../scripts/publish-live-deals-multi.mjs';
+import {publishRows, publishGoAliases, toD1Rows} from '../scripts/publish-live-deals-multi.mjs';
 
 const T1 = '2026-12-09T01:00:00.000Z', T2 = '2026-12-09T02:00:00.000Z';
 const row = (id, platform, at) => ({id, platform, observed_at: at, payload: JSON.stringify({id, goPath: '/go/snapshot-' + id})});
@@ -47,13 +47,30 @@ test('roi qua nua thi giu san do; mon an khong tinh vao moc so sanh', async () =
   assert.equal(r2.skip.has('Tiki'), true); assert.equal(visible('Tiki'), 40);
 });
 
-test('mon an qua 7 ngay bi don, toi da 900 dong', async () => {
+test('mon an qua 7 ngay bi don, toi da 200 dong (10/12: /go tra resolver_links)', async () => {
   const {db, query} = setup();
   await publishRows(query, list(0, 1200, 'CellphoneS', T1), T1);
   const r = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), T2);
-  assert.equal(r.hidden, 900);
+  assert.equal(r.hidden, 200);
   const r2 = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), '2026-12-17T02:00:00.000Z');
   assert.equal(r2.hidden, 0); assert.equal(db.prepare('SELECT COUNT(*) n FROM live_deals_multi').get().n, 1200);
+});
+
+test('publishGoAliases: /go tra theo khoa chinh, chi ghi lai khi doi hoac sap het han, xoa alias het han', async () => {
+  const {db, query} = setup();
+  db.exec('CREATE TABLE resolver_links (id TEXT PRIMARY KEY, expires_at TEXT NOT NULL, payload TEXT NOT NULL)');
+  db.exec("INSERT INTO resolver_links VALUES ('abc', '2026-01-01T00:00:00.000Z', '{}'), ('go:/go/snapshot-old', '2026-12-01T00:00:00.000Z', '{}')");
+  const mk = (id, aff) => ({id, platform: 'Tiki', observed_at: T1, payload: JSON.stringify({id, platform: 'Tiki', name: 'X', goPath: '/go/snapshot-' + id, route: {aff_link: aff, destination_url: 'https://tiki.vn/x'}})});
+  const rows = [...Array.from({length: 30}, (_, i) => mk('a' + i, 'https://go.isclix.com/deep_link/1/2?url=x')), {id: 'n', platform: 'Tiki', observed_at: T1, payload: JSON.stringify({id: 'n', goPath: '/go/snapshot-n'})}];
+  assert.equal(await publishGoAliases(query, rows, T1), 30);
+  const got = db.prepare("SELECT payload, expires_at FROM resolver_links WHERE id = 'go:/go/snapshot-a7'").get();
+  assert.equal(JSON.parse(got.payload).route.destination_url, 'https://tiki.vn/x'); assert.equal(got.expires_at, '2026-12-16T01:00:00.000Z');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM resolver_links WHERE id = 'go:/go/snapshot-old'").get().n, 0);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM resolver_links WHERE id = 'abc'").get().n, 1);
+  const before = db.prepare('SELECT total_changes() c').get().c;
+  await publishGoAliases(query, rows, T2);
+  assert.equal(db.prepare("SELECT expires_at FROM resolver_links WHERE id = 'go:/go/snapshot-a7'").get().expires_at, '2026-12-16T01:00:00.000Z');
+  assert.equal(db.prepare('SELECT total_changes() c').get().c - before, 0);
 });
 // 10/12 M2: gói nén (best_coupon = chuỗi id + couponCatalog) phải được giải nén trước khi ghi D1.
 test('toD1Rows: best_coupon dạng id trong gói nén được giải nén thành đối tượng mã', async () => {
