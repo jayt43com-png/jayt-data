@@ -23,11 +23,11 @@ jobs:
   scan:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 17
     env:
       ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
       SCAN_MODE: rotate
-      SCAN_MINUTES: ${{ inputs.minutes || '5' }}
+      SCAN_MINUTES: ${{ inputs.minutes || '10' }} # 10/12 M1: kho cong khai, phut khong gioi han; Lazada 10.558 trang ~60 -> ~30 ngay/vong
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
