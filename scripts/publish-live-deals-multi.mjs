@@ -75,7 +75,8 @@ export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
 const HIDDEN_CUT = '2000-01-01T00:00:00.000Z', HIDDEN_DAYS = 7, HIDDEN_MAX = 900;
 export async function publishRows(query, rows, publishedAt) {
   const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
-  const cur = (await query('SELECT platform, COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? GROUP BY platform', [HIDDEN_CUT])).results || [];
+  // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
+  const cur = (await query('SELECT platform, COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\' GROUP BY platform', [HIDDEN_CUT])).results || [];
   const curBy = Object.fromEntries(cur.map(r => [r.platform, Number(r.n)]));
   const skip = new Set(Object.entries(curBy).filter(([p, n]) => n >= 10 && (by[p] || 0) < n * MIN_PER_PLATFORM_KEEP).map(([p]) => p));
   let written = 0;
