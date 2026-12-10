@@ -2,7 +2,7 @@
 // Lấy hộ (từ IP Cloudflare) các trang ưu đãi công khai mà IP GitHub bị chặn (dorabot 403, iPrice lúc được lúc 403).
 // Job tiktok-offers / lazada-offers trên vòng mây GitHub gọi /raw?u=<URL> rồi đi qua đúng bộ đọc + cổng của chúng
 // (chỉ nhận mã có số tiền/trần + hạn thật; dưới ngưỡng thì HELD, không ghi đè bản cũ).
-// Chỉ phục vụ danh sách URL cố định (không phải proxy mở). Không lưu trữ, không ghi/đọc D1, không dùng lịch cron
+// Chỉ phục vụ 2 host cố định iprice.vn và dorabot.io/ma-giam-gia/ (không phải proxy mở). Không lưu trữ, không ghi/đọc D1, không dùng lịch cron
 // (khóa API không có quyền KV; tạo bảng D1 mới bị cấm) => dữ liệu luôn lấy mới lúc vòng mây chạy.
 export const SOURCES = Object.freeze({
  dorabot_tiktok: 'https://dorabot.io/ma-giam-gia/tiktok-shop/',
@@ -15,6 +15,11 @@ export const SOURCES = Object.freeze({
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 export const BLOCK_RE = /cf-chl|challenge-platform|Just a moment|Attention Required|captcha|Access denied/i;
 const MIN_BYTES = 1500;
+
+// Trang chi tiết từng mã trên iPrice (job đi theo link từ wp-json/list) cũng bị chặn IP GitHub -> cho phép mọi trang https://iprice.vn/ và dorabot.io/ma-giam-gia/ (chỉ 2 host này, chỉ GET).
+export function allowed(url) {
+ try { const x = new URL(url); return x.protocol === 'https:' && (x.hostname === 'iprice.vn' || (x.hostname === 'dorabot.io' && x.pathname.startsWith('/ma-giam-gia/'))); } catch { return false; }
+}
 
 export function judge(status, body) {
  if (status !== 200) return 'HTTP_' + status;
@@ -41,7 +46,7 @@ export async function handle(req, fetchImpl = fetch, now = Date.now()) {
  }
  if (u.pathname === '/raw') {
   const want = u.searchParams.get('u') || '';
-  if (!Object.values(SOURCES).includes(want)) return new Response('unknown source', {status: 404});
+  if (!allowed(want)) return new Response('unknown source', {status: 404});
   const g = await grab(want, fetchImpl);
   if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {'x-source-status': String(g.status)}});
   return new Response(g.body, {headers: {'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});

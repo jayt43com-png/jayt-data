@@ -18,6 +18,8 @@ test('Worker /raw: chỉ phục vụ danh sách cố định; nguồn lỗi tr�
  const ok = async () => ({status: 200, text: async () => page});
  const bad = async () => ({status: 403, text: async () => page});
  assert.equal((await handle(new Request(W + '/raw?u=' + encodeURIComponent('https://evil.example/')), ok)).status, 404);
+ assert.equal((await handle(new Request(W + '/raw?u=' + encodeURIComponent('https://dorabot.io/admin')), ok)).status, 404);
+ assert.equal((await handle(new Request(W + '/raw?u=' + encodeURIComponent('https://iprice.vn/o-nha-mua-sam/x/')), ok)).status, 200);
  const r = await handle(new Request(W + '/raw?u=' + encodeURIComponent(SOURCES.dorabot_lazada)), ok);
  assert.equal(r.status, 200); assert.ok(r.headers.get('x-fetched-at'));
  assert.equal((await handle(new Request(W + '/raw?u=' + encodeURIComponent(SOURCES.dorabot_lazada)), bad)).status, 502);
@@ -33,5 +35,6 @@ test('proxy fetch: URL bị chặn đọc qua Worker; Worker lỗi hoặc bản 
  assert.equal(await (await f2(SOURCES.dorabot_lazada)).text(), 'direct');
  const f3 = makeOfferProxyFetch(W, {baseFetch: mk('2026-12-10T20:00:00Z'), now: () => now});
  assert.equal(await (await f3(SOURCES.dorabot_lazada)).text(), 'direct');
+ assert.equal(await (await f1('https://iprice.vn/o-nha-mua-sam/jcb-voucher-tiktok-shop/')).text(), 'cached', 'trang chi tiết iPrice cũng qua Worker');
  assert.equal(makeOfferProxyFetch('', {baseFetch: fetch}), fetch);
 });
