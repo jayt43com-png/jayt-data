@@ -28,15 +28,29 @@ export function ganGoi(payload, g, key = 'dnKeo') {
  if (snap[key] && Date.parse(snap[key].luc) >= Date.parse(g.luc)) return false;
  snap[key] = g; return true;
 }
+export function layGoi(payload, key = 'dnKeo') { const snap = payload?.snapshot ?? payload; return snap && snap[key] && Array.isArray(snap[key].items) ? snap[key] : null; }
+async function d1() {
+ const {d1Client} = await import('./price-feed-job.mjs');
+ const databaseId = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
+ return d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+}
 async function main() {
+ // 10/12 M5: --lay <key> <out.json>: chép gói đang có trên D1 ra tệp TRƯỚC khi vòng dựng lại snapshot (ưu đãi chỉ máy nhà ở Việt Nam đào được, vouchersan chặn IP nước ngoài)
+ const li = process.argv.indexOf('--lay');
+ if (li > 0) {
+  const key = process.argv[li + 1], out = process.argv[li + 2], query = await d1();
+  const row = ((await query('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
+  const g = row && typeof row.payload === 'string' ? layGoi(JSON.parse(row.payload), key) : null;
+  if (!g) { console.log(JSON.stringify({status: 'NONE', key})); process.exitCode = 2; return; }
+  const {writeFile} = await import('node:fs/promises'); await writeFile(out, JSON.stringify(g));
+  console.log(JSON.stringify({status: 'SAVED', key, luc: g.luc, items: g.items.length})); return;
+ }
  const ki = process.argv.indexOf('--key'), key = ki > 0 ? process.argv[ki + 1] : 'dnKeo';
  if (!['dnKeo', 'dnQuan'].includes(key)) throw new Error('key la ' + key);
  const dry = process.argv.includes('--dry-run'), raw = JSON.parse(await readFile(process.argv[2], 'utf8'));
  const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: raw.items} : raw, loi = key === 'dnQuan' ? quanDat(g) : goiDat(g);
  if (loi) { console.log(JSON.stringify({status: 'HELD', key, loi})); process.exitCode = 2; return; }
- const {d1Client} = await import('./price-feed-job.mjs');
- const databaseId = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
- const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+ const query = await d1();
  const row = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
  if (!row || typeof row.payload !== 'string') { console.log(JSON.stringify({status: 'NO_ROW'})); process.exitCode = 2; return; }
  const payload = packPayload(JSON.parse(row.payload));

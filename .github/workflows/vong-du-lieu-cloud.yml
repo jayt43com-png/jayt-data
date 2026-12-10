@@ -205,6 +205,12 @@ jobs:
             --require-envelope \
             --transport d1-api \
             --dry-run
+      # 10/12 M5: uu dai Da Nang chi may nha (IP Viet Nam) dao duoc; chep goi dnKeo dang co tren D1 truoc khi ghi snapshot moi de gan lai
+      - name: Giu uu dai Da Nang dang co tren D1
+        if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
+        working-directory: v2/jayt-data
+        continue-on-error: true
+        run: node scripts/dn-keo-d1.mjs --lay dnKeo /tmp/dnk-d1.json || true
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
@@ -243,7 +249,8 @@ jobs:
           node scripts/publish-live-deals-multi.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "live-deals-multi exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
           # 09/12: gan lai uu dai Da Nang vua dao (nhanh at-scan), dong snapshot moi khong duoc mat
-          git show origin/at-scan:state/out/dn-keo.json > /tmp/dnk.json && node scripts/dn-keo-d1.mjs /tmp/dnk.json 2>&1 | tail -n 1
+          git show origin/at-scan:state/out/dn-keo.json > /tmp/dnk.json 2>/dev/null && node scripts/dn-keo-d1.mjs /tmp/dnk.json 2>&1 | tail -n 1
+          [ -f /tmp/dnk-d1.json ] && node scripts/dn-keo-d1.mjs /tmp/dnk-d1.json 2>&1 | tail -n 1
           # 10/12 M5: gan lai <= 30 quan chon loc qua cong (data/danang/foody_quan.json, may doc lai Foody thu 2, thu 5)
           [ -f data/danang/foody_quan.json ] && node scripts/dn-keo-d1.mjs data/danang/foody_quan.json --key dnQuan 2>&1 | tail -n 1
           node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
