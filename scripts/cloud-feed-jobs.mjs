@@ -1133,4 +1133,5 @@ async function cliMain() {
   console.error('CLOUD_FEED_JOBS_HELD ' + redactHeldReason(error)); process.exitCode = 1; /* 04/12 TĐH: in đủ lý do (status.json chỉ giữ mã lỗi, mất phần sau dấu ':') */
  }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain();
+// 10/12 M1: job bị cắt theo trần thời gian (JOB_TIME_BUDGET) có thể còn chạy nền; xong việc thì thoát, không chờ.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) cliMain().finally(() => setTimeout(() => process.exit(process.exitCode ?? 0), 1500).unref());
