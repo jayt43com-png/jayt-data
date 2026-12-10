@@ -1,0 +1,50 @@
+name: M3-A Kiem link affiliate (boc dung chien dich)
+# 10/12 M3-A (Chu tich: "quan trong nhat cua JayT, song con, khong de tut"). Moi gio: kiem TINH 100% link khach bam
+# (D1 live_deals_multi + site_snapshot_current + HTML trang chinh), KHONG goi go.isclix.com. Deal song thieu chien dich
+# thi tu sua tren D1. Con link chua dat sau khi sua => mot Issue nhan affiliate-boc (tu dong khi dat lai 100%).
+# Doc D1 ~1.100 dong/luot x 24 = ~27.000 dong/ngay.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: affiliate-audit
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/affiliate-audit.test.mjs
+      - name: Kiem + tu sua
+        run: node scripts/affiliate-audit.mjs state/cloud/affiliate-audit.json --fix | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Bao dong khi duoi 100% (mot Issue, tu dong khi dat)
+        run: |
+          pct=$(node -e "console.log(require('./state/cloud/affiliate-audit.json').pct)")
+          num=$(gh issue list --label affiliate-boc --state open --json number --jq '.[0].number' || true)
+          if [ "$pct" != "100" ]; then
+            body=$(node -e "const r=require('./state/cloud/affiliate-audit.json');console.log('Ty le boc dung chien dich: '+r.ok+'/'+r.total+' ('+r.pct+'%), luc '+r.generatedAt+'. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n\n'+r.rows.filter(x=>x.ok<x.total).map(x=>'- '+x.source+' '+x.domain+': '+(x.total-x.ok)+'/'+x.total+' '+JSON.stringify(x.loi)).join('\n'))")
+            gh label create affiliate-boc --color B60205 --description 'M3-A: link khach bam chua boc dung chien dich' 2>/dev/null || true
+            if [ -n "$num" ]; then gh issue comment "$num" --body "$body"; else gh issue create --title "M3-A: link affiliate duoi 100%" --label affiliate-boc --body "$body"; fi
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "Dat lai 100% luc run ${{ github.run_id }}."
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: affiliate-audit-${{ github.run_id }}
+          path: state/cloud/affiliate-audit.json
+          retention-days: 7

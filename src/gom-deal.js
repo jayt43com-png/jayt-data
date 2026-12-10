@@ -1,4 +1,5 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
+import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
 // Chay trong Worker jayt-data (da giu khoa AccessTrade) qua cua noi bo GomDeal, jayt-kiem-nhanh goi. Khong them cron.
 // Chua co Lazada (nguon nay ghi ngay cap nhat 2021) va TikTok (nguon khac): vong may nha van lo.
@@ -43,7 +44,7 @@ export async function merge(d, old, iso) {
  const price = {priceVnd: d.priceVnd, listingPriceVnd: d.listingPriceVnd, discountRate: d.discountRate, unverifiedDiscount: false, ...(d.listingPriceVnd ? {price_original: d.listingPriceVnd, discountEvidence: {listingPrice: d.listingPriceVnd, salePrice: d.priceVnd, sourceUrl: d.sourceUrl, observedAt: iso, basis: 'SAME_LISTING_SAME_OBSERVATION'}} : {sale_pct_declared: d.discountRate})};
  const seen = {observedAt: iso, sourceUpdatedAt: d.sourceUpdatedAt};
  if (old) {
-  const out = {...old, ...seen};
+  const out = {...old, ...seen}; normalizeDealPayload(out); // 10/12 M3-A: deep link luon neu chien dich
   for (const k of ['hiddenReason', 'hiddenAt', 'hiddenPriceVnd']) delete out[k];
   if (Number(old.priceVnd) === d.priceVnd) return out;
   // 10/12 M3: may kiem nong da doc trang san va sua gia; nguon van ra gia cu thi giu gia da kiem (toi 24 gio).
@@ -51,7 +52,7 @@ export async function merge(d, old, iso) {
   for (const k of PRICE_BOUND) delete out[k];
   return {...out, ...price};
  }
- const aff = `https://go.isclix.com/deep_link/${PUB}?url=${encodeURIComponent(d.sourceUrl)}`, shop = /shopee\.vn\/product\/(\d+)\//.exec(d.sourceUrl);
+ const aff = withCampaign(`https://go.isclix.com/deep_link/${PUB}?url=${encodeURIComponent(d.sourceUrl)}`), shop = /shopee\.vn\/product\/(\d+)\//.exec(d.sourceUrl);
  return {id: d.ids[0], domain: d.domain, platform: d.platform, merchant: d.platform, name: d.name, category: d.category, ...price, deal_tier: 'B', affiliateUrl: aff, goPath: '/go/snapshot-' + await sha24(aff), sourceUrl: d.sourceUrl, image: d.image, ...seen, ...(shop ? {shop_id: shop[1]} : {}), nguon: 'gom-deal', route: {aff_link: aff, destination_url: d.sourceUrl}};
 }
 

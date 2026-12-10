@@ -9,6 +9,7 @@ import {dirname} from 'node:path';
 import {d1Client} from './price-feed-job.mjs';
 import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
+import {normalizeDealPayload} from '../lib/aff-campaign.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
@@ -27,6 +28,7 @@ export function toD1Rows(bundle, now = Date.now()) {
     if (!/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(String(d.goPath || ''))) continue;
     const route = routeByGo.get(d.goPath);
     const payload = {...d, image: d.imageRemote, media: undefined, ...(route ? {route: {aff_link: route.aff_link, destination_url: route.destination_url}} : {})};
+    normalizeDealPayload(payload); // 10/12 M3-A: deep link luon neu chien dich
     delete payload.imageRemote; delete payload.media;
     rows.push({id: d.id, platform: d.platform, observed_at: new Date(obs).toISOString(), payload: JSON.stringify(payload)});
   }

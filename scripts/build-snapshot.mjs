@@ -1,3 +1,4 @@
+import {withCampaign, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
 import {tagCouponChannels} from '../lib/coupon-channel.mjs';
@@ -1644,6 +1645,10 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    if (evClean.stripped > 0) console.error(`EVENT_IMG_D1_SANITIZED stripped=${evClean.stripped} kept=${evClean.kept} removed=${evClean.removedPaths.join(',')}`);
   }
   const body = compactPayloadBody({snapshot: d1Snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
+  // 10/12 M3-A: moi deep link JayT phai neu chien dich (1.197/4.105 link thieu luc 09:2x).
+  const affCampaignFixed = normalizeSnapshotBody(body);
+  for (const r of liveDealRoutes) if (r && typeof r.aff_link === 'string') r.aff_link = withCampaign(r.aff_link);
+  if (affCampaignFixed) console.error('M3-A: them chien dich cho ' + affCampaignFixed + ' link snapshot');
   if (liveDealRoutes.length) {
    const baseBytes = Buffer.byteLength(JSON.stringify(body));
    const merged = mergeLiveDealRoutes(body.routes, liveDealRoutes, {maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024, baseBytes});

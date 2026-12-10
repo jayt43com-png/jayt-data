@@ -14,7 +14,7 @@ test('Shopee: price la gia ban, khong tu suy gia goc', () => {
 });
 test('mon moi co link JayT khop /go', async () => {
  const m = await merge(toDeal(tiki(), SITES.tiki, now), null, iso);
- assert.match(m.goPath, /^\/go\/snapshot-[0-9a-f]{24}$/); assert.equal(new URL(m.route.aff_link).searchParams.get('url'), m.route.destination_url); assert.match(m.route.aff_link, /deep_link\/7056405346456083290\?/);
+ assert.match(m.goPath, /^\/go\/snapshot-[0-9a-f]{24}$/); assert.equal(new URL(m.route.aff_link).searchParams.get('url'), m.route.destination_url); assert.match(m.route.aff_link, /deep_link\/7056405346456083290\/4348614231480407268\?/);
 });
 test('gia doi thi bo ma ghep cu, gia giu thi giu', async () => {
  const d = toDeal(tiki(), SITES.tiki, now), old = {id: 'a', priceVnd: 100000, best_coupon: {x: 1}, goPath: '/go/a'};
