@@ -12,7 +12,12 @@ export async function runTrafficSnapshot({query, now = Date.now(), outputFile = 
  // Bound all D1 rows, not only this feature. Never delete another pipeline's data.
  const tables = (await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name NOT LIKE 'd1_%'")).results;
  let total = 0;
- for (const {name} of tables) {
+ // 11/12 M1: COUNT(*) moi bang moi gio doc ~930.000 dong/ngay (deal_feed, deal_history, prices...). Chi dem day du luc 00h UTC; gio khac dung so lan dem truoc (<= 26 gio).
+ let prev = null; try { prev = JSON.parse(await readFile(outputFile, 'utf8')); } catch {}
+ const prevRows = prev?.storage?.databaseRows, prevAt = Date.parse(prev?.storage?.countedAt || '');
+ const reuse = process.env.JAYT_TRAFFIC_COUNT_DAILY === '1' && new Date(now).getUTCHours() !== 0 && Number.isSafeInteger(prevRows) && now - prevAt < 26 * 3600000;
+ if (reuse) total = prevRows;
+ for (const {name} of reuse ? [] : tables) {
   if (!/^[a-zA-Z0-9_]+$/.test(name)) throw Error('TRAFFIC_TABLE_NAME_INVALID');
   const count = (await query(`SELECT COUNT(*) AS n FROM "${name}"`)).results[0]?.n;
   if (!Number.isSafeInteger(count) || count < 0) throw Error('D1_ROW_COUNT_INVALID');
@@ -30,7 +35,7 @@ export async function runTrafficSnapshot({query, now = Date.now(), outputFile = 
   const last = page.at(-1); cursor = ['day', 'kind', 'platform', 'item', 'source', 'device'].map(key => last[key]);
  }
  const snapshot = trafficSnapshot(rows, {now, startedAt: control.started_at});
- snapshot.storage = {databaseRows: total, analyticsRows: rows.length, analyticsLimit: 1000000, databaseLimit: 3500000};
+ snapshot.storage = {databaseRows: total, countedAt: reuse ? prev.storage.countedAt : new Date(now).toISOString(), analyticsRows: rows.length, analyticsLimit: 1000000, databaseLimit: 3500000};
  // A failed read/gate never overwrites the last accepted file. Keep one local
  // previous version as well; Actions caches both for recovery across runs.
  await mkdir(dirname(outputFile), {recursive: true});

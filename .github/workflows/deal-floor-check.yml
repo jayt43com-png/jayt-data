@@ -44,7 +44,8 @@ jobs:
         run: node scripts/san-tich-gia.mjs
       # 09/12 Chu tich chot: gia gach Tiki/CellphoneS trong deal_feed gap >= 2 lan dinh lich su JayT thi ha ve gia ban (Worker bo khoi luoi giam sau).
       - name: Chan gia gach treo deal_feed (>= 2 lan dinh lich su)
-        run: node scripts/deal-feed-strike-guard.mjs
+        # 11/12 M1: moi lan doc ~16.700 dong deal_feed (1,2 trieu dong/ngay). Vong may da chay ngay sau khi cap nhat feed; o day chi luoi an toan 6 gio/lan.
+        run: if [ $(( $(date -u +%H) % 6 )) -eq 0 ]; then node scripts/deal-feed-strike-guard.mjs; else echo "bo qua: vong may da chay strike-guard"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
