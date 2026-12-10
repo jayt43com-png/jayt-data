@@ -73,3 +73,18 @@ test('verifyBundle: san chan may doc > 50% thi khong bo deal nao cua san do', as
   assert.equal(kept.length, 3);
   assert.equal(report.perPlatform.Lazada.sanBiChan, true);
 });
+
+// 10/12 M3: so luong that tu API Tiki co gio doc; thieu so thi khong tao truong (cam so gia).
+test('tiki: stock_left + sold co nguon va gio doc, het qty = het hang', async () => {
+  const {parseTiki, applyResults, judge} = await import('../scripts/live-deal-verify.mjs');
+  const obs = parseTiki(JSON.stringify({price: 90000, list_price: 150000, inventory_status: 'available', stock_item: {qty: 12}, quantity_sold: {value: 340}}));
+  assert.deepEqual([obs.stockLeft, obs.sold, obs.inStock], [12, 340, true]);
+  assert.equal(parseTiki(JSON.stringify({price: 1, inventory_status: 'available', stock_item: {qty: 0}})).inStock, false);
+  assert.equal('stockLeft' in parseTiki(JSON.stringify({price: 1, inventory_status: 'available'})), false);
+  const d = {id: 't1', platform: 'Tiki', priceVnd: 90000, listingPriceVnd: 150000, sourceUrl: 'https://tiki.vn/a-p1.html?spid=2'};
+  const {kept} = applyResults([d], {Tiki: [{id: 't1', j: judge(d, obs)}]}, '2026-12-10T06:00:00.000Z');
+  assert.equal(kept[0].stock_left, 12);
+  assert.equal(kept[0].stock_read_at, '2026-12-10T06:00:00.000Z');
+  assert.equal(kept[0].stock_source, 'https://tiki.vn/api/v2/products/1?spid=2');
+  assert.equal(kept[0].sold, 340);
+});

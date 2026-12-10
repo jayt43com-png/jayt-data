@@ -36,8 +36,13 @@ export function tikiApiUrl(sourceUrl) {
 export function parseTiki(text) {
   let j; try { j = JSON.parse(text); } catch { return {state: 'blocked'}; }
   if (!j || typeof j !== 'object' || j.price === undefined) return {state: 'blocked'};
-  const inStock = j.inventory_status === 'available';
-  return {state: 'read', price: num(j.price), listPrice: num(j.list_price), inStock};
+  const qty = j.stock_item?.qty;
+  const inStock = j.inventory_status === 'available' && !(Number.isSafeInteger(qty) && qty <= 0);
+  // 10/12 M3: so luong that tu API Tiki (stock_item.qty, quantity_sold.value); thieu thi de trong, khong doan.
+  const stockLeft = Number.isSafeInteger(qty) && qty >= 0 ? qty : null;
+  const sold = Number.isSafeInteger(j.quantity_sold?.value) && j.quantity_sold.value >= 0 ? j.quantity_sold.value : null;
+  return {state: 'read', price: num(j.price), listPrice: num(j.list_price), inStock,
+    ...(stockLeft !== null ? {stockLeft} : {}), ...(sold !== null ? {sold} : {})};
 }
 // CellphoneS: JSON-LD Product.offers {price, availability}
 export function parseCellphones(html) {
@@ -81,11 +86,12 @@ export function judge(deal, obs) {
   if (obs.listPrice && num(deal.listingPriceVnd) && Math.abs(obs.listPrice - deal.listingPriceVnd) > deal.listingPriceVnd * PRICE_TOLERANCE)
     return {verdict: 'gia-goc-doi', pageListPrice: obs.listPrice};
   if (obs.inStock === null && !obs.price) return {verdict: 'khong-soat-duoc'};
-  return {verdict: 'dung', pagePrice: obs.price || null};
+  return {verdict: 'dung', pagePrice: obs.price || null,
+    ...(Number.isSafeInteger(obs.stockLeft) ? {stockLeft: obs.stockLeft} : {}), ...(Number.isSafeInteger(obs.sold) ? {sold: obs.sold} : {})};
 }
 const DROP = new Set(['het-ban', 'het-hang', 'gia-tang', 'gia-goc-doi']);
 
-async function fetchObs(url, parse, timeoutMs) {
+export async function fetchObs(url, parse, timeoutMs) {
   if (!url || TRACKER_RE.test(new URL(url).hostname)) return {state: 'error'};
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
   try {
@@ -120,6 +126,9 @@ export function applyResults(deals, results, nowIso) {
       // Khong doi priceVnd: final_price_view (ghep ma) da tinh theo gia nay o buoc export; chi ghi gia trang de doi chieu.
       const out = {...d, verifiedAt: nowIso};
       if (x.j.pagePrice) out.verifiedPriceVnd = x.j.pagePrice;
+      // Truong so luong co nguon + gio doc (giao dien chi hien khi doc <= 2 gio). Nguon = URL trang/API da doc.
+      if (Number.isSafeInteger(x.j.stockLeft)) Object.assign(out, {stock_left: x.j.stockLeft, stock_read_at: nowIso, stock_source: CHECKERS[p]?.url(d) ?? null});
+      if (Number.isSafeInteger(x.j.sold)) Object.assign(out, {sold: x.j.sold, sold_read_at: nowIso});
       kept.push(out); continue;
     }
     s.khongSoatDuoc++; kept.push(d);

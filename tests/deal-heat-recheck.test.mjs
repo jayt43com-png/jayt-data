@@ -1,0 +1,59 @@
+// 10/12 M3: kiem lai deal dang hien theo do nong (lop b).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {pickBatch, planUpdates, runHeatRecheck, HOT_COUNT, ROTATE_SLICES} from '../scripts/deal-heat-recheck.mjs';
+
+const mk = (i, platform = 'Tiki', discountRate = i) => ({id: 'd' + String(i).padStart(3, '0'), deal: {platform, discountRate, priceVnd: 100000, listingPriceVnd: 200000, sourceUrl: `https://tiki.vn/a-p${i + 1}.html?spid=${i + 1}`}});
+
+test('pickBatch: mon nong moi luot, mon con lai moi mon duoc soat dung 1 lan sau ROTATE_SLICES luot', () => {
+  const rows = Array.from({length: 300}, (_, i) => mk(i)).concat([mk(999, 'Shopee', 99)]);
+  const seen = new Map();
+  for (let k = 0; k < ROTATE_SLICES; k++) {
+    const b = pickBatch(rows, k * 30 * 60000);
+    assert.equal(b.hot.length, HOT_COUNT);
+    assert.ok(b.hot.every((r) => r.deal.discountRate >= 240), 'nong = giam sau nhat');
+    for (const r of b.slice) seen.set(r.id, (seen.get(r.id) || 0) + 1);
+  }
+  assert.equal(seen.size, 300 - HOT_COUNT);
+  assert.ok([...seen.values()].every((n) => n === 1));
+  assert.ok(!pickBatch(rows, 0).hot.some((r) => r.deal.platform === 'Shopee'), 'san chua soat duoc trang khong vao luot');
+});
+
+test('planUpdates: an het hang/gia tang kem ly do, ghi so luong co gio doc, san bi chan khong an', () => {
+  const now = '2026-12-10T06:00:00.000Z';
+  const r = planUpdates([
+    {id: 'a', platform: 'Tiki', url: 'u-a', j: {verdict: 'het-hang'}},
+    {id: 'b', platform: 'Tiki', url: 'u-b', j: {verdict: 'gia-tang', pagePrice: 150000}},
+    {id: 'c', platform: 'Tiki', url: 'u-c', j: {verdict: 'dung', stockLeft: 7, sold: 120}},
+    {id: 'd', platform: 'Lazada', url: 'u-d', j: {verdict: 'het-hang'}},
+    {id: 'e', platform: 'Lazada', url: 'u-e', j: {verdict: 'khong-soat-duoc'}},
+    {id: 'f', platform: 'Lazada', url: 'u-f', j: {verdict: 'khong-soat-duoc'}},
+  ], now);
+  assert.deepEqual(r.hide, [{id: 'a', reason: 'het-hang'}, {id: 'b', reason: 'gia-tang'}]);
+  assert.deepEqual(r.stock, [{id: 'c', verifiedAt: now, stock_left: 7, stock_read_at: now, stock_source: 'u-c', sold: 120, sold_read_at: now}]);
+  assert.equal(r.report.Lazada.sanBiChan, true);
+  assert.equal(r.report.Lazada.an, 0);
+});
+
+test('runHeatRecheck: an mon tren D1 va doi moc phien ban; khong co so thi khong ghi truong so luong', async () => {
+  const sqls = [];
+  const rows = [mk(1), mk(2)];
+  const query = async (sql, params) => { sqls.push([sql, params]); return sql.startsWith('SELECT') ? {results: rows.map((r) => ({id: r.id, payload: JSON.stringify(r.deal)}))} : {results: []}; };
+  const fetcher = async (url) => url.includes('/products/2?') ? {state: 'read', price: 100000, inStock: false} : {state: 'read', price: 100000, inStock: true};
+  const r = await runHeatRecheck({query, fetcher, now: new Date('2026-12-10T06:00:00Z')});
+  assert.equal(r.hidden, 1);
+  assert.equal(r.stockUpdated, 0);
+  assert.ok(sqls.some(([s, p]) => s.includes('SET observed_at') && p[1] === 'het-hang' && p[3] === 'd001'));
+  assert.ok(sqls.some(([s]) => s.includes('SET published_at')));
+  assert.ok(!sqls.some(([s, p]) => s.includes('json_set') && p.includes('$.stock_left')));
+});
+
+test('runHeatRecheck: 404 chap chon (lan 2 doc duoc) khong an mon', async () => {
+  const rows = [mk(1, 'Lazada')];
+  const query = async (sql) => sql.startsWith('SELECT') ? {results: rows.map((r) => ({id: r.id, payload: JSON.stringify(r.deal)}))} : {results: []};
+  let n = 0;
+  const fetcher = async () => (++n === 1 ? {state: 'gone'} : {state: 'read', price: null, inStock: true});
+  const r = await runHeatRecheck({query, fetcher, now: new Date('2026-12-10T06:00:00Z')});
+  assert.equal(r.hidden, 0);
+  assert.equal(n, 2);
+});

@@ -1,0 +1,45 @@
+name: M3 Kiem lai deal theo do nong (gia + ton kho)
+# 10/12 M3: lop (b). Moi 30 phut: soat lai 60 mon nong (giam sau nhat, nhom o lon/top) + 1/8 mon con lai
+# (moi mon <= 4 gio soat lai). Het hang / het ban (404 hai lan) / gia tang / gia goc doi => an khoi trang ngay, ghi ly do.
+# Tiki ghi them stock_left / sold + gio doc. San chan may doc thi khong an gi.
+# Doc D1 ~1.000 dong/luot x 48 = ~50.000 dong/ngay (tran 3,5 trieu); ghi <= ~150 dong/luot.
+on:
+  schedule:
+    - cron: '10,40 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi doc, khong an mon tren D1'
+        type: boolean
+        default: false
+concurrency:
+  group: deal-heat-recheck
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  recheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/deal-heat-recheck.test.mjs tests/live-deal-verify.test.mjs
+      - name: Kiem lai theo do nong
+        run: |
+          args="state/cloud/deal-heat-recheck.json"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run"; fi
+          node scripts/deal-heat-recheck.mjs $args | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deal-heat-recheck-${{ github.run_id }}
+          path: state/cloud/deal-heat-recheck.json
+          retention-days: 7

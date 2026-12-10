@@ -1,0 +1,94 @@
+#!/usr/bin/env node
+// 10/12 M3 (Chu tich: kiem gia + so luong la long tin cua khach). Lop (b): kiem lai deal DANG HIEN tren D1 theo do nong.
+// - Mon nong (top theo % giam, nhom o lon/top) duoc soat MOI luot (30 phut/lan).
+// - Mon con lai chia lat, moi luot soat 1 lat: ROTATE_SLICES lat x 30 phut = moi mon <= 4 gio soat lai (dich 3-6 gio).
+// - Het hang / het ban / gia tang / gia goc doi => AN ngay (observed_at = HIDDEN_AT, dong van con de /go mo dung san), ghi ly do.
+// - San chan may doc (> 50% luot soat bi chan) => khong an mon nao cua san do (khong doan).
+// - Tiki doc duoc stock_item.qty, quantity_sold => ghi stock_left/sold + gio doc vao payload (giao dien chi hien khi <= 2 gio).
+import {writeFile, mkdir} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {CHECKERS, judge, fetchObs, BLOCK_SHARE_LIMIT} from './live-deal-verify.mjs';
+import {HIDDEN_AT} from './publish-live-deals-multi.mjs';
+import {d1Client} from './price-feed-job.mjs';
+
+export const HOT_COUNT = 60, ROTATE_SLICES = 8, SLOT_MS = 30 * 60000;
+const HIDDEN_CUT = '2000-01-01T00:00:00.000Z';
+const DROP = new Set(['het-ban', 'het-hang', 'gia-tang', 'gia-goc-doi']);
+
+// Chon mon can soat luot nay: tat ca mon nong + mot lat mon con lai (xoay theo khung 30 phut).
+export function pickBatch(rows, nowMs, {hot = HOT_COUNT, slices = ROTATE_SLICES} = {}) {
+  const checkable = rows.filter((r) => CHECKERS[r.deal.platform]);
+  const ranked = [...checkable].sort((a, b) => (Number(b.deal.discountRate) || 0) - (Number(a.deal.discountRate) || 0) || String(a.id).localeCompare(String(b.id)));
+  const hotRows = ranked.slice(0, hot);
+  const rest = ranked.slice(hot).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const slot = Math.floor(nowMs / SLOT_MS) % slices;
+  return {hot: hotRows, slice: rest.filter((_, i) => i % slices === slot), slot, restTotal: rest.length};
+}
+
+// Ket luan luot soat => cac lenh D1 (an mon / cap nhat so luong). Thuan, de test.
+export function planUpdates(results, nowIso) {
+  const byPlatform = {};
+  for (const x of results) (byPlatform[x.platform] ??= []).push(x);
+  const hide = [], stock = [], report = {};
+  for (const [p, list] of Object.entries(byPlatform)) {
+    const blocked = list.filter((x) => x.j.verdict === 'khong-soat-duoc').length / list.length;
+    const s = report[p] = {soat: list.length, dung: 0, an: 0, khongSoatDuoc: 0, lyDo: {}, sanBiChan: blocked > BLOCK_SHARE_LIMIT};
+    for (const x of list) {
+      const v = x.j.verdict;
+      if (DROP.has(v) && !s.sanBiChan) { s.an++; s.lyDo[v] = (s.lyDo[v] || 0) + 1; hide.push({id: x.id, reason: v}); continue; }
+      if (v === 'dung') {
+        s.dung++;
+        stock.push({id: x.id, verifiedAt: nowIso, ...(Number.isSafeInteger(x.j.stockLeft) ? {stock_left: x.j.stockLeft, stock_read_at: nowIso, stock_source: x.url} : {}),
+          ...(Number.isSafeInteger(x.j.sold) ? {sold: x.j.sold, sold_read_at: nowIso} : {})});
+        continue;
+      }
+      s.khongSoatDuoc++;
+    }
+  }
+  return {hide, stock, report};
+}
+
+async function pool(items, n, fn) {
+  const out = []; let i = 0;
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k]); } }));
+  return out;
+}
+
+export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(), concurrency = 4, timeoutMs = 15000, dryRun = false} = {}) {
+  const res = await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [HIDDEN_CUT]);
+  const rows = [];
+  for (const r of res.results || []) { try { rows.push({id: r.id, deal: JSON.parse(r.payload)}); } catch {} }
+  const {hot, slice, slot, restTotal} = pickBatch(rows, now.getTime());
+  const batch = [...hot, ...slice];
+  const nowIso = now.toISOString();
+  const results = await pool(batch, concurrency, async (r) => {
+    const c = CHECKERS[r.deal.platform]; const url = c.url(r.deal);
+    let j = judge(r.deal, await fetcher(url, c.parse, timeoutMs));
+    // 10/12: Lazada tra 404 chap chon (1/3 mon "het ban" doc lai ra 200). Het ban phai doc lai lan 2 van 404 moi an.
+    if (j.verdict === 'het-ban' && judge(r.deal, await fetcher(url, c.parse, timeoutMs)).verdict !== 'het-ban') j = {verdict: 'khong-soat-duoc', note: '404-chap-chon'};
+    return {id: r.id, platform: r.deal.platform, url, j};
+  });
+  const {hide, stock, report} = planUpdates(results, nowIso);
+  if (!dryRun) {
+    for (const h of hide) await query('UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, \'$.hiddenReason\', ?, \'$.hiddenAt\', ?) WHERE id = ?', [HIDDEN_AT, h.reason, nowIso, h.id]);
+    for (const s of stock) {
+      const pairs = Object.entries(s).filter(([k]) => k !== 'id');
+      await query(`UPDATE live_deals_multi SET payload = json_set(payload, ${pairs.map(() => '?, ?').join(', ')}) WHERE id = ?`, [...pairs.flatMap(([k, v]) => ['$.' + k, v]), s.id]);
+    }
+    // Doi moc phien ban de Worker bo ban nho dem (cung cach publish-live-deals-multi).
+    if (hide.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [nowIso]);
+  }
+  return {generatedAt: nowIso, visible: rows.length, hot: hot.length, slice: slice.length, slot, restTotal, hidden: hide.length, hiddenList: hide, stockUpdated: stock.filter((s) => 'stock_left' in s).length, perPlatform: report, dryRun};
+}
+
+async function main() {
+  const out = process.argv.find((a) => a.endsWith('.json')) || 'state/cloud/deal-heat-recheck.json';
+  const query = d1Client({...process.env, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+  const r = await runHeatRecheck({query, dryRun: process.argv.includes('--dry-run')});
+  await mkdir(dirname(out), {recursive: true});
+  await writeFile(out, JSON.stringify(r, null, 2));
+  for (const [p, s] of Object.entries(r.perPlatform)) console.log(`${p}: soat ${s.soat}, dung ${s.dung}, an ${s.an} ${JSON.stringify(s.lyDo)}, khong soat duoc ${s.khongSoatDuoc}${s.sanBiChan ? ' (SAN CHAN MAY DOC)' : ''}`);
+  console.log(`deal-heat-recheck: hien ${r.visible}, soat nong ${r.hot} + lat ${r.slot} (${r.slice}/${r.restTotal}), an ${r.hidden}, ghi so luong ${r.stockUpdated}${r.dryRun ? ' (dry-run)' : ''}`);
+}
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().catch((e) => { console.error('DEAL_HEAT_RECHECK_FAILED', e?.message); process.exit(1); });
