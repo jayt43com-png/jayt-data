@@ -147,6 +147,8 @@ jobs:
           if older state/out/cross-market-lookup.json 20; then job cross-market-lookup node scripts/cross-market-lookup-job.mjs --budget-at-tiki=0 --budget-lazada=0; fi
           # 11/12 M2 (offer-sources-probe 48666236932/48667841610): runner doc duoc iPrice wp-json/list (khong on dinh), VPBank, DealNgon, Riokupon, magiamgia, bloggiamgia; chi dorabot 403.
           # Job tu giu ban cu: duoi nguong -> HELD, exit 2, khong ghi tep inbox -> build dung inbox/D1 cu (khong ghi rong de).
+          # 11/12 M2 (A): nguon bi chan IP GitHub (dorabot, iPrice) lay ho qua Worker rieng jayt-offers-cron (khong dung studio/_worker.js)
+          export JAYT_OFFER_PROXY=https://jayt-offers-cron.jaytran1009.workers.dev
           job tiktok-offers node scripts/tiktok-offers-job.mjs --out-dir state/inbox/tiktokshop
           job lazada-offers node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
           # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu

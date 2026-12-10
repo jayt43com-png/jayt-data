@@ -1370,7 +1370,10 @@ if (isMain) {
  const envFile = getArg('--env-file') || process.env.ACCESSTRADE_ENV_FILE || '';
  const minOffersArg = Number(getArg('--min-offers'));
  const cleanMinOffersArg = Number(getArg('--clean-min-offers'));
+ const {makeOfferProxyFetch} = await import('../lib/offer-proxy-fetch.mjs'); // 11/12 M2: nguồn bị chặn IP GitHub đọc qua Worker jayt-offers-cron
+ const fetchImpl = makeOfferProxyFetch(process.env.JAYT_OFFER_PROXY || '', {log: x => console.log('OFFER_PROXY ' + JSON.stringify(x))});
  const r = await runTikTokOffersJob({
+  fetchImpl,
   outDir,
   envFile,
   ...(Number.isInteger(minOffersArg) && minOffersArg >= 1 ? {minOffers: minOffersArg} : {}),

@@ -553,7 +553,9 @@ const isMain = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(imp
 if (isMain) {
  const idx = process.argv.indexOf('--out-dir');
  const outDir = idx > 0 ? process.argv[idx + 1] : 'state/inbox/lazada';
- const r = await runLazadaOffersJob({outDir});
+ const {makeOfferProxyFetch} = await import('../lib/offer-proxy-fetch.mjs'); // 11/12 M2: nguồn bị chặn IP GitHub đọc qua Worker jayt-offers-cron
+ const fetchImpl = makeOfferProxyFetch(process.env.JAYT_OFFER_PROXY || '', {log: x => console.log('OFFER_PROXY ' + JSON.stringify(x))});
+ const r = await runLazadaOffersJob({outDir, fetchImpl});
  const why = r.dropped.reduce((a, d) => {
   const k = String(d?.drop || 'OTHER').split(' ')[0];
   a[k] = (a[k] || 0) + 1;

@@ -1,0 +1,52 @@
+// jayt-offers-cron (11/12 M2, TĐH giao (A)): Worker RIÊNG, không đụng _worker.js studio / jayt43.com.
+// Lấy hộ (từ IP Cloudflare) các trang ưu đãi công khai mà IP GitHub bị chặn (dorabot 403, iPrice lúc được lúc 403).
+// Job tiktok-offers / lazada-offers trên vòng mây GitHub gọi /raw?u=<URL> rồi đi qua đúng bộ đọc + cổng của chúng
+// (chỉ nhận mã có số tiền/trần + hạn thật; dưới ngưỡng thì HELD, không ghi đè bản cũ).
+// Chỉ phục vụ danh sách URL cố định (không phải proxy mở). Không lưu trữ, không ghi/đọc D1, không dùng lịch cron
+// (khóa API không có quyền KV; tạo bảng D1 mới bị cấm) => dữ liệu luôn lấy mới lúc vòng mây chạy.
+export const SOURCES = Object.freeze({
+ dorabot_tiktok: 'https://dorabot.io/ma-giam-gia/tiktok-shop/',
+ dorabot_lazada: 'https://dorabot.io/ma-giam-gia/lazada/',
+ iprice_wp_tiktok: 'https://iprice.vn/wp-json/wp/v2/posts?dealstore=25&per_page=50&_fields=id,date,link,title,offerexpiration',
+ iprice_wp_lazada: 'https://iprice.vn/wp-json/wp/v2/posts?dealstore=15&per_page=50&_fields=id,date,link,title,offerexpiration',
+ iprice_list_tiktok: 'https://iprice.vn/coupons/tiktok-shop/',
+ iprice_list_lazada: 'https://iprice.vn/coupons/lazada/'
+});
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+export const BLOCK_RE = /cf-chl|challenge-platform|Just a moment|Attention Required|captcha|Access denied/i;
+const MIN_BYTES = 1500;
+
+export function judge(status, body) {
+ if (status !== 200) return 'HTTP_' + status;
+ if (!body || body.length < MIN_BYTES) return 'TOO_SMALL';
+ if (BLOCK_RE.test(body.slice(0, 20000))) return 'CHALLENGE';
+ return 'OK';
+}
+
+export async function grab(url, fetchImpl = fetch) {
+ try {
+  const r = await fetchImpl(url, {headers: {'User-Agent': UA, Accept: 'text/html,application/json;q=0.9,*/*;q=0.8', 'Accept-Language': 'vi-VN,vi;q=0.9'}});
+  const body = await r.text();
+  return {status: r.status, body, verdict: judge(r.status, body)};
+ } catch { return {status: 0, body: '', verdict: 'FETCH_ERROR'}; }
+}
+
+export async function handle(req, fetchImpl = fetch, now = Date.now()) {
+ const u = new URL(req.url);
+ if (u.pathname === '/status') {
+  const out = {at: new Date(now).toISOString(), sources: {}};
+  for (const [k, url] of Object.entries(SOURCES)) { const g = await grab(url, fetchImpl); out.sources[k] = {status: g.status, bytes: g.body.length, verdict: g.verdict}; }
+  out.ok_count = Object.values(out.sources).filter(s => s.verdict === 'OK').length;
+  return new Response(JSON.stringify(out), {headers: {'content-type': 'application/json'}});
+ }
+ if (u.pathname === '/raw') {
+  const want = u.searchParams.get('u') || '';
+  if (!Object.values(SOURCES).includes(want)) return new Response('unknown source', {status: 404});
+  const g = await grab(want, fetchImpl);
+  if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {'x-source-status': String(g.status)}});
+  return new Response(g.body, {headers: {'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});
+ }
+ return new Response('jayt-offers-cron: /status, /raw?u=<url>');
+}
+
+export default { fetch: req => handle(req) };
