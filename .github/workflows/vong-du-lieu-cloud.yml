@@ -145,8 +145,12 @@ jobs:
           job pasgo-offer-shots node scripts/pasgo-offer-shots.mjs
           if older state/out/at-approved-campaigns.json 20; then job at-campaigns-promos node scripts/at-campaigns-promos-job.mjs; fi
           if older state/out/cross-market-lookup.json 20; then job cross-market-lookup node scripts/cross-market-lookup-job.mjs --budget-at-tiki=0 --budget-lazada=0; fi
+          # 11/12 M2 (offer-sources-probe 48666236932/48667841610): runner doc duoc iPrice wp-json/list (khong on dinh), VPBank, DealNgon, Riokupon, magiamgia, bloggiamgia; chi dorabot 403.
+          # Job tu giu ban cu: duoi nguong -> HELD, exit 2, khong ghi tep inbox -> build dung inbox/D1 cu (khong ghi rong de).
+          job tiktok-offers node scripts/tiktok-offers-job.mjs --out-dir state/inbox/tiktokshop
+          job lazada-offers node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
           # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu
-          for skipped in tiki-shock tiktok-offers lazada-offers community-deals books-feed lazada-catalog lazada-books; do
+          for skipped in tiki-shock community-deals books-feed lazada-catalog lazada-books; do
             echo "$skipped skipped=ip-blocked-use-home-inbox" | tee -a "$res"
           done
           job promo-images node scripts/promo-images-job.mjs
