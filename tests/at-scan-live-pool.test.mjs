@@ -280,11 +280,11 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
 
   // at-deep-deals.json: Shopee 160, Lazada 160, Tiki 120, CellphoneS 120 (>= 30%), TikTok 0 (trung thực)
   const atDeepRecords = [];
-  for (let i = 1; i <= 160; i++) {
+  for (let i = 1; i <= 210; i++) {
    atDeepRecords.push(makeAtDeepRecord('shopee', i, {pct: i <= 100 ? 32 + (i % 20) : 62 + (i % 20), priceVnd: 79000 + i * 500}));
    atDeepRecords.push(makeAtDeepRecord('lazada', i, {pct: i <= 100 ? 32 + (i % 20) : 62 + (i % 20), priceVnd: 89000 + i * 500}));
   }
-  for (let i = 1; i <= 120; i++) {
+  for (let i = 1; i <= 170; i++) {
    atDeepRecords.push(makeAtDeepRecord('tiki', i, {pct: 35 + (i % 20), priceVnd: 99000 + i * 500}));
    atDeepRecords.push(makeAtDeepRecord('cellphones', i, {pct: 35 + (i % 20), priceVnd: 119000 + i * 500}));
   }
@@ -348,7 +348,7 @@ test('tích hợp 5 sàn: exportStudioBundle + toD1Rows + fillD1FromBundle đẩ
   }
 
   // Kiểm tra route gọn dưới trần 800 & D1 payload < 8,5 MB, không cắt deal
-  const liveRoutes = extractLiveDealsRoutes(bundle, {maxRoutes: 800});
+  const liveRoutes = extractLiveDealsRoutes(bundle, {maxRoutes: 1200});
   assert.equal(liveRoutes.length, 4 * LIVE_DEALS_PER_PLATFORM + 5);
   assert.equal(liveRoutes.every(validSnapshotRoute), true);
 
