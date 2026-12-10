@@ -7,7 +7,7 @@ import {writeFile, mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
-import {PUB, CAMPAIGNS, rootDomain, normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {PUB, CAMPAIGNS, rootDomain, normalizeDealPayload, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
 export {PUB, CAMPAIGNS, rootDomain};
 const MERCHANT_RE = /(^|\.)(shopee\.vn|shope\.ee|lazada\.vn|tiki\.vn|ti\.ki|tiktok\.com|cellphones\.com\.vn|concung\.com|klook\.com|foody\.vn|shopeefood\.vn|grab\.com|be\.com\.vn|pasgo\.vn|agoda\.com|traveloka\.com)$/;
 // Ket luan cho 1 link khach bam. dest: URL dich ky vong (neu co).
@@ -99,8 +99,14 @@ export async function fixLiveDeals(query, liveRows, nowIso) {
 export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false} = {}) {
   const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
   const liveRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
-  const snapRow = ((await query('SELECT payload FROM site_snapshot_current WHERE id = 1', [])).results || [])[0];
+  const snapRow = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1', [])).results || [])[0];
   let snapshot = null; try { snapshot = snapRow ? JSON.parse(snapRow.payload) : null; } catch {}
+  let fixedSnapshot = 0;
+  if (fix && snapshot) {
+    fixedSnapshot = normalizeSnapshotBody(snapshot);
+    // Chi ghi neu dong chua bi vong khac thay trong luc doc (cung cach dn-keo-d1).
+    if (fixedSnapshot) { const w = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [JSON.stringify(snapshot), snapRow.generated_at]); if (!Number(w?.meta?.changes)) fixedSnapshot = 0; }
+  }
   const fixedLive = fix ? await fixLiveDeals(query, liveRows, now.toISOString()) : 0;
   const liveAfter = fixedLive ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || []) : liveRows;
   const entries = collectFromD1({liveRows: liveAfter, snapshot});
@@ -109,7 +115,7 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
     try { const t = await fetchHtml(p); html[p] = 'ok'; entries.push(...collectFromHtml(p, t)); } catch (e) { html[p] = 'loi: ' + String(e?.message || e).slice(0, 60); }
   }
   const t = tally(entries);
-  return {generatedAt: now.toISOString(), ...t, fixedLive, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
+  return {generatedAt: now.toISOString(), ...t, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
 }
 
 async function main() {
@@ -121,7 +127,7 @@ async function main() {
   const r = await runAudit({query, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix')});
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
-  console.log(`affiliate-audit: ${r.ok}/${r.total} link boc dung chien dich (${r.pct}%) | tu sua deal song ${r.fixedLive} | deal song ${r.liveRows}, routes ${r.snapshotRows} | html ${JSON.stringify(r.html)}`);
+  console.log(`affiliate-audit: ${r.ok}/${r.total} link boc dung chien dich (${r.pct}%) | tu sua deal song ${r.fixedLive}, snapshot ${r.fixedSnapshot} | deal song ${r.liveRows}, routes ${r.snapshotRows} | html ${JSON.stringify(r.html)}`);
   for (const x of r.rows.filter((x) => x.ok < x.total)) console.log(`  CHUA DAT ${x.source} ${x.domain}: ${x.total - x.ok}/${x.total} ${JSON.stringify(x.loi)}`);
   if (process.env.AUDIT_STRICT === '1' && r.ok < r.total) process.exitCode = 3;
 }
