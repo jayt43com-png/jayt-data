@@ -65,14 +65,15 @@ async function pool(items, n, fn) {
 }
 
 // 10/12 M3 (TDH): mon Shopee (+ mon Lazada trang bi chan) doi chieu nguon doi tac. Nong truoc, roi xoay lat; <= PARTNER_PER_RUN/luot.
-export function pickPartner(rows, pageResults, nowMs, {cap = PARTNER_PER_RUN, slices = ROTATE_SLICES} = {}) {
+// 10/12 TDH "lam het": phu DU mon dang hien. Moi mon Shopee + Lazada dang hien (chua an) xep theo lan doi chieu doi tac CU NHAT truoc
+// (chua tung soat = 0), hoa thi giam sau truoc; Lazada vua bi chan trang o luot nay len dau. <= cap/luot (1,5 giay/lan goi).
+export function pickPartner(rows, pageResults, nowMs, {cap = PARTNER_PER_RUN} = {}) {
   const blockedLazada = new Set(pageResults.filter((x) => x.platform === 'Lazada' && x.j.verdict === 'khong-soat-duoc').map((x) => x.id));
-  const shopee = rows.filter((r) => r.deal.platform === 'Shopee' && partnerPath(r.deal))
-    .sort((a, b) => (Number(b.deal.discountRate) || 0) - (Number(a.deal.discountRate) || 0) || String(a.id).localeCompare(String(b.id)));
-  const hotN = Math.floor(cap / 2), slot = Math.floor(nowMs / SLOT_MS) % slices;
-  const rest = shopee.slice(hotN).filter((_, i) => i % slices === slot);
-  const lazada = rows.filter((r) => blockedLazada.has(r.id) && partnerPath(r.deal));
-  return [...shopee.slice(0, hotN), ...lazada, ...rest].slice(0, cap + lazada.length);
+  const lastPartner = (d) => (d.verifiedBasis === 'nguon-doi-tac' || d.priceFixedBasis === 'nguon-doi-tac') ? (Date.parse(d.verifiedAt || d.priceFixedAt) || 0) : 0;
+  return rows.filter((r) => ['Shopee', 'Lazada'].includes(r.deal.platform) && !r.deal.hiddenReason && partnerPath(r.deal))
+    .sort((a, b) => (blockedLazada.has(b.id) - blockedLazada.has(a.id)) || (lastPartner(a.deal) - lastPartner(b.deal))
+      || (Number(b.deal.discountRate) || 0) - (Number(a.deal.discountRate) || 0) || String(a.id).localeCompare(String(b.id)))
+    .slice(0, cap);
 }
 
 export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(), concurrency = 4, timeoutMs = 15000, dryRun = false, partnerToken = null, partnerFetch = fetchPartnerRow} = {}) {

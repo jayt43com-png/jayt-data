@@ -117,3 +117,21 @@ test('luot kiem: Shopee doi chieu doi tac, sua gia ghi can cu, khong thay thi kh
   assert.deepEqual(r.fixList.map(f => [f.id, f.priceVnd, f.basis]), [['shopee:shopee:322_222222', 90000, 'nguon-doi-tac']]);
   assert.ok(sqls.some(([s, a]) => s.includes('priceFixedBasis') && a.includes('nguon-doi-tac')));
 });
+
+test('pickPartner phu du: mon chua soat doi tac truoc, mon soat cu truoc mon soat moi, bo mon da an, <= cap', async () => {
+  const {pickPartner} = await import('../scripts/deal-heat-recheck.mjs');
+  const mk = (id, platform, extra = {}) => ({id, deal: {platform, id: platform === 'Shopee' ? 'shopee:shopee:' + id + '0000' : 'lazada:476_' + id + '0000', sourceUrl: platform === 'Shopee' ? `https://shopee.vn/product/1/${id}` : `https://www.lazada.vn/products/a-i${id}-s2.html`, discountRate: 30, ...extra}});
+  const rows = [
+    mk('1', 'Shopee', {verifiedBasis: 'nguon-doi-tac', verifiedAt: '2026-12-10T10:00:00Z'}),
+    mk('2', 'Shopee', {verifiedBasis: 'nguon-doi-tac', verifiedAt: '2026-12-10T02:00:00Z'}),
+    mk('3', 'Shopee'), mk('4', 'Shopee', {hiddenReason: 'gia-tang'}), mk('5', 'Lazada'), mk('6', 'Tiki')];
+  const ids = pickPartner(rows, [], Date.now(), {cap: 10}).map((r) => r.id);
+  assert.deepEqual(ids.filter((x) => x !== '5').slice(0, 3), ['3', '2', '1']);
+  assert.ok(!ids.includes('4') && !ids.includes('6'));
+  assert.equal(pickPartner(rows, [], Date.now(), {cap: 2}).length, 2);
+});
+test('partnerPath nhan id vong du lieu shopee:shopee:<itemid> va link san', () => {
+  assert.equal(partnerPath({platform: 'Shopee', id: 'shopee:shopee:53105560758'}), '/v1/datafeeds?domain=shopee.vn&sku=53105560758');
+  assert.equal(partnerPath({platform: 'Shopee', id: 'x', sourceUrl: 'https://shopee.vn/product/52686604/53105560758'}), '/v1/datafeeds?domain=shopee.vn&sku=53105560758');
+  assert.equal(partnerPath({platform: 'Shopee', id: 'gom_123456'}), '/v1/datafeeds?domain=shopee.vn&sku=123456');
+});
