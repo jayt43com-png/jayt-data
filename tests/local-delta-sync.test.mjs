@@ -13,7 +13,7 @@ const noFetch = () => assert.fail('No network allowed');
 const sample = {id: '1', price_vnd: 10000, observed_at: observedAt, source_kind: 'offline-fixture', source_url: '/go/offline-fixture', item_id: 'catalog-fixture', nested: {b: 2, a: 1}};
 const recent = [{total_rows: 1000, selected_rows: 1000}];
 
-test('1000 coupons: unchanged = 0 D1 statements; 25 changes = 25 writes and 0 SELECTs', async () => {
+test('1000 coupons: unchanged = 0 D1 statements; 25 changes = 5 batched writes (10/12 M2: 5 rows x 17 params <= 100) and 0 SELECTs', async () => {
  const stateDir = await mkdtemp(new URL('../.tmp-delta-coupon-', import.meta.url));
  const db = new DatabaseSync(':memory:'); db.exec(schema);
  const calls = [];
@@ -37,7 +37,7 @@ test('1000 coupons: unchanged = 0 D1 statements; 25 changes = 25 writes and 0 SE
   for (const row of updated.slice(0, 25)) row.coupons[0].coupon_desc = 'Điều kiện mẫu đã đổi';
   const result = await run(updated);
   assert.equal(result.status, 'PUBLISHED'); assert.equal(result.changed_records, 25);
-  assert.equal(calls.length, 25); assert.ok(calls.every(sql => sql.startsWith('INSERT INTO coupon_feed_shopee')));
+  assert.equal(calls.length, 5); assert.ok(calls.every(sql => sql.startsWith('INSERT INTO coupon_feed_shopee')));
   assert.equal(db.prepare("SELECT COUNT(*) n FROM coupon_feed_shopee WHERE description = 'Điều kiện mẫu đã đổi'").get().n, 25);
   assert.equal(db.prepare('SELECT observed_at FROM coupon_feed_shopee WHERE id = ?').get('999').observed_at, observedAt);
   const path = stateDir + '/coupon-shopee.json', saved = await readFile(path, 'utf8');
