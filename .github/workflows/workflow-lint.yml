@@ -1,0 +1,32 @@
+name: Kiem YAML moi workflow (actionlint)
+# 11/12 M3 (luat 19): ec8eb6d lam deal-floor-check.yml hong YAML (chuoi tron chua ": "), moi lan push do sau 0 giay va lich
+# hang gio ngung ~8 gio ma khong ai biet. Moi push/PR doi .github/workflows/** deu chay actionlint; do = sua ngay.
+# Them buoc tu tim workflow hong o main: workflow co ten hien thanh duong dan tep (GitHub khong doc duoc YAML).
+on:
+  push:
+    paths: ['.github/workflows/**']
+  pull_request:
+    paths: ['.github/workflows/**']
+  schedule:
+    - cron: '5 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint (chi loi cu phap/bieu thuc; bo qua goi y shellcheck)
+        uses: docker://rhysd/actionlint:1.7.7
+        with:
+          args: -color -shellcheck= -pyflakes=
+      - name: Workflow GitHub khong doc duoc (ten = duong dan tep)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bad=$(gh api "repos/${{ github.repository }}/actions/workflows?per_page=100" --jq '.workflows[] | select(.state=="active" and (.name|startswith(".github/"))) | .path')
+          if [ -n "$bad" ]; then echo "::error::Workflow khong hop le: $bad"; exit 1; fi
+          echo "moi workflow dang bat deu doc duoc"
