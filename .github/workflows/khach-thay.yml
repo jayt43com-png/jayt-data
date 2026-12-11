@@ -1,6 +1,6 @@
 name: JayT khach thay (production, moi gio)
-# 11/12 M3 (TĐH P0 sóng 12.12): đo chính jayt43.com ở 375px mỗi giờ qua Worker chuyển tiếp jayt-khach-thay
-# (không mở WAF cho IP GitHub, không đọc D1). Thiếu chuẩn = MỘT Issue nhãn khach-thay (tự đóng khi đủ), workflow xanh.
+# 11/12 M3 (TĐH P0 sóng 12.12): đo bản production đang phục vụ jayt43.com ở 375px mỗi giờ, qua URL theo mã bản
+# <id>.jayt43-web.pages.dev (jayt43.com bật Bot Fight Mode chặn IP GitHub; không mở WAF, không đọc D1). Thiếu chuẩn = MỘT Issue nhãn khach-thay (tự đóng khi đủ), workflow xanh.
 # Đỏ chỉ khi bộ đo hỏng (Worker/API không trả, trình duyệt lỗi).
 on:
   schedule:
@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     env:
-      KHACH_THAY_RELAY: ${{ secrets.KHACH_THAY_RELAY }}
-      KHACH_THAY_KEY: ${{ secrets.KHACH_THAY_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4

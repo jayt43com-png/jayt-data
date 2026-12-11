@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 11/12 M3 (TĐH P0 sóng 12.12, Chủ tịch: "quét real time hết, tự sửa gốc rễ, anh không muốn khách phàn nàn").
 // Máy đo KHÁCH THẤY trên mây, mỗi giờ: đo chính production jayt43.com bằng trình duyệt thật ở 375px.
-// jayt43.com chặn IP GitHub (403) -> mọi request tới jayt43.com đi qua Worker chuyển tiếp jayt-khach-thay
-// (workers/khach-thay-relay.js: chỉ GET/HEAD, có khóa, không D1). Không đọc D1; chỉ đọc API trang đang dùng.
+// jayt43.com bật Bot Fight Mode (IP GitHub bị thách, kể cả qua Worker) -> đọc chính bản production đang phục vụ
+// jayt43.com qua URL theo mã bản <id>.jayt43-web.pages.dev (ngoài WAF). Không đọc D1; chỉ đọc API trang đang dùng.
 // Thiếu chuẩn = số đo: ghi MỘT Issue nhãn khach-thay (tự đóng khi đủ), workflow vẫn xanh. Đỏ chỉ khi bộ đo hỏng.
 import {writeFile, readFile, mkdir} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
@@ -68,12 +68,19 @@ export function thanIssue(r) {
 }
 
 async function chay() {
-  const RELAY = String(process.env.KHACH_THAY_RELAY || '').trim().replace(/\/$/, '');
-  const KEY = String(process.env.KHACH_THAY_KEY || '').trim();
-  if (!RELAY || !KEY) throw Error('thiếu KHACH_THAY_RELAY / KHACH_THAY_KEY');
-  const qua = (path, opt = {}) => fetch(RELAY + '/?u=' + encodeURIComponent(path), {...opt, headers: {'x-jayt-key': KEY, ...(opt.headers || {})}});
-  const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status + ' cf-mitigated=' + (r.headers.get('cf-mitigated') || '-') + ' upstream=' + (r.headers.get('x-upstream-status') || 'relay') + ' ' + (await r.text()).slice(0, 120).replace(/\s+/g, ' ')); return r.json(); };
-
+  // Bản production đang phục vụ jayt43.com, đọc qua URL theo mã bản <id>.jayt43-web.pages.dev (cùng mã, cùng D1/biến).
+  // jayt43.com bật Bot Fight Mode: IP GitHub bị thách (cf-mitigated=challenge), kể cả đi qua Worker. Không mở WAF.
+  const CF = String(process.env.CLOUDFLARE_API_TOKEN || '').trim(), ACC = String(process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  let BASE = String(process.env.KHACH_THAY_BASE || '').trim().replace(/\/$/, ''), banId = null;
+  if (!BASE) {
+    if (!CF || !ACC) throw Error('thiếu CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID để tìm bản production');
+    const p = await (await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACC}/pages/projects/jayt43-web`, {headers: {authorization: 'Bearer ' + CF}})).json();
+    const d = p?.result?.canonical_deployment;
+    if (!p?.success || !d?.id || !(p.result.domains || []).includes('jayt43.com')) throw Error('không đọc được bản production jayt43-web');
+    banId = d.id; BASE = 'https://' + d.id.slice(0, 8) + '.jayt43-web.pages.dev';
+  }
+  const qua = (path, opt = {}) => fetch(BASE + path, {redirect: 'manual', ...opt, headers: {'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 jayt-khach-thay', ...(opt.headers || {})}});
+  const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120).replace(/\s+/g, ' ')); return r.json(); };
   const snap = await json('/studio-api/snapshot');
   const ke = await json('/studio-api/studio/commerce/shelf/deals');
   const deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
@@ -98,18 +105,9 @@ async function chay() {
   const browser = await chromium.launch({headless: true});
   try {
     const ctx = await browser.newContext({viewport: {width: 375, height: 812}, locale: 'vi-VN', isMobile: true, hasTouch: true});
-    await ctx.route(/^https:\/\/jayt43\.com\//, async route => {
-      const req = route.request();
-      if (req.method() !== 'GET' || req.resourceType() === 'image' || req.resourceType() === 'media' || /\/cdn-cgi\//.test(req.url())) return route.abort();
-      const u = new URL(req.url());
-      try {
-        const r = await qua(u.pathname + u.search, {headers: {accept: req.headers().accept || '*/*'}});
-        const h = {}; for (const k of ['content-type', 'cache-control', 'location']) { const v = r.headers.get(k); if (v) h[k] = v; }
-        await route.fulfill({status: r.status, headers: h, body: Buffer.from(await r.arrayBuffer())});
-      } catch { await route.abort(); }
-    });
+    await ctx.route(/\.(png|jpe?g|webp|gif|avif|mp4)(\?|$)/i, r => r.abort());
     const page = await ctx.newPage();
-    await page.goto('https://jayt43.com/ma', {waitUntil: 'load', timeout: 90000});
+    await page.goto(BASE + '/ma', {waitUntil: 'load', timeout: 90000});
     let chips = [];
     try {
       await page.waitForFunction(() => /\(\d+\)/.test((document.querySelector('[role=tablist][aria-label="Chọn sàn xem mã"]') || {}).innerText || ''), null, {timeout: 45000});
@@ -119,7 +117,7 @@ async function chay() {
     so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.tong != null ? 'chip /ma' : 'không đọc được';
     await page.waitForTimeout(2500);
     const nutMa = await page.locator('[data-jt-copy]').count();
-    await page.goto('https://jayt43.com/', {waitUntil: 'load', timeout: 90000});
+    await page.goto(BASE + '/', {waitUntil: 'load', timeout: 90000});
     await page.waitForTimeout(6000);
     const nutChu = await page.locator('[data-jt-copy]').count();
     so.nutChepMa = nutMa + nutChu; so.nutChepMaTheoTrang = {'/ma': nutMa, '/': nutChu};
@@ -127,7 +125,7 @@ async function chay() {
 
   let prev = null; try { prev = JSON.parse(await readFile('state/cloud-deploy/khach-thay-truoc.json', 'utf8')).so || null; } catch {}
   const checks = cham(so, prev);
-  const r = {schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), nguon: 'production jayt43.com qua Worker jayt-khach-thay',
+  const r = {schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), nguon: 'bản production jayt43.com', base: BASE, banId,
     verdict: checks.every(x => x.ok) ? 'PASS' : 'FAIL', failed: checks.filter(x => !x.ok).map(x => x.ten), checks, so,
     // khóa giống state/khach-thay.json để dòng KHÁCH THẤY đọc được
     numbers: {deals_by_platform: so.deal, vouchers_by_platform: so.ma, copy_buttons: so.nutChepMa, danang_places: so.quan},
