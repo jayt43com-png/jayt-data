@@ -65,8 +65,12 @@ jobs:
         run: node --test tests/m2-ma-kv.test.mjs tests/m2-tiki-vouchers-at.test.mjs
       - name: Nguon ma (that) -> ke vouchers-* -> ma:<san>
         working-directory: v2/jayt-data
+        env:
+          JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: |
           set +e
+          # nhu vong may: trang uu dai chan IP GitHub (403) -> di qua Worker jayt-offers-cron
+          export JAYT_OFFER_PROXY=https://jayt-offers-cron.jaytran1009.workers.dev
           S="$RUNNER_TEMP/ma-sources.json"; echo '{}' > "$S"
           mark() { node -e 'const fs=require("fs");const [f,p,ok]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s[p]=ok==="1"?{ok:true,at:new Date().toISOString()}:{ok:false};fs.writeFileSync(f,JSON.stringify(s))' "$S" "$1" "$2"; }
           run() { p=$1; shift; t0=$(date +%s); timeout 240 "$@" 2>&1 | tail -n 2; c=${PIPESTATUS[0]}; echo "$p exit=$c secs=$(( $(date +%s) - t0 ))"; [ $c -eq 0 ] && mark "$p" 1 || { mark "$p" 0; echo "::error::LOI nguon ma $p exit=$c (giu ban ma:$p cu)"; }; }
