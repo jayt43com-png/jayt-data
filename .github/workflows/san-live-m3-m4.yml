@@ -24,6 +24,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: san-live-m3-m4
@@ -43,7 +44,7 @@ jobs:
           node-version: "20"
 
       - name: Chay kiem thu offline M3 M4
-        run: node --test tests/san-live-m3-m4.test.mjs
+        run: node --test tests/san-live-m3-m4.test.mjs tests/san-live-issue.test.mjs
 
       - name: Chay M3 cham phien va M4 MUA CHO
         env:
@@ -55,17 +56,24 @@ jobs:
           SAN_LIVE_LAST_GOOD_PATH: state/out/live-verdict.last-good.json
           SAN_LIVE_STATUS_PATH: state/out/live-verdict-status.json
           SAN_LIVE_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
-        # Ma 5 = chua co tep phien live (CHO_DAU_VAO): xanh + canh bao, trang thai that nam trong live-verdict-status.json. Ma khac van do.
+        # 1 = 0 phien, 2 = nguon chan/tut, 5 = chua co tep phien (CHO_DAU_VAO): xanh vi buoc sau ghi bao dong that
+        # vao MOT Issue nhan san-live (luat 3: 0 phien van la loi). Ma 3, 4 va loi khac van do.
         run: |
           set +e
           node scripts/san-live-m3-m4-job.mjs
           rc=$?
           set -e
-          if [ "$rc" = "5" ]; then
-            echo "::warning title=San live M3 M4::CHO_DAU_VAO - chua co tep phien live, chua cham phien nao (xem live-verdict-status.json)"
+          if [ "$rc" = "1" ] || [ "$rc" = "2" ] || [ "$rc" = "5" ]; then
+            echo "::warning title=San live M3 M4::ma $rc - chua cham duoc phien live nao, bao dong o Issue nhan san-live"
             exit 0
           fi
           exit $rc
+
+      - name: Mot Issue bao dong san-live (mo, sua hoac dong)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/san-live-issue.mjs state/out/live-verdict-status.json
 
       - name: Tom tat ket qua len Step Summary
         if: always()
