@@ -98,10 +98,12 @@ test('TDD: publish-snapshot-d1 --require-envelope chặn snapshot trần (tránh
     assert.equal(res.ok, true);
     assert.equal(res.transport, 'd1-api');
     assert.equal(res.routesCount, 1);
-    assert.equal(sqlCalls.length, 1);
-    assert.equal(sqlCalls[0].sql, SNAPSHOT_WRITE);
-    assert.equal(sqlCalls[0].params[0], '2026-12-08T06:35:00Z');
-    assert.deepEqual(JSON.parse(sqlCalls[0].params[1]), envelopeObj);
+    // 11/12 TĐH P0: cổng chung đọc dòng đang chạy trước khi ghi
+    assert.equal(sqlCalls.length, 2);
+    assert.match(sqlCalls[0].sql, /^SELECT payload FROM site_snapshot_current/);
+    assert.equal(sqlCalls[1].sql, SNAPSHOT_WRITE);
+    assert.equal(sqlCalls[1].params[0], '2026-12-08T06:35:00Z');
+    assert.deepEqual(JSON.parse(sqlCalls[1].params[1]), envelopeObj);
   } finally {
     await rm(dir, {recursive: true, force: true});
   }

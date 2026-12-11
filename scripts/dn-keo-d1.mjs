@@ -6,6 +6,7 @@
 import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
+import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
 import {ganKe, giaTuCafe28} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
@@ -55,8 +56,10 @@ async function main() {
  const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: raw.items} : key === 'dnUuDaiChuoi' ? (raw?.luc && Array.isArray(raw?.items) && !raw?.generated_at ? raw : (await import('../lib/dn-uu-dai-chuoi.mjs')).dnUuDaiChuoiKhoi(raw)) : raw;
  const loi = key === 'dnQuan' ? quanDat(g) : key === 'dnUuDaiChuoi' ? (g ? '' : 'khong co uu dai chuoi con han') : goiDat(g);
  if (loi) { console.log(JSON.stringify({status: 'HELD', key, loi})); process.exitCode = 2; return; }
- const query = await d1();
- const row = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
+ // 11/12 TĐH P0: --payload <tep>: gắn vào gói ứng viên TRƯỚC bước ghi D1 (cùng lượt), không đọc/ghi D1.
+ const pi = process.argv.indexOf('--payload'), pfile = pi > 0 ? process.argv[pi + 1] : '';
+ const query = pfile ? null : await d1();
+ const row = pfile ? {generated_at: null, payload: await readFile(pfile, 'utf8')} : ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
  if (!row || typeof row.payload !== 'string') { console.log(JSON.stringify({status: 'NO_ROW'})); process.exitCode = 2; return; }
  const payload = packPayload(JSON.parse(row.payload));
  const doiGoi = ganGoi(payload, g, key);
@@ -72,6 +75,8 @@ async function main() {
  if (bytes > MAX) { console.log(JSON.stringify({status: 'HELD_SIZE', bytes})); process.exitCode = 2; return; }
  if (dry) { console.log(JSON.stringify({status: 'DRY_RUN', key, bytes, items: g.items.length})); return; }
  if (snapshotTooLarge(text)) throw Object.assign(Error('SNAPSHOT_PAYLOAD_TOO_LARGE'), {code: 'SNAPSHOT_PAYLOAD_TOO_LARGE'});
+ if (pfile) { const {writeFile, rename} = await import('node:fs/promises'); await writeFile(pfile + '.tmp', text); await rename(pfile + '.tmp', pfile); console.log(JSON.stringify({status: 'PAYLOAD_FILE', key, bytes, items: g.items.length})); return; }
+ assertSnapshotWrite({next: payload, nextText: text, current: JSON.parse(row.payload), currentText: row.payload, checkCoupons: true}, 'dn-keo-d1 ' + key);
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  console.log(JSON.stringify({status: Number(res?.meta?.changes ?? res?.changes) === 0 ? 'SKIPPED_NEWER' : 'PUBLISHED', key, bytes, items: g.items.length}));
 }

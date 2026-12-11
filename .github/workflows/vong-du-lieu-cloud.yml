@@ -224,6 +224,18 @@ jobs:
         working-directory: v2/jayt-data
         continue-on-error: true
         run: node scripts/dn-keo-d1.mjs --lay dnKeo /tmp/dnk-d1.json || true
+      # 11/12 TDH P0: gan goi Da Nang vao goi ung vien TRUOC buoc ghi (cung luot), de cong chung so ke DN / quan co gia voi dong dang chay
+      - name: Gan goi Da Nang vao goi ung vien truoc khi ghi
+        if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
+        working-directory: v2/jayt-data
+        continue-on-error: true
+        run: |
+          P=state/cloud/site-snapshot-d1-payload.json
+          git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu 2>/dev/null && git show origin/dn-keo-luu:dn-keo.json > /tmp/dnk.json 2>/dev/null && node scripts/dn-keo-d1.mjs /tmp/dnk.json --payload $P 2>&1 | tail -n 2
+          [ -f /tmp/dnk-d1.json ] && node scripts/dn-keo-d1.mjs /tmp/dnk-d1.json --payload $P 2>&1 | tail -n 2
+          [ -f data/danang/foody_quan.json ] && node scripts/dn-keo-d1.mjs data/danang/foody_quan.json --key dnQuan --payload $P 2>&1 | tail -n 2
+          [ -f state/out/venue-promos.json ] && node scripts/dn-keo-d1.mjs state/out/venue-promos.json --key dnUuDaiChuoi --payload $P 2>&1 | tail -n 2
+          true
       # 11/12 M1 (TDH): giu goi dang chay truoc khi ghi, de buoc do sau ghi tra lai neu Worker loi.
       - name: Save current D1 snapshot (rollback copy)
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'

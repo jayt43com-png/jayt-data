@@ -1,4 +1,5 @@
 import {withCampaign, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
+import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
 import {tagCouponChannels} from '../lib/coupon-channel.mjs';
@@ -1692,6 +1693,9 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   }
   if (publish) {
    assertSnapshotSize(payload); // qua tran thi KHONG ghi, goi cu giu nguyen
+   // 11/12 TDH P0: cong chung (deal theo san, ke Da Nang, quan co gia khong it hon dong dang chay)
+   { let cur = null; try { cur = ((await publish('SELECT payload FROM site_snapshot_current WHERE id = 1', []))?.results || [])[0]?.payload; } catch {}
+    assertSnapshotWrite({next: JSON.parse(payload), nextText: payload, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: typeof cur === 'string' ? cur : null}, 'build-snapshot'); }
    try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
     if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
     if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }

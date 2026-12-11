@@ -3,6 +3,7 @@
 // Dùng: node scripts/snapshot-fit-d1.mjs [--dry-run]
 import {readFile} from 'node:fs/promises';
 import {fitSnapshotBudget, SNAPSHOT_MAX_BYTES} from '../lib/snapshot-size-budget.mjs';
+import {snapshotWriteGate} from '../lib/snapshot-write-gate.mjs';
 
 async function d1() {
  const {d1Client} = await import('./price-feed-job.mjs');
@@ -18,8 +19,10 @@ export async function fitD1Snapshot({query, dry = false, max = SNAPSHOT_MAX_BYTE
  const out = {generated_at: row.generated_at, ...fit};
  if (!fit.steps.length) return {status: 'OK_SIZE', ...out};
  if (!fit.fits) return {status: 'HELD_SIZE', ...out};
+ const text = JSON.stringify(payload), gate = snapshotWriteGate({next: payload, nextText: text, current: JSON.parse(row.payload), currentText: row.payload, max, checkCoupons: true});
+ if (!gate.ok) return {status: 'HELD_GATE', why: gate.why, ...out};
  if (dry) return {status: 'DRY_RUN', ...out};
- const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [JSON.stringify(payload), row.generated_at]);
+ const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  return {status: Number(res?.meta?.changes ?? res?.changes) === 0 ? 'SKIPPED_NEWER' : 'PUBLISHED', ...out};
 }
 

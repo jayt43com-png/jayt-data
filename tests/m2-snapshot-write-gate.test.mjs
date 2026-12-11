@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {snapshotWriteGate, snapshotStats} from '../lib/snapshot-write-gate.mjs';
+
+const deal = (platform, coupon) => ({id: platform + Math.random(), platform, ...(coupon ? {best_coupon: {code: 'X'}} : {})});
+const snap = ({shopee = 3, tiki = 2, places = 3, priced = 2, coupons = 0} = {}) => ({snapshot: {shelves: [
+ {id: 'deals', items: [...Array(shopee)].map((_, i) => deal('shopee', i < coupons)).concat([...Array(tiki)].map(() => deal('tiki')))},
+ {id: 'danang-places', items: [...Array(places)].map((_, i) => ({id: 'q' + i, ...(i < priced ? {priceVnd: 30000} : {})}))}
+]}});
+
+test('cong chung: dat khi khong it hon va trong tran', () => {
+ const g = snapshotWriteGate({next: snap({shopee: 4}), current: snap(), max: 1e6});
+ assert.equal(g.ok, true); assert.deepEqual(g.why, []);
+});
+
+test('cong chung: chan khi qua tran co', () => {
+ const g = snapshotWriteGate({next: snap(), current: snap(), max: 100});
+ assert.equal(g.ok, false); assert.match(g.why[0], /^co \d+ > tran 100/);
+});
+
+test('cong chung: chan deal theo san, ke Da Nang, quan co gia rot', () => {
+ const g = snapshotWriteGate({next: snap({tiki: 1, places: 2, priced: 0}), current: snap(), max: 1e6});
+ assert.equal(g.ok, false);
+ assert.ok(g.why.includes('deal tiki 1 < 2'));
+ assert.ok(g.why.includes('ke danang-places 2 < 3'));
+ assert.ok(g.why.includes('quan co gia 0 < 2'));
+});
+
+test('cong chung: deal co ma chi xet o duong UPDATE', () => {
+ const cur = snap({coupons: 2}), next = snap({coupons: 0});
+ assert.equal(snapshotWriteGate({next, current: cur, max: 1e6}).ok, true);
+ assert.equal(snapshotWriteGate({next, current: cur, max: 1e6, checkCoupons: true}).ok, false);
+});
+
+test('cong chung: dong dang chay qua tran thi chi chan co, cho hut thanh canh bao', () => {
+ const cur = snap(), curText = JSON.stringify(cur) + ' '.repeat(5000);
+ const g = snapshotWriteGate({next: snap({tiki: 1}), current: cur, currentText: curText, max: 3000});
+ assert.equal(g.ok, true); assert.deepEqual(g.warn, ['deal tiki 1 < 2']);
+});
+
+test('snapshotStats dem theo san va quan co gia', () => {
+ const s = snapshotStats(snap(), '{}');
+ assert.deepEqual(s.deals, {shopee: 3, tiki: 2}); assert.equal(s.dnPriced, 2); assert.equal(s.bytes, 2);
+});

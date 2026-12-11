@@ -9,6 +9,7 @@ import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
+import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
@@ -88,6 +89,7 @@ async function main() {
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
  if (snapshotTooLarge(text)) throw Object.assign(Error('SNAPSHOT_PAYLOAD_TOO_LARGE'), {code: 'SNAPSHOT_PAYLOAD_TOO_LARGE'});
+ assertSnapshotWrite({next: payload, nextText: text, current: JSON.parse(row.payload), currentText: row.payload, checkCoupons: true}, 'publish-d1-enrich');
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  const changed = Number(res?.meta?.changes ?? res?.changes ?? NaN);
  const liveRoutes = extractLiveDealsRoutes(bundle);
