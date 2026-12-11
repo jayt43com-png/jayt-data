@@ -37,9 +37,10 @@ test('bài deal đủ số, có link JayT kèm from/b/p, qua copy-gate', () => {
   assert.ok(!b.bo, b.bo);
   assert.deepEqual(soatChu(b.dong), []);
   assert.ok(b.dong.length <= 7);
-  assert.match(b.dong[1].href, /^https:\/\/jayt43\.com\/go\/snapshot-a\?from=telegram&b=0800&p=1$/);
+  assert.equal(b.dong[1].href, 'https://jayt43.com/go/snapshot-a'); // /go?query 404 trên production -> link trơn
+  assert.match(b.dong.at(-2).href, /^https:\/\/jayt43\.com\/mua\?from=telegram&b=0800$/);
   assert.equal(b.anh, 'https://salt.tikicdn.com/a.jpg');
-  assert.match(htmlBai(b.dong), /<a href="https:\/\/jayt43\.com\/go\/snapshot-a\?from=telegram&amp;b=0800&amp;p=1">/);
+  assert.match(htmlBai(b.dong), /<a href="https:\/\/jayt43\.com\/go\/snapshot-a">/);
 });
 
 test('không có số thật thì bỏ bài, không đăng bài rỗng', () => {

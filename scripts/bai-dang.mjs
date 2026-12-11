@@ -66,7 +66,8 @@ export function chonMa(all, now, k = 3) {
 }
 
 export const sanMa = x => (SAN[x.platform] || x.platform) + (x.scope === 'shop' && x.shop_name ? ' (shop ' + tenNgan(x.shop_name, 4) + ')' : '');
-const link = (goPath, khung, p) => `https://jayt43.com${goPath}?from=telegram&b=${khung}&p=${p}`;
+// 11/12: Worker production trả 404 cho /go/<id>?query (link trơn 302) -> /go để trơn tới khi M6 cho /go nhận from/b/p. Đặt BAI_DANG_GO_QUERY=1 để bật lại.
+const link = (goPath, khung, p) => `https://jayt43.com${goPath}` + (process.env.BAI_DANG_GO_QUERY === '1' ? `?from=telegram&b=${khung}&p=${p}` : '');
 const linkTrang = (path, khung) => `https://jayt43.com${path}?from=telegram&b=${khung}`;
 
 // Trả {dong:[{text, href?}], anh?} hoặc {bo: lý do}.
