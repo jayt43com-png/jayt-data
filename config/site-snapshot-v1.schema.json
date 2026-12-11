@@ -423,6 +423,8 @@
     "evidence_tier": {"enum": ["E1", "E2", "E3", "E4", "E7"]},
     "evidence_text": {"$ref": "#/$defs/text"},
     "price_history_days": {"type": "integer", "minimum": 0},
+    "gia_dung_yen_ngay": {"anyOf": [{"type": "null"}, {"type": "integer", "minimum": 0}]},
+    "gach_co_trong_lich_su": {"anyOf": [{"type": "null"}, {"type": "boolean"}]},
     "price_original": {"type": "integer", "minimum": 1},
     "read_when": {"type": "object", "additionalProperties": false, "required": ["need_code", "text"], "properties": {"need_code": {"enum": ["tiet_kiem", "lay_lai_dong_luc", "hieu_nguoi_khac", "bat_dau_kinh_doanh", "doc_cung_con"]}, "text": {"type": "string", "pattern": "^Đọc khi bạn "}}},
     "jaytReview": {"type": "object", "additionalProperties": false, "required": ["whyChoose", "basis"], "properties": {

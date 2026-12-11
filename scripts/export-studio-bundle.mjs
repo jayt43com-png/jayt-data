@@ -6668,6 +6668,8 @@ export async function exportStudioBundle({
    if (!it) continue;
    if (Number.isSafeInteger(it.price_min_30d) && it.price_min_30d > 0) row.priceMin30dVnd = it.price_min_30d;
    if (Number.isSafeInteger(it.price_history_days) && it.price_history_days > 0) row.priceHistoryDays = it.price_history_days;
+   // 11/12 TĐH luật 20d: cờ gạch giá trung thực do build-snapshot tính từ lịch sử giá; sang live_deals_multi và jayt_kv deals:<sàn> nguyên giá trị.
+   for (const k of ['gia_dung_yen_ngay', 'gach_co_trong_lich_su']) if (k in it) row[k] = it[k];
    if (!row.sourceUrl) {
     const fallbackPlat = row.platform === 'Tiki' ? 'tiki' : row.platform === 'CellphoneS' ? 'cellphones' : row.platform === 'Shopee' ? 'shopee' : row.platform === 'Lazada' ? 'lazada' : row.platform === 'TikTok' ? 'tiktokshop' : '';
     const shelfUrl = resolveDealSourceUrl(it, fallbackPlat);

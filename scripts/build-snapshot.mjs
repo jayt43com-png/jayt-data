@@ -132,6 +132,7 @@ import {selectAffiliateRoutes, attachFallbackRoutes} from '../lib/affiliate-rout
 import {decide, DECISION_LABELS} from '../lib/decide.mjs';
 import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
+import {honestStrikeFlags} from '../lib/honest-strike.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
 import {dropExpiredHarvest, gateHarvestImages} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
@@ -442,7 +443,7 @@ const affiliate = row => row.aff_link ?? row.affiliate_url ?? row.affiliateUrl;
 // precomputed minima are deliberately ignored. Raw URLs stay on the server.
 // 21/11 two deal tiers: A = a saving proven by the item's own price history; B = the platform's own declared sale (its list vs sale price, 10-50%, see lib/declared-sale.mjs).
 const dealTier = (history, declared) => ({...(declared ?? {}), ...(history ? {deal_tier: 'A'} : declared ? {deal_tier: 'B'} : {})});
-function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics}) {
+function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, priceClaimDiagnostics, flagsOut}) {
  const none = {evidence_level: 'none'}, price = observedPrice(row), captured = time(row.observed_at ?? row.observedAt);
  if (price !== item.priceVnd || captured !== time(item.source.checkedAt) ||
   !(captured <= now && now - captured <= 72 * HOUR)) return none;
@@ -457,6 +458,8 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
   daily.set(Math.floor((time(point.observed_at) + 7 * HOUR) / (24 * HOUR)), point);
  }
  const series = [...daily.values()].slice(-30);
+ // 11/12 TĐH luật 20d: cờ gạch giá trung thực, tính từ chính chuỗi lịch sử này (giá gạch thô của nguồn, chưa qua chứng minh).
+ if (flagsOut) Object.assign(flagsOut, honestStrikeFlags({series, priceVnd: price, strikeVnd: listing.strikePrice ?? item.listPriceVnd ?? item.originalPriceVnd}));
  const sparkline = item.goPath && series.length >= 7 ? series.map(point => ({price_vnd: point.price_vnd,
   observed_at: point.observed_at, source: point.source_kind, goPath: item.goPath})) : null;
  // Chairman 21/11: with JAYT_LISTING_PROOF=on (set by qa/snapshot-local.ps1) the listing price only counts when this item really sold near it in the last 30 days (a flat sale price far below it is a sticker price).
@@ -1025,11 +1028,12 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const row = current ?? retainedInput.records.find(row => platformKey(row) + ':' + row.id === item.id);
    // 17/11: every product card buys through a verified /go link; a deal or book whose link verification did not pass (transient network failure) is left out, never shown without a buy path.
    if (['deals', 'books'].includes(id) && !item.goPath) { excluded[id] = (excluded[id] ?? 0) + 1; return false; }
-   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics});
+   const flags = {gia_dung_yen_ngay: null, gach_co_trong_lich_su: null};
+   const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics, flagsOut: flags});
    // V2-11140: a tier B deal carrying only the platform's declared percent has evidence level none (no price proof is claimed) and is kept on purpose; every other none stays out.
    if (!evidence || evidence.evidence_level === 'none' && !(evidence.deal_tier === 'B' && Number.isInteger(evidence.sale_pct_declared))) { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source', 'list_over_history', 'history_peak_vnd', 'history_drop_vnd']) delete item[field];
-   Object.assign(item, evidence);
+   Object.assign(item, evidence, flags);
    return true;
   }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Kệ này tạm trống, xem gợi ý ở kệ khác.'; }
