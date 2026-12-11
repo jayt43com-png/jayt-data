@@ -1,0 +1,28 @@
+name: San live thu nguon gia AccessTrade (chay tay)
+
+# 11/12 M4: chi chay tay, chi doc. Thu datafeeds AccessTrade loc theo shop id cua gian dang live Shopee.
+on:
+  workflow_dispatch:
+    inputs:
+      shops:
+        description: "Shop id Shopee, cach nhau dau phay"
+        required: false
+        default: "88201679,1367869475,1754914"
+
+permissions:
+  contents: read
+
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Thu datafeeds theo shop
+        env:
+          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN }}
+          SHOPS: ${{ inputs.shops }}
+        run: node scripts/san-live-at-probe.mjs
