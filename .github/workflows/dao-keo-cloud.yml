@@ -44,8 +44,8 @@ jobs:
         run: node scripts/dn-keo-d1.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sao luu goi len nhanh dn-keo-luu
         run: |
+          rm -rf /tmp/luu && mkdir /tmp/luu && cd /tmp/luu && git init -q -b dn-keo-luu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          rm -rf /tmp/luu && mkdir /tmp/luu && cd /tmp/luu && git init -q -b dn-keo-luu
           cp /tmp/goi.json dn-keo.json && git add dn-keo.json && git commit -q -m "data: goi uu dai Da Nang $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dn-keo-luu
