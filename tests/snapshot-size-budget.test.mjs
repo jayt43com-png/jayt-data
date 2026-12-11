@@ -40,3 +40,11 @@ test('qua tran: assert nem loi, khong ghi', () => {
  assert.equal(assertSnapshotSize(big(10), 10), 10);
  assert.equal(snapshotTooLarge(big(5), 10), null);
 });
+
+test('luat 22: khong bac nao cat ke deals du gói qua tran', () => {
+ const b = body(); b.snapshot.shelves[0].items = Array.from({length: 600}, (_, i) => ({id: 'd' + i, platform: i % 2 ? 'tiki' : 'lazada', best_coupon: {voucher_id: 'v'}}));
+ const r = fitSnapshotBudget(b, {max: 1000});
+ assert.equal(b.snapshot.shelves[0].items.length, 600);
+ assert.equal(b.snapshot.shelves[0].items.filter(x => x.best_coupon).length, 600);
+ assert.equal(r.steps.includes('deals-250'), false);
+});
