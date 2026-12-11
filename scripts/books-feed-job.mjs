@@ -128,6 +128,23 @@ export async function bookCandidates(catalog, {http, now = Date.now(), maxProbe 
  return {inventory: {stats, candidates, fixtureOnly: false, allowNoIsbn: true}, affiliates};
 }
 
+// 12/12 M2 (TĐH ngân sách D1): câu cũ đi chỉ mục khóa chính (domain) = quét mọi dòng tiki.vn (~17.600 dòng/lần) rồi sắp xếp.
+// Đi chỉ mục idx_deal_feed_observed_at có sẵn (không đổi lược đồ), cửa sổ 24 giờ rồi 72 giờ; chưa đủ 400 sách mới đọc như cũ.
+// Kết quả giống hệt câu cũ khi cửa sổ có >= 400 sách: cùng 400 dòng mới nhất (12/12 đo: 72 giờ có 849 sách).
+export const BOOK_POOL = 400;
+const BOOK_WHERE = "domain = 'tiki.vn' AND category = 'book' AND price_vnd * 100 <= listing_price_vnd * 80";
+const BOOK_COLS = 'product_id, price_vnd, listing_price_vnd, affiliate_url, image, observed_at';
+export async function readBookPool(q, now = Date.now()) {
+ for (const h of [24, 72]) {
+  const since = new Date(now - h * 3600000).toISOString();
+  const res = await q(`SELECT ${BOOK_COLS} FROM deal_feed INDEXED BY idx_deal_feed_observed_at WHERE observed_at > ? AND ${BOOK_WHERE} ORDER BY observed_at DESC LIMIT ${BOOK_POOL}`, [since]);
+  const rows = Array.isArray(res?.results) ? res.results : [];
+  if (rows.length >= BOOK_POOL) return rows;
+ }
+ const res = await q(`SELECT ${BOOK_COLS} FROM deal_feed WHERE ${BOOK_WHERE} ORDER BY observed_at DESC LIMIT ${BOOK_POOL}`);
+ return Array.isArray(res?.results) ? res.results : [];
+}
+
 export async function runBooksFeed({root = '.', now = Date.now(), http = hostTikiHttp(), env = process.env, query, hot = true} = {}) {
  const input = await json(root + '/state/cloud/snapshot-input.json');
  const previous = await json(root + '/state/books.status.json', undefined);
@@ -137,8 +154,7 @@ export async function runBooksFeed({root = '.', now = Date.now(), http = hostTik
  if ((query ||(env?.CLOUDFLARE_ACCOUNT_ID && env?.CLOUDFLARE_DATABASE_ID && env?.CLOUDFLARE_API_TOKEN_V3))) {
   try {
    const q = query ?? d1Client(env);
-   const res = await q("SELECT product_id, price_vnd, listing_price_vnd, affiliate_url, image, observed_at FROM deal_feed WHERE domain = 'tiki.vn' AND category = 'book' AND price_vnd * 100 <= listing_price_vnd * 80 ORDER BY observed_at DESC LIMIT 400");
-   d1BookRows = Array.isArray(res?.results) ? res.results : [];
+   d1BookRows = await readBookPool(q, now);
   } catch { /* fallback cleanly to local snapshot-input + retainedBooks */ }
  }
  let hotRows = [], hotStats = null;
