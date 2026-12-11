@@ -82,7 +82,7 @@ async function inspect(env, fetchImpl, now) {
     const items = snapshot.catalog?.items, live = snapshot.liveDeals;
     requireHealth(Array.isArray(items) || Array.isArray(live), 'HEALTH_COMMERCE_SHAPE');
     const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
-    requireHealth(total >= 100, 'HEALTH_COMMERCE_TOO_FEW');
+    if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null}}); // 11/12 M3: ghi so that khi thieu
     return {items:total};
    });
   }],
@@ -107,7 +107,7 @@ async function inspect(env, fetchImpl, now) {
   if (result.status === 'fulfilled') return {id, label, ok:true, ...result.value};
   const message = result.reason?.message || '';
   const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:SCHEMA|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
-  return {id, label, ok:false, code};
+  return {id, label, ok:false, code, ...(result.reason?.observed || {})};
  });
 }
 

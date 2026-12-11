@@ -3385,7 +3385,8 @@ async function runScheduled(env, options = {}) {
       if (!payload.records.length) return { status: "HELD", reason: "AFFILIATE_AND_TRUTH_GUARD", guard, records: 0, writes: 0 };
     }
   } catch (error) {
-    const code = /^[A-Z][A-Z0-9_]{2,59}$/.test(error?.message || "") ? error.message : "UNEXPECTED";
+    // 11/12 M3: UNEXPECTED khong noi gi; ghi kem ten loi + 60 ky tu dau (chi chu, so, dau cach) de truy goc.
+    const code = /^[A-Z][A-Z0-9_]{2,59}$/.test(error?.message || "") ? error.message : "UNEXPECTED:" + String(error?.name || "Error").replace(/[^A-Za-z]/g, "").slice(0, 20) + ":" + String(error?.message || "").replace(/[^A-Za-z0-9 _.-]/g, " ").slice(0, 60);
     return saveFailure(env.JAYT_DATA_DB, startedAt, new Date(now()).toISOString(), code);
   }
   return saveSnapshot(env.JAYT_DATA_DB, payload, startedAt, new Date(now()).toISOString());
