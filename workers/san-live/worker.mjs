@@ -35,7 +35,7 @@ function row(x, kind, now) {
   const v = pickNum(x, ['ccu', 'viewer_count', 'view_count', 'member_cnt']); if (kind === 'live' && v !== null) r.viewers = v;
   const o = pickBool(x, ['is_official_shop', 'is_official']); if (o !== null) r.official = o;
   const rc = num(x.remind_count); if (rc !== null) r.remind_count = rc;
-  if (start) r.start_vn = new Date(start + 7 * 3600e3).toISOString().slice(11, 16);
+  if (start) { const v = new Date(start + 7 * 3600e3).toISOString(); r.start_vn = v.slice(11, 16); r.day_vn = v.slice(0, 10); }
   // Điều 0 (khách sinh viên, văn phòng): ưu đãi chỉ lấy NGUYÊN câu phụ đề nguồn khi có nhắc xu/voucher/mã/giảm/quà, không tự viết.
   const sub = String(x.subtitle || '').trim();
   if (sub && PERK_RE.test(sub)) r.perk = sub.slice(0, 60);
@@ -51,7 +51,7 @@ export function buildSanLive({live = [], plan = []}, now = Date.now()) {
     if (!r || ids.has(r.id) || !(st > now) || (liveUid.has(r.uid) && st <= now + 3600e3)) continue;
     ids.add(r.id); sessions.push(r);
   }
-  sessions.sort((a, b) => (b.is_live - a.is_live) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
+  sessions.sort((a, b) => (b.is_live - a.is_live) || String(a.day_vn).localeCompare(String(b.day_vn)) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
   const liveN = sessions.filter((s) => s.is_live).length;
   return {v: 1, source: 'live.shopee.vn homepage/live+plan', observed_at: iso(now), counts: {live: liveN, upcoming: sessions.length - liveN, total: sessions.length, perk: sessions.filter((s) => s.perk).length}, sessions};
 }

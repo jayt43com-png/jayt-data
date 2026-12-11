@@ -73,6 +73,15 @@ test('Điều 0: ưu đãi lấy nguyên từ phụ đề nguồn (xu/voucher/m�
   assert.equal('perk' in o.sessions[1], false);
   assert.equal(o.sessions[0].start_vn, '22:00'); // NOW = 13:00Z -> 20:00 VN, +2 giờ
   assert.equal(o.counts.perk, 1);
+  assert.equal(o.sessions[0].day_vn, '2026-12-11');
+});
+
+test('ưu đãi chỉ ưu tiên trong cùng ngày VN: phiên tối nay không ưu đãi vẫn đứng trước phiên có ưu đãi ngày mai', () => {
+  const o = buildSanLive({live: [], plan: [
+    plan({plan_id: '3', uid: '3', start_time: String(NOW + 20 * 3600e3), subtitle: 'Voucher hấp dẫn'}),
+    plan({plan_id: '4', uid: '4', start_time: String(NOW + 3600e3), subtitle: ''}),
+  ]}, NOW);
+  assert.deepEqual(o.sessions.map(s => s.id), ['shopee-live:plan:4', 'shopee-live:plan:3']);
 });
 
 test('bộ dò: observed_at cũ hơn 20 phút là cũ', () => {
