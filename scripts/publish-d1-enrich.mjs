@@ -6,7 +6,7 @@
 import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
-import {enrichSnapshotFromBundle, alignSsrHeroWithD1} from '../lib/d1-enrich-from-bundle.mjs';
+import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
@@ -34,6 +34,8 @@ async function main() {
  const before = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const nowMs = Date.now();
  const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: nowMs});
+ const couponDeals = appendCouponDeals(snap, bundle.snapshot ?? bundle, {now: nowMs});
+ r.items += couponDeals.added;
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
  const heroAlign = alignSsrHeroWithD1(snap, bundle.snapshot ?? bundle, {now: nowMs});
  if (heroAlign.aligned) r.items++;
@@ -66,7 +68,9 @@ async function main() {
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
  const fit = fitSnapshotBudget(payload);
  const text = JSON.stringify(payload);
- const info = {fit,items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ const couponBy = {};
+ for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
+ const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
