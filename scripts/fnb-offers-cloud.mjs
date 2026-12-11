@@ -220,7 +220,7 @@ export function canonicalizeUrl(rawUrl, baseUrl = undefined) {
   return parsed.href;
 }
 
-const STRONG_BLOCK_RE = /cf-challenge|\/cdn-cgi\/challenge-platform|<title[^>]*>\s*(?:Just a moment|Attention Required|Access [Dd]enied|403 Forbidden|Are you a robot|Robot or human|Verify you are human)|captcha-delivery|Please verify you are a human|Checking your browser before accessing/i;
+const STRONG_BLOCK_RE = /cf-challenge|\/cdn-cgi\/challenge-platform|<title[^>]*>\s*(?:Just a moment|Attention Required|Access [Dd]enied|403 Forbidden|Are you a robot|Robot or human|Verify you are human|One moment, please)|captcha-delivery|Please verify you are a human|Checking your browser before accessing/i;
 const SOFT_BLOCK_RE = /captcha|Access denied|Attention Required|Just a moment|cf-turnstile|g-recaptcha|hcaptcha/i;
 
 export function detectBlocked(httpStatus, html) {
