@@ -1,0 +1,16 @@
+{
+  "_ghi_chu": "12/12 TĐH chốt YN-02 (A): sổ đăng ký đích của /go/chuoi-<id>. Worker chỉ chuyển tới 'dich' của id có trong sổ, không nhận URL từ tham số; id lạ trả 404. 'campaign' = null khi hãng chưa có chiến dịch affiliate; khi M3 tìm được chiến dịch thì chỉ đổi 'dich' sang link affiliate và ghi 'campaign', không đổi trang. Highlands đi đường Zalo riêng (/go/brand-highlands-zalo). anh = ảnh mặt tiền thật trong kho studio, rỗng thì giao diện không dựng thẻ chuỗi đó.",
+  "items": [
+    {"id": "highlands", "ten": "Highlands Coffee", "go": "/go/brand-highlands-zalo", "dich": null, "campaign": "highland_antsomi_zalo", "loai": "danang-coffee", "anh": "/img/1d4e23ae9a.webp", "nguon_anh": "https://commons.wikimedia.org/wiki/File:Highlands_Coffee_storefront_DN.JPG", "chi_zalo": true},
+    {"id": "gogi", "ten": "GoGi", "dich": "https://gogi.com.vn/", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "kichi-kichi", "ten": "Kichi-Kichi", "dich": "https://kichi.com.vn/", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "manwah", "ten": "Manwah", "dich": "https://manwah.com.vn/", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "lotteria", "ten": "Lotteria", "dich": "https://www.lotteria.vn/promotion", "campaign": null, "loai": "danang-places", "anh": "/img/133ba065d7.webp", "nguon_anh": "https://commons.wikimedia.org/wiki/File:Lotteria_Vincom_Mega_Mall,_Thanh_Xuan.jpg"},
+    {"id": "katinat", "ten": "Katinat", "dich": "https://katinat.vn/", "campaign": null, "loai": "danang-coffee", "anh": "/img/646480556d.webp", "nguon_anh": "https://katinat.vn/cua-hang-2/"},
+    {"id": "phuc-long", "ten": "Phúc Long", "dich": "https://phuclong.com.vn/khuyen-mai", "campaign": null, "loai": "danang-coffee", "anh": "", "nguon_anh": ""},
+    {"id": "dominos", "ten": "Domino's Pizza", "dich": "https://dominos.vn/promotion-listing", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "pizza-hut", "ten": "Pizza Hut", "dich": "https://pizzahut.vn/", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "sushi-world", "ten": "Sushi World", "dich": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731", "campaign": null, "loai": "danang-places", "anh": "", "nguon_anh": ""},
+    {"id": "thai-market", "ten": "Thai Market", "dich": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615", "campaign": null, "loai": "danang-places", "anh": "/img/7c7e751699.webp", "nguon_anh": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615"}
+  ]
+}

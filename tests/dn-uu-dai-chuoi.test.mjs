@@ -12,9 +12,9 @@ test('Highlands lay ma qua Zalo, con han, co chi nhanh Da Nang -> vao khoi, nut 
  assert.equal(r.go, '/go/brand-highlands-zalo'); assert.equal(r.han, '2026-12-30'); assert.equal(r.val, 'Mua 1 tặng 1'); assert.deepEqual(r.chi_nhanh, ['74 Bạch Đằng, Hải Châu, Đà Nẵng']);
 });
 
-test('bo: het han, chua bat dau, khong co chi nhanh Da Nang, khong qua Zalo, chuoi khong co duong JayT, thieu han', () => {
+test('bo: het han, chua bat dau, khong co chi nhanh Da Nang, khong qua Zalo, chuoi khong co trong so, thieu han', () => {
  const bo = [hl({expires_at: '2026-12-09'}), hl({starts_at: '2026-12-11'}), hl({da_nang_branches: []}), hl({conditions: 'Xuất trình tại quầy.'}),
-  hl({chain_id: 'katinat', chain_name: 'Katinat'}), hl({expires_at: ''})];
+  hl({chain_id: 'quan-la', chain_name: 'Quán lạ'}), hl({expires_at: ''})];
  assert.deepEqual(dnUuDaiChuoi({items: bo}, now), []);
 });
 
@@ -27,4 +27,15 @@ test('khoi snapshot: luc = generated_at; khong co uu dai thi null', () => {
  const k = dnUuDaiChuoiKhoi({generated_at: '2026-12-10T05:00:00Z', items: [hl()]}, now);
  assert.equal(k.luc, '2026-12-10T05:00:00.000Z'); assert.equal(k.items.length, 1);
  assert.equal(dnUuDaiChuoiKhoi({items: []}, now), null);
+});
+
+test('YN-02: chuoi chua co chien dich di qua /go/chuoi-<id> trong so; toi da 3 uu dai moi chuoi; tom tat co loi + han', async () => {
+ const { SO_CHUOI, loiNgan } = await import('../lib/dn-uu-dai-chuoi.mjs');
+ const gogi = (o = {}) => hl({ id: 'vp:gogi:' + (o.n || 1), chain_id: 'gogi', chain_name: 'GoGi', promo_badge: 'Giảm 50.000đ · thành viên · hạn 31/12', title: 'Giảm 50K/khách khi dùng Buffet Xèo Xèo', conditions: 'Áp dụng giá vé Buffet người lớn.', expires_at: '2026-12-31', ...o });
+ const [r] = dnUuDaiChuoi({ items: [gogi()] }, now);
+ assert.equal(r.go, '/go/chuoi-gogi'); assert.equal(r.campaign, null); assert.equal(r.tom_tat, 'GoGi bớt 50.000đ, hết 31/12');
+ assert.ok(/^https:\/\//.test(SO_CHUOI.gogi.dich));
+ for (const x of Object.values(SO_CHUOI)) assert.ok(x.chi_zalo ? /^\/go\//.test(x.go) : /^https:\/\/[^/?#]+\.[a-z]{2,}(\/|$)/.test(x.dich), x.id);
+ assert.equal(dnUuDaiChuoi({ items: [1, 2, 3, 4, 5].map((n) => gogi({ n })) }, now).length, 3);
+ assert.equal(loiNgan('Giảm 20%'), 'bớt 20%'); assert.equal(loiNgan('Mua 1 tặng 1'), 'mua 1 tặng 1');
 });
