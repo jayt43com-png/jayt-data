@@ -23,6 +23,6 @@ jobs:
           node-version: "20"
       - name: Thu datafeeds theo shop
         env:
-          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN }}
+          AT_API_TOKEN: ${{ secrets.AT_API_TOKEN || secrets.ACCESSTRADE_API_TOKEN }}
           SHOPS: ${{ inputs.shops }}
         run: node scripts/san-live-at-probe.mjs
