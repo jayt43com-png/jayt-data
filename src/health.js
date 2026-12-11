@@ -77,10 +77,13 @@ async function inspect(env, fetchImpl, now) {
     requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
     const snapshot = JSON.parse(await readBody(response, signal));
     requireHealth(snapshot?.schema === 'jayt-studio-commerce-snapshot-v1', 'HEALTH_COMMERCE_SCHEMA');
-    const items = snapshot.catalog?.items;
-    requireHealth(Array.isArray(items), 'HEALTH_COMMERCE_SHAPE');
-    requireHealth(items.length >= 100, 'HEALTH_COMMERCE_TOO_FEW');
-    return {items:items.length};
+    // 11/12 M3 (TĐH P0): catalog.items là kệ duyệt tay cũ (0 món từ khi chuyển sang deal sống); khách thấy liveDeals.
+    // Ngưỡng giữ nguyên 100 món, đếm món khách thấy = catalog.items + liveDeals.
+    const items = snapshot.catalog?.items, live = snapshot.liveDeals;
+    requireHealth(Array.isArray(items) || Array.isArray(live), 'HEALTH_COMMERCE_SHAPE');
+    const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
+    requireHealth(total >= 100, 'HEALTH_COMMERCE_TOO_FEW');
+    return {items:total};
    });
   }],
   ['data_runs', 'Lượt dữ liệu', async () => {

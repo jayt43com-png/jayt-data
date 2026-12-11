@@ -154,6 +154,7 @@ __name(normalize, "normalize");
 var ORIGIN = "https://api.accesstrade.vn";
 var LIMIT = 50;
 var MAX_BYTES = 4 * 1024 * 1024;
+var MAX_CAMPAIGN_BYTES = 32 * 1024 * 1024; // 11/12 M3: a60317be dung hang nay ma bundle khong khai bao -> ReferenceError -> data_runs UNEXPECTED moi gio
 async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES) {
   const u = new URL(url);
   if (u.origin !== ORIGIN || u.username || u.password) throw Error("API_ORIGIN_REJECTED");
