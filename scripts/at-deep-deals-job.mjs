@@ -85,6 +85,8 @@ export const ALLOWED_AFFILIATE_HOSTS = Object.freeze([
  'ti.ki'
 ]);
 
+const BLOCK_PREFIX = Object.freeze({shopee: 'shopee.vn', cellphones: 'cellphones.com.vn', lazada: 'lazada.vn', tiki: 'tiki.vn'});
+const BLOCK_FILE_RE = /^(shopee\.vn|cellphones\.com\.vn|lazada\.vn|tiki\.vn)-b\d+\.json$/;
 const EXPECTED_SCAN_FILES = Object.freeze(PLATFORM_CONFIGS.flatMap(config => config.files));
 const EXCLUDED_TITLE_RE = /(?:thực phẩm chức năng|thuốc|cá cược|crypto|tiền mã hóa|cho vay)/iu;
 const HELD_STATUS_RE = /^(?:HELD|FAIL|ERROR|NEEDS_DATA|NO_DATA|MISSING|SOURCE_.*(?:MISSING|NOT_STAGED))/;
@@ -375,8 +377,10 @@ export function collectAtDeepDeals(scanFiles, {
   const platformDropped = {};
 
   const availableNames = [...entryMap.keys()];
-  const blockRe = config.platform === 'shopee' ? /^shopee\.vn-b\d+\.json$/ : config.platform === 'cellphones' ? /^cellphones\.com\.vn-b\d+\.json$/ : null;
-  const shopeeBlocks = blockRe ? availableNames.filter(name => blockRe.test(name)) : []; const blockPrefix = config.platform === 'cellphones' ? 'cellphones.com.vn' : 'shopee.vn'
+  // 12/12 M1 (TĐH P0): at-full-scan nay ghi Lazada và Tiki theo khối <domain>-b<k>.json; tệp cũ lazada.vn-N.json đã quá 10 giờ nên Lazada về 0.
+  const blockPrefix = BLOCK_PREFIX[config.platform] || '';
+  const blockRe = blockPrefix ? new RegExp('^' + blockPrefix.replace(/\./g, '\\.') + '-b\\d+\\.json$') : null;
+  const shopeeBlocks = blockRe ? availableNames.filter(name => blockRe.test(name)) : [];
   shopeeBlocks.sort((a, b) =>
    Number(a.match(/-b(\d+)\.json$/)[1]) - Number(b.match(/-b(\d+)\.json$/)[1]));
   let fileNames = config.files;
@@ -624,7 +628,7 @@ export async function readScanDirectory(scanDir) {
  const entries = [];
  const fileNames = new Set(EXPECTED_SCAN_FILES);
  try {
-  for (const name of await readdir(scanDir)) if (/^(shopee\.vn|cellphones\.com\.vn)-b\d+\.json$/.test(name)) fileNames.add(name);
+  for (const name of await readdir(scanDir)) if (BLOCK_FILE_RE.test(name)) fileNames.add(name);
  } catch { /* static expected names below report a missing scan directory */ }
  for (const fileName of fileNames) {
   const fullPath = path.join(scanDir, fileName);

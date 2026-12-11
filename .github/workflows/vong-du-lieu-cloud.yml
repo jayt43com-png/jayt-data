@@ -248,6 +248,7 @@ jobs:
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
         env:
+          JAYT_ENRICH_FOLLOWS: '1' # 12/12 M1: d1-enrich chay ngay sau trong vong nay; probe --check so goi cuoi voi goi truoc vong theo san
           CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
         run: |
           node scripts/publish-snapshot-d1.mjs \

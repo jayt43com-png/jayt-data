@@ -42,3 +42,19 @@ test('snapshotStats dem theo san va quan co gia', () => {
  const s = snapshotStats(snap(), '{}');
  assert.deepEqual(s.deals, {shopee: 3, tiki: 2}); assert.equal(s.dnPriced, 2); assert.equal(s.bytes, 2);
 });
+
+test('12/12 M1: duong INSERT cua vong bo mon d1-enrich cua dong cu, con lai van khong it hon', async () => {
+ const {snapshotWriteGate} = await import('../lib/snapshot-write-gate.mjs');
+ const shelf = items => ({snapshot: {shelves: [{id: 'deals', items}]}});
+ const cur = shelf([...Array(5)].map(() => ({platform: 'tiki'})).concat([...Array(3)].map(() => ({platform: 'lazada', added_by: 'd1-enrich'}))));
+ assert.equal(snapshotWriteGate({next: shelf([...Array(5)].map(() => ({platform: 'tiki'}))), current: cur}).ok, false);
+ assert.equal(snapshotWriteGate({next: shelf([...Array(5)].map(() => ({platform: 'tiki'}))), current: cur, ignoreAddedBy: ['d1-enrich']}).ok, true);
+ assert.equal(snapshotWriteGate({next: shelf([...Array(4)].map(() => ({platform: 'tiki'}))), current: cur, ignoreAddedBy: ['d1-enrich']}).ok, false);
+});
+
+test('12/12 M1: snapshot-probe dealDrop so goi cuoi voi goi truoc vong theo san', async () => {
+ const {dealDrop} = await import('../scripts/snapshot-probe.mjs');
+ const s = (n, m) => JSON.stringify({snapshot: {shelves: [{id: 'deals', items: [...Array(n)].map(() => ({platform: 'lazada'})).concat([...Array(m)].map(() => ({platform: 'tiktokshop', added_by: 'd1-enrich'})))}]}});
+ assert.deepEqual(dealDrop(s(10, 5), s(12, 5)), []);
+ assert.deepEqual(dealDrop(s(10, 5), s(12, 4)), ['deal tiktokshop 4 < 5']);
+});

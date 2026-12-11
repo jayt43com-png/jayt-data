@@ -5,9 +5,15 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import {unpackPayload} from '../lib/payload-compact.mjs';
+import {snapshotStats} from '../lib/snapshot-write-gate.mjs';
 
 const UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36';
 const SITE = process.env.JAYT_SITE_URL || 'https://jayt43.com';
+
+export function dealDrop(beforeText, afterText) {
+ let a, b; try { a = snapshotStats(JSON.parse(beforeText)).deals; b = snapshotStats(JSON.parse(afterText)).deals; } catch { return []; }
+ return Object.entries(a).filter(([k, n]) => (b[k] || 0) < n).map(([k, n]) => `deal ${k} ${b[k] || 0} < ${n}`);
+}
 
 export function payloadSizes(text) {
  const packed = Buffer.byteLength(text);
@@ -90,9 +96,14 @@ async function main() {
  const probe = await probeLite();
  // TĐH 11/12: gói > 3 MiB chỉ được giữ khi dò thấy 200 thật; dò mù (403/không gọi được) thì coi như hỏng, trả gói cũ.
  if (sizes && sizes.packed > 3 * 1024 * 1024 && !probe.seen200) { probe.ok = false; probe.reason = 'OVER_3MIB_BLIND_PROBE'; }
+ let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch {}
+ // 12/12 M1 (TĐH P0, luật 22): gói cuối (sau d1-enrich) không được ít deal hơn gói trước vòng ở sàn nào; ít hơn thì trả gói cũ.
+ if (probe.ok && row?.payload && old?.payload && old.generated_at !== row.generated_at) {
+  const drop = dealDrop(old.payload, row.payload);
+  if (drop.length) { probe.ok = false; probe.reason = 'DEAL_DROP ' + drop.join('; '); }
+ }
  console.log('SNAPSHOT_PROBE ' + JSON.stringify({generated_at: row?.generated_at, ...sizes, ...probe}));
  if (probe.ok) return;
- let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch {}
  if (!old?.payload || old.generated_at === row?.generated_at) {
   openIssue('goi-day: snapshot lite loi sau khi ghi, KHONG co goi cu de tra', 'SNAPSHOT_PROBE ' + JSON.stringify({generated_at: row?.generated_at, sizes, probe}));
   process.exitCode = 1; return;

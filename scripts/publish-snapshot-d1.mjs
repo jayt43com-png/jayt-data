@@ -288,7 +288,9 @@ export async function publishSnapshotToD1({
   assertSnapshotSize(payloadJson);
   // 11/12 TĐH P0: cổng chung - cỡ <= trần, deal theo sàn / kệ Đà Nẵng / quán có giá không ít hơn dòng đang chạy.
   const cur = ((await query('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
-  assertSnapshotWrite({next: JSON.parse(payloadJson), nextText: payloadJson, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: cur}, 'publish-snapshot-d1');
+  assertSnapshotWrite({next: JSON.parse(payloadJson), nextText: payloadJson, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: cur,
+   // 12/12 M1 (TĐH P0): vòng mây gắn d1-enrich ngay sau bước này; món d1-enrich của dòng cũ không tính ở đây, snapshot-probe --check so gói cuối với gói trước vòng.
+   ignoreAddedBy: process.env.JAYT_ENRICH_FOLLOWS === '1' ? ['d1-enrich'] : []}, 'publish-snapshot-d1');
   const res = await query(SNAPSHOT_WRITE, [generatedAt, payloadJson]);
   const changes = Number(res?.meta?.changes ?? res?.changes ?? NaN);
   return {ok: true, dryRun: false, transport, database: dbTarget, table, rowId, generatedAt, bytes, sha256, routesCount, changes: Number.isFinite(changes) ? changes : null, columnsUsed: ['id', 'generated_at', 'payload']};
