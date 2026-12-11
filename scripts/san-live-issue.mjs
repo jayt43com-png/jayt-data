@@ -1,31 +1,52 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 
-// 11/12 M4 (luật 3, cùng mẫu deal-floor): một Issue duy nhất nhãn "san-live". Chưa chấm được phiên live nào
-// (chờ đầu vào, nguồn chặn, 0 dòng, tệp hỏng) thì mở một lần, các lượt sau chỉ sửa thân bài; chấm được > 0 phiên thì đóng.
-// Workflow vẫn xanh khi đã có báo động thật; chỉ đỏ khi dữ liệu hỏng hoặc bộ báo động hỏng.
+// 11/12 M4, định nghĩa lại theo TĐH: MỘT Issue nhãn "san-live" giữ lời hứa với khách về LỊCH + PHÒNG LIVE.
+// Báo động khi khóa san-live-now (Worker jayt-san-live) cũ hơn 20 phút, 0 phiên trong lịch, hoặc link phòng hỏng.
+// Chấm giá trong phiên là mục chờ nguồn riêng (chưa có nguồn giá hợp lệ), không làm Issue mở mãi.
 const run = promisify(execFile);
 const LABEL = "san-live";
+const TITLE = "Săn live: lịch/phòng live cũ, rỗng hoặc link hỏng";
+export const NOW_URL = "https://jayt-san-live.jaytran1009.workers.dev/now";
+const STALE_MS = 20 * 60e3;
+const ROOM_RE = /^https:\/\/live\.shopee\.vn\/(?:share\?from=plan&uid=\d+|p\/share\?from=live&session=\d+)$/;
+const GO_PREFIX = "https://go.isclix.com/deep_link/7056405346456083290/";
 
-export function canBaoDong(st) {
-  if (!st || typeof st !== "object") return true;
-  if (st.ok !== true) return true;
-  return !(Number(st.daXem) > 0);
+function linkDung(s) {
+  if (!ROOM_RE.test(String(s?.room_url || ""))) return false;
+  const g = String(s?.go_url || "");
+  if (!g.startsWith(GO_PREFIX)) return false;
+  try { return new URL(g).searchParams.get("url") === s.room_url; } catch { return false; }
 }
 
-export function issueBody(st, runUrl) {
-  const s = st || {};
+export function lyDoBaoDong(doc, now = Date.now()) {
+  if (!doc || typeof doc !== "object") return ["KHONG_DOC_DUOC"];
+  const out = [];
+  const t = Date.parse(doc.observed_at || "");
+  if (!Number.isFinite(t) || now - t > STALE_MS) out.push("CU");
+  const ss = Array.isArray(doc.sessions) ? doc.sessions : [];
+  if (!ss.length || !(Number(doc.counts?.total) > 0)) out.push("RONG");
+  if (ss.some((s) => !linkDung(s))) out.push("LINK_HONG");
+  return out;
+}
+
+export const canBaoDong = (doc, now = Date.now()) => lyDoBaoDong(doc, now).length > 0;
+
+export function issueBody(doc, now = Date.now(), runUrl = "") {
+  const d = doc || {}, c = d.counts || {}, ss = Array.isArray(d.sessions) ? d.sessions : [];
+  const hong = ss.filter((s) => !linkDung(s)).length;
+  const ly = lyDoBaoDong(doc, now);
   return [
-    `Đo ${s.evaluatedAt ?? "?"}. Trạng thái: ${s.trangThai ?? (s.ok ? "OK" : "LOI")} (mã ${s.exitCode ?? "?"}).`,
+    `Đo ${new Date(now).toISOString()}. Khóa san-live-now quan sát lúc ${d.observed_at ?? "chưa có"}${d.last_error ? `, lỗi nguồn gần nhất: ${d.last_error}` : ""}.`,
     "",
-    `- Phiên đã chấm: ${s.daXem ?? 0}`,
-    `- Phiên giữ (MUA/CHỜ): ${s.giu ?? 0}`,
-    `- Phiên bỏ: ${s.bo ?? 0}`,
-    `- Lý do: ${s.lyDo ?? "không ghi"}`,
+    `- Đang phát: ${c.live ?? 0}`,
+    `- Sắp tới: ${c.upcoming ?? 0}`,
+    `- Link phòng đúng: ${ss.length - hong}/${ss.length}`,
+    `- Lý do: ${ly.length ? ly.join(", ") : "không"}`,
     "",
-    "Chuẩn: mỗi lượt phải chấm > 0 phiên live thật (link phòng live qua JayT, gian chính hãng, giá live so lịch sử 30/90 ngày). Issue tự đóng khi đạt.",
+    "Chuẩn: khóa tươi ≤ 20 phút, > 0 phiên trong lịch, mọi link phòng qua JayT tới đúng phòng live.shopee.vn. Issue tự đóng khi đạt.",
+    "Chấm giá trong phiên: chờ nguồn giá hợp lệ (mục riêng, không tính vào Issue này).",
     runUrl ? `Lượt chạy: ${runUrl}` : ""
   ].join("\n").trim();
 }
@@ -33,18 +54,21 @@ export function issueBody(st, runUrl) {
 const gh = (args) => run("gh", args, { maxBuffer: 4e6 }).then((r) => r.stdout.trim());
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  let st = null;
-  try { st = JSON.parse(await readFile(process.argv[2], "utf8")); } catch { st = null; }
+  let doc = null;
+  try { const r = await fetch(process.env.SAN_LIVE_NOW_URL || NOW_URL, { headers: { "cache-control": "no-cache" } }); doc = r.ok ? await r.json() : null; } catch { doc = null; }
+  const now = Date.now();
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : "";
+  const ly = lyDoBaoDong(doc, now);
+  console.log("SanLiveNow", JSON.stringify({ observed_at: doc?.observed_at ?? null, counts: doc?.counts ?? null, ly }));
   const open = JSON.parse((await gh(["issue", "list", "--label", LABEL, "--state", "open", "--json", "number", "--limit", "1"])) || "[]")[0];
-  if (!canBaoDong(st)) {
-    if (open) await gh(["issue", "close", String(open.number), "--comment", "Đã chấm được phiên live thật.\n\n" + issueBody(st, runUrl)]);
+  if (!ly.length) {
+    if (open) await gh(["issue", "close", String(open.number), "--comment", "Lịch và phòng live đạt chuẩn.\n\n" + issueBody(doc, now, runUrl)]);
     console.log("SanLiveIssue OK", open ? "closed #" + open.number : "none");
   } else {
     await gh(["label", "create", LABEL, "--color", "D93F0B", "--force"]).catch(() => {});
-    if (!open) console.log("SanLiveIssue opened", await gh(["issue", "create", "--label", LABEL, "--title", "Săn live: chưa chấm được phiên live nào", "--body", issueBody(st, runUrl)]));
+    if (!open) console.log("SanLiveIssue opened", await gh(["issue", "create", "--label", LABEL, "--title", TITLE, "--body", issueBody(doc, now, runUrl)]));
     else {
-      await gh(["issue", "edit", String(open.number), "--body", issueBody(st, runUrl)]);
+      await gh(["issue", "edit", String(open.number), "--title", TITLE, "--body", issueBody(doc, now, runUrl)]);
       console.log("SanLiveIssue updated #" + open.number);
     }
   }

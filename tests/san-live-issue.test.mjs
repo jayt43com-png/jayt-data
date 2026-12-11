@@ -1,30 +1,42 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { canBaoDong, issueBody } from "../scripts/san-live-issue.mjs";
+import { lyDoBaoDong, canBaoDong, issueBody } from "../scripts/san-live-issue.mjs";
 
-// 11/12 M4 (luật 3): job xanh mà 0 phiên vẫn là lỗi -> một Issue nhãn san-live, chỉ đóng khi đã chấm > 0 phiên thật.
-test("CHO_DAU_VAO (0 phiên) phải báo động", () => {
-  assert.equal(canBaoDong({ ok: false, trangThai: "CHO_DAU_VAO", daXem: 0, giu: 0 }), true);
+// 11/12 TĐH định nghĩa lại Issue #18 cho khớp lời hứa với khách: báo động khi lịch/phiên đang phát cũ > 20 phút,
+// link phòng hỏng, hoặc 0 phiên trong lịch. Chấm giá trong phiên là mục chờ nguồn riêng, KHÔNG làm Issue mở mãi.
+const NOW = Date.UTC(2026, 11, 11, 13, 0, 0);
+const room = "https://live.shopee.vn/share?from=plan&uid=1756170";
+const ok = (over = {}) => ({ observed_at: new Date(NOW - 5 * 60e3).toISOString(), counts: { live: 1, upcoming: 20, total: 21 },
+  sessions: [{ room_url: room, go_url: "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=" + encodeURIComponent(room) }], ...over });
+
+test("lịch tươi, có phiên, link đúng: không báo động (kể cả chưa có giá)", () => {
+  assert.deepEqual(lyDoBaoDong(ok(), NOW), []);
+  assert.equal(canBaoDong(ok(), NOW), false);
 });
 
-test("Chấm được phiên (daXem > 0) thì đóng báo động, kể cả khi giữ 0 món", () => {
-  assert.equal(canBaoDong({ ok: true, daXem: 3, giu: 1 }), false);
-  assert.equal(canBaoDong({ ok: true, daXem: 2, giu: 0 }), false);
+test("lịch cũ hơn 20 phút thì báo động", () => {
+  assert.deepEqual(lyDoBaoDong(ok({ observed_at: new Date(NOW - 21 * 60e3).toISOString() }), NOW), ["CU"]);
 });
 
-test("Nguồn chặn, 0 dòng, tệp hỏng, thiếu status đều báo động", () => {
-  assert.equal(canBaoDong({ ok: false, exitCode: 2, daXem: 5 }), true);
-  assert.equal(canBaoDong({ ok: false, exitCode: 1, daXem: 0 }), true);
-  assert.equal(canBaoDong({ ok: false, exitCode: 4 }), true);
-  assert.equal(canBaoDong(null), true);
-  assert.equal(canBaoDong({}), true);
+test("0 phiên trong lịch thì báo động", () => {
+  assert.deepEqual(lyDoBaoDong(ok({ counts: { live: 0, upcoming: 0, total: 0 }, sessions: [] }), NOW), ["RONG"]);
 });
 
-test("Thân Issue nêu trạng thái, số phiên và lý do thật", () => {
-  const b = issueBody({ ok: false, trangThai: "CHO_DAU_VAO", exitCode: 5, evaluatedAt: "2026-12-11T03:00:00Z", daXem: 0, giu: 0, bo: 0, lyDo: "Chưa có tệp phiên live" }, "https://github.com/x/y/actions/runs/1");
-  assert.match(b, /CHO_DAU_VAO/);
-  assert.match(b, /Phiên đã chấm: 0/);
-  assert.match(b, /Chưa có tệp phiên live/);
+test("link phòng hỏng (sai mẫu hoặc link JayT không trỏ đúng phòng) thì báo động", () => {
+  assert.deepEqual(lyDoBaoDong(ok({ sessions: [{ room_url: "https://shopee.vn/x", go_url: "https://go.isclix.com/deep_link/1/2?url=x" }] }), NOW), ["LINK_HONG"]);
+  assert.deepEqual(lyDoBaoDong(ok({ sessions: [{ room_url: room, go_url: "https://evil.example/?url=" + encodeURIComponent(room) }] }), NOW), ["LINK_HONG"]);
+});
+
+test("không đọc được khóa thì báo động", () => {
+  assert.equal(canBaoDong(null, NOW), true);
+  assert.deepEqual(lyDoBaoDong(null, NOW), ["KHONG_DOC_DUOC"]);
+});
+
+test("thân Issue nêu số phiên, giờ quan sát, lý do; chấm giá ghi riêng là chờ nguồn", () => {
+  const b = issueBody(ok({ observed_at: new Date(NOW - 30 * 60e3).toISOString() }), NOW, "https://github.com/x/y/actions/runs/1");
+  assert.match(b, /Đang phát: 1/);
+  assert.match(b, /Lý do: CU/);
+  assert.match(b, /Chấm giá trong phiên: chờ nguồn/);
   assert.match(b, /actions\/runs\/1/);
 });

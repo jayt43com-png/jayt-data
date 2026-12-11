@@ -3,7 +3,7 @@ name: San live M3 M4 cham phien
 on:
   schedule:
     # 30 phút/lần (48 lượt/ngày) để giữ gọn phút miễn phí; M2/Worker có thể kích hoạt tức thì qua repository_dispatch.
-    - cron: "*/30 * * * *" # 10/12 M2 da bat
+    - cron: "*/15 * * * *" # 11/12 M4: bo do khoa san-live-now (cu > 20 phut) can >= 1 luot / 15 phut
   repository_dispatch:
     types: [san-live-m2-done]
   workflow_dispatch:
@@ -73,7 +73,7 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/san-live-issue.mjs state/out/live-verdict-status.json
+        run: node scripts/san-live-issue.mjs
 
       - name: Tom tat ket qua len Step Summary
         if: always()
