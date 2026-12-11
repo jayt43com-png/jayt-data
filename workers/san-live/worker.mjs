@@ -25,6 +25,25 @@ export function voucherPct(title) {
   return {min: b ? Math.min(a, b) : null, max: b ? Math.max(a, b) : a};
 }
 
+// 12/12 TĐH A2: món/mã trong phòng cần API session (403 đòi đăng nhập, dừng). Chỉ đọc thêm điều hãng ghi bằng chữ
+// trên tên phiên/tên shop: ngành (từ khóa có sẵn), "deal 1K", "voucher lên đến 4tr". Không đoán theo tên thương hiệu.
+const CATS = [
+  ['Công nghệ', /\bapple\b|iphone|samsung|xiaomi|điện thoại|laptop|tai nghe|công nghệ/i],
+  ['Đồ ăn, tạp hóa', /tạp hóa|mukbang/i],
+  ['Đồ ăn', /shopeefood|đồ ăn|ăn vặt/i],
+  ['Thời trang', /shopee\s*style|thời trang|mặc trend|quần áo|giày dép/i],
+  ['Làm đẹp', /mỹ phẩm|skincare|làm đẹp|son môi|\bbeauty\b/i],
+  ['Mẹ và bé', /mẹ\s*(và|&)\s*bé|mẹ bé|bỉm sữa/i],
+];
+const vnd = (n, u) => Math.round(Number(String(n).replace(',', '.')) * (/^tr|triệu/i.test(u) ? 1e6 : 1e3));
+export function titleFacts(title, shop) {
+  const t = String(title || ''), f = {};
+  const c = CATS.find(([, re]) => re.test(t + ' | ' + String(shop || ''))); if (c) f.category = c[0];
+  const d = t.match(/deal\s*(\d{1,3})\s*k\b/i); if (d) f.deal_from_vnd = vnd(d[1], 'k');
+  const v = t.match(/voucher[^\d%]{0,20}(?:lên đến|đến|tới)\s*(\d{1,3}(?:[.,]\d)?)\s*(tr|triệu|k|nghìn)\b/i); if (v) f.voucher_max_vnd = vnd(v[1], v[2]);
+  return f;
+}
+
 function row(x, kind, now) {
   const uid = String(x.uid || '').trim(), sid = String(x.session_id || '').trim();
   if (!/^\d+$/.test(uid) || (kind === 'live' && !/^\d+$/.test(sid))) return null;
@@ -50,6 +69,8 @@ function row(x, kind, now) {
   // 12/12 TĐH: tách % voucher trong tên phiên thành trường riêng để hiện chip (chỉ số hãng ghi, không suy).
   const vp = voucherPct(r.title);
   if (vp) { r.voucher_pct = vp.max; r.voucher_label = vp.min && vp.min !== vp.max ? `Voucher ${vp.min}–${vp.max}%` : `Voucher ${vp.max}%`; }
+  const tf = titleFacts(r.title, r.shop_name);
+  if (Object.keys(tf).length) Object.assign(r, tf, {facts_source: 'tên phiên live.shopee.vn', facts_observed_at: iso(now)});
   // Không có ảnh bìa/đại diện: để giao diện dùng logo sàn, không ghép ảnh khác.
   if (!image) r.image_fallback = 'platform_logo';
   return r;
@@ -96,7 +117,9 @@ export function buildSanLive({live = [], plan = [], ongoing = {}, prev = null, c
     || String(a.day_vn).localeCompare(String(b.day_vn)) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
   const liveN = sessions.filter((s) => s.is_live).length, startedN = sessions.filter((s) => s.started).length;
   const doc = {v: 2, source: 'live.shopee.vn homepage/live+plan + shop_page/live/ongoing', observed_at: iso(now),
-    counts: {live: liveN, started: startedN, upcoming: sessions.length - liveN - startedN, total: sessions.length, today: sessions.filter((s) => s.day_vn === today).length, perk: sessions.filter((s) => s.perk).length},
+    counts: {live: liveN, started: startedN, upcoming: sessions.length - liveN - startedN, total: sessions.length, today: sessions.filter((s) => s.day_vn === today).length, perk: sessions.filter((s) => s.perk).length,
+      category: sessions.filter((s) => s.category).length, deal_from: sessions.filter((s) => s.deal_from_vnd).length, voucher_max: sessions.filter((s) => s.voucher_max_vnd).length,
+      items: 0, items_note: 'API món trong phòng (live.shopee.vn session) trả 403 đòi đăng nhập; không vượt'},
     sessions};
   if (check) doc.live_check = check;
   // Bộ dò giờ vàng: có phiên đã tới giờ mà 0 phiên đang live, tính từ lúc nào.
