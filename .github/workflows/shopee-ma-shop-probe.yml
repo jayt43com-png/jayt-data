@@ -1,0 +1,46 @@
+# 12/12 M2 (TĐH): đo nguồn món cho các shop Shopee đang có mã chép được. CHỈ ĐO, không ghi D1, chạy tay.
+# Đọc D1 1 dòng (ma:shopee), lật hết feed AccessTrade Shopee (GET). Gặp 403/429 thì dừng.
+name: shopee-ma-shop-probe
+on:
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: 'Số trang tối đa (mặc định 400)'
+        required: false
+        default: '400'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Secrets to env (masked)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/.env.collector"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' > "$f"; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          while IFS='=' read -r k v; do case "$k" in *TOKEN*|*KEY*|*SECRET*|PUBLISHER_ID) [ -n "$v" ] && echo "::add-mask::$v";; esac; done < "$f"
+          cf="${CF_V3:-$CF_OLD}"
+          { echo "ACCESSTRADE_ENV_FILE=$f"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
+      - name: Probe
+        env:
+          PROBE_MAX_PAGES: ${{ inputs.max_pages }}
+        run: node scripts/shopee-ma-shop-probe.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shopee-ma-shop-probe
+          path: state/out/shopee-ma-shop-probe.json
+          if-no-files-found: ignore
