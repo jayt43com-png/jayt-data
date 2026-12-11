@@ -1,0 +1,4 @@
+# 11/12 M3: runner tu host cua studio QA (deploy-preview.yml)
+self-hosted-runner:
+  labels:
+    - jayt-studio-qa
