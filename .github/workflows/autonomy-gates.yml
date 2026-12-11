@@ -123,7 +123,8 @@ jobs:
 
   plan:
     needs: [tests, sources, quota]
-    if: always() && needs.sources.result == 'success' && !cancelled()
+    # 11/12 M3 (TĐH): cổng phân việc Codex V2 cũ đã ngưng -> tắt mặc định; bật lại bằng biến repo OPS_PLAN_ENABLED=true.
+    if: always() && vars.OPS_PLAN_ENABLED == 'true' && needs.sources.result == 'success' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
