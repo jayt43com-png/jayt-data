@@ -1,14 +1,19 @@
-name: M3 do nguon sach (chay tay)
-# 12/12 M3 (TDH muc F GS-01/YN-05): chi DOC danh sach chien dich AccessTrade da duyet loc sach + 1 trang datafeed moi chien dich.
-# Khong ghi D1, khong bam link. Ket qua: dong SACH_NGUON trong log.
+name: M3 sach so gia (Kim Dong + Tiki)
+# 12/12 M3 (TDH muc F GS-01/YN-05): datafeed AccessTrade nxbkimdong (lat het trang) + tim kiem cong khai Tiki, chi nhan cap khop chac.
+# Chi doc, khong ghi D1, khong bam link. Ket qua: artifact sach-so-gia + dong SACH_NGUON. 0 cuon hoac Tiki 403/429 = do.
 on:
+  schedule:
+    - cron: '41 */6 * * *'
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: sach-nguon
+  cancel-in-progress: false
 jobs:
   do:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,7 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Do nguon sach
+      - name: Test
+        run: node --test tests/sach-nguon.test.mjs
+      - name: So gia sach
         env:
           ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
           AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
@@ -25,3 +32,10 @@ jobs:
           at="${at:-$AT_OLD}"
           [ -n "$at" ] && echo "::add-mask::$at"
           ACCESSTRADE_API_TOKEN="$at" node scripts/sach-nguon.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sach-so-gia
+          path: state/sach-nguon/sach-so-gia.json
+          if-no-files-found: ignore
+          retention-days: 7
