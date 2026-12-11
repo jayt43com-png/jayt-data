@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {maPayloads, decideMaWrite, publishMaKv, MA_KEYS} from '../scripts/publish-ma-kv.mjs';
 
 const v = (plat, n) => ({id: 'vouchers-' + plat, items: [...Array(n)].map((_, i) => ({id: plat + i, code: 'C' + i, platform: plat, status: 'AVAILABLE'}))});
-const bundle = {generatedAt: '2026-12-11T05:00:00Z', snapshot: {shelves: [v('shopee', 154), v('tiktokshop', 14), v('lazada', 28), v('tiki', 22), v('cellphones', 25), {id: 'deals', items: [{id: 'd'}]}]}};
+const bundle = {generatedAt: '2026-12-11T05:00:00Z', routes: [{goPath: '/go/s0', aff_link: 'https://x/0'}, {goPath: '/go/other'}], snapshot: {shelves: [v('shopee', 154), v('tiktokshop', 14), v('lazada', 28), v('tiki', 22), v('cellphones', 25), {id: 'deals', items: [{id: 'd'}]}]}};
 
 test('keys and full shelves, nothing cut', () => {
  const p = maPayloads(bundle);
@@ -14,6 +14,16 @@ test('keys and full shelves, nothing cut', () => {
  assert.equal(p['ma:tiktok'].shelf, 'vouchers-tiktokshop');
  assert.equal(p['ma:tiktok'].items.length, 14);
  assert.equal(MA_KEYS.length, 5);
+});
+
+test('payload carries the routes of its own codes and counts missing ones', () => {
+ const b = structuredClone(bundle);
+ b.snapshot.shelves[0].items[0].goPath = '/go/s0';
+ b.snapshot.shelves[0].items[1].goPath = '/go/nope';
+ const p = maPayloads(b)['ma:shopee'];
+ assert.deepEqual(p.routes.map(r => r.goPath), ['/go/s0']);
+ assert.equal(p.missing_routes, 1);
+ assert.equal(p.items.length, 154);
 });
 
 test('drop over half keeps the old row; empty never written; growth written', () => {

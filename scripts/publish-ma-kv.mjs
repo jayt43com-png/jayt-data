@@ -18,11 +18,15 @@ export function maPayloads(bundle) {
  const snap = bundle?.snapshot ?? bundle ?? {};
  const shelves = Array.isArray(snap.shelves) ? snap.shelves : [];
  const generatedAt = bundle?.generatedAt ?? snap.generatedAt ?? null;
+ const routeList = Array.isArray(bundle?.routes) ? bundle.routes : Array.isArray(snap.routes) ? snap.routes : [];
  const out = {};
  for (const [key, shelfId] of MA_KEYS) {
   const sh = shelves.find(s => s?.id === shelfId);
   const items = Array.isArray(sh?.items) ? sh.items : [];
-  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? null, generatedAt, count: items.length, items};
+  // Kèm bản ghi routes của chính các mã này để nút /go không phụ thuộc gói snapshot có đủ routes hay không.
+  const paths = new Set(items.map(i => i?.goPath).filter(Boolean));
+  const routes = routeList.filter(r => paths.has(r?.goPath));
+  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? null, generatedAt, count: items.length, items, routes, missing_routes: paths.size - new Set(routes.map(r => r.goPath)).size};
  }
  return out;
 }
@@ -50,6 +54,7 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
    [key, body, p.generatedAt || nowIso, source, nowIso]);
   written[key] = p.items.length;
+  if (p.missing_routes) held[key + ':missing_routes'] = p.missing_routes;
  }
  return {job: 'ma-kv', status: Object.keys(written).length ? 'OK' : 'HELD', written, held, prev: prevCount};
 }
