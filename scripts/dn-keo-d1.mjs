@@ -6,7 +6,7 @@
 import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
-import {ganKe} from '../lib/dn-ke-hop-tui.mjs';
+import {ganKe, giaTuCafe28} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 6 || !g.cua) return 'it uu dai';
@@ -61,7 +61,8 @@ async function main() {
  const payload = packPayload(JSON.parse(row.payload));
  const doiGoi = ganGoi(payload, g, key);
  // 11/12 M5: gan quan chon loc co gia + uu dai chuoi vao shelves (giao dien go-live-1 chi doc shelves)
- const doiKe = ganKe(payload.snapshot ?? payload);
+ let giaChuoi = []; try { giaChuoi = giaTuCafe28(JSON.parse(await readFile('data/danang/cafe_28.json', 'utf8'))); } catch {}
+ const doiKe = ganKe(payload.snapshot ?? payload, Date.now(), {giaChuoi});
  if (!doiGoi && !doiKe) { console.log(JSON.stringify({status: 'SAME', key})); return; }
  const keDem = ['danang-places', 'danang-coffee'].map(id => { const sh = (payload.snapshot ?? payload).shelves; const k = Array.isArray(sh) ? sh.find(r => r?.id === id) : sh?.[id]; return k?.items ? `${id}=${k.items.length}(dnq ${k.items.filter(i => i.dn_quan).length})` : id + '=0'; }).join(' ');
  console.log('DN_KE ' + keDem);

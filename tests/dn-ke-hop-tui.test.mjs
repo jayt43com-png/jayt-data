@@ -35,6 +35,16 @@ test('Highlands nhan uu dai Zalo con han, chuoi het han bo qua', () => {
  assert.match(hl.venue_promos[0].conditions, /Zalo mini app/);
 });
 
+test('quan chuoi co uu dai chua co gia nhan gia Foody da kiem', async () => {
+ const {giaTuCafe28} = await import('../lib/dn-ke-hop-tui.mjs');
+ const gia = giaTuCafe28([{name: 'Highlands Coffee Điện Biên Phủ', verified: true, price_per_cup_min_vnd: 9000, price_per_cup_max_vnd: 65000, source_url: 'https://foody.vn/hl'}, {name: 'Highlands Coffee X', verified: false, price_per_cup_min_vnd: null}]);
+ assert.equal(gia.length, 1);
+ const s = snap(); ganKe(s, now, {giaChuoi: gia});
+ const hl = s.shelves[0].items.find(i => i.title === 'Highlands Coffee');
+ assert.equal(hl.price_range.min_vnd, 9000);
+ assert.equal(s.shelves[0].items.find(i => i.title === 'Trình cà phê').price_range, undefined);
+});
+
 test('chay lai khong nhan doi, tra 0 khi khong doi', () => {
  const s = snap(); ganKe(s, now);
  const n = s.shelves[0].items.length;
