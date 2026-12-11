@@ -1,5 +1,6 @@
 {
   "_ghi_chu": "11/12 M3, TĐH duyệt: danh sách cho phép THEO TỪNG workflow cho scripts/lint-workflows.mjs. Danh sách secret chung giữ nguyên. secrets = secret ngoài danh sách chung được dùng ở đúng tệp này; push_paths = mọi 'git add' trong tệp phải khớp (cho phép * trong tên tệp); tệp có git push mà không có mục push_paths thì đỏ. CLOUDFLARE_API_TOKEN_V3 chỉ ở 4 tệp (snapshot-fit-d1, vong-du-lieu-cloud, danang-quan-doc-lai, dao-keo-cloud). ENV_COLLECTOR theo tệp tới khi tách ACCESSTRADE_API_TOKEN (sau 12.12).",
+  "bai-dang-telegram.yml": {"chu": "M3 (may) / V3 (noi dung)", "secrets": ["TELEGRAM_CHANNEL_ID"]},
   "at-doi-soat.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
   "deal-heat-recheck.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
   "at-full-scan.yml": {"chu": "M1", "push_paths": ["state/at-scan"]},

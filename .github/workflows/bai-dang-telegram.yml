@@ -1,0 +1,75 @@
+name: JayT may dang Telegram (5 khung gio VN)
+
+# 11/12 M3 (Chu tich duyet "dung may dang"). Khung VN: 08:00 deal, 10:30 do an, 11:45 ma, 14:30 do uong, 19:45 ca sale 20h.
+# Lich chay som ~10 phut de bu tre hang doi; script tu cho toi dung phut dang (toi da 20 phut).
+# Dich mac dinh: chat rieng (TELEGRAM_CHAT_ID). Gui kenh khi bien repo BAI_DANG_DICH=kenh (TDH bat sau khi soat).
+# Bo bai hoac gui loi -> ghi vao MOT Issue nhan bai-dang. Khong in token hay id dich.
+
+on:
+  schedule:
+    - cron: '50 0 * * *'
+    - cron: '20 3 * * *'
+    - cron: '35 4 * * *'
+    - cron: '20 7 * * *'
+    - cron: '35 12 * * *'
+  workflow_dispatch:
+    inputs:
+      khung:
+        description: 'Khung (0800, 1030, 1145, 1430, 1945); trong = theo gio'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: bai-dang-telegram
+  cancel-in-progress: false
+
+jobs:
+  dang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test may dang
+        run: node --test tests/bai-dang.test.mjs
+      - name: Lay uu dai Da Nang (nhanh at-scan)
+        run: |
+          git fetch -q --depth 1 origin at-scan || true
+          git show origin/at-scan:state/out/fnb-offers-cloud.json > fnb-offers-cloud.json 2>/dev/null || rm -f fnb-offers-cloud.json
+      - name: Dung bai, qua copy-gate, gui
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          BAI_DANG_DICH: ${{ vars.BAI_DANG_DICH }}
+          BAI_DANG_KHUNG: ${{ inputs.khung }}
+        run: node scripts/bai-dang.mjs
+      - name: Bo bai hoac loi -> Issue bai-dang
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          f=state/cloud-deploy/bai-dang.json
+          if [ -f "$f" ]; then v=$(node -p "require('./$f').verdict"); else v=HONG; fi
+          echo "verdict=$v"
+          if [ "$v" = "DA_GUI" ] || [ "$v" = "CHI_DUNG" ]; then exit 0; fi
+          body=$(node -e "const f='$f';let j={};try{j=require('./'+f)}catch{};console.log('Khung '+(j.khung||'?')+': '+(j.verdict||'HONG')+' - '+(j.ly_do||'bo do hong, xem run')+'\n'+process.env.RUN_URL)")
+          gh label create bai-dang --color D93F0B --description "May dang Telegram bo bai hoac loi" 2>/dev/null || true
+          n=$(gh issue list --label bai-dang --state open --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label bai-dang --title "May dang Telegram: bo bai / loi" --body "$body"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bai-dang
+          path: state/cloud-deploy/bai-dang.json
+          if-no-files-found: ignore
