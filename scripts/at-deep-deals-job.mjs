@@ -4,6 +4,8 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {detectUsedCondition} from '../lib/deal-title-hygiene.mjs';
 import {pickWithBookShare, pickWithCategoryShare} from '../lib/at-scan-live-pool.mjs';
+import {loadDemandConfig, compileGroups, pickDemandExtra, demandGroupOf} from '../lib/demand-groups.mjs';
+const DEMAND = loadDemandConfig(), DEMAND_GROUPS = compileGroups(DEMAND.groups);
 
 export const SCHEMA_IN = 'jayt-at-scan-v1';
 export const SCHEMA_OUT = 'jayt-at-deep-deals-v1';
@@ -448,9 +450,13 @@ export function collectAtDeepDeals(scanFiles, {
   const qualified = Array.from(byProductId.values()).sort(compareDeals);
   // 09/12 TĐH: sách giảm sâu từng chiếm 154/200 suất Tiki, lưới deal loại sách nên chip Tiki còn 31 món.
   const withoutBooks = pickWithBookShare(qualified, capPerPlatform, {titleOf: r => r.title});
-  const kept = config.platform === 'cellphones'
+  const keptBase = config.platform === 'cellphones'
    ? pickWithCategoryShare(withoutBooks, capPerPlatform, {titleOf: r => r.title})
    : withoutBooks;
+  // 11/12 M1 (TĐH, radar nhóm săn sale: 4/1.121 món là công nghệ): giữ THÊM món khớp nhóm nhu cầu bị trần loại (luật 22: chỉ thêm).
+  const demandExtra = pickDemandExtra(qualified, keptBase, {extra: DEMAND.extra_per_platform, compiled: DEMAND_GROUPS, titleOf: r => r.title});
+  const kept = [...keptBase, ...demandExtra];
+  for (const r of kept) { const g = demandGroupOf(r.title, DEMAND_GROUPS); if (g) r.demand_group = g; }
   const cappedOut = qualified.length - kept.length;
   if (cappedOut > 0) {
    bump(dropped, 'CAPPED_OVER_LIMIT', cappedOut);

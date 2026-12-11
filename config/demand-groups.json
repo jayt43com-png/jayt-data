@@ -1,0 +1,17 @@
+{
+  "_ghi_chu": "11/12 M1 (TĐH, RADAR_CONG_DONG.md): nhóm nhu cầu từ radar nhóm săn sale. Từ khóa so không dấu, chữ thường. Radar cập nhật thì sửa tệp này; at-deep-deals-job giữ THÊM món khớp (ngoài trần mỗi sàn), không cắt món cũ. Cổng: mỗi nhóm >= 10 món giảm >= 30% trên >= 2 sàn.",
+  "extra_per_platform": 120,
+  "groups": {
+    "tai-nghe": ["airpods", "tai nghe", "earbuds", "headphone", "true wireless"],
+    "chuot-ban-phim": ["chuot", "ban phim", "keyboard", "mouse"],
+    "sac-du-phong": ["sac du phong", "pin du phong", "power bank", "powerbank"],
+    "webcam-man-hinh": ["webcam", "man hinh", "monitor"],
+    "dong-ho-thong-minh": ["dong ho thong minh", "smartwatch", "smart watch", "vong deo tay thong minh"],
+    "may-loc-hut-bui": ["may loc khong khi", "may hut bui", "robot hut bui"],
+    "linh-kien-may-tinh": ["vga", "card man hinh", "rtx", "ssd", "ram ddr"],
+    "nhot-xe": ["nhot", "dau nhot"],
+    "goi": ["goi ngu", "goi om", "goi cao su", "goi memory"],
+    "sua": ["sua bot", "sua tuoi", "sua hat", "sua cong thuc"],
+    "hop-com-binh-giu-nhiet": ["hop com", "binh giu nhiet", "coc giu nhiet", "elmich", "lock&lock", "lock lock", "locknlock"]
+  }
+}
