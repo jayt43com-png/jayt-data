@@ -248,9 +248,17 @@ jobs:
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
         env:
-          JAYT_ENRICH_FOLLOWS: '1' # 12/12 M1: d1-enrich chay ngay sau trong vong nay; probe --check so goi cuoi voi goi truoc vong theo san
           CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
         run: |
+          # 12/12 M1 (TDH P0, luat 22): gan d1-enrich vao goi UNG VIEN tren tep TRUOC khi ghi, ghi MOT lan -> cong buoc nay so du mon,
+          # khach khong thay goi thieu mon d1-enrich giua hai lan ghi. Gan loi thi ghi goi chua gan; cong "khong it hon" chan neu thieu.
+          P=state/cloud/site-snapshot-d1-payload.json; B="$V/bundle-out/data/site-snapshot-bundle.json"
+          git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan && git show origin/at-scan:state/out/at-deep-deals.json > /tmp/add.json && mv /tmp/add.json state/out/at-deep-deals.json || true
+          if node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3 && [ -f "$B" ]; then
+            node scripts/live-deal-verify.mjs "$B" state/cloud/live-deal-verify.json 2>&1 | tail -n 2 || true
+            node scripts/tiki-product-coupons.mjs "$B" state/cloud/tiki-product-coupons.json 2>&1 | tail -n 1 || true
+            if node scripts/publish-d1-enrich.mjs "$B" --d1-file "$P" --out "$P.enriched" 2>&1 | tail -c 600; [ "${PIPESTATUS[0]}" = 0 ] && [ -s "$P.enriched" ]; then mv "$P.enriched" "$P"; echo "ENRICH_TRUOC_GHI ok"; else echo "::warning::ENRICH_TRUOC_GHI loi, ghi goi chua gan"; fi
+          fi
           node scripts/publish-snapshot-d1.mjs \
             --snapshot state/cloud/site-snapshot-d1-payload.json \
             --require-envelope \

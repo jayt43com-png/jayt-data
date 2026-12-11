@@ -19,6 +19,10 @@ const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
+ // 12/12 M1 (TĐH P0, luật 22): --out <tệp> cùng --d1-file = gắn d1-enrich vào gói ỨNG VIÊN trên tệp TRƯỚC khi ghi, để bước ghi gói
+ // so đủ món (không có khoảng khách thấy gói thiếu món d1-enrich). Không đọc/ghi D1; chặn giá gạch (cần D1) vẫn chạy ở lượt sau ghi.
+ const oi = args.indexOf('--out'), outFile = oi > 0 ? args[oi + 1] : null;
+ if (outFile && !d1File) { console.error('publish-d1-enrich: --out can --d1-file'); process.exit(64); }
  if (!file) { console.error('usage: node scripts/publish-d1-enrich.mjs <bundle.json> [--dry-run] [--d1-file <payload.json>]'); process.exit(64); }
  // 11/12 M1: GỐC "0 deal mang mã": bundle đã nén (compact-studio-bundle) nên best_coupon chỉ là khóa chuỗi, không có expires_at/giá sau mã
  // → mọi điều kiện "mã còn hạn" của enrich trượt, gắn 0 mã. Bung nén trước khi gắn.
@@ -85,6 +89,11 @@ async function main() {
  const couponBy = {};
  for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
  const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ if (outFile) {
+  if (Buffer.byteLength(text) > MAX_PAYLOAD || snapshotTooLarge(text)) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
+  await writeFile(outFile + '.tmp', text); await rename(outFile + '.tmp', outFile);
+  console.log(JSON.stringify({status: 'WROTE_FILE', out: outFile, addedByPlatform: couponDeals.byPlatform, ...info})); return;
+ }
  if (!r.items) { console.log(JSON.stringify({status: 'NOTHING', ...info})); return; }
  if (Buffer.byteLength(text) > MAX_PAYLOAD) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
  if (dry || !query) { console.log(JSON.stringify({status: 'DRY_RUN', ...info})); return; }
