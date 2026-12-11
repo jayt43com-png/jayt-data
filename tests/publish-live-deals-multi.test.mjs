@@ -40,11 +40,13 @@ test('dut mang giua chung: deal cu van hien du', async () => {
 test('roi qua nua thi giu san do; mon an khong tinh vao moc so sanh', async () => {
   const {query, visible} = setup();
   await publishRows(query, list(0, 100, 'Tiki', T1), T1);
-  await publishRows(query, list(100, 60, 'Tiki', T2), T2);
-  const r = await publishRows(query, list(200, 40, 'Tiki', T2), '2026-12-09T03:00:00.000Z');
-  assert.equal(r.curBy.Tiki, 60); assert.equal(r.skip.has('Tiki'), false); assert.equal(visible('Tiki'), 40);
+  // 11/12 luat 22: giam qua 10% thi gop, giu dong cu con song.
+  const r0 = await publishRows(query, list(100, 60, 'Tiki', T2), T2);
+  assert.equal(r0.merge.has('Tiki'), true); assert.equal(visible('Tiki'), 160);
+  const r = await publishRows(query, list(200, 150, 'Tiki', T2), '2026-12-09T03:00:00.000Z');
+  assert.equal(r.curBy.Tiki, 160); assert.equal(r.merge.has('Tiki'), false); assert.equal(visible('Tiki'), 150);
   const r2 = await publishRows(query, list(300, 10, 'Tiki', T2), '2026-12-09T04:00:00.000Z');
-  assert.equal(r2.skip.has('Tiki'), true); assert.equal(visible('Tiki'), 40);
+  assert.equal(r2.skip.has('Tiki'), true); assert.equal(visible('Tiki'), 150);
 });
 
 test('mon an qua 7 ngay bi don, toi da 200 dong (10/12: /go tra resolver_links)', async () => {
