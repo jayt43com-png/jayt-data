@@ -1,0 +1,29 @@
+name: M2 Ghi ma:<san> moi 30 phut (jayt_kv)
+# 11/12 M2 (TDH 16:10): moi san tu ghi jayt_kv ma:<san> <= 60 phut, khong cho vong may ~90 phut.
+# Hop dong ma:<san> dang co + ke vouchers-* cua goi D1, bo ma het han / het luot / bi bao hong >= 2 lan 24h,
+# cong khong it hon theo san, mot san loi khong chan san khac. Doc ~7 dong, ghi <= 5 dong moi luot.
+on:
+  schedule:
+    - cron: '25,55 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: kv-ma-refresh
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/m2-ma-kv-refresh.test.mjs tests/m2-ma-kv.test.mjs
+      - name: Ghi ma:<san>
+        run: node scripts/ma-kv-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
