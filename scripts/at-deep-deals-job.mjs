@@ -454,9 +454,10 @@ export function collectAtDeepDeals(scanFiles, {
    ? pickWithCategoryShare(withoutBooks, capPerPlatform, {titleOf: r => r.title})
    : withoutBooks;
   // 11/12 M1 (TĐH, radar nhóm săn sale: 4/1.121 món là công nghệ): giữ THÊM món khớp nhóm nhu cầu bị trần loại (luật 22: chỉ thêm).
-  const demandExtra = pickDemandExtra(qualified, keptBase, {extra: DEMAND.extra_per_platform, compiled: DEMAND_GROUPS, titleOf: r => r.title});
+  // TĐH 11/12: tổng deals:* sát trần đọc của Worker -> món thêm TẮT tới khi M6 đo và bật (DEMAND_EXTRA=1).
+  const demandExtra = pickDemandExtra(qualified, keptBase, {extra: process.env.DEMAND_EXTRA === '1' ? DEMAND.extra_per_platform : 0, compiled: DEMAND_GROUPS, titleOf: r => r.title});
   const kept = [...keptBase, ...demandExtra];
-  for (const r of kept) { const g = demandGroupOf(r.title, DEMAND_GROUPS, priceOf(r)); if (g) r.demand_group = g; }
+  if (process.env.DEMAND_EXTRA === '1') for (const r of kept) { const g = demandGroupOf(r.title, DEMAND_GROUPS, priceOf(r)); if (g) r.demand_group = g; }
   const cappedOut = qualified.length - kept.length;
   if (cappedOut > 0) {
    bump(dropped, 'CAPPED_OVER_LIMIT', cappedOut);

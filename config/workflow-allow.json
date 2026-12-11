@@ -5,6 +5,7 @@
   "deal-heat-recheck.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
   "at-full-scan.yml": {"chu": "M1", "push_paths": ["state/at-scan"]},
   "kv-deals-refresh.yml": {"chu": "M1"},
+  "demand-report.yml": {"chu": "M1"},
   "lazada-catalog-cloud.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/lazada-catalog-cloud.json"]},
   "lazada-deep-deals.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/deals-*.json", "state/price-history"]},
   "tiktok-deep-deals-cloud.yml": {"chu": "M1", "push_paths": ["state/at-scan/tiktok.com.json", "state/out/at-deep-deals.json", "state/at-scan/tiktok-price-history.jsonl", "state/at-scan/tiktok-pdp-cache.json"]},

@@ -1,0 +1,27 @@
+name: M1 Do nhom nhu cau khach JayT (chi doc)
+# 11/12 M1 (TDH): bang san x nhom tren toan bo deal da kiem tren may (live_deals_multi + deals:<san>).
+# CHI DOC D1, khong ghi khoa production nao. Doc ~3.000 dong/luot.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/demand-groups.test.mjs
+      - name: Do nhom nhu cau
+        run: node scripts/demand-report.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demand-report
+          path: demand-report.json
