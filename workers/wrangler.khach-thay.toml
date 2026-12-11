@@ -1,0 +1,6 @@
+# 11/12 M3: cửa chuyển tiếp cho máy đo KHÁCH THẤY (.github/workflows/khach-thay.yml).
+# Không cron (giữ slot cron gói miễn phí), không D1. Khóa: wrangler secret KHACH_THAY_KEY.
+name = "jayt-khach-thay"
+main = "khach-thay-relay.js"
+compatibility_date = "2026-10-01"
+workers_dev = true

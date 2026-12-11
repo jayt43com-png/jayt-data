@@ -1,0 +1,152 @@
+#!/usr/bin/env node
+// 11/12 M3 (TĐH P0 sóng 12.12, Chủ tịch: "quét real time hết, tự sửa gốc rễ, anh không muốn khách phàn nàn").
+// Máy đo KHÁCH THẤY trên mây, mỗi giờ: đo chính production jayt43.com bằng trình duyệt thật ở 375px.
+// jayt43.com chặn IP GitHub (403) -> mọi request tới jayt43.com đi qua Worker chuyển tiếp jayt-khach-thay
+// (workers/khach-thay-relay.js: chỉ GET/HEAD, có khóa, không D1). Không đọc D1; chỉ đọc API trang đang dùng.
+// Thiếu chuẩn = số đo: ghi MỘT Issue nhãn khach-thay (tự đóng khi đủ), workflow vẫn xanh. Đỏ chỉ khi bộ đo hỏng.
+import {writeFile, readFile, mkdir} from 'node:fs/promises';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
+
+export const SAN = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'];
+export const CHUAN = {deal: 100, ma: 10, rotToiDa: 0.10, tuoiGoiGio: 3, livePhut: 20};
+
+export function sanChuan(v) {
+  const s = String(v || '').toLowerCase().replace(/[^a-z]/g, '');
+  if (s.startsWith('shopee')) return 'Shopee';
+  if (s.startsWith('lazada') || s === 'lazmall') return 'Lazada';
+  if (s.startsWith('tiktok')) return 'TikTok';
+  if (s.startsWith('tiki')) return 'Tiki';
+  if (s.startsWith('cellphone')) return 'CellphoneS';
+  return null;
+}
+
+export function demTheoSan(list) {
+  const by = Object.fromEntries(SAN.map(s => [s, 0]));
+  for (const d of list || []) { const s = sanChuan(d.platform || d.merchant); if (s) by[s]++; }
+  return by;
+}
+
+export function docChip(texts) {
+  const by = {}; let tong = null;
+  for (const t of texts || []) {
+    const m = String(t).replace(/\s+/g, ' ').trim().match(/^(.*?)\s*\((\d+)\)$/);
+    if (!m) continue;
+    if (/^tất cả$/i.test(m[1])) tong = +m[2]; else { const s = sanChuan(m[1]); if (s) by[s] = +m[2]; }
+  }
+  return {by, tong};
+}
+
+// m: số đo lượt này; prev: số đo lượt trước (hoặc null). Trả danh sách điều kiện.
+export function cham(m, prev, now = Date.now()) {
+  const c = [];
+  const add = (ten, ok, chiTiet) => c.push({ten, ok: !!ok, chiTiet});
+  const thieuDeal = SAN.filter(s => (m.deal[s] || 0) < CHUAN.deal);
+  add('deal-moi-san-100', !thieuDeal.length, thieuDeal.length ? 'dưới 100: ' + thieuDeal.map(s => s + '=' + (m.deal[s] || 0)).join(', ') : JSON.stringify(m.deal));
+  const rot = prev?.deal ? SAN.filter(s => prev.deal[s] > 0 && (m.deal[s] || 0) < prev.deal[s] * (1 - CHUAN.rotToiDa)) : [];
+  add('deal-khong-rot-10', !rot.length, rot.length ? 'rớt >10%: ' + rot.map(s => s + ' ' + prev.deal[s] + '→' + (m.deal[s] || 0)).join(', ') : 'so lượt trước: ổn');
+  const thieuMa = SAN.filter(s => (m.ma[s] || 0) < CHUAN.ma);
+  add('ma-moi-san-10', m.maNguon === 'chip /ma' && !thieuMa.length, m.maNguon !== 'chip /ma' ? 'không đọc được chip /ma' : thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : JSON.stringify(m.ma));
+  add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa != null ? ' (trước ' + prev.nutChepMa + ')' : ''));
+  const tuoi = m.goiLuc ? (now - Date.parse(m.goiLuc)) / 3600000 : null;
+  add('tuoi-goi-3-gio', tuoi != null && tuoi <= CHUAN.tuoiGoiGio, tuoi == null ? 'không có generatedAt' : 'gói ' + tuoi.toFixed(1) + ' giờ');
+  const goHong = (m.go || []).filter(g => g.status !== 302);
+  add('go-302', (m.go || []).length > 0 && !goHong.length, (m.go || []).map(g => g.san + ':' + g.status).join(', ') || 'không có /go mẫu');
+  add('quan-da-nang', m.quan > 0 && !(prev?.quan > 0 && m.quan < prev.quan * (1 - CHUAN.rotToiDa)), 'số quán: ' + m.quan + (prev?.quan != null ? ' (trước ' + prev.quan + ')' : ''));
+  const liveCu = (m.live || []).filter(l => l.tuoiPhut == null || l.tuoiPhut > CHUAN.livePhut);
+  add('live-20-phut', !liveCu.length, (m.live || []).length ? (m.live.length + ' phiên đang phát' + (liveCu.length ? ', cũ: ' + liveCu.map(l => l.san + ' ' + l.tuoiPhut + 'p').join(', ') : ', đều mới')) : 'không có phiên đang phát');
+  return c;
+}
+
+export function thanIssue(r) {
+  const dong = r.checks.map(x => '| ' + (x.ok ? 'ĐẠT' : '**HỤT**') + ' | ' + x.ten + ' | ' + String(x.chiTiet).replace(/\|/g, '/') + ' |');
+  return ['Máy đo KHÁCH THẤY (production jayt43.com, 375px, qua Cloudflare) lúc ' + r.at + '.', '',
+    '| | điều kiện | số đo |', '|---|---|---|', ...dong, '',
+    'Deal theo sàn: ' + JSON.stringify(r.so.deal) + ' · Mã /ma: ' + JSON.stringify(r.so.ma) + ' · Nút "Chép mã và mua": ' + r.so.nutChepMa + ' · Quán ĐN: ' + r.so.quan,
+    '', 'Run: ' + (r.runUrl || '(chạy tay)'), '', 'Issue tự đóng khi đủ chuẩn. Bộ đo: scripts/khach-thay.mjs.'].join('\n');
+}
+
+async function chay() {
+  const RELAY = String(process.env.KHACH_THAY_RELAY || '').trim().replace(/\/$/, '');
+  const KEY = String(process.env.KHACH_THAY_KEY || '').trim();
+  if (!RELAY || !KEY) throw Error('thiếu KHACH_THAY_RELAY / KHACH_THAY_KEY');
+  const qua = (path, opt = {}) => fetch(RELAY + '/?u=' + encodeURIComponent(path), {...opt, headers: {'x-jayt-key': KEY, ...(opt.headers || {})}});
+  const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status); return r.json(); };
+
+  const snap = await json('/studio-api/snapshot');
+  const ke = await json('/studio-api/studio/commerce/shelf/deals');
+  const deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+  if (!deals.length) throw Error('kệ deal rỗng (bộ đo hoặc API hỏng)');
+  const so = {deal: demTheoSan(deals), goiLuc: snap.generatedAt || null, keLuc: ke.asOf || null,
+    quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
+  so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
+  const nowMs = Date.now();
+  so.live = (snap.liveSchedule || []).filter(l => /^live$/i.test(String(l.status || ''))).map(l => ({san: sanChuan(l.platform) || l.platform,
+    tuoiPhut: Date.parse(l.observed_at) ? Math.round((nowMs - Date.parse(l.observed_at)) / 60000) : null}));
+  // /go mẫu: mỗi sàn 1 món, HEAD (Worker không đếm lượt bấm với HEAD), không theo tracker.
+  so.go = [];
+  for (const s of SAN) {
+    const d = deals.find(x => sanChuan(x.platform || x.merchant) === s && x.goPath);
+    if (!d) { so.go.push({san: s, status: 0}); continue; }
+    const r = await qua(d.goPath, {method: 'HEAD'});
+    so.go.push({san: s, status: r.status, toi: (() => { try { return new URL(r.headers.get('location')).hostname; } catch { return null; } })()});
+  }
+
+  // Trình duyệt thật 375px: chip /ma + nút "Chép mã và mua" trên / và /ma.
+  const {chromium} = await import('playwright');
+  const browser = await chromium.launch({headless: true});
+  try {
+    const ctx = await browser.newContext({viewport: {width: 375, height: 812}, locale: 'vi-VN', isMobile: true, hasTouch: true});
+    await ctx.route(/^https:\/\/jayt43\.com\//, async route => {
+      const req = route.request();
+      if (req.method() !== 'GET' || req.resourceType() === 'image' || req.resourceType() === 'media' || /\/cdn-cgi\//.test(req.url())) return route.abort();
+      const u = new URL(req.url());
+      try {
+        const r = await qua(u.pathname + u.search, {headers: {accept: req.headers().accept || '*/*'}});
+        const h = {}; for (const k of ['content-type', 'cache-control', 'location']) { const v = r.headers.get(k); if (v) h[k] = v; }
+        await route.fulfill({status: r.status, headers: h, body: Buffer.from(await r.arrayBuffer())});
+      } catch { await route.abort(); }
+    });
+    const page = await ctx.newPage();
+    await page.goto('https://jayt43.com/ma', {waitUntil: 'load', timeout: 90000});
+    let chips = [];
+    try {
+      await page.waitForFunction(() => /\(\d+\)/.test((document.querySelector('[role=tablist][aria-label="Chọn sàn xem mã"]') || {}).innerText || ''), null, {timeout: 45000});
+      chips = await page.$eval('[role=tablist][aria-label="Chọn sàn xem mã"]', tl => [...tl.querySelectorAll('[role=tab]')].map(e => e.innerText));
+    } catch {}
+    const c = docChip(chips);
+    so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.tong != null ? 'chip /ma' : 'không đọc được';
+    await page.waitForTimeout(2500);
+    const nutMa = await page.locator('[data-jt-copy]').count();
+    await page.goto('https://jayt43.com/', {waitUntil: 'load', timeout: 90000});
+    await page.waitForTimeout(6000);
+    const nutChu = await page.locator('[data-jt-copy]').count();
+    so.nutChepMa = nutMa + nutChu; so.nutChepMaTheoTrang = {'/ma': nutMa, '/': nutChu};
+  } finally { await browser.close(); }
+
+  let prev = null; try { prev = JSON.parse(await readFile('state/cloud-deploy/khach-thay-truoc.json', 'utf8')).so || null; } catch {}
+  const checks = cham(so, prev);
+  const r = {schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), nguon: 'production jayt43.com qua Worker jayt-khach-thay',
+    verdict: checks.every(x => x.ok) ? 'PASS' : 'FAIL', failed: checks.filter(x => !x.ok).map(x => x.ten), checks, so,
+    // khóa giống state/khach-thay.json để dòng KHÁCH THẤY đọc được
+    numbers: {deals_by_platform: so.deal, vouchers_by_platform: so.ma, copy_buttons: so.nutChepMa, danang_places: so.quan},
+    runUrl: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null};
+  await mkdir('state/cloud-deploy', {recursive: true});
+  await writeFile('state/cloud-deploy/khach-thay.json', JSON.stringify(r, null, 1));
+  console.log('khach-thay', r.verdict, JSON.stringify({deal: so.deal, ma: so.ma, nut: so.nutChepMa, goi: so.goiLuc, go: so.go.map(g => g.status), quan: so.quan, live: so.live.length}));
+  for (const x of checks) console.log((x.ok ? 'DAT ' : 'HUT ') + x.ten + ' :: ' + x.chiTiet);
+  if (process.argv.includes('--issue')) await issue(r);
+}
+
+async function issue(r) {
+  const run = promisify(execFile), gh = a => run('gh', a, {maxBuffer: 4e6}).then(x => x.stdout.trim());
+  const LABEL = 'khach-thay';
+  const open = JSON.parse(await gh(['issue', 'list', '--label', LABEL, '--state', 'open', '--json', 'number', '--limit', '1']) || '[]')[0];
+  if (r.verdict === 'PASS') { if (open) await gh(['issue', 'close', String(open.number), '--comment', 'Đủ chuẩn.\n\n' + thanIssue(r)]); console.log('issue:', open ? 'đóng #' + open.number : 'không có'); return; }
+  await gh(['label', 'create', LABEL, '--color', 'B60205', '--force']).catch(() => {});
+  if (open) { await gh(['issue', 'edit', String(open.number), '--body', thanIssue(r)]); console.log('issue: cập nhật #' + open.number); }
+  else console.log('issue: mở', await gh(['issue', 'create', '--label', LABEL, '--title', 'Khách thấy dưới chuẩn trên jayt43.com: ' + r.failed.join(', '), '--body', thanIssue(r)]));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) chay().catch(e => { console.error('KHACH_THAY_HONG', e.message); process.exit(1); });

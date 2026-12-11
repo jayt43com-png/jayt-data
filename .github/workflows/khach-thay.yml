@@ -1,0 +1,59 @@
+name: JayT khach thay (production, moi gio)
+# 11/12 M3 (TĐH P0 sóng 12.12): đo chính jayt43.com ở 375px mỗi giờ qua Worker chuyển tiếp jayt-khach-thay
+# (không mở WAF cho IP GitHub, không đọc D1). Thiếu chuẩn = MỘT Issue nhãn khach-thay (tự đóng khi đủ), workflow xanh.
+# Đỏ chỉ khi bộ đo hỏng (Worker/API không trả, trình duyệt lỗi).
+on:
+  schedule:
+    - cron: '9 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: jayt-khach-thay
+  cancel-in-progress: false
+
+jobs:
+  khach-thay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      KHACH_THAY_RELAY: ${{ secrets.KHACH_THAY_RELAY }}
+      KHACH_THAY_KEY: ${{ secrets.KHACH_THAY_KEY }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Unit test
+        run: node --test tests/khach-thay.test.mjs
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: So do luot truoc (so sanh rot >10%)
+        uses: actions/cache/restore@v4
+        with:
+          path: state/cloud-deploy/khach-thay-truoc.json
+          key: khach-thay-${{ github.run_id }}
+          restore-keys: khach-thay-
+      - name: Do khach thay tren jayt43.com (375px)
+        run: node scripts/khach-thay.mjs --issue
+      - name: Giu so do cho luot sau
+        run: cp state/cloud-deploy/khach-thay.json state/cloud-deploy/khach-thay-truoc.json
+      - uses: actions/cache/save@v4
+        with:
+          path: state/cloud-deploy/khach-thay-truoc.json
+          key: khach-thay-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: khach-thay
+          path: state/cloud-deploy/khach-thay.json
+          if-no-files-found: warn
+          retention-days: 14
