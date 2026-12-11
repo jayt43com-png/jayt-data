@@ -55,7 +55,8 @@ export function codesByShop(gates) {
  return m;
 }
 
-export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate = 30} = {}) {
+export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate = 30, funnel = {}} = {}) {
+ for (const k of ['in_code_shop', 'price_ok', 'rate_ok', 'url_ok', 'code_ok']) funnel[k] = funnel[k] || 0;
  const nowIso = new Date(now).toISOString();
  const out = [];
  const seen = new Set();
@@ -63,16 +64,21 @@ export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate =
   const sid = String(x?.shop_id ?? '').trim();
   const list = byShop.get(sid);
   if (!list) continue;
+  funnel.in_code_shop++;
   const listPrice = int(x?.price), sale = int(x?.discount);
   if (!(listPrice > 0 && sale > 0 && sale < listPrice)) continue;
+  funnel.price_ok++;
   const rate = Math.round((listPrice - sale) * 100 / listPrice);
   if (rate < minRate) continue;
+  funnel.rate_ok++;
   const m = /shopee\.vn\/product\/(\d+)\/(\d+)/.exec(String(x?.url || ''));
   if (!m || m[1] !== sid) continue;
+  funnel.url_ok++;
   const itemId = m[2];
   if (seen.has(itemId)) continue;
   const best = bestShopCode(list, sale, now);
   if (!best) continue;
+  funnel.code_ok++;
   seen.add(itemId);
   const productUrl = `https://shopee.vn/product/${sid}/${itemId}`;
   out.push({
@@ -132,13 +138,14 @@ export async function runShopeeCouponShopDeals({token, fetchImpl = fetch, pauseM
   if (pauseMs) await new Promise(res => setTimeout(res, pauseMs));
  }
  const nextPage = lapDone ? 1 : p;
- const picked = selectCouponShopDeals(rows, byShop, {now: now()});
+ const funnel = {};
+ const picked = selectCouponShopDeals(rows, byShop, {now: now(), funnel});
  const prev = readPrev ? await readPrev() : null;
  const prevCount = Array.isArray(prev?.records) ? prev.records.length : 0;
  const merged = mergeCandidates(prev, picked);
  if (picked.length && write) await write(merged);
  if (writeState) await writeState({next_page: nextPage, total, updated_at: new Date(now()).toISOString(), last_lap_done_at: lapDone ? new Date(now()).toISOString() : (state.last_lap_done_at ?? null)});
- return {job: 'shopee-coupon-shop-deals', status: picked.length ? 'OK' : 'NO_NEW', start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: rows.length, code_shops: byShop.size, added: picked.length, shops_added: new Set(picked.map(r => r.shop_id)).size, candidates_before: prevCount, candidates_after: merged.records.length, errors, stop, secs: Math.round((now() - t0) / 1000)};
+ return {job: 'shopee-coupon-shop-deals', status: picked.length ? 'OK' : 'NO_NEW', start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: rows.length, code_shops: byShop.size, row_shops: new Set(rows.map(r => String(r?.shop_id ?? ''))).size, funnel, added: picked.length, shops_added: new Set(picked.map(r => r.shop_id)).size, candidates_before: prevCount, candidates_after: merged.records.length, errors, stop, secs: Math.round((now() - t0) / 1000)};
 }
 
 async function readJson(path) {
