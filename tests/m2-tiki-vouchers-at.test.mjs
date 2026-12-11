@@ -69,3 +69,25 @@ test('zero rows is an error, old file kept', async () => {
  assert.equal(r.status, 'HELD');
  assert.equal(written, null);
 });
+
+test('11/12 M2: merchant filter used only when the API really filters (every row Tiki); seen_at fresh for every code, cursor untouched', async () => {
+ const fetchImpl = async url => { const u = new URL(url); const m = u.searchParams.get('merchant'); const data = m === 'tikivn' ? [row('tikivn', 'TKA'), row('tikivn', 'TKB')] : [row('shopee', 'SP1')]; return {ok: true, status: 200, json: async () => ({data})}; };
+ let state = {next_page: 7, rows_by_code: {OLD: {row: row('tikivn', 'OLD'), seen_at: new Date(Date.now() - 3600e3).toISOString()}}};
+ let written = null;
+ const r = await runTikiVouchersAtJob({token: 't', fetchImpl, pauseMs: 0, tryMerchantFilter: true, outPath: 'x.json', readState: async () => state, writeState: async s => { state = s; }, readPrev: async () => null, write: async (_p, b) => { written = b; }});
+ assert.equal(r.fast.used, 'tikivn');
+ assert.equal(state.next_page, 7);
+ const codes = written.rows.map(x => x.coupons[0].coupon_code).sort();
+ assert.deepEqual(codes, ['OLD', 'TKA', 'TKB']);
+ assert.ok(Date.now() - Date.parse(written.rows.find(x => x.coupons[0].coupon_code === 'TKA').seen_at) < 60000);
+});
+
+test('11/12 M2: API ignores merchant (mixed rows) -> falls back to the page scan', async () => {
+ const pages = {1: [row('tikivn', 'TK1'), row('shopee', 'S1')]};
+ const fetchImpl = async url => { const p = Number(new URL(url).searchParams.get('page')); return {ok: true, status: 200, json: async () => ({data: pages[p] || []})}; };
+ let written = null;
+ const r = await runTikiVouchersAtJob({token: 't', fetchImpl, pauseMs: 0, tryMerchantFilter: true, outPath: 'x.json', readPrev: async () => null, write: async (_p, b) => { written = b; }});
+ assert.equal(r.fast.used, false);
+ assert.equal(r.fast.why, 'NOT_FILTERED');
+ assert.deepEqual(written.rows.map(x => x.coupons[0].coupon_code), ['TK1']);
+});
