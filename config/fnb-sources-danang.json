@@ -29,7 +29,10 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=73). Co rap Galaxy Da Nang."
+      "note": "12/12 M5 lo 3 (run 48841234174): doc thuong bi \"Too many redirects\" chap chon (luc ra 2 uu dai, luc 0) -> mo bang Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "gogi",
@@ -67,12 +70,12 @@
       "category": "buffet",
       "url": "https://hutong.com.vn/khuyen-mai",
       "scope": "has_da_nang",
-      "probe_status": "live_github",
+      "probe_status": "blocked_github",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
-      "render": true,
+      "note": "12/12 M5 lo 3 (run 48841234174): Chromium tren runner: bo do nhan trang kiem tra/chan ngay trang dau -> chan, dung, khong vuot.",
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "trang_thai_doc": "chan"
     },
     {
       "id": "zalopay",
@@ -208,12 +211,12 @@
       "category": "cafe",
       "url": "https://www.highlandscoffee.com.vn/vn/tin-tuc.html",
       "scope": "has_da_nang",
-      "probe_status": "retest_render",
+      "probe_status": "blocked_github",
       "allow_cf_relay": true,
-      "note": "12/12 M5 lo 3: truoc bi chan tu IP GitHub; thu 1 lan bang Chromium, gap kiem tra/403 thi danh dau chan.",
-      "render": true,
+      "note": "12/12 M5 lo 3 (run 48841234174): Chromium tren runner nhan 403 -> chan, dung, khong vuot.",
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "trang_thai_doc": "chan"
     },
     {
       "id": "jollibee",
@@ -462,10 +465,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: trang tra vo rong (1,8 KB) -> Chromium.",
+      "note": "12/12 M5 lo 3 (run 48841234174): mo bang Chromium chi ra vo trang rong (1,7 KB), khong co uu dai -> \"khong co\", doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "banahills",
@@ -485,10 +490,11 @@
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: lan truoc loi ket noi -> thu Chromium.",
+      "note": "12/12 M5 lo 3 (run 48841234174): Chromium qua 20 giay chua tai xong -> thu lai 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24
     },
     {
       "id": "vnpay",
