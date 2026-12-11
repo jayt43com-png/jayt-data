@@ -264,10 +264,13 @@ jobs:
           node scripts/publish-live-deals-multi.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "live-deals-multi exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
           # 09/12: gan lai uu dai Da Nang vua dao (nhanh at-scan), dong snapshot moi khong duoc mat
-          git show origin/at-scan:state/out/dn-keo.json > /tmp/dnk.json 2>/dev/null && node scripts/dn-keo-d1.mjs /tmp/dnk.json 2>&1 | tail -n 1
+          # 11/12 M5: at-scan bi ghi de khong con dn-keo.json -> lay ban sao luu nhanh dn-keo-luu (dao-keo-cloud ghi moi luot)
+          git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu 2>/dev/null && git show origin/dn-keo-luu:dn-keo.json > /tmp/dnk.json 2>/dev/null && node scripts/dn-keo-d1.mjs /tmp/dnk.json 2>&1 | tail -n 1
           [ -f /tmp/dnk-d1.json ] && node scripts/dn-keo-d1.mjs /tmp/dnk-d1.json 2>&1 | tail -n 1
           # 10/12 M5: gan lai <= 30 quan chon loc qua cong (data/danang/foody_quan.json, may doc lai Foody thu 2, thu 5)
           [ -f data/danang/foody_quan.json ] && node scripts/dn-keo-d1.mjs data/danang/foody_quan.json --key dnQuan 2>&1 | tail -n 1
+          # 11/12 M5: gan lai uu dai chuoi (Highlands qua Zalo) tu venue-promos.json job venue-promos vua dung trong vong nay
+          [ -f state/out/venue-promos.json ] && node scripts/dn-keo-d1.mjs state/out/venue-promos.json --key dnUuDaiChuoi 2>&1 | tail -n 1
           node scripts/deal-gallery-job.mjs --bundle "$B" 2>&1 | tail -n 2; echo "deal-gallery exit=${PIPESTATUS[0]}"
           exit $bad
       # 11/12 M1 (TDH): do sau moi lan ghi site_snapshot_current (snapshot + d1-enrich + Da Nang): lite 3 lan, 5xx/1102 thi tra goi cu va mo Issue.
