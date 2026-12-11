@@ -1,6 +1,6 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import {fitSnapshotBudget, assertSnapshotSize, snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
+import {fitSnapshotBudget, assertSnapshotSize, snapshotTooLarge, balanceDeals} from '../lib/snapshot-size-budget.mjs';
 
 const big = n => 'x'.repeat(n);
 const body = () => ({
@@ -24,6 +24,15 @@ test('goi lon: cat theo bac toi khi vua tran, giu mon tren ke', () => {
  assert.equal(b.snapshot.productDetails[0].id, 'a', 'mon tren ke giu dau');
  assert.ok(b.snapshot.productDetails[0].price_series.length <= 12);
  assert.deepEqual(b.resolver.links.map(l => l.goPath), ['/go/z'], 'link trung routes bi bo');
+});
+
+test('deals-250: chia deu theo san, giu deal co ma, giu thu tu', () => {
+ const items = [...Array.from({length: 300}, (_, i) => ({id: 't' + i, platform: 'tiki'})), ...Array.from({length: 40}, (_, i) => ({id: 'c' + i, platform: 'cellphones', best_coupon: i < 5 ? {voucher_id: 'v'} : undefined}))];
+ const out = balanceDeals(items, 250);
+ assert.equal(out.length, 250);
+ assert.equal(out.filter(x => x.platform === 'cellphones').length, 40);
+ assert.equal(out.filter(x => x.best_coupon).length, 5);
+ assert.equal(out[0].id, 't0');
 });
 
 test('qua tran: assert nem loi, khong ghi', () => {
