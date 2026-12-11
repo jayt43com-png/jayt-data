@@ -6,7 +6,7 @@ preview_urls = true
 keep_vars = true
 
 [triggers]
-crons = ["46 * * * *"] # 11/12 M2 (TDH P0): coupon_snapshots moi gio (luat 15); thay 2 lich cu, khong them lich
+crons = ["16,46 * * * *"] # 11/12 M2 (TDH P0): coupon_snapshots moi gio (luat 15); thay 2 lich cu, khong them lich
 
 [[d1_databases]]
 binding = "JAYT_DATA_DB"
