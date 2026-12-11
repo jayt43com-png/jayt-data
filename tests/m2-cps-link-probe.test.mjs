@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nextFlag, verdict} from '../scripts/cps-link-probe.mjs';
+import {nextFlag, verdict, sampleAffLinks} from '../scripts/cps-link-probe.mjs';
 
 const broken = {status: 'CPS_LINK_HONG', reachable: [], measured: 2};
 const ok = {status: 'OK', reachable: ['github'], measured: 2};
@@ -32,4 +32,20 @@ test('aff chain only follows isclix / accesstrade / cellphones / cps.onl over ht
  const fetchImpl = async () => { calls++; return new Response(null, {status: 302, headers: {location: 'https://evil.example/steal'}}); };
  const r = await followAffLink('https://go.isclix.com/deep_link/1/2?url=x', {fetchImpl});
  assert.equal(calls, 1); assert.equal(r.reached, false); assert.match(r.hops, /-1 evil\.example/);
+});
+
+test('lay mau: dem link toi san, tach hop dau 500 va trang dich', async () => {
+ const fetchImpl = async url => {
+  const h = new URL(url).hostname, bad = url.includes('hong');
+  const res = (status, loc) => ({status, headers: {get: k => k === 'location' ? loc : null}, text: async () => ''});
+  if (h === 'go.isclix.com') return bad ? res(500) : res(302, 'https://cellphones.com.vn/a.html');
+  if (h === 'cellphones.com.vn') return url.includes('hong') ? res(404) : res(200);
+  return res(200);
+ };
+ const s = await sampleAffLinks([
+  {goPath: '/go/a', aff: 'https://go.isclix.com/deep_link/1/2?url=x', dest: 'https://cellphones.com.vn/a.html'},
+  {goPath: '/go/b', aff: 'https://go.isclix.com/deep_link/1/2?url=hong', dest: 'https://cellphones.com.vn/hong.html'}
+ ], {fetchImpl, sleep: async () => {}});
+ assert.equal(s.n, 2); assert.equal(s.reached, 1);
+ assert.deepEqual(s.firstHop, {302: 1, 500: 1}); assert.deepEqual(s.badDestStatus, {404: 1});
 });

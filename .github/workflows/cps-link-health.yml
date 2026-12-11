@@ -7,6 +7,13 @@ on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
+    inputs:
+      sample:
+        description: 'Lay mau n aff_link CellphoneS tu D1 (0 = do moi gio binh thuong)'
+        default: '0'
+      include:
+        description: 'goPath id them vao mau, cach nhau dau phay'
+        default: ''
 concurrency:
   group: cps-link-health
   cancel-in-progress: false
@@ -21,14 +28,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Lay mau aff_link CellphoneS (gian cach 4 giay, khong doi co)
+        if: github.event_name == 'workflow_dispatch' && inputs.sample != '0'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+          SAMPLE_N: ${{ inputs.sample }}
+          SAMPLE_INC: ${{ inputs.include }}
+        run: node scripts/cps-link-probe.mjs --sample "$SAMPLE_N" --include "$SAMPLE_INC" | cut -c1-700 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Do link CellphoneS tu 2 nguon IP + cap nhat co
         id: probe
+        if: github.event_name != 'workflow_dispatch' || inputs.sample == '0'
         env:
           JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/cps-link-probe.mjs --apply | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ghi co config/an-san.json khi doi
+        if: steps.probe.outcome == 'success'
         run: |
           if git diff --quiet -- config/an-san.json; then echo "co khong doi"; exit 0; fi
           git config user.name OPC-V2; git config user.email opc-v2@local

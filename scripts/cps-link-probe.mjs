@@ -4,6 +4,7 @@
 // Kết luận: OK khi ÍT NHẤT một nguồn tới được trang sản phẩm (link.cps.onl không 403, hoặc cellphones.com.vn trả 200 không chuyển sang link.cps.onl).
 import {CPS_PROBES, CPS_UA} from '../workers/jayt-offers-cron/worker.mjs';
 
+const DESKTOP_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const WORKER = 'https://jayt-offers-cron.jaytran1009.workers.dev/cps-probe';
 
 export async function probeDirect(fetchImpl = globalThis.fetch) {
@@ -59,6 +60,44 @@ export async function affLinkFromD1({fetchImpl = globalThis.fetch, env = process
  } catch { return null; }
 }
 
+// 11/12 TĐH (M6 run 48810337604: 2 link isclix trả 500): lấy n aff_link CellphoneS NGẪU NHIÊN từ D1 (+ goPath chỉ định), không qua /go.
+export async function affLinksFromD1({n = 3, include = [], fetchImpl = globalThis.fetch, env = process.env} = {}) {
+ const token = String(env.CLOUDFLARE_API_TOKEN_V3 || env.CLOUDFLARE_API_TOKEN || '').trim(), account = env.CLOUDFLARE_ACCOUNT_ID || '46331f2df6de023e2675cbec3663ead1';
+ if (!token) return [];
+ const sel = "SELECT json_extract(r.value,'$.goPath') AS g, json_extract(r.value,'$.aff_link') AS a, json_extract(r.value,'$.destination_url') AS d FROM site_snapshot_current s, json_each(s.payload,'$.routes') r WHERE s.id=1 AND json_extract(r.value,'$.platform')='cellphones' AND json_extract(r.value,'$.aff_link') LIKE 'https://go.isclix.com/%'";
+ const q = async (sql, params) => { const r = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/e96bd0b5-d582-476b-84bb-be2ab1d2bc7f/query`, {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'content-type': 'application/json'}, body: JSON.stringify({sql, params}), signal: AbortSignal.timeout(30000)}); return (await r.json())?.result?.[0]?.results || []; };
+ try {
+  const ids = include.map(s => String(s).replace(/[^a-z0-9-]/gi, '')).filter(Boolean);
+  const picked = ids.length ? await q(sel + ' AND (' + ids.map(() => "json_extract(r.value,'$.goPath') LIKE ?").join(' OR ') + ')', ids.map(i => '%' + i + '%')) : [];
+  const rest = await q(sel + ' ORDER BY random() LIMIT ?', [n]);
+  const seen = new Set(), out = [];
+  for (const x of [...picked, ...rest]) if (x.a && !seen.has(x.a) && out.length < n + picked.length) { seen.add(x.a); out.push({goPath: x.g, aff: x.a, dest: x.d}); }
+  return out;
+ } catch { return []; }
+}
+
+// Đích trên cellphones (không qua tracker): trang còn không (200 / 404 / chuyển hướng).
+export async function destStatus(url, {fetchImpl = globalThis.fetch} = {}) {
+ if (!hostAllowed(url)) return {status: -1};
+ try { const r = await fetchImpl(url, {redirect: 'manual', headers: {'user-agent': DESKTOP_UA, accept: 'text/html'}, signal: AbortSignal.timeout(20000)}); return {status: r.status, location: (r.headers.get('location') || '').slice(0, 120)}; }
+ catch { return {status: 0}; }
+}
+
+export async function sampleAffLinks(list, {gapMs = 4000, fetchImpl = globalThis.fetch, sleep = ms => new Promise(r => setTimeout(r, ms))} = {}) {
+ const rows = [];
+ for (const [i, x] of list.entries()) {
+  if (i) await sleep(gapMs);
+  const chain = await followAffLink(x.aff, {fetchImpl});
+  await sleep(1000);
+  const dest = await destStatus(x.dest, {fetchImpl});
+  const first = Number(chain.hops.split(' > ')[0]?.split(' ')[0]);
+  rows.push({goPath: x.goPath, dest: String(x.dest || '').replace('https://cellphones.com.vn/', '').slice(0, 80), urlLen: x.aff.length, first, reached: chain.reached, hops: chain.hops, destStatus: dest.status, destLoc: dest.location || ''});
+ }
+ const ok = rows.filter(r => r.reached), bad = rows.filter(r => !r.reached);
+ const by = (rs, f) => rs.reduce((m, r) => (m[f(r)] = (m[f(r)] || 0) + 1, m), {});
+ return {n: rows.length, reached: ok.length, firstHop: by(rows, r => r.first), badDestStatus: by(bad, r => r.destStatus), okDestStatus: by(ok, r => r.destStatus), rows};
+}
+
 export async function followAffLink(link, {fetchImpl = globalThis.fetch, ua = CPS_UA.android} = {}) {
  const hops = [];
  let url = link;
@@ -100,9 +139,19 @@ export function nextFlag(prev = {}, v, nowIso) {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('cps-link-probe.mjs')) {
  const fs = await import('node:fs');
+ const si = process.argv.indexOf('--sample');
+ if (si > 0) { // lấy mẫu n link, giãn cách, không đổi cờ
+  const ii = process.argv.indexOf('--include'), include = ii > 0 ? process.argv[ii + 1].split(',') : [];
+  const s = await sampleAffLinks(await affLinksFromD1({n: Math.min(30, +process.argv[si + 1] || 20), include}));
+  for (const r of s.rows) console.log('CPS_SAMPLE ' + JSON.stringify(r));
+  const {rows, ...sum} = s; console.log('CPS_SAMPLE_SUM ' + JSON.stringify(sum));
+  fs.mkdirSync('state/cloud', {recursive: true}); fs.writeFileSync('state/cloud/cps-sample.json', JSON.stringify(s, null, 1));
+  process.exit(0);
+ }
  const gh = await probeDirect();
- const link = await affLinkFromD1();
- if (link) { gh.aff = await followAffLink(link); if (gh.aff.reached) gh.calls.push({ua: 'android', target: 'https://cellphones.com.vn/aff-chain', status: 200, location: '', body: 'aff chain'}); }
+ // 11/12 TĐH: máy dò :23 bốc ngẫu nhiên 3 link (trước 1 link cố định theo giờ); tới được khi >= 1 link tới sàn
+ const links = await affLinksFromD1({n: 3});
+ if (links.length) { const s = await sampleAffLinks(links, {gapMs: 3000}); gh.aff = {hops: `${s.reached}/${s.n} ` + s.rows.map(r => r.hops).join(' | '), reached: s.reached > 0}; if (gh.aff.reached) gh.calls.push({ua: 'android', target: 'https://cellphones.com.vn/aff-chain', status: 200, location: '', body: 'aff chain'}); }
  const sources = [gh, await probeWorker()];
  const v = verdict(sources);
  for (const s of sources) console.log('CPS_PROBE ' + JSON.stringify(s));
