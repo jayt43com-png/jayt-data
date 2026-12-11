@@ -4,7 +4,7 @@
 // không đạt thì giữ khóa cũ (job GitHub kv-deals-refresh / vòng mây gộp món cũ khi rơi). Một sàn không đạt không chặn sàn khác.
 export const PLATFORMS = {shopee: 'Shopee', lazada: 'Lazada', tiktok: 'TikTok', tiki: 'Tiki', cellphones: 'CellphoneS'};
 // Cổng (TĐH 11/12, luật 22 + 19g): không ít hơn khóa cũ; chỉ được bớt đúng số món live-deal-verify đã ẩn có lý do (hiddenReason) và còn >= 100 món.
-export const MAX_BYTES = 1900000 /* giới hạn thật của D1: 2 MB mỗi giá trị */, FRESH_HOURS = 24;
+export const MAX_BYTES = 1000000 /* TĐH 11/12: KHÔNG nới; Worker đọc 5 khóa trong một câu, tổng > 3,2 MB vượt trần 2,5 giây. Cần thêm món thì tách deals:<sàn>:2 */, FRESH_HOURS = 24;
 
 export const UPSERT_SQL = `INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at)
 SELECT ?1, j, ?3, 'jayt-kv-cron', ?3 FROM (
