@@ -7,6 +7,7 @@ const API = 'https://live.shopee.vn/api/v1/homepage/';
 const AFF = 'https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=';
 const H = {'user-agent': 'Mozilla/5.0 (compatible; JayT/1.0; +https://jayt43.com)', accept: 'application/json', referer: 'https://live.shopee.vn/'};
 
+const PERK_RE = /\bxu\b|voucher|\bmã\b|giảm|quà|freeship|deal|sale|1k|1đ|đồng giá/i;
 const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
 const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
 export function img(c) {
@@ -34,6 +35,10 @@ function row(x, kind, now) {
   const v = pickNum(x, ['ccu', 'viewer_count', 'view_count', 'member_cnt']); if (kind === 'live' && v !== null) r.viewers = v;
   const o = pickBool(x, ['is_official_shop', 'is_official']); if (o !== null) r.official = o;
   const rc = num(x.remind_count); if (rc !== null) r.remind_count = rc;
+  if (start) r.start_vn = new Date(start + 7 * 3600e3).toISOString().slice(11, 16);
+  // Điều 0 (khách sinh viên, văn phòng): ưu đãi chỉ lấy NGUYÊN câu phụ đề nguồn khi có nhắc xu/voucher/mã/giảm/quà, không tự viết.
+  const sub = String(x.subtitle || '').trim();
+  if (sub && PERK_RE.test(sub)) r.perk = sub.slice(0, 60);
   return r;
 }
 
@@ -46,9 +51,9 @@ export function buildSanLive({live = [], plan = []}, now = Date.now()) {
     if (!r || ids.has(r.id) || !(st > now) || (liveUid.has(r.uid) && st <= now + 3600e3)) continue;
     ids.add(r.id); sessions.push(r);
   }
-  sessions.sort((a, b) => (b.is_live - a.is_live) || String(a.start_time).localeCompare(String(b.start_time)));
+  sessions.sort((a, b) => (b.is_live - a.is_live) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
   const liveN = sessions.filter((s) => s.is_live).length;
-  return {v: 1, source: 'live.shopee.vn homepage/live+plan', observed_at: iso(now), counts: {live: liveN, upcoming: sessions.length - liveN, total: sessions.length}, sessions};
+  return {v: 1, source: 'live.shopee.vn homepage/live+plan', observed_at: iso(now), counts: {live: liveN, upcoming: sessions.length - liveN, total: sessions.length, perk: sessions.filter((s) => s.perk).length}, sessions};
 }
 
 export function isStale(doc, now = Date.now()) {

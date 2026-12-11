@@ -63,6 +63,18 @@ test('không bịa: thiếu uid/session hoặc ảnh sai dạng thì bỏ dòng/
   assert.equal(o.sessions[0].image, null);
 });
 
+test('Điều 0: ưu đãi lấy nguyên từ phụ đề nguồn (xu/voucher/mã/giảm), phiên có ưu đãi lên trước trong nhóm sắp tới; giờ VN', () => {
+  const o = buildSanLive({live: [], plan: [
+    plan({plan_id: '1', uid: '1', start_time: String(NOW + 60e3), subtitle: 'Giao lưu cùng KOL'}),
+    plan({plan_id: '2', uid: '2', start_time: String(NOW + 7200e3), subtitle: 'Xem ngay Nhận xu'}),
+  ]}, NOW);
+  assert.deepEqual(o.sessions.map(s => s.id), ['shopee-live:plan:2', 'shopee-live:plan:1']);
+  assert.equal(o.sessions[0].perk, 'Xem ngay Nhận xu');
+  assert.equal('perk' in o.sessions[1], false);
+  assert.equal(o.sessions[0].start_vn, '22:00'); // NOW = 13:00Z -> 20:00 VN, +2 giờ
+  assert.equal(o.counts.perk, 1);
+});
+
 test('bộ dò: observed_at cũ hơn 20 phút là cũ', () => {
   assert.equal(STALE_MS, 20 * 60e3);
   assert.equal(isStale({observed_at: new Date(NOW - 21 * 60e3).toISOString()}, NOW), true);
