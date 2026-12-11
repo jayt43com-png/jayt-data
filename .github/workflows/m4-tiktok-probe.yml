@@ -1,0 +1,18 @@
+name: M4 do nguon TikTok Shop giam sau (chay tay)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: do endpoint AccessTrade TikTok (chi in ten truong + so dem)
+        env:
+          ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: node scripts/m4-tiktok-probe.mjs
