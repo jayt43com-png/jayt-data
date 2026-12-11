@@ -54,3 +54,14 @@ test('run: cursor + cap, writes merged file, reports pages/total', async () => {
  assert.equal(out.records.length, 52);
  assert.equal(state.next_page, 1);
 });
+
+// 11/12: AT datafeed returns empty shop_id for the whole feed (run 48741620458: row_shops 1, in_code_shop 0).
+test('shop comes from the product link when shop_id is empty (also -i.<shop>.<item> inside aff_link)', async () => {
+ const {shopItemFromRow} = await import('../scripts/shopee-coupon-shop-deals-job.mjs');
+ const byShop = new Map([['2', [code(2, 'AAA', 0, 10000)]]]);
+ const a = feed(2, 21, 100000, 50000, {shop_id: ''});
+ const b = feed(2, 22, 100000, 50000, {shop_id: '', url: '', aff_link: 'https://go.isclix.com/deep_link/1/2?url=' + encodeURIComponent('https://shopee.vn/binh-i.2.22')});
+ assert.deepEqual(shopItemFromRow(b), {shop: '2', item: '22'});
+ const out = selectCouponShopDeals([a, b], byShop, {now: Date.parse('2026-12-11T00:00:00Z')});
+ assert.deepEqual(out.map(r => r.shop_id + '/' + r.product_url.split('/').pop()), ['2/21', '2/22']);
+});
