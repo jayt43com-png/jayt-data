@@ -9,7 +9,7 @@ const get = async u => { const r = await fetch(u, {headers: H, signal: AbortSign
 const camps = [];
 for (let page = 1; page <= 10; page++) {
   const j = await get(`https://api.accesstrade.vn/v1/campaigns?limit=100&page=${page}`);
-  if (page === 1) console.log('SACH_KHOA ' + JSON.stringify({khoa: Object.keys(j || {}), total: j?.total ?? null, mau: Array.isArray(j?.data) && j.data[0] ? Object.keys(j.data[0]) : null}));
+  if (page === 1) console.log('SACH_KHOA ' + JSON.stringify({kieu: typeof j, chuoi: typeof j === 'string' ? j.slice(0, 120) : null, khoa: typeof j === 'object' ? Object.keys(j || {}).slice(0, 10) : null, total: j?.total ?? null, mau: Array.isArray(j?.data) && j.data[0] ? Object.keys(j.data[0]) : null}));
   const d = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : [];
   camps.push(...d);
   if (d.length < 100) break;
