@@ -1,6 +1,8 @@
 name: M2 Do link mua CellphoneS moi gio (CPS_LINK_HONG)
-# 11/12 M2 (TDH 22:30): link CellphoneS di qua link.cps.onl/open-app, may nay tra 403 -> khach khong toi duoc san.
-# Do tu 2 nguon IP (runner GitHub + Worker Cloudflare jayt-offers-cron /cps-probe), moi URL 1 lan.
+# 11/12 M2 (TDH 22:30 + 22:50): link CellphoneS di qua link.cps.onl/open-app; IP nha bi 403, GitHub/Cloudflare thi OK.
+# Do CHI tu may (runner GitHub + Worker Cloudflare jayt-offers-cron /cps-probe), moi URL 1 lan, + 1 aff_link lay tu D1
+# (khong qua jayt43.com/go -> khong cong click_daily). 2 luot lien ca 2 nguon hong -> config/an-san.json cellphones.an=true
+# + Telegram; toi duoc -> an=false (+ Telegram neu vua khoi phuc). M6 do-ban-thu-tram-xa doc co nay.
 on:
   schedule:
     - cron: '23 * * * *'
@@ -9,7 +11,7 @@ concurrency:
   group: cps-link-health
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -19,8 +21,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Do link CellphoneS tu 2 nguon IP
+      - name: Do link CellphoneS tu 2 nguon IP + cap nhat co
         id: probe
         env:
           JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
-        run: node scripts/cps-link-probe.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/cps-link-probe.mjs --apply | cut -c1-1500 | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Ghi co config/an-san.json khi doi
+        run: |
+          if git diff --quiet -- config/an-san.json; then echo "co khong doi"; exit 0; fi
+          git config user.name OPC-V2; git config user.email opc-v2@local
+          git add config/an-san.json
+          git commit -m "chore(cps-link-health): co an CellphoneS an=${{ steps.probe.outputs.an }} (${{ steps.probe.outputs.status }})"
+          for i in 1 2 3; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep 5; done
+      - name: Bao Telegram khi co doi trang thai
+        if: steps.probe.outputs.changed == 'true'
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ steps.probe.outputs.an }}" = "true" ]; then
+            node scripts/notify-telegram.mjs "JayT CANH BAO: link mua CellphoneS hong tu GitHub va Cloudflare 2 luot lien (CPS_LINK_HONG). Da an CellphoneS bang co config/an-san.json. ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          else
+            node scripts/notify-telegram.mjs "JayT: link mua CellphoneS da toi duoc san tro lai, go co an (an=false)."
+          fi

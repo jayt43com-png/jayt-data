@@ -48,10 +48,71 @@ export function verdict(sources) {
  return {status: reach.length ? 'OK' : 'CPS_LINK_HONG', reachable: reach.map(s => s.source), measured: measured.length};
 }
 
+// 11/12 TĐH 22:50: 1 aff_link CellphoneS lấy từ D1 (không qua jayt43.com/go -> không cộng click_daily), đi từng bước tới đích.
+export async function affLinkFromD1({fetchImpl = globalThis.fetch, env = process.env} = {}) {
+ const token = String(env.CLOUDFLARE_API_TOKEN_V3 || env.CLOUDFLARE_API_TOKEN || '').trim(), account = env.CLOUDFLARE_ACCOUNT_ID || '46331f2df6de023e2675cbec3663ead1';
+ if (!token) return null;
+ const sql = "SELECT json_extract(r.value,'$.aff_link') AS a FROM site_snapshot_current s, json_each(s.payload,'$.routes') r WHERE s.id=1 AND json_extract(r.value,'$.platform')='cellphones' AND json_extract(r.value,'$.aff_link') LIKE 'https://go.isclix.com/%' LIMIT 1 OFFSET ?";
+ try {
+  const r = await fetchImpl(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/e96bd0b5-d582-476b-84bb-be2ab1d2bc7f/query`, {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'content-type': 'application/json'}, body: JSON.stringify({sql, params: [new Date().getUTCHours() * 7 % 200]}), signal: AbortSignal.timeout(20000)});
+  return (await r.json())?.result?.[0]?.results?.[0]?.a || null;
+ } catch { return null; }
+}
+
+export async function followAffLink(link, {fetchImpl = globalThis.fetch, ua = CPS_UA.android} = {}) {
+ const hops = [];
+ let url = link;
+ for (let i = 0; i < 8 && url; i++) {
+  let r;
+  try { r = await fetchImpl(url, {redirect: 'manual', headers: {'user-agent': ua, accept: 'text/html'}, signal: AbortSignal.timeout(20000)}); }
+  catch (e) { hops.push({host: safeHost(url), status: 0}); break; }
+  hops.push({host: safeHost(url), status: r.status});
+  const loc = r.headers.get('location');
+  if (r.status >= 300 && r.status < 400 && loc) { url = new URL(loc, url).href; continue; }
+  if (r.status === 200 && safeHost(url) === 'click.accesstrade.vn') { // trang AT chuyển bằng JS
+   const m = (await r.text()).match(/https:\/\/(?:cellphones\.com\.vn|link\.cps\.onl)[^"'\s<>]+/);
+   url = m ? m[0].replace(/&amp;/g, '&') : null; continue;
+  }
+  break;
+ }
+ const last = hops[hops.length - 1] || {};
+ const reached = last.status === 200 && (last.host === 'cellphones.com.vn' || last.host === 'link.cps.onl');
+ return {hops: hops.map(h => h.status + ' ' + h.host).join(' > '), reached};
+}
+const safeHost = u => { try { return new URL(u).hostname; } catch { return ''; } };
+
+// Cờ config/an-san.json: 2 lượt liền cả 2 nguồn mây đều hỏng -> an=true; một nguồn tới được -> an=false. UNKNOWN giữ nguyên.
+export function nextFlag(prev = {}, v, nowIso) {
+ const p = {an: false, dem_hong: 0, ...prev};
+ if (v.status === 'UNKNOWN') return {flag: p, changed: false};
+ if (v.status === 'OK') {
+  const flag = {...p, an: false, dem_hong: 0, ly_do: 'Toi duoc san tu ' + v.reachable.join('+'), tu: p.an ? nowIso : p.tu, tu_khoi_phuc: 'cps-link-health.yml'};
+  return {flag, changed: p.an === true};
+ }
+ const dem = (p.dem_hong || 0) + 1;
+ const on = dem >= 2;
+ const flag = {...p, an: on || p.an === true, dem_hong: dem, ly_do: 'link.cps.onl/open-app hong tu GitHub va Cloudflare (' + dem + ' luot lien)', tu: on && !p.an ? nowIso : p.tu, tu_khoi_phuc: 'cps-link-health.yml'};
+ return {flag, changed: on && p.an !== true};
+}
+
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('cps-link-probe.mjs')) {
- const sources = [await probeDirect(), await probeWorker()];
+ const fs = await import('node:fs');
+ const gh = await probeDirect();
+ const link = await affLinkFromD1();
+ if (link) { gh.aff = await followAffLink(link); if (gh.aff.reached) gh.calls.push({ua: 'android', target: 'https://cellphones.com.vn/aff-chain', status: 200, location: '', body: 'aff chain'}); }
+ const sources = [gh, await probeWorker()];
  const v = verdict(sources);
  for (const s of sources) console.log('CPS_PROBE ' + JSON.stringify(s));
- console.log('CPS_VERDICT ' + JSON.stringify({at: new Date().toISOString(), ...v}));
- if (process.env.GITHUB_OUTPUT) (await import('node:fs')).appendFileSync(process.env.GITHUB_OUTPUT, `status=${v.status}\n`);
+ console.log('CPS_VERDICT ' + JSON.stringify({at: new Date().toISOString(), ...v, aff: gh.aff ? gh.aff.hops : 'NO_D1_LINK'}));
+ if (process.argv.includes('--apply')) {
+  const file = 'config/an-san.json';
+  let cfg = {};
+  try { cfg = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  const {flag, changed} = nextFlag(cfg.cellphones, v, new Date().toISOString());
+  cfg.cellphones = flag;
+  fs.writeFileSync(file, JSON.stringify(cfg) + '\n');
+  console.log('CPS_FLAG ' + JSON.stringify({an: flag.an, dem_hong: flag.dem_hong, changed}));
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\nan=${flag.an}\n`);
+ }
+ if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `status=${v.status}\n`);
 }
