@@ -9,6 +9,7 @@ import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
+import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 
@@ -18,7 +19,9 @@ async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
  if (!file) { console.error('usage: node scripts/publish-d1-enrich.mjs <bundle.json> [--dry-run] [--d1-file <payload.json>]'); process.exit(64); }
- const bundle = JSON.parse(await readFile(file, 'utf8'));
+ // 11/12 M1: GỐC "0 deal mang mã": bundle đã nén (compact-studio-bundle) nên best_coupon chỉ là khóa chuỗi, không có expires_at/giá sau mã
+ // → mọi điều kiện "mã còn hạn" của enrich trượt, gắn 0 mã. Bung nén trước khi gắn.
+ const bundle = hydrateStudioBundle(JSON.parse(await readFile(file, 'utf8')));
  let query = null, row;
  if (d1File) row = {generated_at: null, payload: await readFile(d1File, 'utf8')};
  else {
@@ -34,7 +37,7 @@ async function main() {
  const before = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  const nowMs = Date.now();
  const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: nowMs});
- const couponDeals = appendCouponDeals(snap, bundle.snapshot ?? bundle, {now: nowMs});
+ const couponDeals = appendCouponDeals(snap, bundle.snapshot ?? bundle, {now: nowMs, liveDealsMulti: bundle.liveDealsMulti});
  r.items += couponDeals.added;
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
  const heroAlign = alignSsrHeroWithD1(snap, bundle.snapshot ?? bundle, {now: nowMs});
@@ -72,6 +75,7 @@ async function main() {
  if (snapshotTooLarge(text) && couponDeals.ids?.length) {
   const drop = new Set(couponDeals.ids), shelf = (snap.shelves || []).find(s => s?.id === 'deals');
   if (shelf) shelf.items = shelf.items.filter(x => !drop.has(x?.id));
+  couponDeals.bytesWith = Buffer.byteLength(text); couponDeals.fitWith = fit.steps;
   couponDeals.deferred = couponDeals.ids.length; couponDeals.added = 0; delete couponDeals.ids;
   fit = fitSnapshotBudget(payload); text = JSON.stringify(payload);
   if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm; gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
