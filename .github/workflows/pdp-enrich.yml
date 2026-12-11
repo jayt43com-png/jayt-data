@@ -1,0 +1,42 @@
+name: JayT pdp enrich (trang chi tiet, moi gio)
+# 11/12 M3 (TĐH, đặc tả M7_PDP_GON_1112): thông số, sao, đã bán, bảo hành, chính hãng, GTIN cho mọi deal lên kệ.
+# Nguồn: Tiki API công khai, CellphoneS JSON-LD. Gặp 403/429/trang chặn thì dừng sàn đó. Ghi D1 site_snapshot_current id = 2
+# (khóa riêng, không vào gói lớn). Mỗi lượt đọc 1 dòng D1, ghi 1 dòng.
+on:
+  schedule:
+    - cron: '27 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-pdp-enrich
+  cancel-in-progress: false
+
+jobs:
+  pdp-enrich:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Unit test
+        run: node --test tests/pdp-enrich.test.mjs
+      - name: Lam giau trang chi tiet + ghi D1 id=2
+        run: node scripts/pdp-enrich.mjs --max-tiki 60 --max-cps 80 --write-d1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdp-enrich
+          path: state/cloud-deploy/pdp-enrich.json
+          if-no-files-found: warn
+          retention-days: 14

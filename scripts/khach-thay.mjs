@@ -67,6 +67,16 @@ export function thanIssue(r) {
     '', 'Run: ' + (r.runUrl || '(chạy tay)'), '', 'Issue tự đóng khi đủ chuẩn. Bộ đo: scripts/khach-thay.mjs.'].join('\n');
 }
 
+// Bản production đang phục vụ jayt43.com -> https://<id8>.jayt43-web.pages.dev (dùng chung với pdp-enrich).
+export async function timBanProduction(env = process.env) {
+  const CF = String(env.CLOUDFLARE_API_TOKEN || env.CLOUDFLARE_API_TOKEN_V3 || '').trim(), ACC = String(env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  if (!CF || !ACC) throw Error('thiếu CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID để tìm bản production');
+  const p = await (await fetch(`https://api.cloudflare.com/client/v4/accounts/${ACC}/pages/projects/jayt43-web`, {headers: {authorization: 'Bearer ' + CF}})).json();
+  const d = p?.result?.canonical_deployment;
+  if (!p?.success || !d?.id || !(p.result.domains || []).includes('jayt43.com')) throw Error('không đọc được bản production jayt43-web');
+  return {base: 'https://' + d.id.slice(0, 8) + '.jayt43-web.pages.dev', banId: d.id};
+}
+
 async function chay() {
   // Bản production đang phục vụ jayt43.com, đọc qua URL theo mã bản <id>.jayt43-web.pages.dev (cùng mã, cùng D1/biến).
   // jayt43.com bật Bot Fight Mode: IP GitHub bị thách (cf-mitigated=challenge), kể cả đi qua Worker. Không mở WAF.
