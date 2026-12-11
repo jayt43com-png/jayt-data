@@ -38,6 +38,12 @@ jobs:
         run: node scripts/deal-floor-check.mjs --live --report
       - name: One Issue for the deal floor (update or close)
         run: node scripts/deal-floor-issue.mjs state/cloud-deploy/deal-floor.json
+      # 11/12 M3 (TĐH): bộ dò báo cáo sáng - khóa bao-cao-sang:moi-nhat cũ > 26 giờ hoặc không gửi được -> Issue bao-cao-sang. Không thêm lịch.
+      - name: Bo do bao cao sang (khoa cu > 26 gio)
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+        run: node scripts/bao-cao-sang-do.mjs
       # 09/12 Hai mục săn, Bước 1: tích giá Shopee, Lazada, TikTok vào deal_history (chỉ khi giá đổi
       # hoặc dòng cuối cũ quá 20 giờ). Cùng lượt chạy, không thêm lịch, không thêm bảng. Đỏ khi 0 món hoặc ghi lỗi.
       - name: San tich gia (deal_history Shopee, Lazada, TikTok)
