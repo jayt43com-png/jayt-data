@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+      issues: write
 
     steps:
       - name: Checkout repository
@@ -63,7 +64,13 @@ jobs:
           CF_FETCH_RELAY_URL: ${{ secrets.CF_FETCH_RELAY_URL }}
           CF_FETCH_RELAY_TOKEN: ${{ secrets.CF_FETCH_RELAY_TOKEN }}
           PASGO_VENUE_PROMOS_PATH: ${{ steps.pasgo.outputs.path }}
-        run: node scripts/fnb-offers-cloud.mjs
+        id: quet
+        # 11/12 M5: nguon ra 0 uu dai -> rc=3; van luu du lieu cac nguon khac, buoc cuoi moi do + ghi Issue
+        run: |
+          set +e
+          node scripts/fnb-offers-cloud.mjs 2>&1 | tee /tmp/fnb.log; rc=${PIPESTATUS[0]}
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          [ "$rc" = "0" ] || [ "$rc" = "3" ]
 
       - name: Lưu artifact kết quả quét
         uses: actions/upload-artifact@v4
@@ -115,3 +122,16 @@ jobs:
             echo "Khong the day state/out/fnb-offers-cloud.json len nhanh at-scan sau 3 lan thu."
             exit 1
           fi
+
+      - name: Nguon ra 0 uu dai = LOI (Issue fnb-nguon-0, do)
+        if: steps.quet.outputs.rc == '3'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LY=$(grep -E '^FNB_NGUON_0' /tmp/fnb.log | tail -n 1 | cut -c1-3000)
+          echo "$LY" >> "$GITHUB_STEP_SUMMARY"
+          gh label create fnb-nguon-0 -R "$GITHUB_REPOSITORY" -c B60205 2>/dev/null || true
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" -l fnb-nguon-0 -s open --json number -q '.[0].number')
+          BODY="Run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}: ${LY}. Chu: M5. Nguon doc duoc ma giu 0 uu dai cung la LOI (luat 3)."
+          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -b "$BODY"; else gh issue create -R "$GITHUB_REPOSITORY" -l fnb-nguon-0 -t "LOI nguon uu dai an uong Da Nang ra 0" -b "$BODY"; fi
+          exit 1
