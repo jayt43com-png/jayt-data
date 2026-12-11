@@ -19,7 +19,7 @@ const bat = (Math.floor(Date.now() / 36e5) * 7) % trang.length; // xoay điểm 
 const cand = new Map(); let doc = 0, chanLien = 0;
 for (let k = 0; k < trang.length && cand.size < MAX * 1.6; k++) {
  const u = trang[(bat + k) % trang.length]; const r = await get(u); doc++; await sleep(2100);
- if (r.s === 403 || r.s === 429) { loi.push({ u, s: r.s }); if (++chanLien >= 3) break; continue; }
+ if (r.s === 403 || r.s === 429) { loi.push({ u, s: r.s }); if (r.s === 429) await sleep(60000); if (++chanLien >= 3) break; continue; }
  chanLien = 0;
  const qs = quanTuTrangMon(r.t); if (!qs) { loi.push({ u, s: r.s, loi: 'khong doc duoc __NEXT_DATA__' }); continue; }
  for (const q of qs) if (q.co_uu_dai && !cand.has(q.id)) cand.set(q.id, q);
@@ -36,7 +36,8 @@ await ctx.route('**/*', r => /^(image|font|media)$/.test(r.request().resourceTyp
 const ds = [...cand.values()].sort((a, b) => b.sao - a.sao).slice(0, MAX), quan = []; let chan = '', mo = 0; chanLien = 0;
 // 3 trang song song, nhưng mỗi lần MỞ trang cách lần trước >= 2,1 giây (Crawl-delay 2). Đủ cổng + dư 20% thì dừng sớm.
 let ke = 0, moCuoi = 0, dung = false;
-const luotMo = async () => { const cho = moCuoi + 2100 - Date.now(); moCuoi = Math.max(Date.now(), moCuoi + 2100); if (cho > 0) await sleep(cho); };
+const GIAN = Number(process.env.GF_GIAN || 2100), THO = Number(process.env.GF_THO || 3); // GitHub: GF_THO=1, GF_GIAN=5000
+const luotMo = async () => { const cho = moCuoi + GIAN - Date.now(); moCuoi = Math.max(Date.now(), moCuoi + GIAN); if (cho > 0) await sleep(cho); };
 async function tho() { while (!dung && ke < ds.length) { const q = ds[ke++]; await moQuan(q); } }
 async function moQuan(q) {
  if (Date.now() - t0 > 22 * 60e3) { if (!dung) loi.push({ loi: 'het gio 22 phut', con: ds.length - mo }); dung = true; return; }
@@ -51,12 +52,12 @@ async function moQuan(q) {
   const best = got.filter(x => x.s === 200 && x.t.length > 100).sort((a, b) => b.t.length - a.t.length)[0]; let j = null;
   if (best) { try { j = JSON.parse(best.t).merchant || null; } catch {} }
   const st = got.find(x => x.s >= 400)?.s ?? nav?.status() ?? 0, body = j ? '' : await p.content().catch(() => '');
-  if (!j && (st === 403 || st === 429 || /captcha|are you a robot|access denied/i.test(body))) { loi.push({ id: q.id, s: st, loi: 'chan' }); if (++chanLien >= 3) { chan = `3 lan lien ${st || 'captcha'} o trang quan`; dung = true; } }
+  if (!j && (st === 403 || st === 429 || /captcha|are you a robot|access denied/i.test(body))) { loi.push({ id: q.id, s: st, loi: 'chan' }); if (st === 429) { moCuoi = Date.now() + 60000; } /* 429: nghi 60 giay roi moi mo trang tiep (khong vuot) */ if (++chanLien >= 3) { chan = `3 lan lien ${st || 'captcha'} o trang quan`; dung = true; } }
   else if (!j) loi.push({ id: q.id, s: st, loi: 'khong co du lieu quan' });
   else { chanLien = 0; const d = quanDayDu(q, j); if (d.so_mon_giam) quan.push(d); }
  } finally { await p.close(); }
 }
-await Promise.all([tho(), tho(), tho()]);
+await Promise.all(Array.from({ length: THO }, tho));
 await br.close();
 quan.sort((a, b) => b.bot_nhieu_nhat - a.bot_nhieu_nhat || b.sao - a.sao);
 const g = { luc: new Date().toISOString(), nguon: 'food.grab.com (trang quán công khai, Crawl-delay 2)', khu_vuc: 'Đà Nẵng', trang_mon: { doc, tong: trang.length, bat_dau: bat }, quan_mo: mo, chan: chan || undefined, loi: loi.slice(0, 40), quan };

@@ -2026,6 +2026,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const w of result.warnings) {
     console.warn(`::warning::${w}`);
   }
+  // 11/12 M5 (TĐH, luật 3): nguồn giữ 0 ưu đãi là LỖI, kể cả khi đọc được (200). Ghi tên nguồn để workflow báo vào Issue và đỏ.
+  const nguon0 = (result.sources_report || []).filter((r) => !r.kept).map((r) => `${r.brand || r.id} (${r.via}${r.http ? ' ' + r.http : ''}${r.blocked ? ' chan' : ''})`);
+  if (nguon0.length) {
+    console.log(`FNB_NGUON_0 ${nguon0.length}/${(result.sources_report || []).length}: ${nguon0.join('; ')}`);
+    process.exitCode = 3;
+  }
 
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = [

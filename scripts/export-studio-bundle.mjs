@@ -4066,7 +4066,7 @@ export async function exportStudioBundle({
      kept.push({
       ...item,
       goPath: route.goPath,
-      source: item.source ? {...item.source, checkedAt: refreshObservedAt ? generatedAt : item.source.checkedAt, goPath: route.goPath} : item.source
+      source: item.source ? {...item.source, checkedAt: item.source.checkedAt || generatedAt, goPath: route.goPath} : item.source // 11/12 M2: mã giữ giờ nguồn, không đóng giờ export
      });
     }
    }
@@ -4231,7 +4231,7 @@ export async function exportStudioBundle({
    if (!Number.isFinite(expMs) || expMs <= now + DAY_MS || !withinAge(obsMs, now, maxSourceAgeMs)) continue;
    const route = extractRouteForRecord(c, routeMap);
    if (!route) continue;
-   const checkedAt = refreshObservedAt ? generatedAt : new Date(obsMs).toISOString();
+   const checkedAt = new Date(obsMs).toISOString(); // 11/12 M2: giờ AccessTrade trả mã, không phải giờ export
    const expiresAt = new Date(expMs).toISOString();
    const shopMatch = /^\[([^\]]+)\]/.exec(c.title || '');
    const shopName = shopMatch ? shopMatch[1].trim() : '';

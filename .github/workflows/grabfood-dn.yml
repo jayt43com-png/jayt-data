@@ -41,6 +41,8 @@ jobs:
       - name: Quet mon giam GrabFood Da Nang
         env:
           PW_ROOT: /home/runner/.cache/jayt-playwright
+          GF_THO: '1'
+          GF_GIAN: '5000'
         run: |
           set -o pipefail
           node scripts/grabfood-dn-job.mjs 2>&1 | tee /tmp/gf.log
