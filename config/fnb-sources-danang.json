@@ -39,7 +39,9 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1722). Chuoi Golden Gate co tai Da Nang."
+      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
+      "every_hours": 6,
+      "trang_thai_doc": "can_trinh_duyet"
     },
     {
       "id": "kichi",
@@ -49,7 +51,9 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1731). Buffet lau bang chuyen tai Da Nang."
+      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
+      "every_hours": 6,
+      "trang_thai_doc": "can_trinh_duyet"
     },
     {
       "id": "hutong",
@@ -90,7 +94,9 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=8). Co nhieu cua hang tai Da Nang."
+      "note": "11/12 M5 lo 1: /blogs/news nay la vo app giao hang (Nuxt), khong con bai uu dai; /pages/khuyen-mai cung vo app -> \"khong co\" tren web (uu dai trong app), doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "betacinemas",
@@ -118,9 +124,10 @@
       "category": "an_uong",
       "url": "https://www.kfcvietnam.com.vn/vi/khuyen-mai.html",
       "scope": "has_da_nang",
-      "probe_status": "live_github",
+      "probe_status": "blocked_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=2). Co nhieu chi nhanh Da Nang."
+      "note": "11/12 M5 lo 1: web la app Angular (2,8 KB), uu dai lay tu api.kfcvietnam.com.vn/content/coupons -> 403 tu IP GitHub. Dung, khong vuot.",
+      "trang_thai_doc": "chan"
     },
     {
       "id": "phuclong_news",
@@ -130,7 +137,9 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=1). Co cua hang tai Da Nang."
+      "note": "11/12 M5 lo 1: trang ghi \"Khong co tin tuc nao hien tai\"; uu dai Phuc Long doc o phuclong_km -> \"khong co\", doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "bhdstar",
@@ -220,7 +229,9 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (buffet/lau): cung he thong web Golden Gate voi GoGi/Kichi/Hutong, co chi nhanh Da Nang."
+      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
+      "every_hours": 6,
+      "trang_thai_doc": "can_trinh_duyet"
     },
     {
       "id": "isushi",
@@ -266,11 +277,13 @@
       "id": "thepizzacompany",
       "brand": "The Pizza Company",
       "category": "an_uong",
-      "url": "https://thepizzacompany.vn/khuyen-mai",
+      "url": "https://thepizzacompany.vn/",
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (an uong): nhieu chi nhanh tai Da Nang, thuong co mua 1 tang 1."
+      "note": "11/12 M5 lo 1: /khuyen-mai 404; uu dai nam trong du lieu trang chu (Next RSC clientArticleCampaignGetPagination), doc tu do, link ve trang chu (khong tu che URL).",
+      "link_to_listing": true,
+      "max_detail_pages": 0
     },
     {
       "id": "popeyes",
@@ -300,17 +313,21 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (cafe): Atom feed cung cap toan van bai uu dai cua The Coffee House."
+      "note": "11/12 M5 lo 1: feed .atom khong con, tra vo app giao hang -> \"khong co\", doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "gongcha",
       "brand": "Gong Cha Việt Nam",
       "category": "cafe",
-      "url": "https://gongcha.com.vn/tin-tuc-uu-dai/",
+      "url": "https://gongcha.com.vn/wp-json/wp/v2/posts?categories=19&per_page=10&_fields=date,link,title,excerpt,content",
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (cafe/tra sua): co chi nhanh Da Nang."
+      "note": "11/12 M5 lo 1: trang /tin-tuc-uu-dai dung JS; doc muc \"Uu dai\" (category 19) qua WP REST, 1 lan goi/luot. IP GitHub tung bi trang kiem tra \"One moment, please\" o lan goi thu 2 -> bo do chan ghi \"chan\", khong vuot.",
+      "max_detail_pages": 0,
+      "max_pages": 1
     },
     {
       "id": "tocotoco",
@@ -350,7 +367,9 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (cafe/tra): co chi nhanh tai Da Nang."
+      "note": "11/12 M5 lo 1: WP REST 15 bai moi nhat deu la mon moi/su kien, khong co muc uu dai -> \"khong co\", doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "metiz",

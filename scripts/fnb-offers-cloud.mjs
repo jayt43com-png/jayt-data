@@ -442,7 +442,8 @@ const ONGOING_TEXT_RE = /\b(?:hang\s+tuan|moi\s+thu\s+[2-7]|thu\s+[2-7]\s+hang\s
 
 export function parseExpiry(rawText, { now = new Date(), structuredEndDate = null, publishedAt = null } = {}) {
   const nowParts = getVnDateParts(now);
-  const text = sanitizeUserText(rawText);
+  // 11/12 M5: ngay trong cau "khong ap dung ngay Le, Tet (01/01, ..., 24/12 - 25/12)" la ngay loai tru, khong phai han
+  const text = sanitizeUserText(rawText).replace(/không\s+áp\s+dụng\s+(?:vào\s+)?(?:các\s+)?(?:ngày|dịp)[^.;\n]{0,40}?\([^)]{0,240}\)/giu, ' ');
   const folded = foldVi(text);
 
   if (ENDED_TEXT_RE.test(folded)) {
@@ -924,6 +925,33 @@ export function extractOffersFromEmbeddedJson(html, baseUrl) {
   while ((m = appJsonRe.exec(String(html ?? ''))) !== null) {
     if (!scripts.includes(m[1])) scripts.push(m[1]);
   }
+  // 11/12 M5: Next.js App Router (RSC flight) - du lieu nam trong self.__next_f.push([1,"..."]) (vd The Pizza Company)
+  const flightRe = /self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)/g;
+  const flight = [];
+  while ((m = flightRe.exec(String(html ?? ''))) !== null) {
+    try { flight.push(JSON.parse(`"${m[1]}"`)); } catch { /* bo doan hong */ }
+  }
+  if (flight.length) {
+    for (const line of flight.join('').split('\n')) {
+      const k = line.search(/:[[{]/);
+      if (k > 0 && k < 8 && /^[0-9a-z]+$/i.test(line.slice(0, k))) scripts.push(line.slice(k + 1));
+    }
+  }
+  // 11/12 M5: WordPress REST (/wp-json/wp/v2/posts) tra mang JSON, title/excerpt/content dang {rendered}
+  const trimmed = String(html ?? '').trim();
+  if (trimmed.startsWith('[') && trimmed.includes('"rendered"')) {
+    try {
+      const arr = JSON.parse(trimmed);
+      if (Array.isArray(arr)) {
+        scripts.push(JSON.stringify(arr.map((p) => ({
+          title: stripHtml(p?.title?.rendered || ''),
+          summary: stripHtml(`${p?.excerpt?.rendered || ''} ${p?.content?.rendered || ''}`).slice(0, 4000),
+          link: p?.link || '',
+          publishedAt: p?.date || null,
+        }))));
+      }
+    } catch { /* khong phai JSON */ }
+  }
 
   for (const rawJson of scripts) {
     let parsed;
@@ -934,10 +962,10 @@ export function extractOffersFromEmbeddedJson(html, baseUrl) {
     }
     const stack = [{ node: parsed, depth: 0 }];
     let visited = 0;
-    while (stack.length > 0 && visited < 5000) {
+    while (stack.length > 0 && visited < 60000) {
       visited += 1;
       const { node, depth } = stack.pop();
-      if (!node || typeof node !== 'object' || depth > 12) continue;
+      if (!node || typeof node !== 'object' || depth > 40) continue;
       if (Array.isArray(node)) {
         for (let i = node.length - 1; i >= 0; i -= 1) {
           stack.push({ node: node[i], depth: depth + 1 });
@@ -1551,6 +1579,13 @@ export async function crawlSource(source, opts = {}) {
     error: null,
   };
 
+  // 11/12 M5: nguon da xac minh khong co uu dai doc duoc -> doc thua (every_hours), khong tinh vao nguon ra 0
+  if (source.every_hours > 1 && !tryBlockedDirect && new Date(now).getUTCHours() % source.every_hours !== 0) {
+    report.via = 'skipped_low_freq';
+    report.error = source.trang_thai_doc || 'doc thua';
+    return { offers: [], report, dropped };
+  }
+
   if (source.probe_status === 'blocked_github' && !relay?.url && !tryBlockedDirect) {
     report.via = 'skipped_no_relay';
     report.blocked = true;
@@ -1605,6 +1640,8 @@ export async function crawlSource(source, opts = {}) {
   }
 
   allRaw = dedupeRawCandidates(allRaw);
+  // 11/12 M5: nguon khong co trang chi tiet cong khai cho tung uu dai -> link ve chinh trang danh sach (khong tu che URL)
+  if (source.link_to_listing) for (const c of allRaw) c.url = firstRes.finalUrl || source.url;
   report.candidates = allRaw.length;
 
   // Mở trang chi tiết cùng tên miền cho các mục thiếu mức giảm, hạn dùng hoặc điều kiện
@@ -2050,7 +2087,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.warn(`::warning::${w}`);
   }
   // 11/12 M5 (TĐH, luật 3): nguồn giữ 0 ưu đãi là LỖI, kể cả khi đọc được (200). Ghi tên nguồn để workflow báo vào Issue và đỏ.
-  const nguon0 = (result.sources_report || []).filter((r) => !r.kept).map((r) => `${r.brand || r.id} (${r.via}${r.http ? ' ' + r.http : ''}${r.blocked ? ' chan' : ''})`);
+  const nguon0 = (result.sources_report || []).filter((r) => !r.kept && r.via !== 'skipped_low_freq').map((r) => `${r.brand || r.id} (${r.via}${r.http ? ' ' + r.http : ''}${r.blocked ? ' chan' : ''})`);
   if (nguon0.length) {
     console.log(`FNB_NGUON_0 ${nguon0.length}/${(result.sources_report || []).length}: ${nguon0.join('; ')}`);
     process.exitCode = 3;
