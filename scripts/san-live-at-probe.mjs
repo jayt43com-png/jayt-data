@@ -1,25 +1,42 @@
 // 11/12 M4 (TĐH 2a): thử feed đối tác AccessTrade làm nguồn giá cho gian đang live Shopee.
-// Chỉ đọc (GET), không in token. Câu hỏi: datafeeds có lọc được theo shop id không, trả trường gì (giá, giảm, cập nhật lúc nào).
+// Chỉ đọc (GET), không in token. Lượt 1 (run 48700608196): tham số shop_id/merchant_id/seller_id -> 429, shopid bị bỏ qua,
+// trường shop_id trống nhưng url có shopee.vn/product/<shop>/<item>. Lượt 2: quét HẾT feed (luật 16) theo trang, lọc gian ở phía mình.
 const TOKEN = process.env.AT_API_TOKEN || "";
-const shops = (process.env.SHOPS || "88201679,1367869475,1754914").split(",").map((s) => s.trim()).filter(Boolean);
+const shops = new Set((process.env.SHOPS || "88201679,1367869475,1754914").split(",").map((s) => s.trim()).filter(Boolean));
+const LIMIT = Number(process.env.LIMIT || 200);
 const H = { Authorization: "Token " + TOKEN, accept: "application/json" };
-const pick = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k]) => /shop|price|discount|sku|product_id|name|update|merchant|cate|url/i.test(k)).map(([k, v]) => [k, typeof v === "string" ? v.slice(0, 90) : v]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function get(q) {
-  const r = await fetch("https://api.accesstrade.vn" + q, { headers: H });
-  const t = await r.text();
-  let j = null; try { j = JSON.parse(t); } catch {}
-  return { status: r.status, j, text: t.slice(0, 160) };
+async function get(q, tries = 4) {
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch("https://api.accesstrade.vn" + q, { headers: H });
+    if (r.status === 429) { await sleep(3000 * (i + 1)); continue; }
+    const t = await r.text();
+    let j = null; try { j = JSON.parse(t); } catch {}
+    return { status: r.status, j };
+  }
+  return { status: 429, j: null };
 }
 
 if (!TOKEN) { console.log("Thieu AT_API_TOKEN"); process.exit(2); }
-const base = await get("/v1/datafeeds?domain=shopee.vn&limit=2");
-console.log("base", base.status, "total", base.j?.total ?? "?", JSON.stringify(pick(base.j?.data?.[0])));
-for (const shop of shops) {
-  for (const p of ["shop_id", "shopid", "merchant_id", "seller_id"]) {
-    const r = await get(`/v1/datafeeds?domain=shopee.vn&${p}=${shop}&limit=5`);
-    const d = r.j?.data || [];
-    const same = d.filter((x) => JSON.stringify(x).includes(String(shop))).length;
-    console.log(shop, p, r.status, "total", r.j?.total ?? "?", "n", d.length, "khop_shop", same, d[0] ? JSON.stringify(pick(d[0])) : r.text);
+const first = await get(`/v1/datafeeds?domain=shopee.vn&limit=${LIMIT}&page=1`);
+const total = Number(first.j?.total) || 0, pages = Math.ceil(total / LIMIT);
+console.log("total", total, "limit", LIMIT, "pages", pages, "trang1", first.status, "n", first.j?.data?.length ?? 0);
+const hit = {}, shopCount = new Map(); let seen = 0, failed = 0, newest = "";
+for (let p = 1; p <= pages; p++) {
+  const r = p === 1 ? first : await get(`/v1/datafeeds?domain=shopee.vn&limit=${LIMIT}&page=${p}`);
+  const d = r.j?.data || [];
+  if (r.status !== 200) failed++;
+  for (const x of d) {
+    seen++;
+    const m = String(x.url || "").match(/shopee\.vn\/product\/(\d+)\/(\d+)/);
+    if (!m) continue;
+    shopCount.set(m[1], (shopCount.get(m[1]) || 0) + 1);
+    if (x.update_time && x.update_time > newest) newest = x.update_time;
+    if (shops.has(m[1])) (hit[m[1]] ||= []).push({ item: m[2], name: String(x.name || "").slice(0, 60), price: x.price, discount: x.discount, update: x.update_time });
   }
+  await sleep(400);
 }
+console.log("da_doc", seen, "/", total, "trang_loi", failed, "so_gian", shopCount.size, "moi_nhat", newest);
+for (const s of shops) console.log("gian", s, "so_mon", (hit[s] || []).length, JSON.stringify((hit[s] || []).slice(0, 3)));
+console.log("top_gian", JSON.stringify([...shopCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8)));
