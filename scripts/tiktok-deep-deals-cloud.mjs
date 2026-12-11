@@ -544,6 +544,7 @@ export async function runTikTokDeepDealsCloud({
   const observations = [];
   const declaredDeals = [];
   let apiCalls = 0, apiErrors = 0, rowsSeen = 0, salesEqualsOriginalCount = 0;
+  const truncatedDetail = []; // 11/12 M1 (luat 16): ly do tung nhom truy van bi cat
   let queryRowsExpected = 0, queryRowsFetched = 0, queriesComplete = 0, queriesTruncated = 0, queryPageLimitReached = 0, queryCallLimitReached = 0;
 
   if (token) {
@@ -555,12 +556,13 @@ export async function runTikTokDeepDealsCloud({
     for (const q of queryPlan) {
       if (apiCalls >= maxApiCalls) break;
       let pageToken = '';
-      let queryRows = 0, queryTotal = null, queryEnded = false, lastPage = 0;
+      let queryRows = 0, queryTotal = null, queryEnded = false, lastPage = 0, stopReason = '';
       for (let p = 1; p <= maxPagesPerQuery && apiCalls < maxApiCalls; p++) {
         lastPage = p;
         apiCalls++;
         const res = await fetchV2Page({token, sortField: q.sortField, keyword: q.keyword, pageToken, fetchImpl, pauseMs});
         if (!res.ok) {
+          stopReason = 'http_' + (res.status ?? 'loi');
           apiErrors++;
           break;
         }
@@ -579,7 +581,7 @@ export async function runTikTokDeepDealsCloud({
         }
         pageToken = res.nextPageToken;
         if (queryTotal !== null && queryRows >= queryTotal) { queryEnded = true; break; }
-        if (!pageToken || res.products.length === 0) { queryEnded = queryTotal === null || queryRows >= queryTotal; break; }
+        if (!pageToken || res.products.length === 0) { stopReason = res.products.length ? 'het_page_token' : 'trang_rong'; queryEnded = queryTotal === null || queryRows >= queryTotal; break; }
         if (pauseMs > 0) await sleep(pauseMs);
       }
       if (queryTotal !== null) queryRowsExpected += queryTotal;
@@ -587,6 +589,7 @@ export async function runTikTokDeepDealsCloud({
       if (queryEnded) queriesComplete++;
       else {
         queriesTruncated++;
+        truncatedDetail.push({kw: q.keyword || '(' + q.sortField + ')', rows: queryRows, total: queryTotal, pages: lastPage, ly_do: stopReason || (apiCalls >= maxApiCalls ? 'het_luot_goi' : 'gioi_han_trang')});
         if (lastPage >= maxPagesPerQuery && pageToken) queryPageLimitReached++;
         else if (apiCalls >= maxApiCalls && pageToken) queryCallLimitReached++;
       }
@@ -645,6 +648,8 @@ export async function runTikTokDeepDealsCloud({
       v2_query_rows_fetched: queryRowsFetched,
       v2_queries_complete: queriesComplete,
       v2_queries_truncated: queriesTruncated,
+      v2_truncated_detail: truncatedDetail,
+      v2_api_errors: apiErrors,
       v2_query_page_limit_reached: queryPageLimitReached,
       v2_query_call_limit_reached: queryCallLimitReached,
       v2_single_price_observations: observations.length,
