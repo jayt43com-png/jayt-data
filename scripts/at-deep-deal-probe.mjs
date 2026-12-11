@@ -53,7 +53,13 @@ export async function probeExtra(token) {
   tiktok_v2: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds?limit=100&page=1',
   top_shopee: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=shopee`,
   top_lazada: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=lazada`,
-  shopee_row: `${API}?domain=shopee.vn&limit=3&page=1`
+  shopee_row: `${API}?domain=shopee.vn&limit=3&page=1`,
+  // 11/12 M1 (TĐH P1 TikTok >= 100): tìm nguồn AT có giá gốc thật cho TikTok Shop ngoài feed v2 (v2: sales = original 8.020/9.273 dòng).
+  top_tiktokshop: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=tiktokshop`,
+  top_tiktok: `https://api.accesstrade.vn/v1/top_products?date_from=${day(7)}&date_to=${day(0)}&merchant=tiktok`,
+  feed_tiktok: `${API}?domain=tiktok.com&limit=100&page=1`,
+  feed_tiktokshop: `${API}?campaign=${'6648523843406889655'}&limit=100&page=1`,
+  tiktok_v2_discount: 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds?limit=100&page=1&sort=discount'
  };
  for (const [k, u] of Object.entries(urls)) {
   const r = await page(u, token).catch(e => ({http: 'ERR', rows: [], keys: [String(e.message).slice(0, 60)]}));
