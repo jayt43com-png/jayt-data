@@ -8,11 +8,13 @@ const SACH = /s[aá]ch|book|fahasa|kim\s*đ?d?[oồ]ng|nh[aã]\s*nam|ph[uư][oơ
 const get = async u => { const r = await fetch(u, {headers: H, signal: AbortSignal.timeout(30000)}); if (r.status !== 200) throw Error('HTTP_' + r.status); return r.json(); };
 const camps = [];
 for (let page = 1; page <= 10; page++) {
-  const j = await get(`https://api.accesstrade.vn/v1/campaigns?approval=successful&limit=100&page=${page}`);
+  const j = await get(`https://api.accesstrade.vn/v1/campaigns?limit=100&page=${page}`);
+  if (page === 1) console.log('SACH_KHOA ' + JSON.stringify({khoa: Object.keys(j || {}), total: j?.total ?? null, mau: Array.isArray(j?.data) && j.data[0] ? Object.keys(j.data[0]) : null}));
   const d = Array.isArray(j.data) ? j.data : [];
   camps.push(...d);
   if (d.length < 100) break;
 }
+console.log('SACH_DUYET ' + JSON.stringify(camps.reduce((a, c) => (a[String(c.approval ?? c.status)] = (a[String(c.approval ?? c.status)] || 0) + 1, a), {})));
 const sach = camps.filter(c => SACH.test([c.name, c.merchant, c.url, c.category, c.sub_category].join(' ')));
 const out = [];
 for (const c of sach.slice(0, 12)) {
