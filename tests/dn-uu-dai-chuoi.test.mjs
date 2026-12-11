@@ -33,9 +33,15 @@ test('YN-02: chuoi chua co chien dich di qua /go/chuoi-<id> trong so; toi da 3 u
  const { SO_CHUOI, loiNgan } = await import('../lib/dn-uu-dai-chuoi.mjs');
  const gogi = (o = {}) => hl({ id: 'vp:gogi:' + (o.n || 1), chain_id: 'gogi', chain_name: 'GoGi', promo_badge: 'Giảm 50.000đ · thành viên · hạn 31/12', title: 'Giảm 50K/khách khi dùng Buffet Xèo Xèo', conditions: 'Áp dụng giá vé Buffet người lớn.', expires_at: '2026-12-31', ...o });
  const [r] = dnUuDaiChuoi({ items: [gogi()] }, now);
- assert.equal(r.go, '/go/chuoi-gogi'); assert.equal(r.campaign, null); assert.equal(r.tom_tat, 'GoGi bớt 50.000đ, hết 31/12');
+ assert.equal(r.go, '/go/chuoi-gogi'); assert.equal(r.campaign, null); assert.equal(r.tom_tat, 'GoGi bớt 50.000đ, hạn 31/12');
  assert.ok(/^https:\/\//.test(SO_CHUOI.gogi.dich));
  for (const x of Object.values(SO_CHUOI)) assert.ok(x.chi_zalo ? /^\/go\//.test(x.go) : /^https:\/\/[^/?#]+\.[a-z]{2,}(\/|$)/.test(x.dich), x.id);
  assert.equal(dnUuDaiChuoi({ items: [1, 2, 3, 4, 5].map((n) => gogi({ n })) }, now).length, 3);
- assert.equal(loiNgan('Giảm 20%'), 'bớt 20%'); assert.equal(loiNgan('Mua 1 tặng 1'), 'mua 1 tặng 1');
+ assert.equal(loiNgan('Giảm 20%'), 'bớt 20%'); assert.equal(loiNgan('Mua 1 tặng 1'), 'mua 1 tặng 1'); assert.equal(loiNgan('Combo 118.000đ'), null);
+});
+test('M7 12/12: tom_tat co "cho hoa don tu X"; khong ra so thi de trong', async () => {
+ const { tomTat } = await import('../lib/dn-uu-dai-chuoi.mjs');
+ assert.equal(tomTat('Katinat', 'Giảm 40K', '2026-12-31', 'Giảm 40K cho đơn từ 120K khi trả bằng thẻ tín dụng VIB', ''), 'Katinat bớt 40.000đ cho hóa đơn từ 120.000đ, hạn 31/12');
+ assert.equal(tomTat('Highlands Coffee', 'Giảm 30K', '2026-12-30', 'Giảm 30K cho hoá đơn từ 135K', ''), 'Highlands Coffee bớt 30.000đ cho hóa đơn từ 135.000đ, hạn 30/12');
+ assert.equal(tomTat("Domino's Pizza", 'Combo 118.000đ', '2026-12-31', 'Deal Đôi', ''), '');
 });
