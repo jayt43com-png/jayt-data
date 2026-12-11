@@ -72,7 +72,7 @@ async function chay() {
   const KEY = String(process.env.KHACH_THAY_KEY || '').trim();
   if (!RELAY || !KEY) throw Error('thiếu KHACH_THAY_RELAY / KHACH_THAY_KEY');
   const qua = (path, opt = {}) => fetch(RELAY + '/?u=' + encodeURIComponent(path), {...opt, headers: {'x-jayt-key': KEY, ...(opt.headers || {})}});
-  const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status); return r.json(); };
+  const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status + ' cf-mitigated=' + (r.headers.get('cf-mitigated') || '-') + ' upstream=' + (r.headers.get('x-upstream-status') || 'relay') + ' ' + (await r.text()).slice(0, 120).replace(/\s+/g, ' ')); return r.json(); };
 
   const snap = await json('/studio-api/snapshot');
   const ke = await json('/studio-api/studio/commerce/shelf/deals');

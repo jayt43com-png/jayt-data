@@ -28,7 +28,7 @@ export default {
       },
     });
     const h = new Headers();
-    for (const k of ['content-type', 'cache-control', 'location', 'last-modified', 'etag']) {
+    for (const k of ['content-type', 'cache-control', 'location', 'last-modified', 'etag', 'cf-mitigated']) {
       const v = r.headers.get(k);
       if (v) h.set(k, v);
     }
