@@ -1,0 +1,61 @@
+name: JayT nhu cau khach (tong hop luot bam /go moi ngay)
+
+# 11/12 M3 (TDH): doc D1 click_daily (gop theo ngay, khong dinh danh) -> jayt_kv nhu-cau:<ngay>, nhu-cau:moi-nhat.
+# Bo do: 24 gio khong co dong click_daily moi -> MOT Issue nhan nhu-cau (tu dong khi co lai). Workflow chi do khi bo do hong.
+
+on:
+  schedule:
+    - cron: '10 17 * * *'
+    - cron: '10 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: nhu-cau
+  cancel-in-progress: false
+
+jobs:
+  tong-hop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/nhu-cau.test.mjs
+      - name: Tong hop nhu cau, ghi jayt_kv
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+        run: node scripts/nhu-cau.mjs --write-d1
+      - name: Bo do 24 gio -> Issue nhu-cau
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          f=state/cloud-deploy/nhu-cau.json
+          v=$(node -p "try{require('./$f').verdict}catch{'HONG'}")
+          echo "verdict=$v"
+          gh label create nhu-cau --color 0E8A16 --description "Bo dem bam /go khong ghi" 2>/dev/null || true
+          n=$(gh issue list --label nhu-cau --state open --json number --jq '.[0].number')
+          if [ "$v" = "OK" ]; then
+            [ -n "$n" ] && gh issue close "$n" --comment "Co lai dong click_daily. $RUN_URL" || true
+            exit 0
+          fi
+          body=$(node -p "try{const j=require('./$f');'LOI: '+j.ly_do+' (so dong '+j.so_dong+')'}catch{'Bo do nhu-cau hong'}")
+          body="$body
+          $RUN_URL"
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label nhu-cau --title "Bo dem bam /go khong ghi (nhu cau khach)" --body "$body"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: nhu-cau
+          path: state/cloud-deploy/nhu-cau.json
+          if-no-files-found: ignore
