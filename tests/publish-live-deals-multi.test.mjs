@@ -102,3 +102,19 @@ test('thu tu ghi: san it dong ghi truoc (rowid nho hon), khong bo dong nao', asy
   assert.equal(r.written, 330);
   assert.equal(db.prepare('SELECT platform FROM live_deals_multi ORDER BY rowid LIMIT 1').get().platform, 'TikTok');
 });
+
+test('publishKvDeals: ghi deals:<san>, gop mon cu con tuoi khi giam qua 10%, giam sau len truoc', async () => {
+  const {publishKvDeals} = await import('../scripts/publish-live-deals-multi.mjs');
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE jayt_kv (key TEXT PRIMARY KEY, payload TEXT, generated_at TEXT, source TEXT, updated_at TEXT)');
+  const q = async (sql, p = []) => /^SELECT/.test(sql) ? {results: db.prepare(sql).all(...p)} : (db.prepare(sql).run(...p), {results: []});
+  const mk = (n, at, off = 0) => Array.from({length: n}, (_, i) => ({id: 'l' + (i + off), platform: 'Lazada', observed_at: at, payload: JSON.stringify({id: 'l' + (i + off), discountRate: i % 60})}));
+  const r1 = await publishKvDeals(q, mk(200, '2026-12-11T01:00:00.000Z'), '2026-12-11T01:00:00.000Z');
+  assert.equal(r1.lazada.after, 200);
+  const r2 = await publishKvDeals(q, mk(50, '2026-12-11T02:00:00.000Z', 500), '2026-12-11T02:00:00.000Z');
+  assert.equal(r2.lazada.merged, 200); assert.equal(r2.lazada.after, 250);
+  const p = JSON.parse(db.prepare("SELECT payload FROM jayt_kv WHERE key='deals:lazada'").get().payload);
+  assert.equal(p.items[0].discountRate >= p.items[1].discountRate, true);
+  const r3 = await publishKvDeals(q, mk(50, '2026-12-13T02:00:00.000Z', 900), '2026-12-13T02:00:00.000Z');
+  assert.equal(r3.lazada.merged, 0); // mon cu qua 24 gio khong gop
+});

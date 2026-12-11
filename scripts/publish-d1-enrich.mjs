@@ -66,8 +66,17 @@ async function main() {
  r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
- const fit = fitSnapshotBudget(payload);
- const text = JSON.stringify(payload);
+ let fit = fitSnapshotBudget(payload);
+ let text = JSON.stringify(payload);
+ // 11/12 TĐH: cắt chi tiết rồi vẫn vượt 3 MiB thì KHÔNG chặn cả gói: hoãn phần deal-có-mã vừa thêm (không bỏ món đang có), log deferred, mở Issue goi-day.
+ if (snapshotTooLarge(text) && couponDeals.ids?.length) {
+  const drop = new Set(couponDeals.ids), shelf = (snap.shelves || []).find(s => s?.id === 'deals');
+  if (shelf) shelf.items = shelf.items.filter(x => !drop.has(x?.id));
+  couponDeals.deferred = couponDeals.ids.length; couponDeals.added = 0; delete couponDeals.ids;
+  fit = fitSnapshotBudget(payload); text = JSON.stringify(payload);
+  if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm; gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
+ }
+ if (couponDeals.ids) delete couponDeals.ids;
  const couponBy = {};
  for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
  const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};

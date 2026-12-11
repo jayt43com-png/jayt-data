@@ -119,6 +119,42 @@ export async function publishRows(query, rows, publishedAt) {
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
   return {written, skip, merge, curBy, hidden};
 }
+// 11/12 M1 (Chủ tịch duyệt bảng jayt_kv, TĐH tạo): mỗi lượt ghi deals:<sàn> = toàn bộ deal còn sống của sàn, để Worker đọc theo sàn (nới gốc trần 800 dòng / cắt gói lite).
+// Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
+export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok', Tiki: 'tiki', CellphoneS: 'cellphones'};
+export const KV_MAX_BYTES = 1000 * 1000;
+export async function publishKvDeals(query, rows, publishedAt, skip = new Set()) {
+  const out = {};
+  const nowMs = Date.parse(publishedAt), fresh = x => nowMs - Date.parse(x?.observed_at || x?.observedAt || 0) <= 86400000;
+  for (const [platform, slug] of Object.entries(KV_PLATFORM)) {
+    if (skip.has(platform)) { out[slug] = {status: 'HELD'}; continue; }
+    const items = [];
+    for (const r of rows) if (r.platform === platform) { try { items.push({...JSON.parse(r.payload), observed_at: r.observed_at}); } catch {} }
+    if (!items.length) { out[slug] = {status: 'NO_ROWS'}; continue; }
+    const key = 'deals:' + slug;
+    let old = [];
+    try { const p = JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', [key])).results?.[0]?.payload || '{}'); old = Array.isArray(p.items) ? p.items : []; } catch {}
+    let merged = 0;
+    if (old.length >= 10 && items.length < old.length * MERGE_BELOW) {
+      const have = new Set(items.map(x => x.id));
+      for (const x of old) if (x?.id && !have.has(x.id) && fresh(x)) { items.push(x); have.add(x.id); merged++; }
+    }
+    items.sort((a, b) => (Number(b.discountRate) || 0) - (Number(a.discountRate) || 0));
+    let payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, items});
+    let bytes = Buffer.byteLength(payload), compact = false;
+    // Quá 1 MB: không bỏ món nào; coupons_applicable (≈2,4 KB/món) đổi thành coupon_ids, chi tiết mã đọc ở khóa ma:<sàn> (M2). best_coupon giữ nguyên.
+    if (bytes > KV_MAX_BYTES) {
+      for (const x of items) if (Array.isArray(x.coupons_applicable)) { x.coupon_ids = x.coupons_applicable.map(c => c?.voucher_id || c?.id || c?.code).filter(Boolean); delete x.coupons_applicable; }
+      payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, compact: 'coupon_ids', items});
+      bytes = Buffer.byteLength(payload); compact = true;
+    }
+    if (bytes > KV_MAX_BYTES) { out[slug] = {status: 'TOO_LARGE_KEPT_OLD', count: items.length, bytes, before: old.length}; continue; }
+    await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
+      [key, payload, publishedAt, 'publish-live-deals-multi', new Date().toISOString()]);
+    out[slug] = {status: 'WRITTEN', before: old.length, after: items.length, merged, bytes, compact};
+  }
+  return out;
+}
 // 10/12 M3: may kiem nong (deal-heat-recheck) doc trang san, an mon het hang / tang gia, sua gia lech. Vong 2 gio ghi
 // INSERT OR REPLACE tu nguon cu se dua mon do tro lai. Giu ket luan cua may kiem 24 gio: mon da an thi khong ghi lai,
 // mon da sua gia ma nguon van ra gia cu thi giu gia da kiem.
@@ -179,6 +215,9 @@ async function main() {
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
   const {written, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  let kv = {};
+  try { kv = await publishKvDeals(query, heat.rows, publishedAt, skip); } catch (e) { kv = {error: String(e?.message || e).slice(0, 160)}; }
+  console.log('KV_DEALS ' + JSON.stringify(kv));
   let goAliases = 0;
   try { goAliases = await publishGoAliases(query, heat.rows.filter(r => !skip.has(r.platform)), publishedAt); } catch (e) { console.error('go aliases skipped', e?.message || e); }
   const liveRoutes = extractLiveDealsRoutes(bundle);
