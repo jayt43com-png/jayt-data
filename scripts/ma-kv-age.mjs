@@ -19,7 +19,8 @@ if (process.argv[1] && process.argv[1].endsWith('ma-kv-age.mjs')) {
   const config = await readFile('wrangler.toml', 'utf8');
   const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
-  last = ((await query("SELECT MAX(updated_at) AS u FROM jayt_kv WHERE key LIKE 'ma:%'")).results || [])[0]?.u ?? null;
+  // 12/12 M2 (TĐH ngân sách D1): LIKE 'ma:%' quét cả bảng (~920 dòng/lần, ~64 lần/3 giờ do workflow_run). Đọc thẳng 5 khóa chính = 5 dòng.
+  last = ((await query("SELECT MAX(updated_at) AS u FROM jayt_kv WHERE key IN ('ma:shopee', 'ma:lazada', 'ma:tiktok', 'ma:tiki', 'ma:cellphones')")).results || [])[0]?.u ?? null;
  } catch (e) { console.log('MA_KV_AGE read error ' + String(e?.message || e).slice(0, 100)); }
  const d = decideSkip(last, Date.now(), min);
  console.log('MA_KV_AGE ' + JSON.stringify({last, ...d, min_minutes: min}));

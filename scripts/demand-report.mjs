@@ -39,7 +39,7 @@ if (process.argv[1]?.endsWith('demand-report.mjs')) {
   try { const p = JSON.parse(r.payload); if (!p.hiddenReason) items.push({...p, platform: r.platform}); } catch {}
  }
  const liveCount = items.length;
- for (const r of (await query("SELECT payload FROM jayt_kv WHERE key LIKE 'deals:%'")).results || []) {
+ for (const r of (await query("SELECT payload FROM jayt_kv WHERE key IN ('deals:shopee', 'deals:lazada', 'deals:tiktok', 'deals:tiki', 'deals:cellphones')")).results || []) {
   try { const p = JSON.parse(r.payload); for (const it of p.items || []) items.push({...it, platform: it.platform || p.platform}); } catch {}
  }
  const out = {at: new Date().toISOString(), nguon: {live_deals_multi: liveCount, khoa_deals: items.length - liveCount}, ...demandTable(items, compileGroups(loadDemandConfig().groups))};
