@@ -14,3 +14,16 @@ jobs:
           node-version: '22'
       - name: do nguon (chi doc, gap chan thi dung host)
         run: node scripts/m4-flash-probe.mjs
+      - name: luu trang de soi cau truc (chi trang cong khai)
+        run: |
+          mkdir -p probe
+          UA='Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
+          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://www.lazada.vn/wow/i/vn/LandingPage/flashsale' -o probe/lazada-flash.html || true
+          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://tiki.vn/deal-hot' -o probe/tiki-deal-hot.html || true
+          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://cellphones.com.vn/' -o probe/cps-home.html || true
+          ls -la probe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m4-flash-probe
+          path: probe/
+          retention-days: 3
