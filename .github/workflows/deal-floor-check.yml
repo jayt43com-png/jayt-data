@@ -55,7 +55,8 @@ jobs:
         # 11/12 M1: moi lan doc ~16.700 dong deal_feed (1,2 trieu dong/ngay). Vong may da chay ngay sau khi cap nhat feed; o day chi luoi an toan 6 gio/lan.
         # 11/12 M3: dong nay tung la chuoi tron chua ": " -> YAML hong, lich hang gio ngung tu 21:32Z 10/12. Giu khoi "|".
         run: |
-          if [ $(( 10#$(date -u +%H) % 6 )) -eq 0 ]; then
+          # 11/12 M1 (TĐH P0 ngân sách D1): quét đủ bảng chỉ 1 lần/ngày (20h UTC = 03h VN); vòng mây quét phần mới 4 giờ qua chỉ mục observed_at.
+          if [ "$(date -u +%H)" = "20" ]; then
             node scripts/deal-feed-strike-guard.mjs
           else
             echo "bo qua - vong may da chay strike-guard"
