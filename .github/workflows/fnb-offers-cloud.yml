@@ -30,6 +30,20 @@ jobs:
         with:
           node-version: '20'
 
+      # 11/12 M5 lo 2: Chromium headless cho nguon dung uu dai bang JS (render: true)
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+      - name: Cai Chromium
+        run: |
+          PW_ROOT="$HOME/.cache/jayt-playwright"; mkdir -p "$PW_ROOT"
+          [ -f "$PW_ROOT/package.json" ] || printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          [ -d "$PW_ROOT/node_modules/playwright" ] || npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
       - name: Kiểm tra tái dùng PasGo venue-promos từ nhánh at-scan
         id: pasgo
         env:
@@ -57,13 +71,14 @@ jobs:
           echo "Chua tim thay tep PasGo venue-promos, tiep tuc quet nguon truc tiep."
 
       - name: Chạy kiểm thử ngoại tuyến trước khi quét
-        run: node --test tests/fnb-offers-cloud.test.mjs
+        run: node --test tests/fnb-offers-cloud.test.mjs tests/fnb-lo1-bo-doc.test.mjs tests/fnb-lo2-trinh-duyet.test.mjs
 
       - name: Quét ưu đãi ăn uống, cafe, giải trí, phim, buffet Đà Nẵng
         env:
           CF_FETCH_RELAY_URL: ${{ secrets.CF_FETCH_RELAY_URL }}
           CF_FETCH_RELAY_TOKEN: ${{ secrets.CF_FETCH_RELAY_TOKEN }}
           PASGO_VENUE_PROMOS_PATH: ${{ steps.pasgo.outputs.path }}
+          PW_ROOT: /home/runner/.cache/jayt-playwright
           FNB_DUMP_DIR: /tmp/fnb-dump
         id: quet
         # 11/12 M5: nguon ra 0 uu dai -> rc=3; van luu du lieu cac nguon khac, buoc cuoi moi do + ghi Issue

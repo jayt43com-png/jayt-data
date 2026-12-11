@@ -1494,7 +1494,72 @@ async function fetchViaCfRelay(targetUrl, relay, { fetchImpl = fetch, timeoutMs 
   }
 }
 
+// 11/12 M5 lo 2: trang dung uu dai bang JS (GGG, ZaloPay, Grab...) -> mo bang Chromium headless tren runner (PW_ROOT).
+// Ton trong robots.txt, gap trang kiem tra/captcha thi bao chan va dung, khong vuot; khong gia trinh duyet.
+let _trinhDuyet = null;
+const _robotsCache = new Map();
+
+export function robotsChoPhep(robotsTxt, pathname) {
+  let apDung = false;
+  const cam = [];
+  const cho = [];
+  for (const raw of String(robotsTxt || '').split(/\r?\n/)) {
+    const line = raw.replace(/#.*/, '').trim();
+    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
+    if (!m) continue;
+    const k = m[1].toLowerCase();
+    const v = m[2].trim();
+    if (k === 'user-agent') apDung = v === '*';
+    else if (apDung && k === 'disallow' && v) cam.push(v);
+    else if (apDung && k === 'allow' && v) cho.push(v);
+  }
+  const khop = (rules) => rules.filter((r) => pathname.startsWith(r.replace(/\*.*$/, ''))).reduce((a, r) => Math.max(a, r.length), -1);
+  return khop(cho) >= khop(cam);
+}
+
+async function renderPage(url, { timeoutMs = 30000 } = {}) {
+  const t0 = Date.now();
+  const base = { ok: false, http: null, ms: 0, url, finalUrl: url, text: '', blocked: false, via: 'render', error: null };
+  if (!process.env.PW_ROOT) return { ...base, error: 'Chua co PW_ROOT (Chromium) tren runner' };
+  if (isBlockedAffiliateOrShortenerUrl(url) || !isSafePublicHttpsUrl(url)) return { ...base, blocked_affiliate: true, error: 'URL khong an toan' };
+  const u = new URL(url);
+  if (!_robotsCache.has(u.origin)) {
+    const r = await fetchDirectSafe(`${u.origin}/robots.txt`, { timeoutMs: 10000 });
+    _robotsCache.set(u.origin, r.http === 200 ? r.text : '');
+  }
+  if (!robotsChoPhep(_robotsCache.get(u.origin), u.pathname)) return { ...base, error: 'robots.txt cam duong dan nay' };
+  try {
+    if (!_trinhDuyet) {
+      const { createRequire } = await import('node:module');
+      const req = createRequire(`${process.env.PW_ROOT.replace(/\/$/, '')}/package.json`);
+      _trinhDuyet = await req('playwright').chromium.launch({ headless: true });
+    }
+    const ctx = await _trinhDuyet.newContext({ locale: 'vi-VN' });
+    const page = await ctx.newPage();
+    try {
+      const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
+      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await page.mouse.wheel(0, 4000).catch(() => {});
+      await page.waitForTimeout(1500);
+      const text = await page.content();
+      const http = res ? res.status() : null;
+      const blocked = detectBlocked(http, text);
+      return { ...base, ok: http === 200 && !blocked, http, finalUrl: page.url(), text, blocked, ms: Date.now() - t0 };
+    } finally {
+      await ctx.close().catch(() => {});
+    }
+  } catch (e) {
+    return { ...base, http: 'ERR', error: String(e?.message || e).slice(0, 160), ms: Date.now() - t0 };
+  }
+}
+
+export async function dongTrinhDuyet() {
+  if (_trinhDuyet) await _trinhDuyet.close().catch(() => {});
+  _trinhDuyet = null;
+}
+
 export async function safeFetchText(url, opts = {}) {
+  if (opts.render) return renderPage(url, opts);
   const direct = await fetchDirectSafe(url, opts);
   if (direct.blocked_affiliate || direct.blocked_ssrf) return direct;
   const shouldTryRelay = Boolean(
@@ -1600,7 +1665,7 @@ export async function crawlSource(source, opts = {}) {
     fetchImpl,
     timeoutMs,
     relay,
-    allowCfRelay: Boolean(source.allow_cf_relay),
+    allowCfRelay: Boolean(source.allow_cf_relay), render: Boolean(source.render),
   });
   report.via = firstRes.via;
   report.http = firstRes.http;
@@ -1632,7 +1697,7 @@ export async function crawlSource(source, opts = {}) {
       fetchImpl,
       timeoutMs,
       relay,
-      allowCfRelay: Boolean(source.allow_cf_relay),
+      allowCfRelay: Boolean(source.allow_cf_relay), render: Boolean(source.render),
     });
     if (!pageRes.ok) continue;
     report.pages_scanned += 1;
@@ -1679,7 +1744,7 @@ export async function crawlSource(source, opts = {}) {
       fetchImpl,
       timeoutMs,
       relay,
-      allowCfRelay: Boolean(source.allow_cf_relay),
+      allowCfRelay: Boolean(source.allow_cf_relay), render: Boolean(source.render),
     });
     if (!detailRes.ok) continue;
     report.detail_pages_scanned += 1;
@@ -2068,6 +2133,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     delayMs: cli.delayMs,
     tryBlockedDirect: cli.tryBlockedDirect,
   });
+  await dongTrinhDuyet();
 
   await mkdir(dirname(cli.out), { recursive: true });
   await writeFile(cli.out, `${JSON.stringify(result, null, 2)}\n`, 'utf8');

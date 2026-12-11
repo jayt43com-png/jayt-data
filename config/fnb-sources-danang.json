@@ -39,9 +39,10 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
-      "every_hours": 6,
-      "trang_thai_doc": "can_trinh_duyet"
+      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "kichi",
@@ -51,9 +52,10 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
-      "every_hours": 6,
-      "trang_thai_doc": "can_trinh_duyet"
+      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "hutong",
@@ -69,22 +71,28 @@
       "id": "zalopay",
       "brand": "ZaloPay",
       "category": "vi_dien_tu",
-      "url": "https://zalopay.vn/khuyen-mai",
+      "url": "https://zalopay.vn/khuyen-mai/an-uong",
       "scope": "national_digital",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=103). Tong hop uu dai cafe, phim, an uong toan quoc."
+      "note": "12/12 M5 lo 2: danh sach uu dai tai bang JS (Strapi) -> mo bang Chromium, muc An uong.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "pizzahut",
       "brand": "Pizza Hut",
       "category": "an_uong",
-      "url": "https://www.pizzahut.vn/khuyen-mai",
+      "url": "https://pizzahut.vn/",
       "scope": "has_da_nang",
       "probe_status": "live_404_body",
       "allow_404_body": true,
       "allow_cf_relay": false,
-      "note": "Do run 47915679213 HTTP 404 nhung noi dung co money=6, fnb=105. Co chi nhanh Da Nang."
+      "note": "12/12 M5 lo 2: /khuyen-mai 404 -> mo trang chu bang Chromium de tim noi chua uu dai.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "thecoffeehouse",
@@ -116,7 +124,10 @@
       "scope": "national_digital",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=4). Loc rieng uu dai GrabFood va an uong."
+      "note": "12/12 M5 lo 2: trang promo dung bang JS -> mo bang Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "kfc",
@@ -187,9 +198,12 @@
       "category": "an_uong",
       "url": "https://jollibee.com.vn/khuyen-mai",
       "scope": "has_da_nang",
-      "probe_status": "blocked_github",
+      "probe_status": "retest_render",
       "allow_cf_relay": true,
-      "note": "Bi chan 403 BLOCKED tu IP GitHub. Co nhieu cua hang Da Nang."
+      "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "dominos",
@@ -197,9 +211,12 @@
       "category": "an_uong",
       "url": "https://dominos.vn/promotion",
       "scope": "has_da_nang",
-      "probe_status": "blocked_github",
+      "probe_status": "retest_render",
       "allow_cf_relay": true,
-      "note": "Bi chan 403 BLOCKED tu IP GitHub. Co cua hang tai Da Nang."
+      "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "sumobbq",
@@ -229,9 +246,10 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "11/12 M5 lo 1: trang Next.js cua Golden Gate dung trang uu dai o trinh duyet qua GraphQL external.ggg.systems/proxy/brand-pcms; HTML may doc khong co uu dai. Can buoc doc bang trinh duyet headless tren runner (lo sau). Doc 6 gio/lan.",
-      "every_hours": 6,
-      "trang_thai_doc": "can_trinh_duyet"
+      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "isushi",
@@ -291,9 +309,10 @@
       "category": "an_uong",
       "url": "https://popeyes.vn/promotion.html",
       "scope": "has_da_nang",
-      "probe_status": "candidate_new",
+      "probe_status": "blocked_github",
       "allow_cf_relay": false,
-      "note": "De xuat moi (an uong): co chi nhanh Da Nang, khuyen mai mua 1 tang 1 dinh ky."
+      "note": "12/12 M5 lo 2: 403 tu IP GitHub -> chan, dung, khong vuot.",
+      "trang_thai_doc": "chan"
     },
     {
       "id": "phuclong_km",
@@ -343,21 +362,27 @@
       "id": "trungnguyen_legend",
       "brand": "Trung Nguyên Legend",
       "category": "cafe",
-      "url": "https://trungnguyenlegend.com/tin-tuc-su-kien/",
+      "url": "https://trungnguyenlegend.com/",
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (cafe): he thong Trung Nguyen Legend va E-Coffee tai Da Nang."
+      "note": "12/12 M5 lo 2: /tin-tuc-su-kien 404 -> mo trang chu bang Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "congcaphe",
       "brand": "Cộng Cà Phê",
       "category": "cafe",
-      "url": "https://congcaphe.com/news",
+      "url": "https://congcaphe.com/",
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (cafe): co chi nhanh Bach Dang va Nguyen Thai Hoc, Da Nang."
+      "note": "12/12 M5 lo 2: /news 404 -> mo trang chu bang Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "phela",
@@ -439,7 +464,10 @@
       "scope": "national_digital",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (vi dien tu): nhieu voucher cafe, tra sua, an uong toan quoc."
+      "note": "12/12 M5 lo 2: trang /khuyen-mai la bai blog; mo bang Chromium xem co danh sach uu dai.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 4
     },
     {
       "id": "shopeepay",
@@ -449,7 +477,9 @@
       "scope": "national_digital",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (vi dien tu): voucher ShopeeFood, cafe, xem phim toan quoc."
+      "note": "12/12 M5 lo 2: trang ghi \"Hien khong co bai viet khuyen mai\" -> \"khong co\", doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "vib",
