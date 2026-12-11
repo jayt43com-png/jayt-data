@@ -6,8 +6,13 @@ name: JayT may dang Telegram (5 khung gio VN)
 # Bo bai hoac gui loi -> ghi vao MOT Issue nhan bai-dang. Khong in token hay id dich.
 
 on:
-  # 11/12 TDH: DUNG - marketing/dang bai giao Antigravity V3 (NOI_LAM_VIEC.md). Lich da tat, chi con chay tay.
-  # Bat lai: them schedule cron '50 0 * * *', '20 3 * * *', '35 4 * * *', '20 7 * * *', '35 12 * * *'.
+  # 11/12 Chu tich duyet dang vao kenh. Chu: Antigravity V3 (NOI_LAM_VIEC.md).
+  schedule:
+    - cron: '50 0 * * *'
+    - cron: '20 3 * * *'
+    - cron: '35 4 * * *'
+    - cron: '20 7 * * *'
+    - cron: '35 12 * * *'
   workflow_dispatch:
     inputs:
       khung:
