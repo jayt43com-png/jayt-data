@@ -59,3 +59,18 @@ test('khong co ke hoac khong co dnQuan thi khong loi', () => {
  const s = {shelves: [{id: 'danang-coffee', items: [{id: 'a', title: 'A'}]}]};
  assert.equal(ganKe(s, now), 0);
 });
+
+test('DN-02: open_label dong bang "Mo den 23:30" ghi lai thanh khung de giao dien tinh song', async () => {
+  const { khungMoiNgay, ganKe } = await import('../lib/dn-ke-hop-tui.mjs');
+  assert.equal(khungMoiNgay('06:30-23:30'), '06:30 - 23:30');
+  assert.equal(khungMoiNgay('Mo-Su 07:00-23:30'), '07:00 - 23:30');
+  assert.equal(khungMoiNgay('07:00-14:00,17:00-22:00'), '07:00 - 14:00, 17:00 - 22:00');
+  assert.equal(khungMoiNgay('Mo-Fr 07:00-17:00'), null);
+  assert.equal(khungMoiNgay(''), null);
+  const snap = { shelves: [{ id: 'danang-coffee', items: [{ id: 'hl', title: 'Highlands Coffee', opening_hours: '06:30-23:30', open_label: 'Mở đến 23:30', open_now: true, open_until: '23:30' }] }],
+    dnUuDaiChuoi: { items: [{ chain: 'highlands', name: 'Highlands Coffee', badge: 'Mua 1 tặng 1', han: '2099-12-30', go: '/go/brand-highlands-zalo' }] } };
+  ganKe(snap, Date.parse('2026-12-12T00:00:00Z'));
+  const it = snap.shelves[0].items.find((x) => x.id === 'hl');
+  assert.equal(it.open_label, '06:30 - 23:30');
+  assert.equal(it.open_now, undefined);
+});
