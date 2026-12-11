@@ -152,7 +152,8 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
  // 11/12 TĐH: máy dò :23 bốc ngẫu nhiên 3 link (trước 1 link cố định theo giờ); tới được khi >= 1 link tới sàn
  const links = await affLinksFromD1({n: 3});
  if (links.length) { const s = await sampleAffLinks(links, {gapMs: 3000}); gh.aff = {hops: `${s.reached}/${s.n} ` + s.rows.map(r => r.hops).join(' | '), reached: s.reached > 0}; if (gh.aff.reached) gh.calls.push({ua: 'android', target: 'https://cellphones.com.vn/aff-chain', status: 200, location: '', body: 'aff chain'}); }
- const sources = [gh, await probeWorker()];
+ // 11/12 soát M6: /cps-probe sinh 4 lượt affiliate mỗi lần -> chỉ gọi Worker khi runner GitHub không tới được sàn.
+ const sources = sourceReaches(gh) === true ? [gh] : [gh, await probeWorker()];
  const v = verdict(sources);
  for (const s of sources) console.log('CPS_PROBE ' + JSON.stringify(s));
  console.log('CPS_VERDICT ' + JSON.stringify({at: new Date().toISOString(), ...v, aff: gh.aff ? gh.aff.hops : 'NO_D1_LINK'}));

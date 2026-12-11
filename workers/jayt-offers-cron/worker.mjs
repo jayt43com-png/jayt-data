@@ -2,7 +2,7 @@
 // Lấy hộ (từ IP Cloudflare) các trang ưu đãi công khai mà IP GitHub bị chặn (dorabot 403, iPrice lúc được lúc 403).
 // Job tiktok-offers / lazada-offers trên vòng mây GitHub gọi /raw?u=<URL> rồi đi qua đúng bộ đọc + cổng của chúng
 // (chỉ nhận mã có số tiền/trần + hạn thật; dưới ngưỡng thì HELD, không ghi đè bản cũ).
-// Chỉ phục vụ 2 host cố định iprice.vn và dorabot.io/ma-giam-gia/ (không phải proxy mở). Không lưu trữ, không ghi/đọc D1, không dùng lịch cron
+// /raw chỉ phục vụ 2 host cố định iprice.vn và dorabot.io/ma-giam-gia/ (không phải proxy mở); /probe và /cps-probe chỉ gọi URL cố định trong mã, không nhận URL từ ngoài. Không lưu trữ, không ghi/đọc D1, không dùng lịch cron
 // (khóa API không có quyền KV; tạo bảng D1 mới bị cấm) => dữ liệu luôn lấy mới lúc vòng mây chạy.
 export const SOURCES = Object.freeze({
  dorabot_tiktok: 'https://dorabot.io/ma-giam-gia/tiktok-shop/',
@@ -37,27 +37,31 @@ export async function grab(url, fetchImpl = fetch) {
 }
 
 // 11/12 TĐH: bắt buộc khóa bí mật (Worker secret OFFER_KEY = GitHub secret JAYT_OFFER_KEY) qua header x-jayt-key; thiếu/sai => 404 như không tồn tại.
-export function keyOk(req, env) {
+// 11/12 soát M6: băm SHA-256 cả hai rồi so từng byte (độ dài cố định 32) -> không lộ độ dài khóa qua thời gian phản hồi.
+export async function keyOk(req, env) {
  const want = env && env.OFFER_KEY, got = req.headers.get('x-jayt-key') || '';
- if (!want || got.length !== want.length) return false;
- let d = 0; for (let i = 0; i < want.length; i++) d |= want.charCodeAt(i) ^ got.charCodeAt(i);
+ if (!want) return false;
+ const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+ const [a, b] = await Promise.all([h(want), h(got)]);
+ let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
  return d === 0;
 }
+const NO_STORE = {'cache-control': 'no-store'};
 
 export async function handle(req, env = {}, fetchImpl = fetch, now = Date.now()) {
  const u = new URL(req.url);
- if (!keyOk(req, env)) return new Response('not found', {status: 404});
+ if (!(await keyOk(req, env))) return new Response('not found', {status: 404});
  if (u.pathname === '/status') {
   const out = {};
   for (const [k, url] of Object.entries(SOURCES)) { const g = await grab(url, fetchImpl); out[k] = g.status; } // chỉ mã HTTP
-  return new Response(JSON.stringify(out), {headers: {'content-type': 'application/json'}});
+  return new Response(JSON.stringify(out), {headers: {...NO_STORE, 'content-type': 'application/json'}});
  }
  if (u.pathname === '/raw') {
   const want = u.searchParams.get('u') || '';
   if (!allowed(want)) return new Response('unknown source', {status: 404});
   const g = await grab(want, fetchImpl);
-  if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {'x-source-status': String(g.status)}});
-  return new Response(g.body, {headers: {'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});
+  if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {...NO_STORE, 'x-source-status': String(g.status)}});
+  return new Response(g.body, {headers: {...NO_STORE, 'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});
  }
  // 11/12 M1 (TĐH, M2 cho phép): dò sau ghi gói từ Cloudflare vì WAF chặn IP GitHub (403). Chỉ gọi đúng một URL cố định, 3 lần, trả mã HTTP + thời gian; không nhận URL từ ngoài.
  if (u.pathname === '/probe') {
@@ -68,17 +72,17 @@ export async function handle(req, env = {}, fetchImpl = fetch, now = Date.now())
    try { const r = await fetchImpl(PROBE_URL, {headers: {'user-agent': 'Mozilla/5.0 (compatible; JayT-probe/1.0)', 'cache-control': 'no-cache'}}); status = r.status; ray = r.headers.get('cf-ray') || ''; await r.arrayBuffer().catch(() => null); } catch { status = 0; }
    calls.push({status, ms: Date.now() - t0, ray: ray.slice(0, 24)});
   }
-  return new Response(JSON.stringify({url: PROBE_URL, at: new Date(now).toISOString(), calls}), {headers: {'content-type': 'application/json'}});
+  return new Response(JSON.stringify({url: PROBE_URL, at: new Date(now).toISOString(), calls}), {headers: {...NO_STORE, 'content-type': 'application/json'}});
  }
  // 11/12 M2 (TĐH 22:30): dò link CellphoneS từ Cloudflare (IP khác máy nhà/GitHub). URL cố định, mỗi URL 1 lần, không nhận URL từ ngoài.
  if (u.pathname === '/cps-probe') {
   const out = [];
   for (const [ua, target] of CPS_PROBES) {
    let status = 0, location = '', body = '';
-   try { const r = await fetchImpl(target, {redirect: 'manual', headers: {'user-agent': CPS_UA[ua], accept: 'text/html,application/json'}}); status = r.status; location = (r.headers.get('location') || '').slice(0, 160); body = (await r.text()).replace(/\s+/g, ' ').slice(0, 120); } catch (e) { body = 'FETCH_ERROR ' + String(e && e.message || e).slice(0, 80); }
+   try { const r = await fetchImpl(target, {redirect: 'manual', headers: {'user-agent': CPS_UA[ua], accept: 'text/html,application/json'}}); status = r.status; location = (r.headers.get('location') || '').slice(0, 160); body = (await r.text()).replace(/\s+/g, ' ').slice(0, 120); } catch { body = 'FETCH_ERROR'; }
    out.push({ua, target: target.slice(0, 120), status, location, body});
   }
-  return new Response(JSON.stringify({at: new Date(now).toISOString(), colo: (req.cf && req.cf.colo) || null, calls: out}), {headers: {'content-type': 'application/json'}});
+  return new Response(JSON.stringify({at: new Date(now).toISOString(), colo: (req.cf && req.cf.colo) || null, calls: out}), {headers: {...NO_STORE, 'content-type': 'application/json'}});
  }
  return new Response('not found', {status: 404});
 }
