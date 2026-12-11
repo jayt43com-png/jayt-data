@@ -4340,6 +4340,9 @@ export async function exportStudioBundle({
   }
  }
 
+ // 11/12 M2 (TDH, bao cao sang M3): checkedAt cua ma = gio doc nguon that (dong/tep), khong phai gio export.
+ // Truoc day ghi generatedAt nen ma nguon 10 gio van hien 'vua kiem'.
+ const srcTime = (...xs) => { for (const x of xs) { const ms = parseTimeMs(x); if (Number.isFinite(ms) && ms <= Date.now() + 60000) return new Date(ms).toISOString(); } return generatedAt; };
  const rawTikiRows = Array.isArray(tikiVouchersRaw?.rows) ? tikiVouchersRaw.rows : [];
  const extractTikiMinSpend = r => {
   const desc = String(r?.coupons?.[0]?.coupon_desc || r?.name || '').trim();
@@ -4410,7 +4413,7 @@ export async function exportStudioBundle({
     title: String(row.name || desc),
     platform: 'tiki',
     image: null,
-    source: {label: 'tiki.vn', url: tkSourceUrl, checkedAt: generatedAt, goPath: route.goPath},
+    source: {label: 'tiki.vn', url: tkSourceUrl, checkedAt: srcTime(row.seen_at, tikiVouchersRaw?.generatedAt), goPath: route.goPath},
     expiresAt: new Date(expMs).toISOString(),
     refresh_by: new Date(expMs).toISOString(),
     expires_at: new Date(expMs).toISOString(),
@@ -4552,7 +4555,7 @@ export async function exportStudioBundle({
      title: o.title,
      platform: 'lazada',
      image: null,
-     source: {label: String(o.source || 'lazada.vn'), url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: String(o.source || 'lazada.vn'), url: srcUrl, checkedAt: srcTime(o.observed_at, lzRaw.observed_at), goPath: route.goPath},
      expiresAt: expIso,
      refresh_by: expIso,
      expires_at: expIso,
@@ -4614,7 +4617,7 @@ export async function exportStudioBundle({
      : null;
     realItems.push({
      id: `cellphones:campaign-partner-${o.slug}`, rank: 1, title: o.title, platform: 'cellphones', image: null,
-     source: {label: srcLabel, url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: srcLabel, url: srcUrl, checkedAt: srcTime(o.observed_at, cpsRaw.observed_at), goPath: route.goPath},
      expiresAt: expIso, refresh_by: expIso, expires_at: expIso,
      reason: `Ưu đãi ${o.how === 'trả góp' ? 'trả góp' : 'thanh toán'}${o.partner ? ' qua ' + o.partner : ''}${minTxt}`,
      status: 'AVAILABLE', statusReason: 'PARTNER_OFFER_PAGE_READ', goPath: route.goPath, priceVnd: null,
@@ -4676,7 +4679,7 @@ export async function exportStudioBundle({
      title: o.title,
      platform: 'tiktokshop',
      image: null,
-     source: {label: String(o.source || 'tiktok.com'), url: srcUrl, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: String(o.source || 'tiktok.com'), url: srcUrl, checkedAt: srcTime(o.observed_at, ttRaw.observed_at), goPath: route.goPath},
      expiresAt: expIso,
      refresh_by: expIso,
      expires_at: expIso,

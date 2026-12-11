@@ -67,7 +67,7 @@ export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 
  for (const r of pickTikiRows(all)) acc[codeOf(r).toUpperCase()] = {row: r, seen_at: nowIso};
  // Drop codes not seen for 26 h (one full lap fits in 24 h).
  for (const [k, v] of Object.entries(acc)) if (!(nowMs - Date.parse(v?.seen_at) < 26 * 3600e3)) delete acc[k];
- const rows = Object.values(acc).map(v => v.row);
+ const rows = Object.values(acc).map(v => ({...v.row, seen_at: v.seen_at})); // seen_at = gio AT tra ma nay lan cuoi (tuoi nguon that)
  if (writeState) await writeState({next_page: nextPage, total, rows_by_code: acc, updated_at: nowIso, last_lap_done_at: lapDone ? nowIso : (state.last_lap_done_at ?? null)});
  const prev = readPrev ? await readPrev(outPath) : null;
  const prevCount = Array.isArray(prev?.rows) ? prev.rows.length : 0;

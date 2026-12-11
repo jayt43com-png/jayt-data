@@ -68,6 +68,7 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  const nowIso = new Date(now).toISOString();
  for (const key of keys) {
   const p = payloads[key];
+  p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
   const d = decideMaWrite(prevCount[key] || 0, p.items.length);
   if (!d.write) { held[key] = d.why; continue; }
   let body = JSON.stringify(p);
