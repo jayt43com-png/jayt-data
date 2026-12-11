@@ -68,6 +68,8 @@ jobs:
           const mua=await doc(B);
           // 11/12 TDH 22:15: TikTok (nguon chi ~40) chi can >= production cung luc, cung tram; production doc qua jayt43-web.pages.dev (jayt43.com chan IP GitHub).
           let prod=null; try{prod=await doc('https://jayt43-web.pages.dev');}catch{}
+          // run 48810337604: /mua production tren runner doc ra -1 -> so TikTok bang commerce production (cung nguon /mua doc).
+          if(!prod||prod.tong<0){ try{ const pj=await (await fetch('https://jayt43-web.pages.dev/studio-api/studio/commerce',{headers:{'user-agent':'Mozilla/5.0 jayt-do-tram-xa'}})).json(); const t=(Array.isArray(pj.liveDeals)?pj.liveDeals:[]).filter(x=>String(x.platform||'').toLowerCase()==='tiktok').length; prod={tong:0,hien:0,san:{TikTok:t},nguon:'commerce'}; }catch{} }
           await b.close();
           const com=JSON.parse(fs.readFileSync('state/cloud-deploy/tram-xa-commerce.json','utf8'));
           const tongNut=Object.values(mua.san).reduce((a,c)=>a+c,0); const loi=[];
