@@ -1,0 +1,83 @@
+name: JayT do ban thu tu tram xa (runner My)
+# 11/12 M6 (TĐH P0): production ở trạm Cloudflare xa (PRG, Mỹ) rơi về bản dự phòng 24 món. Trước khi gửi link bản thử phat-hanh,
+# đo NGAY TỪ RUNNER GITHUB (Mỹ), không đo từ máy nhà: commerce theo sàn + /mua, /ma bằng trình duyệt 375px (scripts/khach-thay.mjs, KHACH_THAY_BASE).
+# Chạy tay, nhập URL bản thử *.pages.dev. Đỏ khi một sàn < 100 ở commerce hoặc tiêu đề /mua khác tổng nút sàn. Không mở Issue, không đọc D1, không bí mật.
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'URL bản thử, vd https://xxxxxxxx.jayt-studio-preview.pages.dev'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jayt-do-ban-thu-tram-xa
+  cancel-in-progress: false
+
+jobs:
+  do:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      BASE_IN: ${{ inputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Kiem URL (chi *.pages.dev, https)
+        run: |
+          node -e "const u=new URL(process.env.BASE_IN);if(u.protocol!=='https:'||!/^[a-z0-9-]+\.(jayt-studio-preview|jayt43-web)\.pages\.dev$/.test(u.hostname)||u.pathname!=='/'&&u.pathname!=='')process.exit(1);console.log('base',u.origin)"
+      - name: Commerce theo san (3 lan, tram Cloudflare cua runner)
+        run: |
+          node --input-type=module -e "
+          const B=new URL(process.env.BASE_IN).origin; const out=[]; let bad=false;
+          for (let i=0;i<3;i++){ const r=await fetch(B+'/studio-api/studio/commerce',{headers:{'user-agent':'Mozilla/5.0 jayt-do-tram-xa'}}); const ray=r.headers.get('cf-ray')||''; let j=null; try{j=await r.json()}catch{}
+            const m={}; const seen=new Set(); const walk=(o,d)=>{ if(!o||d>4)return; if(Array.isArray(o)){ if(o[0]&&typeof o[0]==='object'&&('platform' in o[0])) for(const x of o){ const id=x.id||JSON.stringify(x).slice(0,80); if(seen.has(id))continue; seen.add(id); const p=String(x.platform||'?').toLowerCase(); m[p]=(m[p]||0)+1; } else o.forEach(x=>walk(x,d+1)); } else if(typeof o==='object') for(const k in o) walk(o[k],d+1); }; walk(j,0);
+            out.push({lan:i+1,st:r.status,colo:ray.split('-')[1]||'',mon:seen.size,san:m}); }
+          for (const o of out) console.log(JSON.stringify(o));
+          " || true
+          node --input-type=module -e "
+          import fs from 'node:fs'; const B=new URL(process.env.BASE_IN).origin; const r=await fetch(B+'/studio-api/studio/commerce',{headers:{'user-agent':'Mozilla/5.0 jayt-do-tram-xa'}}); const j=await r.json(); const m={}; const seen=new Set(); const walk=(o,d)=>{ if(!o||d>4)return; if(Array.isArray(o)){ if(o[0]&&typeof o[0]==='object'&&('platform' in o[0])) for(const x of o){ const id=x.id||JSON.stringify(x).slice(0,80); if(seen.has(id))continue; seen.add(id); const p=String(x.platform||'?').toLowerCase(); m[p]=(m[p]||0)+1; } else o.forEach(x=>walk(x,d+1)); } else if(typeof o==='object') for(const k in o) walk(o[k],d+1); }; walk(j,0);
+          fs.mkdirSync('state/cloud-deploy',{recursive:true}); fs.writeFileSync('state/cloud-deploy/tram-xa-commerce.json', JSON.stringify({at:new Date().toISOString(),colo:(r.headers.get('cf-ray')||'').split('-')[1]||'',st:r.status,mon:seen.size,san:m},null,1));
+          console.log('commerce', r.status, seen.size, JSON.stringify(m));"
+      - name: Install Playwright Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Khach thay 375px tu runner (khach-thay.mjs, khong mo Issue)
+        env:
+          KHACH_THAY_BASE: ${{ inputs.base }}
+        run: node scripts/khach-thay.mjs || true
+      - name: Do /mua (tieu de = tong nut san) va cham
+        run: |
+          node --input-type=module -e "
+          import fs from 'node:fs'; import { chromium } from 'playwright';
+          const B=new URL(process.env.BASE_IN).origin; const b=await chromium.launch(); const p=await b.newPage({viewport:{width:375,height:812}});
+          await p.goto(B+'/mua',{waitUntil:'load',timeout:90000}); await p.waitForSelector('.jt-v3-shead__sub',{timeout:60000}).catch(()=>{}); await p.waitForTimeout(3000);
+          const mua=await p.evaluate(()=>{const s=(document.querySelector('.jt-v3-shead__sub')||{}).textContent||'';const m=s.match(/(\d+) món giá thật.*?Hiển thị \d+\/(\d+)/);const q={};for(const x of document.querySelectorAll('button')){const k=x.textContent.trim().match(/^(Shopee|Lazada|TikTok|Tiki|CellphoneS) \((\d+)\)$/);if(k&&!(k[1] in q))q[k[1]]=+k[2];}return {tong:m?+m[1]:-1,hien:m?+m[2]:-1,san:q}});
+          await b.close();
+          const com=JSON.parse(fs.readFileSync('state/cloud-deploy/tram-xa-commerce.json','utf8'));
+          const tongNut=Object.values(mua.san).reduce((a,c)=>a+c,0); const loi=[];
+          if(com.st!==200) loi.push('commerce '+com.st);
+          for(const k of ['shopee','lazada','tiki','cellphones']) if(!(com.san[k]>=100)) loi.push('commerce '+k+' '+(com.san[k]||0));
+          for(const k of ['Shopee','Lazada','Tiki','CellphoneS']) if(!(mua.san[k]>=100)) loi.push('/mua '+k+' '+(mua.san[k]||0));
+          if(mua.tong!==tongNut) loi.push('tieu de '+mua.tong+' khac tong nut '+tongNut);
+          if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);
+          const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,tongNut,loi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
+          fs.writeFileSync('state/cloud-deploy/tram-xa.json',JSON.stringify(r,null,1)); console.log(JSON.stringify(r)); if(loi.length){console.log('KHONG DAT: '+loi.join('; '));process.exit(1);} console.log('DAT');"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: do-tram-xa
+          path: |
+            state/cloud-deploy/tram-xa.json
+            state/cloud-deploy/tram-xa-commerce.json
+            state/cloud-deploy/khach-thay.json
+          if-no-files-found: warn
+          retention-days: 14
