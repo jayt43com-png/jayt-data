@@ -1,0 +1,26 @@
+name: M2 Do link mua CellphoneS moi gio (CPS_LINK_HONG)
+# 11/12 M2 (TDH 22:30): link CellphoneS di qua link.cps.onl/open-app, may nay tra 403 -> khach khong toi duoc san.
+# Do tu 2 nguon IP (runner GitHub + Worker Cloudflare jayt-offers-cron /cps-probe), moi URL 1 lan.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: cps-link-health
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Do link CellphoneS tu 2 nguon IP
+        id: probe
+        env:
+          JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
+        run: node scripts/cps-link-probe.mjs | tee -a "$GITHUB_STEP_SUMMARY"

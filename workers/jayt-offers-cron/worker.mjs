@@ -70,9 +70,26 @@ export async function handle(req, env = {}, fetchImpl = fetch, now = Date.now())
   }
   return new Response(JSON.stringify({url: PROBE_URL, at: new Date(now).toISOString(), calls}), {headers: {'content-type': 'application/json'}});
  }
+ // 11/12 M2 (TĐH 22:30): dò link CellphoneS từ Cloudflare (IP khác máy nhà/GitHub). URL cố định, mỗi URL 1 lần, không nhận URL từ ngoài.
+ if (u.pathname === '/cps-probe') {
+  const out = [];
+  for (const [ua, target] of CPS_PROBES) {
+   let status = 0, location = '', body = '';
+   try { const r = await fetchImpl(target, {redirect: 'manual', headers: {'user-agent': CPS_UA[ua], accept: 'text/html,application/json'}}); status = r.status; location = (r.headers.get('location') || '').slice(0, 160); body = (await r.text()).replace(/\s+/g, ' ').slice(0, 120); } catch (e) { body = 'FETCH_ERROR ' + String(e && e.message || e).slice(0, 80); }
+   out.push({ua, target: target.slice(0, 120), status, location, body});
+  }
+  return new Response(JSON.stringify({at: new Date(now).toISOString(), colo: (req.cf && req.cf.colo) || null, calls: out}), {headers: {'content-type': 'application/json'}});
+ }
  return new Response('not found', {status: 404});
 }
 
+export const CPS_UA = {
+ android: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36',
+ iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+};
+export const CPS_OPEN_APP = 'https://link.cps.onl/open-app?request_path=router-wifi-tenda-f6-chuan-n-toc-do-300-mbps.html&is_affiliate=1&utm_medium=aff&utm_source=accesstrade';
+export const CPS_LANDING = 'https://cellphones.com.vn/router-wifi-tenda-f6-chuan-n-toc-do-300-mbps.html?utm_medium=aff&utm_source=accesstrade&aff_sid=jayt-probe';
+export const CPS_PROBES = [['android', 'https://link.cps.onl/'], ['android', CPS_OPEN_APP], ['iphone', CPS_OPEN_APP], ['android', CPS_LANDING], ['iphone', CPS_LANDING]];
 export const PROBE_URL = 'https://jayt43.com/studio-api/snapshot?part=lite';
 
 export default { fetch: (req, env) => handle(req, env) };
