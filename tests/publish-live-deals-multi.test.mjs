@@ -118,3 +118,36 @@ test('publishKvDeals: ghi deals:<san>, gop mon cu con tuoi khi giam qua 10%, gia
   const r3 = await publishKvDeals(q, mk(50, '2026-12-13T02:00:00.000Z', 900), '2026-12-13T02:00:00.000Z');
   assert.equal(r3.lazada.merged, 0); // mon cu qua 24 gio khong gop
 });
+
+// 12/12 M1 (TĐH (a)): chỉ ghi lại khi payload đổi hoặc observed_at >= 12 giờ; Worker go-live-2 lọc 24 giờ.
+const H = h => new Date(Date.parse('2026-12-12T00:00:00.000Z') + h * 3600000).toISOString();
+const rowAt = (id, platform, at, extra = {}) => ({id, platform, observed_at: at, payload: JSON.stringify({id, goPath: '/go/snapshot-' + id, observedAt: at, ...extra})});
+test('duong: mon khong doi qua 7 luot (2 gio/luot) khong bi Worker 24 gio an, va chi ghi lai khi cu >= 12 gio', async () => {
+  const {db, query} = setup();
+  let writes = 0;
+  for (let k = 0; k < 7; k++) {
+    const at = H(2 * k), r = await publishRows(query, Array.from({length: 20}, (_, i) => rowAt('T' + i, 'TikTok', at)), at);
+    writes += r.written;
+    const oldest = db.prepare("SELECT MIN(observed_at) m FROM live_deals_multi WHERE platform='TikTok' AND observed_at > '2000'").get().m;
+    assert.equal(Date.parse(at) - Date.parse(oldest) < 24 * 3600000, true, 'luot ' + k);
+    assert.equal(db.prepare("SELECT COUNT(*) n FROM live_deals_multi WHERE platform='TikTok' AND observed_at > ?").get(new Date(Date.parse(at) - 24 * 3600000).toISOString()).n, 20);
+  }
+  assert.equal(writes, 40); // luot 0 ghi 20, luot 6 (12 gio) ghi lai 20; 5 luot giua khong ghi
+});
+
+test('am: payload doi (gia) thi ghi lai ngay; dong bien mat thi an, dong giu nguyen khong bi an', async () => {
+  const {db, query} = setup();
+  await publishRows(query, [rowAt('a', 'Tiki', H(0), {priceVnd: 100}), rowAt('b', 'Tiki', H(0)), rowAt('c', 'Tiki', H(0))], H(0));
+  const r = await publishRows(query, [rowAt('a', 'Tiki', H(1), {priceVnd: 90}), rowAt('b', 'Tiki', H(1))], H(1));
+  assert.equal(r.written, 1); assert.equal(r.unchanged, 1);
+  const get = id => db.prepare('SELECT observed_at o, payload p FROM live_deals_multi WHERE id = ?').get(id);
+  assert.equal(JSON.parse(get('a').p).priceVnd, 90); assert.equal(get('b').o, H(0)); assert.equal(get('c').o, '1970-01-01T00:00:00.000Z');
+});
+
+test('bien: cu dung 12 gio thi ghi lai, 11 gio 59 phut thi khong', async () => {
+  const {query} = setup();
+  await publishRows(query, [rowAt('x', 'Lazada', H(0))], H(0));
+  const almost = new Date(Date.parse(H(12)) - 60000).toISOString();
+  assert.equal((await publishRows(query, [rowAt('x', 'Lazada', almost)], almost)).written, 0);
+  assert.equal((await publishRows(query, [rowAt('x', 'Lazada', H(12))], H(12))).written, 1);
+});

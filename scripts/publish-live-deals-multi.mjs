@@ -108,6 +108,18 @@ export async function publishGoAliases(query, rows, publishedAt) {
   return items.length;
 }
 export const MERGE_BELOW = 0.9;
+// 12/12 M1 (TĐH (a), trần GHI D1 100k/ngày): chỉ ghi lại dòng khi payload đổi HOẶC observed_at trên D1 đã cũ >= 12 giờ.
+// Không bỏ hẳn làm mới: Worker go-live-2 lọc 24 giờ, nên món không đổi vẫn được ghi lại trước khi bị coi là cũ (sáng 12/12 Lazada/TikTok bị ẩn vì cũ).
+export const REFRESH_MS = 12 * 3600000;
+const VOLATILE = ['observedAt', 'verifiedAt'];
+export function stablePayload(text) {
+  try { const p = JSON.parse(text); for (const k of VOLATILE) delete p[k]; return JSON.stringify(p); } catch { return String(text); }
+}
+export function needsWrite(row, old, publishedAt) {
+  if (!old) return true;
+  if (Date.parse(publishedAt) - Date.parse(old.observed_at) >= REFRESH_MS) return true;
+  return stablePayload(old.payload) !== stablePayload(row.payload);
+}
 export async function publishRows(query, rows, publishedAt) {
   const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
   // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
@@ -117,26 +129,36 @@ export async function publishRows(query, rows, publishedAt) {
   // 11/12 M1 (Chủ tịch, luật 22): sàn giảm quá 10% so với lượt trước thì vẫn ghi dòng mới nhưng GIỮ dòng cũ còn sống (không làm cũ), gộp hai lượt.
   // Dòng cũ tự hết khi quá 24 giờ (Worker lọc theo observed_at thật). Món máy kiểm đã ẩn (hết hàng, tăng giá) không bị gộp lại.
   const merge = new Set(Object.entries(curBy).filter(([p, n]) => n >= 10 && !skip.has(p) && (by[p] || 0) < n * MERGE_BELOW).map(([p]) => p));
-  let written = 0;
+  let written = 0, unchanged = 0;
   // 11/12 M1 (TĐH): Worker production đọc "ORDER BY rowid LIMIT 800" = 800 dòng tươi cũ nhất, nên sàn ghi sau cùng rơi khỏi cửa sổ (TikTok 0).
   // Chỉ đổi thứ tự ghi: sàn ít dòng ghi trước (rowid nhỏ hơn). Không bỏ, không làm cũ dòng nào; observed_at giữ giờ đọc thật.
   for (const p of Object.keys(by).sort((a, b) => by[a] - by[b])) {
     if (skip.has(p)) continue;
-    const mine = rows.filter(r => r.platform === p);
-    for (let i = 0; i < mine.length; i += 20) {
-      const chunk = mine.slice(i, i + 20);
+    const mine = rows.filter(r => r.platform === p), ids = new Set(mine.map(r => r.id));
+    // Một lần đọc dòng còn hiện của sàn (thay cho lệnh UPDATE quét bảng cũ): dùng để so payload và tìm dòng cần ẩn.
+    const old = new Map(((await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = ? AND observed_at > ?', [p, HIDDEN_CUT])).results || [])
+      .filter(x => !String(x.payload).includes('"nguon":"gom-deal"')).map(x => [x.id, x]));
+    const todo = mine.filter(r => needsWrite(r, old.get(r.id), publishedAt));
+    unchanged += mine.length - todo.length;
+    for (let i = 0; i < todo.length; i += 20) {
+      const chunk = todo.slice(i, i + 20);
       const sql = 'INSERT OR REPLACE INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
       await query(sql, chunk.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, publishedAt]));
       written += chunk.length;
     }
-    if (!merge.has(p)) await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\'', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
+    // Ẩn dòng còn hiện mà lượt này không có (trước: published_at <> lượt này; nay dòng giữ nguyên không ghi lại nên so theo id).
+    const gone = merge.has(p) ? [] : [...old.keys()].filter(id => !ids.has(id));
+    for (let i = 0; i < gone.length; i += 90) {
+      const part = gone.slice(i, i + 90);
+      await query(`UPDATE live_deals_multi SET observed_at = ? WHERE id IN (${part.map(() => '?').join(',')})`, [HIDDEN_AT, ...part]);
+    }
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
   await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX]);
   // Doi moc phien ban SAU CUNG: Worker bo ban nho dem da luu giua luc dang ghi.
   if (written) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(Date.parse(publishedAt) + 1).toISOString()]);
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
-  return {written, skip, merge, curBy, hidden};
+  return {written, unchanged, skip, merge, curBy, hidden};
 }
 // 11/12 M1 (Chủ tịch duyệt bảng jayt_kv, TĐH tạo): mỗi lượt ghi deals:<sàn> = toàn bộ deal còn sống của sàn, để Worker đọc theo sàn (nới gốc trần 800 dòng / cắt gói lite).
 // Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
@@ -236,7 +258,7 @@ async function main() {
   try { const ss = ganSoSan(guarded.rows); guarded.rows = ss.rows; soSan = {gan: ss.gan, soNhom: ss.soNhom}; } catch (e) { console.error('so-san skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
-  const {written, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  const {written, unchanged, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
   let kv = {};
   try { kv = await publishKvDeals(query, heat.rows, publishedAt, skip); } catch (e) { kv = {error: String(e?.message || e).slice(0, 160)}; }
   console.log('KV_DEALS ' + JSON.stringify(kv));
@@ -248,7 +270,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, unchanged, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });
