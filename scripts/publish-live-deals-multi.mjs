@@ -101,19 +101,15 @@ export async function publishRows(query, rows, publishedAt) {
   let written = 0;
   // 11/12 M1 (TĐH): Worker production đọc "ORDER BY rowid LIMIT 800" = 800 dòng tươi cũ nhất, nên sàn ghi sau cùng rơi khỏi cửa sổ (TikTok 0).
   // Chỉ đổi thứ tự ghi: sàn ít dòng ghi trước (rowid nhỏ hơn). Không bỏ, không làm cũ dòng nào; observed_at giữ giờ đọc thật.
-  // 11/12 M1 (TĐH, Tiki 81/800): ghi XEN KẼ các sàn (vòng 1 mỗi sàn 1 dòng, vòng 2...) để 800 rowid nhỏ nhất chia đều theo sàn,
-  // không để sàn ghi trước chiếm hết cửa sổ. Thứ tự trong từng sàn giữ nguyên (món giảm sâu trước). Bỏ khi Worker đọc từng sàn (M6 phat-hanh) lên.
-  const order = Object.keys(by).filter(p => !skip.has(p)).sort((a, b) => by[a] - by[b]);
-  const lists = order.map(p => rows.filter(r => r.platform === p));
-  const interleaved = [];
-  for (let i = 0, max = Math.max(0, ...lists.map(l => l.length)); i < max; i++) for (const l of lists) if (i < l.length) interleaved.push(l[i]);
-  for (let i = 0; i < interleaved.length; i += 20) {
-    const chunk = interleaved.slice(i, i + 20);
-    const sql = 'INSERT OR REPLACE INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
-    await query(sql, chunk.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, publishedAt]));
-    written += chunk.length;
-  }
-  for (const p of order) {
+  for (const p of Object.keys(by).sort((a, b) => by[a] - by[b])) {
+    if (skip.has(p)) continue;
+    const mine = rows.filter(r => r.platform === p);
+    for (let i = 0; i < mine.length; i += 20) {
+      const chunk = mine.slice(i, i + 20);
+      const sql = 'INSERT OR REPLACE INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
+      await query(sql, chunk.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, publishedAt]));
+      written += chunk.length;
+    }
     if (!merge.has(p)) await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\'', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
