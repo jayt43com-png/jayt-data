@@ -59,7 +59,20 @@ export async function handle(req, env = {}, fetchImpl = fetch, now = Date.now())
   if (g.verdict !== 'OK') return new Response(g.verdict, {status: 502, headers: {'x-source-status': String(g.status)}});
   return new Response(g.body, {headers: {'content-type': /wp-json/.test(want) ? 'application/json' : 'text/html; charset=utf-8', 'x-fetched-at': new Date(now).toISOString(), 'x-source-status': String(g.status)}});
  }
+ // 11/12 M1 (TĐH, M2 cho phép): dò sau ghi gói từ Cloudflare vì WAF chặn IP GitHub (403). Chỉ gọi đúng một URL cố định, 3 lần, trả mã HTTP + thời gian; không nhận URL từ ngoài.
+ if (u.pathname === '/probe') {
+  const calls = [];
+  for (let i = 0; i < 3; i++) {
+   const t0 = Date.now();
+   let status = 0, ray = '';
+   try { const r = await fetchImpl(PROBE_URL, {headers: {'user-agent': 'Mozilla/5.0 (compatible; JayT-probe/1.0)', 'cache-control': 'no-cache'}}); status = r.status; ray = r.headers.get('cf-ray') || ''; await r.arrayBuffer().catch(() => null); } catch { status = 0; }
+   calls.push({status, ms: Date.now() - t0, ray: ray.slice(0, 24)});
+  }
+  return new Response(JSON.stringify({url: PROBE_URL, at: new Date(now).toISOString(), calls}), {headers: {'content-type': 'application/json'}});
+ }
  return new Response('not found', {status: 404});
 }
+
+export const PROBE_URL = 'https://jayt43.com/studio-api/snapshot?part=lite';
 
 export default { fetch: (req, env) => handle(req, env) };
