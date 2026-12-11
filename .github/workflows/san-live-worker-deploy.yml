@@ -8,6 +8,7 @@ on:
       - 'workers/san-live/**'
       - 'tests/san-live-now.test.mjs'
       - 'tests/san-live-ongoing.test.mjs'
+      - 'tests/san-live-title-facts.test.mjs'
       - '.github/workflows/san-live-worker-deploy.yml'
   workflow_dispatch:
 
@@ -30,7 +31,7 @@ jobs:
         with:
           node-version: '24'
       - name: Test
-        run: node --test tests/san-live-now.test.mjs tests/san-live-ongoing.test.mjs
+        run: node --test tests/san-live-now.test.mjs tests/san-live-ongoing.test.mjs tests/san-live-title-facts.test.mjs
       - name: Dua len Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
