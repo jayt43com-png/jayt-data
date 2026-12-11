@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {runAtDeepDealsJob} from './at-deep-deals-job.mjs';
 import {normalizeAtDeepLiveRecords} from '../lib/at-scan-live-pool.mjs';
 import {fetchPdpDiscount, originalFromDeclaredPct} from '../lib/tiktok-pdp-discount.mjs';
+import {mergeDays, medianDeals, seedFromHistoryRows, MIN_DAYS} from '../lib/tiktok-price-days.mjs';
 
 export const PDP_CACHE_SCHEMA = 'jayt-tiktok-pdp-cache-v1';
 export const PDP_CACHE_MAX_AGE_MS = 24 * 3_600_000; // Luật 19g: giá nguồn quá 24 giờ thì bỏ
@@ -42,8 +43,9 @@ export const DEFAULT_SORT_FIELDS = Object.freeze([
 // 09/12 TĐH (Luật 15+16): AT v2 trả giá bán = giá gốc (1.084/1.120 dòng) nên deal sâu TikTok chỉ đến từ lịch sử giá tự ghi.
 // Quét cũ 2 trang/truy vấn (380 món) quá mỏng; lật sâu 15 trang x mọi truy vấn (mỗi trang ~20 món mới).
 export const TIKTOK_SCAN_DEFAULTS = Object.freeze({
-  maxPagesPerQuery: 15,
-  maxApiCalls: (DEFAULT_SORT_FIELDS.length + DEFAULT_KEYWORDS.length) * 15,
+  // 11/12 M4 luật 16: lật hết trang theo total_count (26/32 truy vấn từng bị cắt ở 15 trang).
+  maxPagesPerQuery: 120,
+  maxApiCalls: (DEFAULT_SORT_FIELDS.length + DEFAULT_KEYWORDS.length) * 120,
 });
 
 const ALLOWED_IMAGE_HOSTS =Object.freeze(['ibyteimg.com', 'tiktokcdn.com', 'tiktokcdn-us.com']);
@@ -535,6 +537,7 @@ export async function runTikTokDeepDealsCloud({
   pdpMax = 250,
   pdpPauseMs = pauseMs > 0 ? 1000 : 0,
   pdpDeadlineMs = 9 * 60_000,
+  daysFile = null,
 } = {}) {
   const observedAt = new Date(now).toISOString();
   const seenProducts = new Map();
@@ -597,7 +600,14 @@ export async function runTikTokDeepDealsCloud({
     existingHistory.push(...await readJsonlOptional(hf));
   }
 
-  const historyDeals = collectTikTokDeepDealsFromHistory(observations, existingHistory, {now});
+  // 11/12 M4: deal theo lịch sử dùng TRUNG VỊ 30 ngày (lib/tiktok-price-days.mjs), không so đỉnh. Hàm so đỉnh cũ chỉ còn để đếm.
+  const peakHistoryDeals = collectTikTokDeepDealsFromHistory(observations, existingHistory, {now});
+  let daysState = seedFromHistoryRows((await readJsonOptional(daysFile)) || {v: 1, items: {}}, existingHistory, now);
+  const historyDeals = medianDeals(observations, daysState, now);
+  daysState = mergeDays(daysState, observations, now);
+  const daysItems = Object.values(daysState.items);
+  const daysReady = daysItems.filter((it) => Object.keys(it.d).length >= MIN_DAYS + 1).length;
+  if (daysFile) { await mkdir(path.dirname(daysFile), {recursive: true}); await writeFile(daysFile, JSON.stringify(daysState) + '\n', 'utf8'); }
   const candDoc = await readJsonOptional(candidatesFile);
   const candidateDeals = collectTikTokDeepDealsFromCandidates(candDoc, {now});
   const commDoc = await readJsonOptional(communityFile);
@@ -642,6 +652,9 @@ export async function runTikTokDeepDealsCloud({
       v2_declared_deep30: declaredDeals.length,
       history_points_loaded: existingHistory.length,
       history_deep30: historyDeals.length,
+      history_peak_deep30_unused: peakHistoryDeals.length,
+      history_days_products: daysItems.length,
+      history_days_ready_7: daysReady,
       candidates_deep30: candidateDeals.length,
       community_deep30: communityDeals.length,
       ...pdp.diagnostics,
@@ -691,6 +704,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const communityFile = argVal('--community', 'state/out/community-cloud.json');
   const maxApiCalls = Number(argVal('--max-calls', process.env.TIKTOK_MAX_API_CALLS || '')) || TIKTOK_SCAN_DEFAULTS.maxApiCalls;
   const maxPagesPerQuery = Number(argVal('--max-pages', process.env.TIKTOK_MAX_PAGES || '')) || TIKTOK_SCAN_DEFAULTS.maxPagesPerQuery;
+  const daysFile = argVal('--days-file', null);
   const pdpMaxRaw = argVal('--pdp-max', process.env.TIKTOK_PDP_MAX ?? '');
   const pdpMax = pdpMaxRaw === '' || pdpMaxRaw === null ? 250 : Math.max(0, Number(pdpMaxRaw) || 0);
 
@@ -706,6 +720,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     communityFile,
     historyFiles: [outHistoryFile, 'state/price-history/tiktok.jsonl'],
     pdpMax,
+    daysFile,
   });
   console.log('TIKTOK_DEEP_DEALS_SUMMARY', JSON.stringify({
     at: res.scan.at,
