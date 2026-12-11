@@ -2004,11 +2004,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       const probe = JSON.parse(await readFile('config/fnb-probe.json', 'utf8'));
       await mkdir(process.env.FNB_DUMP_DIR, { recursive: true });
       let n = 0;
+      const hostChan = new Set();
       for (const u of (probe.urls || []).slice(0, 30)) {
         n += 1;
+        const host = new URL(u).host;
+        if (hostChan.has(host)) continue;
         const r = await safeFetchText(u, { timeoutMs: 20000 });
         await writeFile(`${process.env.FNB_DUMP_DIR}/probe-${String(n).padStart(2, '0')}.txt`, `URL ${u}\nHTTP ${r.http} blocked=${Boolean(r.blocked)} via=${r.via}\n\n${r.text || r.error || ''}`);
-        if (r.blocked || r.http === 403 || r.http === 429) break; // chan thi dung, khong vuot
+        if (r.blocked || r.http === 403 || r.http === 429) hostChan.add(host); // chan thi dung host do, khong vuot
         await sleep(1500);
       }
     } catch (e) { console.log('FNB_PROBE bo qua: ' + String(e?.message || e).slice(0, 80)); }
