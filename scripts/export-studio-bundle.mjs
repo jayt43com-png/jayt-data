@@ -4822,7 +4822,7 @@ export async function exportStudioBundle({
      title: String(o.title),
      platform: platKey,
      image: null,
-     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: srcTime(o.observed_at, pcRaw.observed_at), goPath: route.goPath}, // 11/12 M2: gio doc nguon that
      expiresAt: expIso,
      refresh_by: expIso,
      expires_at: expIso,
@@ -4871,7 +4871,7 @@ export async function exportStudioBundle({
      title: String(o.title),
      platform: platKey,
      image: null,
-     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: generatedAt, goPath: route.goPath},
+     source: {label: String(o.source || DOMAIN_BY_PLATFORM[platKey]), url: dest, checkedAt: srcTime(o.observed_at, pcRaw.observed_at), goPath: route.goPath}, // 11/12 M2: gio doc nguon that
      expiresAt: expIso,
      refresh_by: expIso,
      expires_at: expIso,
