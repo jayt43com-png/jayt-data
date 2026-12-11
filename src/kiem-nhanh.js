@@ -92,7 +92,8 @@ export default {
   if (env.GOM && Math.floor(event.scheduledTime / 60000) % 10 < 5) ctx.waitUntil(env.GOM.gom(event.scheduledTime).catch(e => console.log('gom-deal', String(e?.message || e).slice(0, 120))));
   // 11/12 M1 (TĐH): lịch GitHub bỏ lượt và gói miễn phí hết cron (5/5) -> cò dự phòng ở đây: phút :05 và :35 dựng lại
   // jayt_kv deals:<sàn> trong D1 (workers/jayt-kv-cron/worker.mjs, cổng không ít hơn theo sàn trong SQL), tuổi khóa <= 30 phút.
-  if (Math.floor(event.scheduledTime / 60000) % 30 === 5) ctx.waitUntil(refreshAll(env.JAYT_DATA_DB, event.scheduledTime).then(r => console.log('KV_CRON ' + JSON.stringify(r))).catch(e => console.log('kv-cron', String(e?.message || e).slice(0, 120))));
+  // 11/12 P0 TĐH: /mua 0 món sau lượt ghi 10:05Z -> TẮT tới khi M6 xác nhận gốc; bật lại bằng var KV_CRON = "1".
+  if (env.KV_CRON === '1' && Math.floor(event.scheduledTime / 60000) % 30 === 5) ctx.waitUntil(refreshAll(env.JAYT_DATA_DB, event.scheduledTime).then(r => console.log('KV_CRON ' + JSON.stringify(r))).catch(e => console.log('kv-cron', String(e?.message || e).slice(0, 120))));
   await run({db: env.JAYT_DATA_DB, hide: env.HIDE === '1', now: event.scheduledTime});
  }
 };
