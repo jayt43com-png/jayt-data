@@ -23,7 +23,13 @@ async function main() {
   // 1. Lật hết datafeed Kim Đồng (limit tối đa 50).
   const kd = []; let total = null, trang = 0;
   for (let page = 1; page <= 20; page++) {
-    const f = await get(`https://api.accesstrade.vn/v1/datafeeds?campaign=nxbkimdong&limit=50&page=${page}`);
+    // AccessTrade dùng chung khóa với job khác: 429 thì chờ 30/60/90 giây rồi đọc lại, tối đa 3 lần.
+    let f;
+    for (let thu = 0; ; thu++) {
+      try { f = await get(`https://api.accesstrade.vn/v1/datafeeds?campaign=nxbkimdong&limit=50&page=${page}`); break; }
+      catch (e) { if (!/HTTP_429/.test(e.message) || thu >= 3) throw e; await new Promise(x => setTimeout(x, 30000 * (thu + 1))); }
+    }
+    await new Promise(x => setTimeout(x, 2000));
     const d = Array.isArray(f) ? f : Array.isArray(f?.data) ? f.data : [];
     total ??= f?.total ?? null; trang = page; kd.push(...d);
     if (d.length < 50) break;
