@@ -62,6 +62,9 @@ export function cham(m, prev, now = Date.now()) {
   add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa != null ? ' (trước ' + prev.nutChepMa + ')' : ''));
   const tuoi = m.goiLuc ? (now - Date.parse(m.goiLuc)) / 3600000 : null;
   add('tuoi-goi-3-gio', tuoi != null && tuoi <= CHUAN.tuoiGoiGio, tuoi == null ? 'không có generatedAt' : 'gói ' + tuoi.toFixed(1) + ' giờ');
+  // 11/12 M3: 403 không có dấu Worker (X-Frame-Options) là tường lửa Cloudflare chặn máy, không phải /go hỏng -> bộ đo hỏng, không tính là khách hụt.
+  const goWaf = (m.go || []).filter(g => g.waf);
+  if (goWaf.length) throw Object.assign(Error('BO_DO_HONG: tường lửa chặn máy đo ở /go ' + goWaf.map(g => g.san).join(', ')), {boDoHong: {roi: 'waf-go'}});
   const goHong = (m.go || []).filter(g => g.status !== 302);
   add('go-302', (m.go || []).length > 0 && !goHong.length, (m.go || []).map(g => g.san + ':' + g.status).join(', ') || 'không có /go mẫu');
   add('quan-da-nang', m.quan > 0 && !(prev?.quan > 0 && m.quan < prev.quan * (1 - CHUAN.rotToiDa)), 'số quán: ' + m.quan + (prev?.quan != null ? ' (trước ' + prev.quan + ')' : ''));
@@ -131,7 +134,7 @@ async function chay() {
     const d = deals.find(x => sanChuan(x.platform || x.merchant) === s && x.goPath);
     if (!d) { so.go.push({san: s, status: 0}); continue; }
     const r = await qua(d.goPath, {method: 'HEAD'});
-    so.go.push({san: s, status: r.status, toi: (() => { try { return new URL(r.headers.get('location')).hostname; } catch { return null; } })()});
+    so.go.push({san: s, status: r.status, waf: r.status === 403 && !r.headers.get('x-frame-options'), toi: (() => { try { return new URL(r.headers.get('location')).hostname; } catch { return null; } })()});
   }
 
   // Trình duyệt thật 375px: chip /ma + nút "Chép mã và mua" trên / và /ma.

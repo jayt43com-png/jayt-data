@@ -52,3 +52,11 @@ test('keRoi: trạm Mỹ 24 món (3 sàn = 0) là rơi; trạm SIN thấp vẫn 
  assert.equal(keRoi(mk({Shopee: 200, Lazada: 160, TikTok: 40, Tiki: 200, CellphoneS: 200}), 'PRG'), null);
  assert.match(keRoi({...mk({Shopee: 200, Lazada: 160, TikTok: 40, Tiki: 200, CellphoneS: 200}), report: {commerceFallback: true}}, 'ORD'), /dự phòng/);
 });
+
+// 11/12 M3: /go 403 do tường lửa (không dấu Worker) là bộ đo hỏng, không phải khách hụt.
+test('cham: /go bị tường lửa chặn -> BO_DO_HONG; /go Worker 500 -> hụt go-302', () => {
+ const m = tot();
+ assert.throws(() => cham({...m, go: [{san: 'Shopee', status: 403, waf: true}]}, null), /BO_DO_HONG/);
+ const r = cham({...m, go: [{san: 'Shopee', status: 500, waf: false}]}, null);
+ assert.equal(r.find(x => x.ten === 'go-302').ok, false);
+});
