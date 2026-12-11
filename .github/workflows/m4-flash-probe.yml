@@ -6,22 +6,30 @@ permissions:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: do nguon (chi doc, gap chan thi dung host)
-        run: node scripts/m4-flash-probe.mjs
-      - name: luu trang de soi cau truc (chi trang cong khai)
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+      - name: Cai Chromium
         run: |
-          mkdir -p probe
-          UA='Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36'
-          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://www.lazada.vn/wow/i/vn/LandingPage/flashsale' -o probe/lazada-flash.html || true
-          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://tiki.vn/deal-hot' -o probe/tiki-deal-hot.html || true
-          curl -sL -A "$UA" -H 'accept-language: vi-VN' 'https://cellphones.com.vn/' -o probe/cps-home.html || true
-          ls -la probe
+          PW_ROOT="$HOME/.cache/jayt-playwright"; mkdir -p "$PW_ROOT"
+          [ -f "$PW_ROOT/package.json" ] || printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          [ -d "$PW_ROOT/node_modules/playwright" ] || npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
+      - name: do Tiki/CellphoneS bang trinh duyet chay ngam (robots.txt, 2 giay/trang, chan thi dung)
+        env:
+          PW_ROOT: /home/runner/.cache/jayt-playwright
+          PROBE_DIR: probe
+        run: node scripts/m4-flash-browser-probe.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: m4-flash-probe
