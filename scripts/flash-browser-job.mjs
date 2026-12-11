@@ -45,7 +45,11 @@ async function cellphones(browser, now) {
     const cards = await v.page.evaluate(() => [...document.querySelectorAll('[class*="@container/flash-sale"]')].map((el) => {
       let a = el; while (a && !(a.querySelector && a.querySelector('a[href$=".html"]'))) a = a.parentElement;
       const link = a?.querySelector('a[href$=".html"]'); const img = link?.querySelector('img[alt]');
-      return {href: link?.getAttribute('href') || null, name: img?.getAttribute('alt') || link?.textContent?.trim()?.slice(0, 140), image: img?.currentSrc || img?.getAttribute('src') || null, text: (a || el).innerText};
+      // Chữ "Flash Sale" trên thẻ là ảnh: đọc cả alt của ảnh theo đúng thứ tự, mỗi mẩu chữ cách nhau một dấu cách.
+      const parts = [];
+      const w = document.createTreeWalker(a || el, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {acceptNode: (n) => (/^(svg|script|style)$/i.test(n.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)});
+      while (w.nextNode()) { const n = w.currentNode; if (n.nodeType === 3) { const s = n.nodeValue.trim(); if (s) parts.push(s); } else if (n.nodeName === 'IMG' && n.alt) parts.push(n.alt); }
+      return {href: link?.getAttribute('href') || null, name: img?.getAttribute('alt') || link?.textContent?.trim()?.slice(0, 140), image: img?.currentSrc || img?.getAttribute('src') || null, text: parts.join(' ')};
     }));
     const items = [], seen = new Set(), drops = {};
     for (const c of cards) { const r = cpsCard(c, now); if (r.drop) { drops[r.drop] = (drops[r.drop] || 0) + 1; continue; } if (!seen.has(r.item.key)) { seen.add(r.item.key); items.push(r.item); } }
@@ -63,16 +67,23 @@ async function tiki(browser, now) {
     const v = await visit(ctx, origin, path);
     if (v.blocked) return {status: 'BLOCKED', source: origin, reason: `trang kiểm tra/chặn (${v.status} ${v.title.slice(0, 40)})`};
     const items = [], seen = new Set(), drops = {}, apis = new Set();
+    // Tìm mọi mảng có món mang giá (id + price/special_price) trong JSON của tiki.vn (cả api.tiki.vn), không đoán tên trường bọc ngoài.
+    const findArrays = (o, out = [], d = 0) => {
+      if (d > 8 || !o || typeof o !== 'object') return out;
+      if (Array.isArray(o)) { if (o.length >= 3 && o.slice(0, 5).every((x) => x && typeof x === 'object' && (x.special_price ?? x.price ?? x.product?.price) != null)) out.push(o); else o.slice(0, 40).forEach((x) => findArrays(x, out, d + 1)); return out; }
+      for (const v2 of Object.values(o)) findArrays(v2, out, d + 1);
+      return out;
+    };
     for (const {url, body} of v.jsons) {
-      if (!/tiki\.vn\/api\//.test(url)) continue;
+      if (!/tiki\.vn\//.test(url) || /\/api\/v2\/me\b/.test(url)) continue;
       let j; try { j = JSON.parse(body); } catch { continue; }
-      const arr = Array.isArray(j?.data) ? j.data : Array.isArray(j?.items) ? j.items : Array.isArray(j?.data?.items) ? j.data.items : null;
-      if (!arr?.length) continue;
+      for (const arr of findArrays(j)) {
       apis.add(url.split('?')[0]);
       for (const x of arr) { const r = tikiDeal(x, now); if (r.drop) { drops[r.drop] = (drops[r.drop] || 0) + 1; continue; } if (!seen.has(r.item.key)) { seen.add(r.item.key); items.push(r.item); } }
+      }
     }
     items.sort((a, b) => b.pct - a.pct);
-    const sample = v.jsons.filter((x) => /tiki\.vn\/api\//.test(x.url)).slice(0, 6).map((x) => x.url.slice(0, 160));
+    const sample = [...new Set(v.jsons.filter((x) => !/\/api\/v2\/me\b/.test(x.url)).map((x) => x.url.split('?')[0].slice(0, 120)))].slice(0, 12);
     return {source: 'tiki.vn/deal-hot (trình duyệt chạy ngầm)', items, apis: [...apis], drops, api_seen: sample, reason: items.length ? null : 'trang Giá sốc không trả món đọc được lúc này'};
   } finally { await ctx.close(); }
 }
