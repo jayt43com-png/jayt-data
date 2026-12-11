@@ -97,7 +97,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const token = String(process.env.ACCESSTRADE_API_TOKEN || '').trim();
  if (!token) { console.log('TIKI_VOUCHERS ' + JSON.stringify({status: 'NO_TOKEN'})); process.exit(1); }
  const statePath = process.argv[3] || 'state/cloud/tiki-vouchers-scan.json';
- const r = await runTikiVouchersAtJob({token, outPath: process.argv[2] || DEFAULT_OUT, readPrev: readJson, write: writeAtomic, readState: () => readJson(statePath), writeState: s => writeAtomic(statePath, s)});
+ const r = await runTikiVouchersAtJob({token, deadlineMs: Number(process.env.TIKI_DEADLINE_MS) > 0 ? Number(process.env.TIKI_DEADLINE_MS) : 280000, outPath: process.argv[2] || DEFAULT_OUT, readPrev: readJson, write: writeAtomic, readState: () => readJson(statePath), writeState: s => writeAtomic(statePath, s)});
  console.log('TIKI_VOUCHERS ' + JSON.stringify(r));
  process.exit(r.rows > 0 ? 0 : 1);
 }

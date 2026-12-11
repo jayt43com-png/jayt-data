@@ -1,7 +1,9 @@
 name: M2 Ghi ma:<san> moi 30 phut (jayt_kv)
-# 11/12 M2 (TDH 16:10): moi san tu ghi jayt_kv ma:<san> <= 60 phut, khong cho vong may ~90 phut.
-# Hop dong ma:<san> dang co + ke vouchers-* cua goi D1, bo ma het han / het luot / bi bao hong >= 2 lan 24h,
-# cong khong it hon theo san, mot san loi khong chan san khac. Doc ~7 dong, ghi <= 5 dong moi luot.
+# 11/12 M2 (TDH chon huong A): moi 30 phut doc NGUON MA that roi dung lai ke vouchers-* bang chinh
+# export-studio-bundle (cung logic voi vong may -> ke giong het), ghi jayt_kv ma:<san> theo tung san.
+# Nguon nhanh: tiktok-offers, lazada-offers, cellphones-partner; tiki-vouchers quet noi <= 60 s;
+# Shopee coupon gan voi buoc feed cua vong may -> giu ban vong gan nhat, generated_at = tuoi tep nguon.
+# Nguon loi / 0 dong -> giu dong ma:<san> cu, bao LOI. Doc D1 ~7 dong, ghi <= 5 dong moi luot. Khong luu cache.
 on:
   schedule:
     - cron: '25,55 * * * *'
@@ -14,16 +16,67 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
+      V: ${{ github.workspace }}/v2
+      J: ${{ github.workspace }}/v2/jayt-data
+      TZ: Asia/Ho_Chi_Minh
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: v2/jayt-data
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Layout + secrets (masked)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          mkdir -p "$V/qa" "$V/state" "$V/runs" "$V/bundle-out"
+          cp "$J"/opc-qa/*.mjs "$J"/opc-qa/*.cjs "$V/qa/"
+          cp "$J/opc-qa/lazada-offers-seed.json" "$V/state/lazada-offers-seed.json"
+          f="$RUNNER_TEMP/.env.collector"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' > "$f"; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          while IFS='=' read -r k v; do case "$k" in *TOKEN*|*KEY*|*SECRET*|PUBLISHER_ID) [ -n "$v" ] && echo "::add-mask::$v";; esac; done < "$f"
+          at=$(grep -m1 '^ACCESSTRADE_API_TOKEN=' "$f" | cut -d= -f2-)
+          pub=$(grep -m1 '^PUBLISHER_ID=' "$f" | cut -d= -f2-)
+          cf="${CF_V3:-$CF_OLD}"
+          { echo "ACCESSTRADE_ENV_FILE=$f"; echo "ACCESSTRADE_API_TOKEN=$at"; echo "JAYT_PUBLISHER_ID=$pub"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
+      - name: Restore loop state (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            v2/jayt-data/state
+            v2/jayt-data/IMAGE_REGISTRY.json
+            v2/bundle-out/assets
+            v2/state
+            !v2/jayt-data/state/cloud-fixtures
+            !v2/jayt-data/state/raw-feed-samples
+          key: jayt-vdl-none
+          restore-keys: jayt-vdl-
       - name: Test hop dong
-        run: node --test tests/m2-ma-kv-refresh.test.mjs tests/m2-ma-kv.test.mjs
-      - name: Ghi ma:<san>
-        run: node scripts/ma-kv-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        working-directory: v2/jayt-data
+        run: node --test tests/m2-ma-kv.test.mjs tests/m2-tiki-vouchers-at.test.mjs
+      - name: Nguon ma (that) -> ke vouchers-* -> ma:<san>
+        working-directory: v2/jayt-data
+        run: |
+          set +e
+          S="$RUNNER_TEMP/ma-sources.json"; echo '{}' > "$S"
+          mark() { node -e 'const fs=require("fs");const [f,p,ok]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s[p]=ok==="1"?{ok:true,at:new Date().toISOString()}:{ok:false};fs.writeFileSync(f,JSON.stringify(s))' "$S" "$1" "$2"; }
+          run() { p=$1; shift; t0=$(date +%s); timeout 240 "$@" 2>&1 | tail -n 2; c=${PIPESTATUS[0]}; echo "$p exit=$c secs=$(( $(date +%s) - t0 ))"; [ $c -eq 0 ] && mark "$p" 1 || { mark "$p" 0; echo "::error::LOI nguon ma $p exit=$c (giu ban ma:$p cu)"; }; }
+          run tiktok node scripts/tiktok-offers-job.mjs --out-dir state/inbox/tiktokshop
+          run lazada node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
+          run cellphones node scripts/cellphones-partner-offers-job.mjs
+          TIKI_DEADLINE_MS=60000 run tiki node scripts/tiki-vouchers-at-job.mjs state/raw-feed-samples/vouchers-tikivn.json
+          g=state/cloud/results/coupon-shopee-gates.json
+          if [ -s "$g" ]; then node -e 'const fs=require("fs");const [f,g]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s.shopee={ok:true,at:fs.statSync(g).mtime.toISOString()};fs.writeFileSync(f,JSON.stringify(s))' "$S" "$g"; else mark shopee 0; fi
+          echo "MA_SOURCES $(cat "$S")"
+          node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
+          [ $c -ne 0 ] && { echo "::error::export loi, giu ma:<san> cu"; exit 1; }
+          node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" | tee -a "$GITHUB_STEP_SUMMARY"

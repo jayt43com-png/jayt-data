@@ -55,3 +55,17 @@ test('publish: upsert per key with ON CONFLICT, one read, payload under 1 MB', a
  assert.equal(r.held['ma:tiki'], 'DROP_OVER_HALF');
  assert.ok(ups.every(c => Buffer.byteLength(c.params[1]) < 1e6));
 });
+
+test('sources: generated_at is the platform source time; a failed source keeps the old row; expired codes dropped', async () => {
+ const calls = [];
+ const query = async (sql, params) => { calls.push({sql, params}); return {results: []}; };
+ const b = structuredClone(bundle);
+ b.snapshot.shelves[1].items[0].expiresAt = '2026-12-10T00:00:00Z';
+ const sources = {shopee: {ok: true, at: '2026-12-11T04:00:00Z'}, tiktok: {ok: true, at: '2026-12-11T05:00:30Z'}, lazada: {ok: false}, tiki: {ok: true, at: '2026-12-11T05:00:10Z'}, cellphones: {ok: true, at: '2026-12-11T05:00:20Z'}};
+ const r = await publishMaKv(b, {query, now: Date.parse('2026-12-11T05:01:00Z'), sources});
+ const ups = Object.fromEntries(calls.filter(c => /INSERT/.test(c.sql)).map(c => [c.params[0], c.params]));
+ assert.equal(r.held['ma:lazada'], 'SOURCE_ERROR');
+ assert.equal(ups['ma:shopee'][2], '2026-12-11T04:00:00Z');
+ assert.equal(ups['ma:tiktok'][2], '2026-12-11T05:00:30Z');
+ assert.equal(r.written['ma:tiktok'], 13);
+});
