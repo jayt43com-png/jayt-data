@@ -25,21 +25,22 @@ export function pickTikiRows(rows) {
  return out;
 }
 
-// "Dữ liệu không tệ hơn": a run that loses more than half of the previous rows keeps the old file.
+// "Dá»¯ liá»‡u khĂ´ng tá»‡ hÆ¡n": a run that loses more than half of the previous rows keeps the old file.
 export function decideWrite(prevCount, newCount) {
  if (!(newCount > 0)) return {write: false, why: 'ZERO_ROWS'};
  if (prevCount > 0 && newCount * 2 < prevCount) return {write: false, why: 'DROP_OVER_HALF'};
  return {write: true, why: 'OK'};
 }
 
-export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 240000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write} = {}) {
+export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 330000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write} = {}) {
  const t0 = Date.now();
  const all = [];
  let pages = 0, errors = 0, stop = 'END';
  for (let p = 1; p <= maxPages; p++) {
   if (Date.now() - t0 > deadlineMs) { stop = 'DEADLINE'; break; }
   let data = null;
-  for (let attempt = 0; attempt < 2 && data === null; attempt++) {
+  for (let attempt = 0; attempt < 4 && data === null; attempt++) {
+   if (attempt && pauseMs) await new Promise(res => setTimeout(res, 2000 * attempt));
    try {
     const r = await fetchImpl(`${AT_COUPON_API}?is_next_day_coupon=false&limit=${LIMIT}&page=${p}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)});
     if (!r.ok) throw new Error('HTTP_' + r.status);
