@@ -8,6 +8,14 @@ on:
         description: 'Số trang tối đa (mặc định 400)'
         required: false
         default: '400'
+      q:
+        description: 'Lọc thêm cho datafeeds, vd &discount_from=30&discount_to=59'
+        required: false
+        default: '&discount_from=30&discount_to=59'
+      pool:
+        description: '1 = so với toàn kho mã shop còn hạn (coupon_feed_shopee)'
+        required: false
+        default: '1'
 permissions:
   contents: read
 jobs:
@@ -37,6 +45,8 @@ jobs:
       - name: Probe
         env:
           PROBE_MAX_PAGES: ${{ inputs.max_pages }}
+          PROBE_Q: ${{ inputs.q }}
+          PROBE_POOL: ${{ inputs.pool }}
         run: node scripts/shopee-ma-shop-probe.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
