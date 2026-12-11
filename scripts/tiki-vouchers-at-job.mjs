@@ -32,7 +32,7 @@ export function decideWrite(prevCount, newCount) {
  return {write: true, why: 'OK'};
 }
 
-export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 280000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write, readState, writeState, clock = Date.now} = {}) {
+export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 280000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write, readState, writeState, clock = Date.now, tryMerchantFilter = false} = {}) {
  // Luat 16: scan every page, but cap each loop at deadlineMs (291 s); a cursor in the cached state file
  // carries the next page to the next loop, so a full lap completes across loops within 24 h.
  const t0 = clock();
@@ -41,8 +41,23 @@ export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 
  const acc = state.rows_by_code && typeof state.rows_by_code === 'object' ? {...state.rows_by_code} : {};
  const all = [];
  let pages = 0, errors = 0, stop = 'END', total = state.total ?? null, nextPage = 1, lapDone = false;
- let p = startPage;
- for (; p < startPage + maxPages; p++) {
+ // 11/12 M2 (TĐH: mã Tiki <= 60 phút): thử lọc thẳng merchant ở API. Chỉ dùng khi MỌI dòng trả về là Tiki
+ // (API thật sự lọc); khi đó đọc đủ mã Tiki trong vài trang -> seen_at mới cho mọi mã còn sống. Không lọc được thì quét nối như cũ.
+ const fast = {used: false, pages: 0, rows: 0, why: null};
+ for (const m of tryMerchantFilter ? ['tikivn', 'tiki'] : []) {
+  const got = [];
+  let ok = true;
+  for (let fp = 1; fp <= 20; fp++) {
+   let j = null;
+   try { const r = await fetchImpl(`${AT_COUPON_API}?is_next_day_coupon=false&merchant=${m}&limit=${LIMIT}&page=${fp}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)}); if (r.ok) j = await r.json(); } catch {}
+   const data = Array.isArray(j?.data) ? j.data : null;
+   if (data === null || (data.length && !data.every(isTiki))) { ok = false; fast.why = data === null ? 'FETCH_FAIL' : 'NOT_FILTERED'; break; }
+   got.push(...data); fast.pages++;
+   if (data.length < LIMIT) break;
+  }
+  if (ok && got.length) { all.push(...got); fast.used = m; fast.rows = got.length; break; }
+ } let p = startPage;
+ for (; !fast.used && p < startPage + maxPages; p++) {
   if (clock() - t0 >= deadlineMs) { stop = 'DEADLINE'; break; }
   let data = null;
   for (let attempt = 0; attempt < 4 && data === null; attempt++) {
@@ -61,7 +76,7 @@ export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 
   if (data.length < LIMIT) { lapDone = true; break; }
   if (pauseMs) await new Promise(res => setTimeout(res, pauseMs));
  }
- nextPage = lapDone ? 1 : p;
+ nextPage = fast.used ? startPage : (lapDone ? 1 : p);
  const nowIso = new Date().toISOString();
  const nowMs = Date.now();
  for (const r of pickTikiRows(all)) acc[codeOf(r).toUpperCase()] = {row: r, seen_at: nowIso};
@@ -80,7 +95,7 @@ export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 
    rows
   });
  }
- return {job: 'tiki-vouchers-at', status: d.write ? 'OK' : 'HELD', why: d.why, start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: all.length, rows: rows.length, prev_rows: prevCount, errors, stop, secs: Math.round((clock() - t0) / 1000)};
+ return {fast, job: 'tiki-vouchers-at', status: d.write ? 'OK' : 'HELD', why: d.why, start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: all.length, rows: rows.length, prev_rows: prevCount, errors, stop, secs: Math.round((clock() - t0) / 1000)};
 }
 
 async function readJson(path) {
@@ -97,7 +112,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const token = String(process.env.ACCESSTRADE_API_TOKEN || '').trim();
  if (!token) { console.log('TIKI_VOUCHERS ' + JSON.stringify({status: 'NO_TOKEN'})); process.exit(1); }
  const statePath = process.argv[3] || 'state/cloud/tiki-vouchers-scan.json';
- const r = await runTikiVouchersAtJob({token, outPath: process.argv[2] || DEFAULT_OUT, readPrev: readJson, write: writeAtomic, readState: () => readJson(statePath), writeState: s => writeAtomic(statePath, s)});
+ const r = await runTikiVouchersAtJob({token, tryMerchantFilter: process.env.TIKI_MERCHANT_FILTER !== '0', ...(Number(process.env.TIKI_DEADLINE_MS) > 0 ? {deadlineMs: Number(process.env.TIKI_DEADLINE_MS)} : {}), outPath: process.argv[2] || DEFAULT_OUT, readPrev: readJson, write: writeAtomic, readState: () => readJson(statePath), writeState: s => writeAtomic(statePath, s)});
  console.log('TIKI_VOUCHERS ' + JSON.stringify(r));
  process.exit(r.rows > 0 ? 0 : 1);
 }
