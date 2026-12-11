@@ -170,7 +170,9 @@ async function getOnce(url, token, fetchImpl, now, maxBytes) {
   const timer = setTimeout(() => controller.abort(), maxBytes > MAX_BYTES ? 45e3 : 2e4);
   try {
     const response = await fetchImpl(u.href, { method: "GET", headers: { Authorization: "token " + token, Accept: "application/json" }, redirect: "manual", signal: controller.signal });
-    if (response.status !== 200 || !/^application\/json/i.test(response.headers.get("content-type") || "")) throw Error("API_HTTP_OR_CONTENT_TYPE");
+    // 11/12 M2 (TDH 22:00): ghi ma HTTP that vao data_runs (API_HTTP_OR_CONTENT_TYPE_<so>), 429 = API_RATE_LIMITED_429 -> gian lich, khong vuot.
+    if (response.status !== 200) throw Error(response.status === 429 ? "API_RATE_LIMITED_429" : "API_HTTP_OR_CONTENT_TYPE_" + (Number(response.status) || 0));
+    if (!/^application\/json/i.test(response.headers.get("content-type") || "")) throw Error("API_HTTP_OR_CONTENT_TYPE_200_NOT_JSON");
     if (Number(response.headers.get("content-length")) > maxBytes) throw Error("MAX_BYTES");
     const text = await response.text();
     if (text.length > maxBytes || new TextEncoder().encode(text).length > maxBytes) throw Error("MAX_BYTES");
