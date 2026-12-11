@@ -135,7 +135,7 @@ test('producer publishes every consumer input and preserves previous content on 
 test('workflow creates current-run inputs before gates, including when quota probes fail', () => {
  const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/autonomy-gates.yml'), 'utf8');
  assert.match(workflow, /needs: \[tests, sources, quota\]/);
- assert.match(workflow, /if: always\(\) && needs.sources.result == 'success'/);
+ assert.match(workflow, /if: always\(\) && vars.OPS_PLAN_ENABLED == 'true' && needs.sources.result == 'success'/); // 11/12 M3: plan tắt mặc định
  assert.match(workflow, /--quota --out state\/quota\/account.json/);
  assert.match(workflow, /name: autonomy-inputs/);
  assert.ok(workflow.indexOf('--issues state/autonomy-source/issues.json') < workflow.indexOf('id: ideas'));
