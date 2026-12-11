@@ -157,6 +157,48 @@ export async function checkOngoing(uids, fetchFn = fetch, now = Date.now()) {
   return {ongoing, check};
 }
 
+// 12/12 TĐH A2: ghép shop_id phiên (đang live + hôm nay) với món Shopee của chính gian đó trong deals:shopee (feed AccessTrade,
+// đã qua live-deal-verify). Nhãn "Món của gian này đang giảm": KHÔNG phải giá trong live, không tính giá sau mã.
+// Một câu D1 đọc 1 dòng jayt_kv; lọc trong D1 để Worker không phải parse cả khóa ~1 MB.
+export const SHOP_DEALS_LABEL = 'Món của gian này đang giảm', SHOP_DEALS_MAX = 3;
+export const SHOP_DEALS_SQL = `SELECT s.value AS shop, e.value AS item FROM jayt_kv k, json_each(k.payload, '$.items') e, json_each(?1) s
+ WHERE k.key = 'deals:shopee' AND (
+  CAST(COALESCE(json_extract(e.value, '$.shop_id'), json_extract(e.value, '$.shopid'), json_extract(e.value, '$.shopId'), '') AS TEXT) = s.value
+  OR (COALESCE(json_extract(e.value, '$.product_url'), '') || ' ' || COALESCE(json_extract(e.value, '$.productUrl'), '') || ' ' || COALESCE(json_extract(e.value, '$.url'), '')
+   || ' ' || COALESCE(json_extract(e.value, '$.route.url'), '') || ' ' || COALESCE(json_extract(e.value, '$.route.aff_link'), '') || ' ' || COALESCE(json_extract(e.value, '$.affiliate_url'), '')) GLOB ('*[/.F%]' || s.value || '[/.F%]*'))`;
+
+const pct = (v) => { const n = num(v); return n === null || n <= 0 ? null : Math.round(n < 1 ? n * 100 : n); };
+export function shopDealItem(x, now = Date.now()) {
+  const name = String(x?.name || x?.title || '').trim();
+  const image = String(x?.image || x?.image_url || x?.imageUrl || '');
+  const price = num(x?.salePrice ?? x?.price_vnd ?? x?.price);
+  const d = pct(x?.discountRate ?? x?.discount_rate ?? x?.discount_pct);
+  const go = String(x?.goPath || '');
+  const at = Date.parse(x?.observed_at || x?.observedAt || '');
+  if (!name || !/^https:\/\//.test(image) || !(price > 0) || !d || !/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(go)) return null;
+  if (!Number.isFinite(at) || at > now + 60e3 || now - at > 24 * 3600e3) return null; // luật 19g: nguồn > 24 giờ thì bỏ
+  return {name: name.slice(0, 90), image, price, discount_pct: d, go_url: 'https://jayt43.com' + go, source: 'deals:shopee (AccessTrade)', observed_at: iso(at)};
+}
+export function shopsForDeals(doc, now = Date.now()) {
+  const today = new Date(now + 7 * 3600e3).toISOString().slice(0, 10);
+  return [...new Set((doc?.sessions || []).filter((s) => s.shop_id && /^\d+$/.test(s.shop_id) && (s.is_live || s.day_vn === today)).map((s) => s.shop_id))];
+}
+export function attachShopDeals(doc, rows, now = Date.now()) {
+  const by = {};
+  for (const r of rows || []) {
+    let x = r.item; if (typeof x === 'string') { try { x = JSON.parse(x); } catch { continue; } }
+    const it = shopDealItem(x, now); if (!it) continue;
+    const k = String(r.shop); (by[k] ||= new Map()).set(it.go_url, it);
+  }
+  const ok = new Set(shopsForDeals(doc, now));
+  for (const s of doc.sessions || []) {
+    const list = ok.has(s.shop_id) && by[s.shop_id] ? [...by[s.shop_id].values()].sort((a, b) => b.discount_pct - a.discount_pct).slice(0, SHOP_DEALS_MAX) : [];
+    if (list.length) { s.shop_deals = list; s.shop_deals_label = SHOP_DEALS_LABEL; } else { delete s.shop_deals; delete s.shop_deals_label; }
+  }
+  doc.counts = {...doc.counts, shop_deals: (doc.sessions || []).filter((s) => s.shop_deals).length, shop_deals_asked: ok.size};
+  return doc;
+}
+
 export function isStale(doc, now = Date.now()) {
   const t = Date.parse(doc?.observed_at || '');
   return !Number.isFinite(t) || now - t > STALE_MS;
@@ -183,6 +225,11 @@ export async function refresh(env, now = Date.now()) {
     const [live, plan] = await Promise.all([getList('live', 50), getList('plan', 60)]);
     const {ongoing, check} = await checkOngoing(uidsToCheck({plan, prev}, now), fetch, now);
     doc = buildSanLive({live, plan, ongoing, prev, check}, now);
+    const shops = shopsForDeals(doc, now);
+    if (shops.length) {
+      try { attachShopDeals(doc, (await db.prepare(SHOP_DEALS_SQL).bind(JSON.stringify(shops)).all()).results, now); }
+      catch (e) { doc.shop_deals_error = String(e.message || e).slice(0, 120); }
+    }
   } catch (e) {
     // Không lách: giữ bản tốt cũ, chỉ ghi lỗi để bộ dò thấy.
     const old = prev || {v: 1, observed_at: null, counts: {live: 0, upcoming: 0, total: 0}, sessions: []};
