@@ -14,19 +14,31 @@ export const MA_KEYS = Object.freeze([
 ]);
 const MAX_BYTES = 1000000;
 
-export function maPayloads(bundle) {
+// d1Shelves/d1Routes: kệ và routes của gói D1 đang chạy (site_snapshot_current, ghi ngay trước bước này).
+// Gói D1 có thể nhiều mã hơn bundle (Lazada 28 vs 21): lấy HỢP hai bên theo id, bundle trước, để khóa ma:<sàn>
+// không bao giờ ít hơn kệ khách đang thấy (M6 chỉ thay kệ khi số mã D1 kv >= gói).
+export function maPayloads(bundle, {d1Shelves = [], d1Routes = []} = {}) {
  const snap = bundle?.snapshot ?? bundle ?? {};
  const shelves = Array.isArray(snap.shelves) ? snap.shelves : [];
  const generatedAt = bundle?.generatedAt ?? snap.generatedAt ?? null;
- const routeList = Array.isArray(bundle?.routes) ? bundle.routes : Array.isArray(snap.routes) ? snap.routes : [];
+ const routeList = [...(Array.isArray(bundle?.routes) ? bundle.routes : Array.isArray(snap.routes) ? snap.routes : []), ...(Array.isArray(d1Routes) ? d1Routes : [])];
  const out = {};
  for (const [key, shelfId] of MA_KEYS) {
   const sh = shelves.find(s => s?.id === shelfId);
-  const items = Array.isArray(sh?.items) ? sh.items : [];
+  const d1 = (Array.isArray(d1Shelves) ? d1Shelves : []).find(s => s?.id === shelfId);
+  const items = [];
+  const ids = new Set();
+  for (const it of [...(Array.isArray(sh?.items) ? sh.items : []), ...(Array.isArray(d1?.items) ? d1.items : [])]) {
+   const id = it?.id ?? it?.code ?? JSON.stringify(it);
+   if (ids.has(id)) continue;
+   ids.add(id); items.push(it);
+  }
   // Kèm bản ghi routes của chính các mã này để nút /go không phụ thuộc gói snapshot có đủ routes hay không.
   const paths = new Set(items.map(i => i?.goPath).filter(Boolean));
-  const routes = routeList.filter(r => paths.has(r?.goPath));
-  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? null, generatedAt, count: items.length, items, routes, missing_routes: paths.size - new Set(routes.map(r => r.goPath)).size};
+  const routes = [];
+  const seenR = new Set();
+  for (const r of routeList) if (paths.has(r?.goPath) && !seenR.has(r.goPath)) { seenR.add(r.goPath); routes.push(r); }
+  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? d1?.title ?? null, generatedAt, count: items.length, items, routes, missing_routes: paths.size - new Set(routes.map(r => r.goPath)).size};
  }
  return out;
 }
@@ -38,7 +50,16 @@ export function decideMaWrite(prevCount, newCount) {
 }
 
 export async function publishMaKv(bundle, {query, now = Date.now(), source = 'jayt-data/publish-ma-kv'} = {}) {
- const payloads = maPayloads(bundle);
+ // Một dòng đọc: kệ + routes của gói D1 đang chạy. Lỗi đọc thì đi tiếp bằng bundle (không chặn).
+ let d1Shelves = [], d1Routes = [];
+ try {
+  const row = ((await query("SELECT json_extract(payload,'$.snapshot.shelves') AS s, json_extract(payload,'$.routes') AS r FROM site_snapshot_current WHERE id = 1")).results || [])[0];
+  const s = row?.s ? JSON.parse(row.s) : [];
+  const r = row?.r ? JSON.parse(row.r) : [];
+  d1Shelves = Array.isArray(s) ? s.filter(x => /^vouchers-/.test(x?.id || '')) : [];
+  d1Routes = Array.isArray(r) ? r : [];
+ } catch { d1Shelves = []; d1Routes = []; }
+ const payloads = maPayloads(bundle, {d1Shelves, d1Routes});
  const keys = Object.keys(payloads);
  const prevRows = (await query(`SELECT key, payload FROM jayt_kv WHERE key IN (${keys.map(() => '?').join(',')})`, keys)).results || [];
  const prevCount = {};

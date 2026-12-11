@@ -16,6 +16,13 @@ test('keys and full shelves, nothing cut', () => {
  assert.equal(MA_KEYS.length, 5);
 });
 
+test('union with the live D1 shelf: never fewer codes than customers see', () => {
+ const d1Shelves = [{id: 'vouchers-lazada', items: [{id: 'lazada0'}, {id: 'lazadaX', goPath: '/go/lx'}]}];
+ const p = maPayloads(bundle, {d1Shelves, d1Routes: [{goPath: '/go/lx'}]})['ma:lazada'];
+ assert.equal(p.items.length, 29);
+ assert.deepEqual(p.routes.map(r => r.goPath), ['/go/lx']);
+});
+
 test('payload carries the routes of its own codes and counts missing ones', () => {
  const b = structuredClone(bundle);
  b.snapshot.shelves[0].items[0].goPath = '/go/s0';
@@ -41,7 +48,7 @@ test('publish: upsert per key with ON CONFLICT, one read, payload under 1 MB', a
   return {results: []};
  };
  const r = await publishMaKv(bundle, {query, now: Date.parse('2026-12-11T05:01:00Z')});
- assert.equal(calls.filter(c => /^SELECT/i.test(c.sql)).length, 1);
+ assert.equal(calls.filter(c => /^SELECT/i.test(c.sql)).length, 2);
  const ups = calls.filter(c => /INSERT INTO jayt_kv/i.test(c.sql));
  assert.ok(ups.every(c => /ON CONFLICT\s*\(key\)\s*DO UPDATE/i.test(c.sql)));
  assert.deepEqual(ups.map(c => c.params[0]).sort(), ['ma:cellphones', 'ma:lazada', 'ma:shopee', 'ma:tiktok']);
