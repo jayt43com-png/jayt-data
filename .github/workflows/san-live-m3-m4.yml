@@ -55,7 +55,17 @@ jobs:
           SAN_LIVE_LAST_GOOD_PATH: state/out/live-verdict.last-good.json
           SAN_LIVE_STATUS_PATH: state/out/live-verdict-status.json
           SAN_LIVE_DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
-        run: node scripts/san-live-m3-m4-job.mjs
+        # Ma 5 = chua co tep phien live (CHO_DAU_VAO): xanh + canh bao, trang thai that nam trong live-verdict-status.json. Ma khac van do.
+        run: |
+          set +e
+          node scripts/san-live-m3-m4-job.mjs
+          rc=$?
+          set -e
+          if [ "$rc" = "5" ]; then
+            echo "::warning title=San live M3 M4::CHO_DAU_VAO - chua co tep phien live, chua cham phien nao (xem live-verdict-status.json)"
+            exit 0
+          fi
+          exit $rc
 
       - name: Tom tat ket qua len Step Summary
         if: always()

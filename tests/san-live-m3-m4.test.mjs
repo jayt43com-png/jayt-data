@@ -528,6 +528,28 @@ test("Phát hiện chặn nguồn IP/captcha và chạy runJob offline dừng s�
   const sqlWritten = await fs.readFile(sqlPath, "utf8");
   assert.match(sqlWritten, /'sp''live-1'/);
 
+  // 1b. Chưa có tệp phiên live (lịch chạy trên checkout sạch): exit = 5 chờ đầu vào, status ghi rõ, không ghi đè lastGood.
+  const waitRun = await runJob({
+    configPath,
+    inputPath: inputPath + ".khong-co",
+    outputPath,
+    sqlPath,
+    lastGoodPath,
+    statusPath,
+    now: NOW,
+    logger: silentLogger
+  });
+  assert.equal(waitRun.exitCode, EXIT_CODES.NO_INPUT_WAITING);
+  const waitStatus = JSON.parse(await fs.readFile(statusPath, "utf8"));
+  assert.equal(waitStatus.trangThai, "CHO_DAU_VAO");
+  assert.equal(waitStatus.ok, false);
+  assert.equal(JSON.parse(await fs.readFile(lastGoodPath, "utf8")).daXem, 2);
+
+  // 1c. Tệp có nhưng hỏng: vẫn exit = 4 (lỗi thật, workflow đỏ).
+  await fs.writeFile(inputPath + ".hong", "{khong phai json", "utf8");
+  const badRun = await runJob({ configPath, inputPath: inputPath + ".hong", outputPath, sqlPath, lastGoodPath, statusPath, now: NOW, logger: silentLogger });
+  assert.equal(badRun.exitCode, EXIT_CODES.INVALID_INPUT);
+
   // 2. Nguồn bị chặn IP (HTTP 403): exit = 2, không ghi đè lastGood.
   const blockedRun = await runJob({
     configPath,

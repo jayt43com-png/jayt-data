@@ -14,7 +14,8 @@ export const EXIT_CODES = Object.freeze({
   ZERO_ROWS_OR_EMPTY: 1,
   SOURCE_BLOCKED: 2,
   ZERO_KEPT_STRICT: 3,
-  INVALID_INPUT: 4
+  INVALID_INPUT: 4,
+  NO_INPUT_WAITING: 5
 });
 
 export function parseCliArgs(argv) {
@@ -206,6 +207,14 @@ export async function runJob(options = {}) {
     }
   } else {
     const fileRead = await readJsonSafe(inputPath, fsImpl);
+    if (!fileRead.ok && fileRead.error?.code === "ENOENT") {
+      // 11/12 M4: lịch 30 phút chạy trên checkout sạch, chưa có bước nào tạo tệp phiên live (M2 chỉ ghi D1 khi có phiên).
+      // Đây là trạng thái chờ đầu vào, không phải dữ liệu hỏng: mã riêng để workflow xanh mà vẫn báo đúng.
+      const msg = `Chưa có tệp phiên live ${inputPath}: chưa có nguồn bàn giao phiên + giá cho M3/M4, chưa chấm phiên nào`;
+      logger.error(msg);
+      await writeStatus(statusPath, { ok: false, trangThai: "CHO_DAU_VAO", exitCode: EXIT_CODES.NO_INPUT_WAITING, evaluatedAt, inputPath, daXem: 0, giu: 0, bo: 0, lyDo: msg }, fsImpl);
+      return { exitCode: EXIT_CODES.NO_INPUT_WAITING, lyDo: msg };
+    }
     if (!fileRead.ok) {
       const msg = `Không đọc được tệp đầu vào ${inputPath} (${fileRead.error?.code || fileRead.error?.message || "lỗi đọc tệp"})`;
       logger.error(msg);
