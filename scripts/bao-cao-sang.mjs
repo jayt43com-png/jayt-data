@@ -38,7 +38,7 @@ export function lapBaoCao(v) {
   } else L.push(`3. Nhu cầu theo nhóm hàng: ${CHUA} (thiếu khóa nhu-cau-nhom:moi-nhat)`);
   const kv = v.kvTuoi || [];
   const t = p => SAN.map(s => { const r = kv.find(x => x.key === p + ':' + s.toLowerCase()); return `${s} ${r ? tuoi(r.generated_at, now) : '?'}`; }).join(' · ');
-  L.push(`4. Sức khỏe mây: ${v.doDo == null ? 'workflow đỏ 24 giờ: ' + CHUA : v.doDo.length ? v.doDo.length + ' workflow đỏ trong 24 giờ: ' + [...new Set(v.doDo.map(x => x.name))].slice(0, 6).join(', ') : 'không workflow nào đỏ trong 24 giờ'}`);
+  L.push(`4. Sức khỏe mây: ${v.doDo == null ? 'workflow đỏ 24 giờ: ' + CHUA : v.doDo.length ? (w => w.length + ' workflow đỏ trong 24 giờ (' + v.doDo.length + ' lượt): ' + w.slice(0, 6).join(', ') + (w.length > 6 ? '…' : ''))([...new Set(v.doDo.map(x => x.name))]) : 'không workflow nào đỏ trong 24 giờ'}`);
   L.push(`   Tuổi deal: ${kv.length ? t('deals') : CHUA}`);
   L.push(`   Tuổi mã: ${kv.length ? t('ma') : CHUA}`);
   return L.slice(0, 15).join('\n');
