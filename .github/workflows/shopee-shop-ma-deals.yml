@@ -1,0 +1,47 @@
+# 12/12 M2 (TĐH duyệt phương án a): món giảm >= 30% của shop Shopee có mã chép được (Lá Tre) vào live_deals_multi.
+# Lật hết feed AccessTrade đã lọc 30-59% (luật 16), nghỉ 4 s/trang; 429 thì lưu trang dở, lượt sau đọc tiếp.
+# Giờ lẻ :05 để không tranh nguồn với vòng mây (giờ chẵn :35). Chủ: M2. Không sửa vong-du-lieu-cloud.yml.
+name: shopee-shop-ma-deals
+on:
+  schedule:
+    - cron: '5 1-23/2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shopee-shop-ma-deals
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Secrets to env (masked)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          f="$RUNNER_TEMP/.env.collector"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' > "$f"; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          while IFS='=' read -r k v; do case "$k" in *TOKEN*|*KEY*|*SECRET*|PUBLISHER_ID) [ -n "$v" ] && echo "::add-mask::$v";; esac; done < "$f"
+          cf="${CF_V3:-$CF_OLD}"
+          { echo "ACCESSTRADE_ENV_FILE=$f"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
+      - name: Test
+        run: node --test tests/m2-shop-ma-deals.test.mjs
+      - name: Shop ma deals
+        run: node scripts/shopee-shop-ma-deals.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shopee-shop-ma-deals
+          path: state/out/shopee-shop-ma-deals.json
+          if-no-files-found: ignore
