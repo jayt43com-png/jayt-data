@@ -63,6 +63,7 @@ export async function followAffLink(link, {fetchImpl = globalThis.fetch, ua = CP
  const hops = [];
  let url = link;
  for (let i = 0; i < 8 && url; i++) {
+  if (!hostAllowed(url)) { hops.push({host: safeHost(url), status: -1}); break; } // TĐH 23:00: chỉ isclix / accesstrade / cellphones / cps.onl
   let r;
   try { r = await fetchImpl(url, {redirect: 'manual', headers: {'user-agent': ua, accept: 'text/html'}, signal: AbortSignal.timeout(20000)}); }
   catch (e) { hops.push({host: safeHost(url), status: 0}); break; }
@@ -80,6 +81,8 @@ export async function followAffLink(link, {fetchImpl = globalThis.fetch, ua = CP
  return {hops: hops.map(h => h.status + ' ' + h.host).join(' > '), reached};
 }
 const safeHost = u => { try { return new URL(u).hostname; } catch { return ''; } };
+export const CPS_HOSTS = new Set(['go.isclix.com', 'click.accesstrade.vn', 'cellphones.com.vn', 'link.cps.onl']);
+export const hostAllowed = u => { try { const x = new URL(u); return x.protocol === 'https:' && !x.username && !x.password && !x.port && CPS_HOSTS.has(x.hostname); } catch { return false; } };
 
 // Cờ config/an-san.json: 2 lượt liền cả 2 nguồn mây đều hỏng -> an=true; một nguồn tới được -> an=false. UNKNOWN giữ nguyên.
 export function nextFlag(prev = {}, v, nowIso) {

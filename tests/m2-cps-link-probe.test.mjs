@@ -24,3 +24,12 @@ test('verdict: a source that reaches the product page makes it OK', () => {
  assert.equal(verdict([src('github', 403), src('cloudflare', 403)]).status, 'CPS_LINK_HONG');
  assert.equal(verdict([{source: 'github', calls: []}]).status, 'UNKNOWN');
 });
+import {hostAllowed, followAffLink} from '../scripts/cps-link-probe.mjs';
+test('aff chain only follows isclix / accesstrade / cellphones / cps.onl over https', async () => {
+ assert.equal(hostAllowed('https://go.isclix.com/deep_link/1/2?url=x'), true);
+ for (const bad of ['http://go.isclix.com/x', 'https://evil.com/', 'https://go.isclix.com.evil.com/', 'https://u:p@link.cps.onl/', 'https://link.cps.onl:8443/', 'javascript:alert(1)']) assert.equal(hostAllowed(bad), false, bad);
+ let calls = 0;
+ const fetchImpl = async () => { calls++; return new Response(null, {status: 302, headers: {location: 'https://evil.example/steal'}}); };
+ const r = await followAffLink('https://go.isclix.com/deep_link/1/2?url=x', {fetchImpl});
+ assert.equal(calls, 1); assert.equal(r.reached, false); assert.match(r.hops, /-1 evil\.example/);
+});
