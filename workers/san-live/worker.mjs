@@ -17,6 +17,14 @@ export function img(c) {
 function pickNum(x, keys) { for (const k of keys) { const n = num(x[k]); if (n !== null && n >= 0) return n; } return null; }
 function pickBool(x, keys) { for (const k of keys) if (typeof x[k] === 'boolean' || x[k] === 0 || x[k] === 1) return !!x[k]; return null; }
 
+export function voucherPct(title) {
+  const m = String(title || '').match(/voucher[^\d%]{0,12}(\d{1,2})\s*%(?:\s*[-–]\s*(\d{1,2})\s*%)?/i);
+  if (!m) return null;
+  const a = Number(m[1]), b = m[2] ? Number(m[2]) : null;
+  if (!(a > 0 && a < 100) || (b !== null && !(b > 0 && b < 100))) return null;
+  return {min: b ? Math.min(a, b) : null, max: b ? Math.max(a, b) : a};
+}
+
 function row(x, kind, now) {
   const uid = String(x.uid || '').trim(), sid = String(x.session_id || '').trim();
   if (!/^\d+$/.test(uid) || (kind === 'live' && !/^\d+$/.test(sid))) return null;
@@ -39,6 +47,11 @@ function row(x, kind, now) {
   // Điều 0 (khách sinh viên, văn phòng): ưu đãi chỉ lấy NGUYÊN câu phụ đề nguồn khi có nhắc xu/voucher/mã/giảm/quà, không tự viết.
   const sub = String(x.subtitle || '').trim();
   if (sub && PERK_RE.test(sub)) r.perk = sub.slice(0, 60);
+  // 12/12 TĐH: tách % voucher trong tên phiên thành trường riêng để hiện chip (chỉ số hãng ghi, không suy).
+  const vp = voucherPct(r.title);
+  if (vp) { r.voucher_pct = vp.max; r.voucher_label = vp.min && vp.min !== vp.max ? `Voucher ${vp.min}–${vp.max}%` : `Voucher ${vp.max}%`; }
+  // Không có ảnh bìa/đại diện: để giao diện dùng logo sàn, không ghép ảnh khác.
+  if (!image) r.image_fallback = 'platform_logo';
   return r;
 }
 
@@ -52,13 +65,13 @@ export function buildSanLive({live = [], plan = [], ongoing = {}, prev = null, c
   const ids = new Set(), liveUid = new Set(), sessions = [];
   const meta = {};
   for (const it of plan) { const x = it?.item || it || {}; if (x.uid) meta[String(x.uid)] = x; }
-  for (const s of prev?.sessions || []) if (s.uid && !meta[s.uid]) meta[s.uid] = {username: s.shop_name, shop_id: s.shop_id};
+  for (const s of prev?.sessions || []) if (s.uid && !meta[s.uid]) meta[s.uid] = {username: s.shop_name, shop_id: s.shop_id, avatar: s.image};
   const addLive = (r) => { if (r && r.is_live && !ids.has(r.id) && !liveUid.has(r.uid)) { ids.add(r.id); liveUid.add(r.uid); sessions.push(r); } };
   for (const it of live) addLive(row(it?.item || it || {}, 'live', now));
   for (const [uid, o] of Object.entries(ongoing)) {
     if (!o || !o.session_id) continue;
     const m = meta[uid] || {};
-    const r = row({...o, view_count: undefined, uid, shop_id: m.shop_id, username: m.username}, 'live', now);
+    const r = row({...o, view_count: undefined, uid, shop_id: m.shop_id, username: m.username, avatar: m.avatar}, 'live', now);
     if (!r) continue;
     r.live_checked_at = iso(now); r.live_source = 'live.shopee.vn shop_page/live/ongoing';
     const vc = num(o.view_count); if (vc !== null) r.view_count = vc; // lượt xem cộng dồn của phòng, không phải người đang xem
@@ -161,6 +174,14 @@ export default {
   async scheduled(_ev, env, ctx) { ctx.waitUntil(refresh(env)); },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (req.method === 'GET' && url.pathname === '/flash') {
+      // 12/12: flash sale các sàn ngoài Shopee do job GitHub flash-multi-job.mjs ghi (30 phút/lần).
+      const r = await env.JAYT_DATA_DB.prepare('SELECT details FROM health_state WHERE monitor = ?').bind('san-flash-multi').first().catch(() => null);
+      let doc = null; try { doc = r ? JSON.parse(r.details) : null; } catch {}
+      doc = doc || {v: 1, observed_at: null, platforms: {}};
+      const t = Date.parse(doc.observed_at || ''); doc.stale = !Number.isFinite(t) || Date.now() - t > 90 * 60e3;
+      return new Response(JSON.stringify(doc), {headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120', 'access-control-allow-origin': '*'}});
+    }
     if (req.method !== 'GET' || url.pathname !== '/now') return new Response('not found', {status: 404});
     const key = new Request('https://jayt-san-live.cache/now'), cache = caches.default;
     let res = await cache.match(key);

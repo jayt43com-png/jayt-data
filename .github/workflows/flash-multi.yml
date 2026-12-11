@@ -1,0 +1,33 @@
+name: Flash sale cac san ngoai Shopee cho /san (M4, 30 phut)
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lib/flash-multi.mjs'
+      - 'scripts/flash-multi-job.mjs'
+      - 'tests/flash-multi.test.mjs'
+      - '.github/workflows/flash-multi.yml'
+permissions:
+  contents: read
+concurrency:
+  group: flash-multi
+  cancel-in-progress: false
+jobs:
+  flash:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: test hop dong
+        run: node --test tests/flash-multi.test.mjs
+      - name: doc flash sale cong khai, ghi D1 health_state san-flash-multi (Lazada 0 mon thi do, giu ban cu)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/flash-multi-job.mjs --write

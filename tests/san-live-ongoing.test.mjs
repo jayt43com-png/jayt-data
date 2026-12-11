@@ -72,3 +72,17 @@ test('thứ tự dò: kênh có phiên đã tới giờ trước, tối đa 35',
   assert.equal(u[0], '1756170');
   assert.equal(u.length, 35);
 });
+
+test('tách % voucher từ tên phiên hãng ghi; không có số thì không bịa', async () => {
+  const {voucherPct} = await import('../workers/san-live/worker.mjs');
+  assert.deepEqual(voucherPct('VOUCHER 23% - MEGA IDOL LIVE'), {min: null, max: 23});
+  assert.deepEqual(voucherPct('[VOUCHER 20% - 25%] SIÊU SALE'), {min: 20, max: 25});
+  assert.deepEqual(voucherPct('Voucher đến 35% | sàn chiến'), {min: null, max: 35});
+  assert.equal(voucherPct('LẮC SIÊU XU | SAO LIVE'), null);
+  const o = buildSanLive({plan: [plan({title: 'VOUCHER 40%| SHOPEE LIVE 12.12'})], ongoing: {}}, NOW);
+  assert.equal(o.sessions[0].voucher_pct, 40);
+  assert.equal(o.sessions[0].voucher_label, 'Voucher 40%');
+  const n = buildSanLive({plan: [plan({cover: '', avatar: ''})], ongoing: {}}, NOW);
+  assert.equal(n.sessions[0].image, null);
+  assert.equal(n.sessions[0].image_fallback, 'platform_logo');
+});
