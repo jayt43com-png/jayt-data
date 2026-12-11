@@ -152,6 +152,8 @@ jobs:
           export JAYT_OFFER_PROXY=https://jayt-offers-cron.jaytran1009.workers.dev
           job tiktok-offers node scripts/tiktok-offers-job.mjs --out-dir state/inbox/tiktokshop
           job lazada-offers node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
+          # 11/12 M2: ma Tiki tu AccessTrade (chi GET) -> tep export doc; truoc chi co o may nha nen ke Tiki 22 -> 2
+          job tiki-vouchers node scripts/tiki-vouchers-at-job.mjs state/raw-feed-samples/vouchers-tikivn.json
           # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu
           for skipped in tiki-shock community-deals books-feed lazada-catalog lazada-books; do
             echo "$skipped skipped=ip-blocked-use-home-inbox" | tee -a "$res"
