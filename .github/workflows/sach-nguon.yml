@@ -1,0 +1,27 @@
+name: M3 do nguon sach (chay tay)
+# 12/12 M3 (TDH muc F GS-01/YN-05): chi DOC danh sach chien dich AccessTrade da duyet loc sach + 1 trang datafeed moi chien dich.
+# Khong ghi D1, khong bam link. Ket qua: dong SACH_NGUON trong log.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Do nguon sach
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          at=$(printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' | grep -m1 '^ACCESSTRADE_API_TOKEN=' | cut -d= -f2-)
+          at="${at:-$AT_OLD}"
+          [ -n "$at" ] && echo "::add-mask::$at"
+          ACCESSTRADE_API_TOKEN="$at" node scripts/sach-nguon.mjs
