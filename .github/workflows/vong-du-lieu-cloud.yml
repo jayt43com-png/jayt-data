@@ -154,6 +154,8 @@ jobs:
           job lazada-offers node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
           # 11/12 M2: ma Tiki tu AccessTrade (chi GET) -> tep export doc; truoc chi co o may nha nen ke Tiki 22 -> 2
           job tiki-vouchers node scripts/tiki-vouchers-at-job.mjs state/raw-feed-samples/vouchers-tikivn.json
+          # 11/12 M2 (B): deal Shopee giam >= 30% cua shop co ma that (AT datafeed, chi GET, toi da 240 s) -> them vao shopee-history-candidates
+          job shopee-code-deals node scripts/shopee-coupon-shop-deals-job.mjs
           # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu
           for skipped in tiki-shock community-deals books-feed lazada-catalog lazada-books; do
             echo "$skipped skipped=ip-blocked-use-home-inbox" | tee -a "$res"

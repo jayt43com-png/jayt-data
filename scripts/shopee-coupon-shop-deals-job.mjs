@@ -1,0 +1,164 @@
+// shopee-coupon-shop-deals-job.mjs (11/12 M2, TĐH (B)): add deep Shopee deals (>= 30%) from shops that have a live
+// shop code the item price can use, so "Chép mã và mua" has real pairs. 4998 codes / 1175 shops vs 102 deals / 20 shops.
+// Source: AccessTrade datafeeds domain=shopee.vn (GET only, answers the GitHub runner; probe run 48708307474: 12,558 rows).
+// Codes: state/cloud/results/coupon-shopee-gates.json acceptedRecords (coupon-shopee, cached from the previous loop).
+// Output: merged into state/out/shopee-history-candidates.json (records are only added, never removed: luat 22),
+// which export-studio-bundle already reads as Shopee extra candidates. Freeship (FSV-) never counts as a price cut.
+// Luat 16: every page via a cursor in state/cloud/shopee-coupon-shop-scan.json, at most capMs per loop.
+// Usage: node scripts/shopee-coupon-shop-deals-job.mjs   (token: ACCESSTRADE_API_TOKEN)
+import {mkdir, readFile, rename, writeFile} from 'node:fs/promises';
+import {dirname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+export const AT_DATAFEED_API = 'https://api.accesstrade.vn/v1/datafeeds';
+const LIMIT = 50;
+const DAY_MS = 864e5;
+export const PATHS = Object.freeze({
+ gates: 'state/cloud/results/coupon-shopee-gates.json',
+ candidates: 'state/out/shopee-history-candidates.json',
+ state: 'state/cloud/shopee-coupon-shop-scan.json'
+});
+
+const int = v => (Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0);
+
+/** Best usable shop code for one sale price: min spend met, unexpired for > 1 day, not freeship. */
+export function bestShopCode(codes, salePrice, now = Date.now()) {
+ let best = null;
+ for (const c of Array.isArray(codes) ? codes : []) {
+  const code = String(c?.code || '').trim();
+  if (!code || /^FSV-/i.test(code)) continue;
+  const exp = Date.parse(c?.expires_at);
+  if (!(exp > now + DAY_MS)) continue;
+  const min = int(c?.minimum_spend);
+  if (min > salePrice) continue;
+  const pct = int(c?.discount_percentage);
+  let save = int(c?.discount_value);
+  if (!(save > 0) && pct > 0 && pct < 100) {
+   save = Math.floor(salePrice * pct / 100);
+   const cap = int(c?.max_value);
+   if (cap > 0) save = Math.min(save, cap);
+  }
+  if (!(save > 0) || save >= salePrice) continue;
+  if (!best || save > best.save_vnd) best = {code, voucher_id: c.id ?? null, save_vnd: save, min_spend: min, expires_at: c.expires_at};
+ }
+ return best;
+}
+
+export function codesByShop(gates) {
+ const m = new Map();
+ for (const c of Array.isArray(gates?.acceptedRecords) ? gates.acceptedRecords : []) {
+  const sid = String(c?.shop_id ?? '').trim();
+  if (!sid || sid === '0' || !c?.code) continue;
+  if (!m.has(sid)) m.set(sid, []);
+  m.get(sid).push(c);
+ }
+ return m;
+}
+
+export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate = 30} = {}) {
+ const nowIso = new Date(now).toISOString();
+ const out = [];
+ const seen = new Set();
+ for (const x of Array.isArray(rows) ? rows : []) {
+  const sid = String(x?.shop_id ?? '').trim();
+  const list = byShop.get(sid);
+  if (!list) continue;
+  const listPrice = int(x?.price), sale = int(x?.discount);
+  if (!(listPrice > 0 && sale > 0 && sale < listPrice)) continue;
+  const rate = Math.round((listPrice - sale) * 100 / listPrice);
+  if (rate < minRate) continue;
+  const m = /shopee\.vn\/product\/(\d+)\/(\d+)/.exec(String(x?.url || ''));
+  if (!m || m[1] !== sid) continue;
+  const itemId = m[2];
+  if (seen.has(itemId)) continue;
+  const best = bestShopCode(list, sale, now);
+  if (!best) continue;
+  seen.add(itemId);
+  const productUrl = `https://shopee.vn/product/${sid}/${itemId}`;
+  out.push({
+   domain: 'shopee.vn', product_id: String(x.product_id ?? itemId), product_url: productUrl,
+   name: String(x.name || '').trim(), category: x.cate || null,
+   price_vnd: sale, listing_price_vnd: listPrice, discount_rate: rate,
+   campaign: 'shopee', promotion: x.promotion ?? null, image: x.image || null,
+   affiliate_url: x.aff_link || null, shop_name: x.shop_name || null, shop_id: sid,
+   source_updated_at: x.update_time ? new Date(x.update_time).toISOString() : nowIso,
+   observed_at: nowIso, listingPrice: listPrice, salePrice: sale,
+   discountEvidence: {basis: 'SOURCE_DECLARED', source_kind: 'ACCESSTRADE_DATAFEED', source_url: productUrl, price_vnd: sale, listing_price_vnd: listPrice, observedAt: nowIso},
+   discountEvidenceState: {status: 'AVAILABLE', reason: null},
+   coupon_hint: {...best, price_after_coupon: sale - best.save_vnd},
+   id: 'shopee:' + itemId, platform: 'shopee', fixtureOnly: false, source_job: 'shopee-coupon-shop-deals'
+  });
+ }
+ // Luat 19f: deepest first in 10-point bands (50%, 40%, 30%), then the lowest price after the code.
+ out.sort((a, b) => (Math.floor(b.discount_rate / 10) - Math.floor(a.discount_rate / 10)) || (a.coupon_hint.price_after_coupon - b.coupon_hint.price_after_coupon));
+ return out;
+}
+
+export function mergeCandidates(prev, added) {
+ const byId = new Map();
+ for (const r of Array.isArray(prev?.records) ? prev.records : []) if (r?.id) byId.set(r.id, r);
+ for (const r of added) {
+  const old = byId.get(r.id);
+  if (!old || !(Date.parse(old.observed_at) > Date.parse(r.observed_at))) byId.set(r.id, r);
+ }
+ return {...(prev && typeof prev === 'object' ? prev : {}), schema: prev?.schema || 'jayt-shopee-history-deals-v1', generatedAt: new Date().toISOString(), records: [...byId.values()]};
+}
+
+export async function runShopeeCouponShopDeals({token, fetchImpl = fetch, pauseMs = 300, capMs = 240000, maxPages = 400, now = Date.now, gates, readState, writeState, readPrev, write} = {}) {
+ const t0 = now();
+ const byShop = codesByShop(gates);
+ if (!byShop.size) return {job: 'shopee-coupon-shop-deals', status: 'HELD', why: 'NO_SHOP_CODES', added: 0};
+ const state = (readState ? await readState() : null) || {};
+ const startPage = Number.isSafeInteger(state.next_page) && state.next_page > 0 ? state.next_page : 1;
+ const rows = [];
+ let pages = 0, errors = 0, stop = 'END', total = state.total ?? null, lapDone = false, p = startPage;
+ for (; p < startPage + maxPages; p++) {
+  if (now() - t0 >= capMs) { stop = 'CAP'; break; }
+  let data = null;
+  for (let attempt = 0; attempt < 4 && data === null; attempt++) {
+   if (attempt && pauseMs) await new Promise(res => setTimeout(res, 2000 * attempt));
+   try {
+    const r = await fetchImpl(`${AT_DATAFEED_API}?domain=shopee.vn&limit=${LIMIT}&page=${p}`, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(30000)});
+    if (!r.ok) throw new Error('HTTP_' + r.status);
+    const j = await r.json();
+    data = Array.isArray(j?.data) ? j.data : [];
+    if (Number(j?.total) > 0) total = Number(j.total);
+   } catch { errors++; }
+  }
+  if (data === null) { stop = 'ERROR'; break; }
+  pages++;
+  rows.push(...data);
+  if (data.length < LIMIT) { lapDone = true; break; }
+  if (pauseMs) await new Promise(res => setTimeout(res, pauseMs));
+ }
+ const nextPage = lapDone ? 1 : p;
+ const picked = selectCouponShopDeals(rows, byShop, {now: now()});
+ const prev = readPrev ? await readPrev() : null;
+ const prevCount = Array.isArray(prev?.records) ? prev.records.length : 0;
+ const merged = mergeCandidates(prev, picked);
+ if (picked.length && write) await write(merged);
+ if (writeState) await writeState({next_page: nextPage, total, updated_at: new Date(now()).toISOString(), last_lap_done_at: lapDone ? new Date(now()).toISOString() : (state.last_lap_done_at ?? null)});
+ return {job: 'shopee-coupon-shop-deals', status: picked.length ? 'OK' : 'NO_NEW', start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: rows.length, code_shops: byShop.size, added: picked.length, shops_added: new Set(picked.map(r => r.shop_id)).size, candidates_before: prevCount, candidates_after: merged.records.length, errors, stop, secs: Math.round((now() - t0) / 1000)};
+}
+
+async function readJson(path) {
+ try { return JSON.parse(await readFile(path, 'utf8')); } catch { return null; }
+}
+
+async function writeAtomic(path, body) {
+ await mkdir(dirname(path), {recursive: true});
+ await writeFile(path + '.tmp', JSON.stringify(body) + '\n');
+ await rename(path + '.tmp', path);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+ const token = String(process.env.ACCESSTRADE_API_TOKEN || '').trim();
+ if (!token) { console.log('SHOPEE_CODE_DEALS ' + JSON.stringify({status: 'NO_TOKEN'})); process.exit(1); }
+ const r = await runShopeeCouponShopDeals({
+  token, gates: await readJson(PATHS.gates),
+  readState: () => readJson(PATHS.state), writeState: s => writeAtomic(PATHS.state, s),
+  readPrev: () => readJson(PATHS.candidates), write: b => writeAtomic(PATHS.candidates, b)
+ });
+ console.log('SHOPEE_CODE_DEALS ' + JSON.stringify(r));
+ process.exit(r.status === 'HELD' || r.stop === 'ERROR' && !r.added ? 1 : 0);
+}

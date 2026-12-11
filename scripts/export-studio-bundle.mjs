@@ -1694,6 +1694,51 @@ function normalizeVoucherScope(rawScope, blob = '', categoryIds = []) {
  return 'shop';
 }
 
+/**
+ * 11/12 M2: fresh shop codes from coupon-shopee (state/cloud/results/coupon-shopee-gates.json) for pairing.
+ * Before, Shopee shop codes came only from the 09/12 git copy of coupons-optimized.json and a home-only file.
+ * Only shops that have a deal (keeps routes small), no freeship (FSV-), more than one day left, a real amount.
+ */
+export function shopeeGateCodesForPairing(gates, {now = Date.now(), shops, routeFor, generatedAt = new Date(now).toISOString(), skipCodes = new Set()} = {}) {
+ const out = [];
+ const seen = new Set();
+ for (const c of Array.isArray(gates?.acceptedRecords) ? gates.acceptedRecords : []) {
+  const code = String(c?.code || '').trim();
+  const sid = String(c?.shop_id ?? '').trim();
+  if (!code || !sid || sid === '0' || /^FSV-/i.test(code)) continue;
+  if (shops && !shops.has(sid)) continue;
+  const key = code.toUpperCase();
+  if (seen.has(key) || skipCodes.has(key)) continue;
+  const expMs = Date.parse(c?.expires_at);
+  if (!Number.isFinite(expMs) || expMs <= now + DAY_MS) continue;
+  const minSpend = Number.isSafeInteger(c?.minimum_spend) && c.minimum_spend >= 0 ? c.minimum_spend : 0;
+  const amount = Number.isSafeInteger(c?.discount_value) && c.discount_value > 0 ? c.discount_value : 0;
+  const pct = Number.isSafeInteger(c?.discount_percentage) && c.discount_percentage > 0 && c.discount_percentage < 100 ? c.discount_percentage : 0;
+  const cap = Number.isSafeInteger(c?.max_value) && c.max_value > 0 ? c.max_value : null;
+  if (!amount && !(pct && cap)) continue;
+  const route = routeFor ? routeFor(c) : null;
+  if (!route?.goPath) continue;
+  seen.add(key);
+  out.push({
+   voucher_id: `shopee:${c.id || code}`,
+   code,
+   platform: 'shopee',
+   scope: 'shop',
+   shop_id: sid,
+   min_spend: minSpend,
+   kind: amount ? 'AMOUNT' : 'PERCENT',
+   value: amount || pct,
+   ...(amount ? {} : {max_discount: cap}),
+   checked_at: generatedAt,
+   expires_at: new Date(expMs).toISOString(),
+   go_path: route.goPath,
+   source: {label: 'shopee.vn', checkedAt: generatedAt, goPath: route.goPath},
+   terms: String(c.description || c.title || `Mã ${code}`).trim()
+  });
+ }
+ return out;
+}
+
 /** Auto-pair the best live monetary coupons (top <= 3) + verified auto-apply bank/platform offers + platform-wide freeship on the same platform onto every item in deals & books shelves. */
 export function pairBestCouponsOnShelves(snapshot, {now = Date.now(), extraCoupons = []} = {}) {
  if (!snapshot || !Array.isArray(snapshot.shelves)) return 0;
@@ -4886,6 +4931,19 @@ export async function exportStudioBundle({
    source: {label: 'shopee.vn', checkedAt: generatedAt, goPath: route.goPath},
    terms: String(c.description || c.title || `Mã ${c.code}`).trim()
   });
+ }
+ // 11/12 M2: add fresh coupon-shopee shop codes for the shops that have a deal (the list above is the 09/12 git copy).
+ {
+  const dealShops = new Set();
+  for (const sh of snapshot.shelves) {
+   if (!['deals', 'books'].includes(sh?.id)) continue;
+   for (const it of sh.items ?? []) if (normalizePlatform(it?.platform) === 'shopee') { const sid = it.shop_id || extractShopeeShopId(it); if (sid) dealShops.add(String(sid)); }
+  }
+  const freshGates = dealShops.size ? await readJsonOptional(join(sourceRoot, 'state/cloud/results/coupon-shopee-gates.json')) : null;
+  const fresh = shopeeGateCodesForPairing(freshGates, {now, shops: dealShops, generatedAt, routeFor: c => extractRouteForRecord(c, routeMap),
+   skipCodes: new Set(extraShopeeCouponsForPairing.map(c => c.code.toUpperCase()))});
+  extraShopeeCouponsForPairing.push(...fresh);
+  console.log('SHOPEE_SHOP_CODES ' + JSON.stringify({deal_shops: dealShops.size, fresh_codes: fresh.length, shops_with_code: new Set(fresh.map(c => c.shop_id)).size}));
  }
  pairBestCouponsOnShelves(snapshot, {now, extraCoupons: extraShopeeCouponsForPairing});
 
