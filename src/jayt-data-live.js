@@ -154,7 +154,7 @@ __name(normalize, "normalize");
 var ORIGIN = "https://api.accesstrade.vn";
 var LIMIT = 50;
 var MAX_BYTES = 4 * 1024 * 1024;
-async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now) {
+async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES) {
   const u = new URL(url);
   if (u.origin !== ORIGIN || u.username || u.password) throw Error("API_ORIGIN_REJECTED");
   const controller = new AbortController();
@@ -162,9 +162,9 @@ async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args
   try {
     const response = await fetchImpl(u.href, { method: "GET", headers: { Authorization: "token " + token, Accept: "application/json" }, redirect: "manual", signal: controller.signal });
     if (response.status !== 200 || !/^application\/json/i.test(response.headers.get("content-type") || "")) throw Error("API_HTTP_OR_CONTENT_TYPE");
-    if (Number(response.headers.get("content-length")) > MAX_BYTES) throw Error("MAX_BYTES");
+    if (Number(response.headers.get("content-length")) > maxBytes) throw Error("MAX_BYTES");
     const text = await response.text();
-    if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) throw Error("MAX_BYTES");
+    if (text.length > maxBytes || new TextEncoder().encode(text).length > maxBytes) throw Error("MAX_BYTES");
     return { text, observed_at: new Date(now()).toISOString() };
   } finally {
     clearTimeout(timer);
@@ -291,7 +291,7 @@ async function collect(env, { fetchImpl = /* @__PURE__ */ __name((...args) => gl
   if (!env.ACCESSTRADE_API_TOKEN || !/^\d+$/.test(env.PUBLISHER_ID || "")) throw Error("CONFIG_REQUIRED");
   const captures = [], campaigns = [], pages = [];
   async function capture(file, endpoint, campaign = false) {
-    const x = await get(endpoint, env.ACCESSTRADE_API_TOKEN, fetchImpl, now);
+    const x = await get(endpoint, env.ACCESSTRADE_API_TOKEN, fetchImpl, now, campaign ? MAX_CAMPAIGN_BYTES : MAX_BYTES);
     const evidence = { file, endpoint, observed_at: x.observed_at };
     if (campaign) return { ...x, evidence };
     evidence.response_sha256 = await sha(x.text);
