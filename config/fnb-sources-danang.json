@@ -69,7 +69,10 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, money=8, fnb=1720). Chuoi lau Hong Kong tai Da Nang."
+      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "zalopay",
@@ -128,7 +131,10 @@
       "scope": "check_location",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "Do song run 47915679213 (HTTP 200, fnb=1). Chi giu uu dai neu neu dich danh Da Nang."
+      "note": "12/12 M5 lo 3: danh sach \"Tin moi va uu dai\" dung bang JS -> Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "grab_promo",
@@ -202,9 +208,12 @@
       "category": "cafe",
       "url": "https://www.highlandscoffee.com.vn/vn/tin-tuc.html",
       "scope": "has_da_nang",
-      "probe_status": "blocked_github",
+      "probe_status": "retest_render",
       "allow_cf_relay": true,
-      "note": "Bi chan 403 BLOCKED tu IP GitHub. Thu qua Cloudflare Worker relay neu khong captcha."
+      "note": "12/12 M5 lo 3: truoc bi chan tu IP GitHub; thu 1 lan bang Chromium, gap kiem tra/403 thi danh dau chan.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "jollibee",
@@ -212,12 +221,12 @@
       "category": "an_uong",
       "url": "https://jollibee.com.vn/khuyen-mai",
       "scope": "has_da_nang",
-      "probe_status": "retest_render",
+      "probe_status": "blocked_github",
       "allow_cf_relay": true,
-      "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
-      "render": true,
+      "note": "12/12 M5 lo 2: Chromium tren runner nhan 403 -> chan, dung, khong vuot.",
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "trang_thai_doc": "chan"
     },
     {
       "id": "dominos",
@@ -225,12 +234,12 @@
       "category": "an_uong",
       "url": "https://dominos.vn/promotion",
       "scope": "has_da_nang",
-      "probe_status": "retest_render",
+      "probe_status": "blocked_github",
       "allow_cf_relay": true,
-      "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
-      "render": true,
+      "note": "12/12 M5 lo 2: Chromium tren runner nhan 403 -> chan, dung, khong vuot.",
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "trang_thai_doc": "chan"
     },
     {
       "id": "sumobbq",
@@ -275,7 +284,10 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (buffet Nhat): cung he thong web Golden Gate, co chi nhanh Da Nang."
+      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "shogun",
@@ -285,7 +297,10 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (buffet nuong): cung he thong web Golden Gate, co chi nhanh Da Nang."
+      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "kpub",
@@ -295,7 +310,10 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (buffet nuong Han Quoc): cung he thong web Golden Gate, co chi nhanh Da Nang."
+      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "ashima",
@@ -382,8 +400,8 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: /tin-tuc-su-kien 404 -> mo trang chu bang Chromium.",
-      "render": true,
+      "note": "12/12 M5 lo 3: Chromium loi HTTP2 -> doc thuong trang chu.",
+      "render": false,
       "delay_ms": 2000,
       "max_detail_pages": 2
     },
@@ -418,11 +436,14 @@
       "id": "metiz",
       "brand": "Metiz Cinema Đà Nẵng",
       "category": "phim",
-      "url": "https://metiz.vn/khuyen-mai/",
+      "url": "https://metiz.vn/",
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (rap phim): rap phim tai Helio Center Da Nang, 100% ap dung Da Nang."
+      "note": "12/12 M5 lo 3: /khuyen-mai 404 -> mo trang chu bang Chromium tim noi chua uu dai.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "starlight",
@@ -432,7 +453,10 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (rap phim): co cum rap Starlight Da Nang (46 Dien Bien Phu)."
+      "note": "12/12 M5 lo 3: trang tra vo rong (1,8 KB) -> Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "banahills",
@@ -452,7 +476,10 @@
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (giai tri/am thuc Da Nang): to hop giai tri, cho dem am thuc Da Nang."
+      "note": "12/12 M5 lo 3: lan truoc loi ket noi -> thu Chromium.",
+      "render": true,
+      "delay_ms": 2000,
+      "max_detail_pages": 2
     },
     {
       "id": "vnpay",
@@ -555,11 +582,11 @@
       "id": "danangfantasticity",
       "brand": "Du lịch Đà Nẵng",
       "category": "dia_phuong",
-      "url": "https://danangfantasticity.com/tin-tuc",
+      "url": "https://danangfantasticity.com/danh-muc/uu-dai?id=175",
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "De xuat moi (trang khuyen mai Da Nang): cong thong tin xuc tien du lich, kich cau am thuc/giai tri Da Nang."
+      "note": "12/12 M5 lo 3: /tin-tuc khong phai muc uu dai; doc muc \"Uu dai\" (id=175) cua trang du lich Da Nang."
     },
     {
       "id": "mikazuki",
