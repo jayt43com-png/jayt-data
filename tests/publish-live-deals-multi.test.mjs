@@ -23,7 +23,7 @@ test('doi deal: khong luc nao thieu san, mon cu an nhung link van con', async ()
   const {db, query, visible} = setup(step);
   await publishRows(query, list(0, 100, 'Shopee', T1), T1);
   min = Infinity;
-  const r = await publishRows(query, list(40, 100, 'Shopee', T2), T2);
+  const r = await publishRows(query, list(40, 100, 'Shopee', T2), T2, {complete: {Shopee: true}});
   assert.equal(min >= 100, true); assert.equal(visible('Shopee'), 100); assert.equal(r.hidden, 40);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM live_deals_multi WHERE payload LIKE '%/go/snapshot-Shopee5\"%'").get().n, 1);
   assert.equal(db.prepare('SELECT published_at p FROM live_deals_multi ORDER BY rowid DESC LIMIT 1').get().p > T2, true);
@@ -43,7 +43,7 @@ test('roi qua nua thi giu san do; mon an khong tinh vao moc so sanh', async () =
   // 11/12 luat 22: giam qua 10% thi gop, giu dong cu con song.
   const r0 = await publishRows(query, list(100, 60, 'Tiki', T2), T2);
   assert.equal(r0.merge.has('Tiki'), true); assert.equal(visible('Tiki'), 160);
-  const r = await publishRows(query, list(200, 150, 'Tiki', T2), '2026-12-09T03:00:00.000Z');
+  const r = await publishRows(query, list(200, 150, 'Tiki', T2), '2026-12-09T03:00:00.000Z', {complete: {Tiki: true}});
   assert.equal(r.curBy.Tiki, 160); assert.equal(r.merge.has('Tiki'), false); assert.equal(visible('Tiki'), 150);
   const r2 = await publishRows(query, list(300, 10, 'Tiki', T2), '2026-12-09T04:00:00.000Z');
   assert.equal(r2.skip.has('Tiki'), true); assert.equal(visible('Tiki'), 150);
@@ -52,7 +52,7 @@ test('roi qua nua thi giu san do; mon an khong tinh vao moc so sanh', async () =
 test('mon an qua 7 ngay bi don, toi da 200 dong (10/12: /go tra resolver_links)', async () => {
   const {db, query} = setup();
   await publishRows(query, list(0, 1200, 'CellphoneS', T1), T1);
-  const r = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), T2);
+  const r = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), T2, {complete: {CellphoneS: true}});
   assert.equal(r.hidden, 200);
   const r2 = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), '2026-12-17T02:00:00.000Z');
   assert.equal(r2.hidden, 0); assert.equal(db.prepare('SELECT COUNT(*) n FROM live_deals_multi').get().n, 1200);
@@ -137,9 +137,9 @@ test('duong: mon khong doi qua 7 luot (2 gio/luot) khong bi Worker 24 gio an, va
 
 test('am: payload doi (gia) thi ghi lai ngay; dong bien mat thi an, dong giu nguyen khong bi an', async () => {
   const {db, query} = setup();
-  await publishRows(query, [rowAt('a', 'Tiki', H(0), {priceVnd: 100}), rowAt('b', 'Tiki', H(0)), rowAt('c', 'Tiki', H(0))], H(0));
-  const r = await publishRows(query, [rowAt('a', 'Tiki', H(1), {priceVnd: 90}), rowAt('b', 'Tiki', H(1))], H(1));
-  assert.equal(r.written, 1); assert.equal(r.unchanged, 1);
+  await publishRows(query, [rowAt('a', 'Tiki', H(0), {priceVnd: 100}), rowAt('b', 'Tiki', H(0)), rowAt('c', 'Tiki', H(0)), rowAt('d', 'Tiki', H(0)), rowAt('e', 'Tiki', H(0))], H(0));
+  const r = await publishRows(query, [rowAt('a', 'Tiki', H(1), {priceVnd: 90}), rowAt('b', 'Tiki', H(1)), rowAt('d', 'Tiki', H(1)), rowAt('e', 'Tiki', H(1))], H(1), {complete: {Tiki: true}});
+  assert.equal(r.written, 1); assert.equal(r.unchanged, 3);
   const get = id => db.prepare('SELECT observed_at o, payload p FROM live_deals_multi WHERE id = ?').get(id);
   assert.equal(JSON.parse(get('a').p).priceVnd, 90); assert.equal(get('b').o, H(0)); assert.equal(get('c').o, '1970-01-01T00:00:00.000Z');
 });
@@ -150,4 +150,23 @@ test('bien: cu dung 12 gio thi ghi lai, 11 gio 59 phut thi khong', async () => {
   const almost = new Date(Date.parse(H(12)) - 60000).toISOString();
   assert.equal((await publishRows(query, [rowAt('x', 'Lazada', almost)], almost)).written, 0);
   assert.equal((await publishRows(query, [rowAt('x', 'Lazada', H(12))], H(12))).written, 1);
+});
+test('am (luat 22): luot nguon bi cat nua (khong du trang) thi KHONG mon nao bi an', async () => {
+  const {query, visible} = setup();
+  await publishRows(query, list(0, 100, 'Shopee', T1), T1);
+  const r = await publishRows(query, list(0, 50, 'Shopee', T2), T2, {complete: {Shopee: false}});
+  assert.equal(visible('Shopee'), 100); assert.equal(r.hidden, 0);
+  const r2 = await publishRows(query, list(0, 95, 'Shopee', T2), '2026-12-09T03:00:00.000Z'); // khong co tin hieu du trang -> giu
+  assert.equal(visible('Shopee'), 100); assert.equal(r2.hidden, 0);
+});
+
+test('bien: doc du trang nhung chi con 79% luot truoc thi khong an; 80% thi an phan vang', async () => {
+  const a = setup();
+  await publishRows(a.query, list(0, 100, 'Tiki', T1), T1);
+  await publishRows(a.query, list(0, 79, 'Tiki', T2), T2, {complete: {Tiki: true}});
+  assert.equal(a.visible('Tiki'), 100);
+  const b = setup();
+  await publishRows(b.query, list(0, 100, 'Tiki', T1), T1);
+  await publishRows(b.query, list(0, 95, 'Tiki', T2), T2, {complete: {Tiki: true}});
+  assert.equal(b.visible('Tiki'), 95);
 });

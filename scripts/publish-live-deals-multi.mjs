@@ -120,7 +120,10 @@ export function needsWrite(row, old, publishedAt) {
   if (Date.parse(publishedAt) - Date.parse(old.observed_at) >= REFRESH_MS) return true;
   return stablePayload(old.payload) !== stablePayload(row.payload);
 }
-export async function publishRows(query, rows, publishedAt) {
+// 12/12 M1 (TĐH, luật 22): chỉ ẩn dòng VẮNG MẶT khi lượt đó của sàn đã đọc ĐỦ (complete[p] === true: pages = total, không 403/429)
+// VÀ số món mới >= 80% lượt trước. Thiếu tín hiệu đủ (mặc định) thì giữ nguyên: dòng cũ tự hết theo cửa sổ 24 giờ + mốc min 100 của Worker.
+export const HIDE_ABSENT_MIN = 0.8;
+export async function publishRows(query, rows, publishedAt, {complete = {}} = {}) {
   const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
   // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
   const cur = (await query('SELECT platform, COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\' GROUP BY platform', [HIDDEN_CUT])).results || [];
@@ -147,7 +150,8 @@ export async function publishRows(query, rows, publishedAt) {
       written += chunk.length;
     }
     // Ẩn dòng còn hiện mà lượt này không có (trước: published_at <> lượt này; nay dòng giữ nguyên không ghi lại nên so theo id).
-    const gone = merge.has(p) ? [] : [...old.keys()].filter(id => !ids.has(id));
+    const hideAbsent = !merge.has(p) && complete[p] === true && mine.length >= HIDE_ABSENT_MIN * (curBy[p] || 0);
+    const gone = hideAbsent ? [...old.keys()].filter(id => !ids.has(id)) : [];
     for (let i = 0; i < gone.length; i += 90) {
       const part = gone.slice(i, i + 90);
       await query(`UPDATE live_deals_multi SET observed_at = ? WHERE id IN (${part.map(() => '?').join(',')})`, [HIDDEN_AT, ...part]);
@@ -258,7 +262,7 @@ async function main() {
   try { const ss = ganSoSan(guarded.rows); guarded.rows = ss.rows; soSan = {gan: ss.gan, soNhom: ss.soNhom}; } catch (e) { console.error('so-san skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
-  const {written, unchanged, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  const {written, unchanged, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt, {complete: bundle?.liveDealsMultiComplete && typeof bundle.liveDealsMultiComplete === 'object' ? bundle.liveDealsMultiComplete : {}});
   let kv = {};
   try { kv = await publishKvDeals(query, heat.rows, publishedAt, skip); } catch (e) { kv = {error: String(e?.message || e).slice(0, 160)}; }
   console.log('KV_DEALS ' + JSON.stringify(kv));
