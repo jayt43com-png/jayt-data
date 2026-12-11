@@ -29,5 +29,6 @@ jobs:
         run: |
           at=$(printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' | grep -m1 '^ACCESSTRADE_API_TOKEN=' | cut -d= -f2-)
           at="${at:-$AT_OLD}"; [ -n "$at" ] && echo "::add-mask::$at"
-          ACCESSTRADE_API_TOKEN="$at" node scripts/tiki-vouchers-at-job.mjs /tmp/tiki/vouchers-tikivn.json || true
+          ACCESSTRADE_API_TOKEN="$at" node scripts/at-shopee-datafeed-probe.mjs || true
+          ACCESSTRADE_API_TOKEN="$at" node scripts/tiki-vouchers-at-job.mjs /tmp/tiki/vouchers-tikivn.json /tmp/tiki/scan.json || true
           [ -f /tmp/tiki/vouchers-tikivn.json ] && node -e "const j=require('/tmp/tiki/vouchers-tikivn.json');const now=Date.now();const ok=j.rows.filter(r=>{const e=String(r.end_time||'').replace(/\//g,'-');const ms=/^\d{4}-\d{2}-\d{2}$/.test(e)?Date.parse(e+'T16:59:59Z'):Date.parse(e);return ms>now+864e5}).length;console.log('TIKI_OUT rows',j.rows.length,'con_han_tren_1_ngay',ok)"
