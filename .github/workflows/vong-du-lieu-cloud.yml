@@ -265,6 +265,8 @@ jobs:
           node scripts/tiki-product-coupons.mjs "$B" state/cloud/tiki-product-coupons.json 2>&1 | tail -n 2 | tee -a "$GITHUB_STEP_SUMMARY"; echo "tiki-product-coupons exit=${PIPESTATUS[0]}"
           node scripts/publish-live-deals-multi.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "live-deals-multi exit=$c"; [ $c -ne 0 ] && bad=1
           node scripts/publish-d1-enrich.mjs "$B" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "d1-enrich exit=$c"; [ $c -ne 0 ] && bad=1
+          # 11/12 M2: du ke ma tung san vao D1 jayt_kv (ma:<san>) cho /ma doc, khong qua tran 24 ma cua goi lite; roi > 1/2 thi giu dong cu
+          node scripts/publish-ma-kv.mjs "$B" 2>&1 | tail -n 2; echo "ma-kv exit=${PIPESTATUS[0]}"
           # 09/12: gan lai uu dai Da Nang vua dao (nhanh at-scan), dong snapshot moi khong duoc mat
           # 11/12 M5: at-scan bi ghi de khong con dn-keo.json -> lay ban sao luu nhanh dn-keo-luu (dao-keo-cloud ghi moi luot)
           git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu 2>/dev/null && git show origin/dn-keo-luu:dn-keo.json > /tmp/dnk.json 2>/dev/null && node scripts/dn-keo-d1.mjs /tmp/dnk.json 2>&1 | tail -n 1

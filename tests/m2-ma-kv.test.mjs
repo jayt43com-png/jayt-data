@@ -1,0 +1,40 @@
+// 11/12 M2: write the full voucher shelves to D1 jayt_kv (ma:<san>) so /ma no longer depends on the lite part
+// (lite kept 24 codes per platform: Shopee 154 -> 24, chip 143 -> 13). Never cut; a drop over 1/2 keeps the old row.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {maPayloads, decideMaWrite, publishMaKv, MA_KEYS} from '../scripts/publish-ma-kv.mjs';
+
+const v = (plat, n) => ({id: 'vouchers-' + plat, items: [...Array(n)].map((_, i) => ({id: plat + i, code: 'C' + i, platform: plat, status: 'AVAILABLE'}))});
+const bundle = {generatedAt: '2026-12-11T05:00:00Z', snapshot: {shelves: [v('shopee', 154), v('tiktokshop', 14), v('lazada', 28), v('tiki', 22), v('cellphones', 25), {id: 'deals', items: [{id: 'd'}]}]}};
+
+test('keys and full shelves, nothing cut', () => {
+ const p = maPayloads(bundle);
+ assert.deepEqual(Object.keys(p).sort(), ['ma:cellphones', 'ma:lazada', 'ma:shopee', 'ma:tiki', 'ma:tiktok']);
+ assert.equal(p['ma:shopee'].items.length, 154);
+ assert.equal(p['ma:tiktok'].shelf, 'vouchers-tiktokshop');
+ assert.equal(p['ma:tiktok'].items.length, 14);
+ assert.equal(MA_KEYS.length, 5);
+});
+
+test('drop over half keeps the old row; empty never written; growth written', () => {
+ assert.equal(decideMaWrite(154, 76).write, false);
+ assert.equal(decideMaWrite(154, 77).write, true);
+ assert.equal(decideMaWrite(22, 0).write, false);
+ assert.equal(decideMaWrite(0, 5).write, true);
+});
+
+test('publish: upsert per key with ON CONFLICT, one read, payload under 1 MB', async () => {
+ const calls = [];
+ const query = async (sql, params) => {
+  calls.push({sql, params});
+  if (/^SELECT/i.test(sql)) return {results: [{key: 'ma:shopee', payload: JSON.stringify({items: [...Array(154)]})}, {key: 'ma:tiki', payload: JSON.stringify({items: [...Array(60)]})}]};
+  return {results: []};
+ };
+ const r = await publishMaKv(bundle, {query, now: Date.parse('2026-12-11T05:01:00Z')});
+ assert.equal(calls.filter(c => /^SELECT/i.test(c.sql)).length, 1);
+ const ups = calls.filter(c => /INSERT INTO jayt_kv/i.test(c.sql));
+ assert.ok(ups.every(c => /ON CONFLICT\s*\(key\)\s*DO UPDATE/i.test(c.sql)));
+ assert.deepEqual(ups.map(c => c.params[0]).sort(), ['ma:cellphones', 'ma:lazada', 'ma:shopee', 'ma:tiktok']);
+ assert.equal(r.held['ma:tiki'], 'DROP_OVER_HALF');
+ assert.ok(ups.every(c => Buffer.byteLength(c.params[1]) < 1e6));
+});
