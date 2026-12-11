@@ -5,7 +5,7 @@
 //   Tiki: API công khai api.tiki.vn/product-detail/api/v1/products/<pid>?spid=  (Tiki trả trang chặn sau ~60 lượt -> dừng sàn đó lượt này)
 //   CellphoneS: dữ liệu có cấu trúc công khai JSON-LD Product trên trang món (additionalProperty, aggregateRating, sku/mpn/gtin, brand)
 //   Shopee/Lazada/TikTok: API món chặn IP máy chủ, datafeed AccessTrade không có các trường này -> để trống, không bịa.
-// Gặp 403/429/trang chặn: dừng sàn đó, không vượt. Ghi D1 theo khóa riêng: bảng ĐỀ XUẤT product_enrich (item_id khóa chính) -
+// Gặp 403/429/trang chặn: dừng sàn đó, không vượt. Ghi D1 theo khóa riêng: bảng chung ĐỀ XUẤT jayt_kv (key = 'pdp:<id món>') -
 // site_snapshot_current có CHECK id = 1, không đổi lược đồ khi chưa có Chủ tịch duyệt; tới lúc đó --write-d1 tự bỏ qua, kết quả ở artifact.
 // Ảnh thứ 2-4: đã có deal-gallery-job (vong-du-lieu-cloud.yml), không làm lại ở đây.
 // Usage: node scripts/pdp-enrich.mjs [--max-tiki 60] [--max-cps 80] [--write-d1] [--report]
@@ -13,7 +13,8 @@ import {writeFile, readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {timBanProduction, sanChuan, SAN} from './khach-thay.mjs';
 
-export const BANG = 'product_enrich';
+export const BANG = 'jayt_kv';
+export const KHOA = id => 'pdp:' + id;
 export const TUOI_GIU_GIO = 72;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
 const QUANG_CAO = /chính hãng|cao cấp|mẫu mới|hot|giá rẻ|siêu|sale|khuyến mãi|freeship|best ?seller/i;
@@ -122,7 +123,7 @@ async function main() {
   try { coBang = !!(await query(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [BANG])).results?.length; } catch {}
   // Chưa có bảng: lấy lại kết quả lượt trước từ cache Actions (pdp-enrich-truoc.json) để không đọc lại nguồn trong 20 giờ.
   if (!coBang) { try { cu = JSON.parse(await readFile('state/cloud-deploy/pdp-enrich-truoc.json', 'utf8')).items || {}; } catch {} }
-  if (coBang) { try { const r = await query(`SELECT item_id, payload FROM ${BANG}`, []); for (const x of r.results || []) cu[x.item_id] = JSON.parse(x.payload); } catch {} }
+  if (coBang) { try { const r = await query(`SELECT key, payload FROM ${BANG} WHERE key >= 'pdp:' AND key < 'pdp;'`, []); for (const x of r.results || []) cu[x.key.slice(4)] = JSON.parse(x.payload); } catch {} }
   const now = Date.now(), at = new Date(now).toISOString(), items = {};
   for (const [k, v] of Object.entries(cu)) if (now - Date.parse(v?.nguon?.observed_at) < TUOI_GIU_GIO * 3600e3) items[k] = v;
   const truoc = tyLe(keDeal, items);
@@ -165,7 +166,7 @@ async function main() {
     let n = 0;
     for (const [k, v] of Object.entries(items)) {
       if (v?.nguon?.observed_at !== at) continue;
-      await query(`INSERT INTO ${BANG} (item_id, payload, observed_at) VALUES (?, ?, ?) ON CONFLICT(item_id) DO UPDATE SET payload = excluded.payload, observed_at = excluded.observed_at`, [k, JSON.stringify(v), at]);
+      await query(`INSERT INTO ${BANG} (key, payload, generated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at`, [KHOA(k), JSON.stringify(v), at]);
       n++;
     }
     console.log('d1: ghi ' + n + ' dòng ' + BANG);
