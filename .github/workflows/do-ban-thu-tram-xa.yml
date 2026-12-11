@@ -70,6 +70,9 @@ jobs:
           let prod=null; try{prod=await doc('https://jayt43-web.pages.dev');}catch{}
           // run 48810337604: /mua production tren runner doc ra -1 -> so TikTok bang commerce production (cung nguon /mua doc).
           if(!prod||prod.tong<0){ try{ const pj=await (await fetch('https://jayt43-web.pages.dev/studio-api/studio/commerce',{headers:{'user-agent':'Mozilla/5.0 jayt-do-tram-xa'}})).json(); const t=(Array.isArray(pj.liveDeals)?pj.liveDeals:[]).filter(x=>String(x.platform||'').toLowerCase()==='tiktok').length; prod={tong:0,hien:0,san:{TikTok:t},nguon:'commerce'}; }catch{} }
+          // 11/12 TDH: nguong ma moi san = max(10, production cung gio). /ma production khong doc duoc thi nguong 10 va ghi ro.
+          const ma=async(o)=>{try{await p.goto(o+'/ma',{waitUntil:'load',timeout:90000}); await p.waitForTimeout(6000); return await p.evaluate(()=>{const q={};for(const x of document.querySelectorAll('button,a,[role=tab]')){const k=x.textContent.trim().replace(/\s+/g,' ').match(/^(Shopee|Lazada|TikTok|Tiki|CellphoneS)\s*\(?(\d+)\)?$/);if(k&&!(k[1] in q))q[k[1]]=+k[2];}return q;});}catch{return {};}};
+          const maThu=await ma(B), maProd=await ma('https://jayt43-web.pages.dev');
           await b.close();
           const com=JSON.parse(fs.readFileSync('state/cloud-deploy/tram-xa-commerce.json','utf8'));
           const tongNut=Object.values(mua.san).reduce((a,c)=>a+c,0); const loi=[];
@@ -84,9 +87,11 @@ jobs:
             if(!(com.san.cellphones>=100)) loi.push('commerce cellphones '+(com.san.cellphones||0)); if(!(mua.san.CellphoneS>=100)) loi.push('/mua CellphoneS '+(mua.san.CellphoneS||0)); }
           if(!prod||prod.tong<0) loi.push('khong doc duoc /mua production de so TikTok');
           else if(!((mua.san.TikTok||0)>=(prod.san.TikTok||0))) loi.push('/mua TikTok '+(mua.san.TikTok||0)+' < production '+(prod.san.TikTok||0));
+          const prodMaOk=Object.keys(maProd).length===5;
+          for(const k of ['Shopee','Lazada','TikTok','Tiki','CellphoneS']){ const nguong=Math.max(10,prodMaOk?(maProd[k]||0):0); if(!((maThu[k]||0)>=nguong)) loi.push('/ma '+k+' '+(maThu[k]||0)+' < '+nguong); }
           if(mua.tong!==tongNut) loi.push('tieu de '+mua.tong+' khac tong nut '+tongNut);
           if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);
-          const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,prodMua:prod,anSan,tongNut,loi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
+          const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,prodMua:prod,maThu,maProd,prodMaOk,anSan,tongNut,loi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
           fs.writeFileSync('state/cloud-deploy/tram-xa.json',JSON.stringify(r,null,1)); console.log(JSON.stringify(r)); if(loi.length){console.log('KHONG DAT: '+loi.join('; '));process.exit(1);} console.log('DAT');"
       - uses: actions/upload-artifact@v4
         if: always()
