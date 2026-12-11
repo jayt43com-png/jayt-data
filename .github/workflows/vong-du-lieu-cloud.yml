@@ -164,6 +164,8 @@ jobs:
           job promo-images node scripts/promo-images-job.mjs
           job cellphones-partner-offers node scripts/cellphones-partner-offers-job.mjs
           [ -f scripts/cellphones-rating-job.mjs ] && job cellphones-rating node scripts/cellphones-rating-job.mjs
+          # 12/12 M3 (TDH muc F): combo Kim Dong + cap so 2 noi khop chac cho ke Sach; link qua kiem redirect trong job.
+          job sach-kim-dong node scripts/sach-nguon.mjs
           job deal-image node scripts/deal-image-job.mjs
           echo "--- feed results"; cat "$res"
       - name: Build candidate snapshot (--live --local --dry-publish, AT_DEEP_DEALS=1)

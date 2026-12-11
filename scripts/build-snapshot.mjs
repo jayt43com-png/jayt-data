@@ -591,6 +591,20 @@ export function mergeLiveDealRoutes(routes, extraRoutes = [], {maxRoutes = LIVE_
 }
 // 17/11: 189 books pushed the payload to 7.5 MB (cap 5.5): the books shelf shows the first 48 (books-feed order); every book keeps its own /go route only when shown.
 const BOOKS_SHELF_CAP = 48;
+// 12/12 M3 (TĐH): combo Kim Đồng thêm vào kệ Sách, không chiếm chỗ 48 cuốn Tiki; trần riêng cho cỡ gói.
+const KIM_DONG_SHELF_CAP = 24;
+const laKimDong = item => String(item?.platform ?? item?.merchant ?? '').toLowerCase() === 'kimdong' || String(item?.id ?? '').startsWith('kimdong:');
+export function ganSoNoiKhac(items, pairs) {
+ const byTiki = new Map(), byKd = new Map();
+ for (const p of pairs) { if (p?.tiki_id && Number.isSafeInteger(p.gia_kimdong) && Number.isSafeInteger(p.gia_tiki)) { byTiki.set(String(p.tiki_id), p); byKd.set('kimdong:kd-' + String(p.kd_id).replace(/[^A-Za-z0-9._-]/g, '-').slice(0, 70), p); } }
+ return items.map(item => {
+  const kd = byKd.get(String(item.id)), tk = !kd && String(item.id).startsWith('tiki:') ? byTiki.get(String(item.id).match(/(\d+)$/)?.[1]) : null;
+  if (kd) return {...item, so_noi_khac: {noi: 'Tiki', gia_vnd: kd.gia_tiki, khop: 'cung-cuon', observed_at: kd.observed_at}};
+  if (tk) return {...item, so_noi_khac: {noi: 'NXB Kim Đồng', gia_vnd: tk.gia_kimdong, khop: 'cung-cuon', observed_at: tk.observed_at}};
+  return item;
+ });
+}
+export const capBooksShelf = items => { let tiki = 0, kd = 0; return items.filter(item => laKimDong(item) ? kd++ < KIM_DONG_SHELF_CAP : tiki++ < BOOKS_SHELF_CAP); };
 export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
 // 09/12 TĐH: 23:10 ngày 08/12 dòng 8,6 MB (bind 9,23 MB) bị D1 từ chối (400/7500), deal mới không tới khách. Từ 7 MB trở lên nén phần chỉ vòng dữ liệu đọc lại (không mất dữ liệu, unpackPayload dựng lại).
 export const D1_PACK_BYTES = 7 * 1024 * 1024;
@@ -1038,7 +1052,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source', 'list_over_history', 'history_peak_vnd', 'history_drop_vnd']) delete item[field];
    Object.assign(item, evidence, flags);
    return true;
-  }).slice(0, id === 'books' ? BOOKS_SHELF_CAP : Infinity).map((item, index) => ({...item, rank: index + 1}));
+  }).filter((item, index, all) => id !== 'books' || capBooksShelf(all).includes(item)).map((item, index) => ({...item, rank: index + 1}));
   if (!target.items.length) { target.status = 'EMPTY'; target.emptyReason ??= 'Kệ này tạm trống, xem gợi ý ở kệ khác.'; }
  }
  if (evidenceDiagnostics) Object.assign(evidenceDiagnostics, {excluded, priceClaims: priceClaimDiagnostics});
@@ -1303,7 +1317,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const hot = new Map(books.map(row => [String(row.platform ?? row.merchant ?? 'books') + ':' + row.id, hotScore(row)]));
    target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
     .map((item, index) => ({item, index, score: hot.get(item.id) ?? 0})).sort((a, b) => b.score - a.score || a.index - b.index).map(x => x.item)
-    .slice(0, BOOKS_SHELF_CAP).map((item, index) => ({...item, rank: index + 1}));
+    .filter((item, index, all) => capBooksShelf(all).includes(item)).map((item, index) => ({...item, rank: index + 1}));
+   // 12/12 M3 (GS-01): so 2 nơi chỉ cặp khớp chắc (scripts/sach-nguon.mjs), không ghi 'rẻ nhất'; giao diện để go-live-3.
+   if (Array.isArray(input.sachSoNoiKhac)) target.items = ganSoNoiKhac(target.items, input.sachSoNoiKhac);
    // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
    attachReadWhen(target.items, snapshot.books);
    // 08/12 TĐH: review JayT của sách (data/review-jayt/sach.json) vào snapshot D1 trang thật đọc; trước chỉ gắn ở gói tĩnh nên khách thấy 0/48.
@@ -1472,6 +1488,19 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   }
   if (records.length) input.catalog = {...catalog, records};
   for (const link of sources.flatMap(source => source.links)) if (!(input.links ?? []).some(old => old.goPath === link.goPath)) (input.links ??= []).push(link);
+ }
+ // 12/12 M3 (TĐH, mục F YN-05/GS-01): combo Kim Đồng (scripts/sach-nguon.mjs trong cùng vòng, link đã kiểm redirect) đi đường đối tác kimdong -> kệ Sách.
+ // Thêm vào, không thay sách Tiki; cặp so 2 nơi khớp chắc đi kèm để gắn so_noi_khac.
+ let kimDong;
+ try { kimDong = await optional(resolve(root, 'state/out/sach-kim-dong.json')); }
+ catch (error) { if (!tolerateSourceErrors) throw error; }
+ if (kimDong?.schema === 'jayt-sach-kim-dong-v1' && kimDong.fixtureOnly === false && Array.isArray(kimDong.records) && Array.isArray(kimDong.links)) {
+  const catalog = input.catalog ? selectorInput(input.catalog) : {records: []};
+  const have = new Set(catalog.records.map(row => platformKey(row) + ':' + row.id));
+  const records = [...catalog.records, ...kimDong.records.filter(row => row?.fixtureOnly === false && !have.has(platformKey(row) + ':' + row.id))];
+  if (records.length) input.catalog = {...catalog, records};
+  for (const link of kimDong.links) if (!(input.links ?? []).some(old => old.goPath === link.goPath)) (input.links ??= []).push(link);
+  if (Array.isArray(kimDong.so_noi_khac)) input.sachSoNoiKhac = kimDong.so_noi_khac;
  }
  let lazadaBundle;
  try {

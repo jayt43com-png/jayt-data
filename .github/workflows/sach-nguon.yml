@@ -31,11 +31,14 @@ jobs:
           at=$(printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' | grep -m1 '^ACCESSTRADE_API_TOKEN=' | cut -d= -f2-)
           at="${at:-$AT_OLD}"
           [ -n "$at" ] && echo "::add-mask::$at"
-          ACCESSTRADE_API_TOKEN="$at" node scripts/sach-nguon.mjs
+          # Lượt đo riêng không kiểm redirect link theo dõi (vòng dữ liệu mây kiểm khi dựng kệ).
+          SACH_KHONG_KIEM_LINK=1 ACCESSTRADE_API_TOKEN="$at" node scripts/sach-nguon.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: sach-so-gia
-          path: state/sach-nguon/sach-so-gia.json
+          path: |
+            state/sach-nguon/sach-so-gia.json
+            state/out/sach-kim-dong.json
           if-no-files-found: ignore
           retention-days: 7
