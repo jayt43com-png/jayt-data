@@ -122,8 +122,10 @@ async function main() {
   let coBang = false;
   try { coBang = !!(await query(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [BANG])).results?.length; } catch {}
   // Chưa có bảng: lấy lại kết quả lượt trước từ cache Actions (pdp-enrich-truoc.json) để không đọc lại nguồn trong 20 giờ.
-  if (!coBang) { try { cu = JSON.parse(await readFile('state/cloud-deploy/pdp-enrich-truoc.json', 'utf8')).items || {}; } catch {} }
-  if (coBang) { try { const r = await query(`SELECT key, payload FROM ${BANG} WHERE key >= 'pdp:' AND key < 'pdp;'`, []); for (const x of r.results || []) cu[x.key.slice(4)] = JSON.parse(x.payload); } catch {} }
+  // Luôn lấy cache lượt trước làm nền (lượt đầu có bảng vẫn ghi đủ món đã đọc), rồi đè bằng dòng pdp: trong D1.
+  try { cu = JSON.parse(await readFile('state/cloud-deploy/pdp-enrich-truoc.json', 'utf8')).items || {}; } catch {}
+  const trongD1 = new Map();
+  if (coBang) { try { const r = await query(`SELECT key, payload FROM ${BANG} WHERE key >= 'pdp:' AND key < 'pdp;'`, []); for (const x of r.results || []) { const v = JSON.parse(x.payload); cu[x.key.slice(4)] = v; trongD1.set(x.key.slice(4), v?.nguon?.observed_at); } } catch {} }
   const now = Date.now(), at = new Date(now).toISOString(), items = {};
   for (const [k, v] of Object.entries(cu)) if (now - Date.parse(v?.nguon?.observed_at) < TUOI_GIU_GIO * 3600e3) items[k] = v;
   const truoc = tyLe(keDeal, items);
@@ -165,8 +167,10 @@ async function main() {
     if (!coBang) { console.log('d1: CHƯA GHI - bảng ' + BANG + ' chưa có (đề xuất chờ duyệt); kết quả ở artifact pdp-enrich'); return; }
     let n = 0;
     for (const [k, v] of Object.entries(items)) {
-      if (v?.nguon?.observed_at !== at) continue;
-      await query(`INSERT INTO ${BANG} (key, payload, generated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at`, [KHOA(k), JSON.stringify(v), at]);
+      if (trongD1.get(k) === v?.nguon?.observed_at) continue; // chỉ ghi dòng mới/đổi
+      const payload = JSON.stringify(v);
+      if (Buffer.byteLength(payload) >= 1e6) { console.log('d1: bỏ ' + k + ' payload >= 1 MB'); continue; }
+      await query(`INSERT INTO ${BANG} (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at`, [KHOA(k), payload, v.nguon.observed_at, 'jayt-data/pdp-enrich ' + v.nguon.source]);
       n++;
     }
     console.log('d1: ghi ' + n + ' dòng ' + BANG);
