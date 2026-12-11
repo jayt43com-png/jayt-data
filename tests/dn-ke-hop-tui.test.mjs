@@ -4,7 +4,7 @@ import {ganKe} from '../lib/dn-ke-hop-tui.mjs';
 
 const now = Date.parse('2026-12-11T12:00:00Z');
 const han = '2026-12-17T07:00:00Z';
-const q = (id, ten, ke, gia) => ({id, name_vi: ten, shelf: ke, image: 'https://a/x.jpg', imageSource: 'https://foody.vn/x', price_range: {min_vnd: gia, max_vnd: gia * 3}, open_label: '07:00 - 22:00', hours: [['07:00', '22:00']], district: 'Hải Châu', expires_at: han});
+const q = (id, ten, ke, gia) => ({id, name_vi: ten, shelf: ke, image: 'https://a/x.jpg', imageSource: 'https://foody.vn/x', price_range: {min_vnd: gia, max_vnd: gia * 3}, open_label: '07:00 - 22:00', hours: [['07:00', '22:00']], district: 'Hải Châu', expires_at: han, observed_at: '2026-12-10T07:00:00Z'});
 const snap = () => ({
  shelves: [{id: 'danang-coffee', items: [{id: 'c1', title: 'Highlands Coffee', name_vi: 'Highlands Coffee'}, {id: 'c2', title: 'Trình cà phê'}]},
   {id: 'danang-places', items: [{id: 'p1', title: 'Bếp Hên'}]}],
@@ -19,6 +19,8 @@ test('quan co gia len dau ke, re truoc, khong bot quan cu', () => {
  const cf = s.shelves[0].items;
  assert.deepEqual(cf.map(i => i.title_short || i.title), ['MiLan Milktea', 'EZI Coffee', 'Highlands Coffee', 'Trình cà phê']);
  assert.equal(cf[0].price_range.min_vnd, 9000);
+ // Worker loc: source.checkedAt <= now va expiresAt > now
+ assert.ok(Date.parse(cf[0].source.checkedAt) <= now && Date.parse(cf[0].expiresAt) > now);
  assert.equal(cf.length, 4); // Trinh ca phe da co tren ke -> khong them trung
  const pl = s.shelves[1].items;
  assert.deepEqual(pl.map(i => i.title_short || i.title), ['Bún Mắm Ngọc', 'Bếp Hên']); // quan het han khong len
