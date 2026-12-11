@@ -26,6 +26,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
           GH_TOKEN: ${{ github.token }}
+          JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: |
           set -o pipefail
           node scripts/snapshot-probe.mjs --save "$RUNNER_TEMP/snapshot-before.json"

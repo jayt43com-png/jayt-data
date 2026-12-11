@@ -16,7 +16,21 @@ export function payloadSizes(text) {
  return {packed, unpacked};
 }
 
+// 11/12 TĐH: WAF chặn IP GitHub (403), nên khi có khóa JAYT_OFFER_KEY thì dò qua Worker jayt-offers-cron /probe (chạy trên Cloudflare, URL cố định).
+export const PROBE_WORKER = 'https://jayt-offers-cron.jaytran1009.workers.dev/probe';
+export async function probeViaWorker({fetchImpl = fetch, key = String(process.env.JAYT_OFFER_KEY || '').trim()} = {}) {
+ if (!key) return null;
+ try {
+  const res = await fetchImpl(PROBE_WORKER, {headers: {'x-jayt-key': key}});
+  if (res.status !== 200) return {ok: true, via: 'worker', unavailable: res.status, calls: []}; // Worker hỏng thì không trả gói cũ vì lý do dò
+  const j = await res.json();
+  const calls = (j.calls || []).map(c => ({status: c.status, ms: c.ms, bad: c.status === 0 || c.status >= 500}));
+  return {ok: calls.length > 0 && calls.every(x => !x.bad), via: 'worker', calls};
+ } catch { return {ok: true, via: 'worker', unavailable: 'FETCH_ERROR', calls: []}; }
+}
 export async function probeLite({fetchImpl = fetch, tries = 3, waitMs = 2000} = {}) {
+ const viaWorker = await probeViaWorker({fetchImpl});
+ if (viaWorker && !viaWorker.unavailable) return viaWorker;
  const out = [];
  for (let i = 0; i < tries; i++) {
   const t0 = Date.now();

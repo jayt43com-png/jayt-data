@@ -279,6 +279,7 @@ jobs:
         working-directory: v2/jayt-data
         env:
           GH_TOKEN: ${{ github.token }}
+          JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: node scripts/snapshot-probe.mjs --check "$RUNNER_TEMP/snapshot-before.json"
       - name: Record cloud D1 write flag (state/cloud/vong-cloud-last.json)
         if: always() && steps.gate.outputs.allow_publish == 'true' && steps.snap.outcome == 'success' && !cancelled()
