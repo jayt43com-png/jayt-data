@@ -1,7 +1,7 @@
 name: JayT pdp enrich (trang chi tiet, moi gio)
 # 11/12 M3 (TĐH, đặc tả M7_PDP_GON_1112): thông số, sao, đã bán, bảo hành, chính hãng, GTIN cho mọi deal lên kệ.
-# Nguồn: Tiki API công khai, CellphoneS JSON-LD. Gặp 403/429/trang chặn thì dừng sàn đó. Ghi D1 site_snapshot_current id = 2
-# (khóa riêng, không vào gói lớn). Mỗi lượt đọc 1 dòng D1, ghi 1 dòng.
+# Nguồn: Tiki API công khai, CellphoneS JSON-LD. Gặp 403/429/trang chặn thì dừng sàn đó. Ghi D1 bảng riêng product_enrich
+# khi bảng được duyệt (site_snapshot_current có CHECK id = 1); tới lúc đó kết quả ở artifact + cache Actions.
 on:
   schedule:
     - cron: '27 * * * *'
@@ -31,8 +31,20 @@ jobs:
           node-version: '24'
       - name: Unit test
         run: node --test tests/pdp-enrich.test.mjs
-      - name: Lam giau trang chi tiet + ghi D1 id=2
+      - name: Ket qua luot truoc (cho toi khi co bang D1 product_enrich)
+        uses: actions/cache/restore@v4
+        with:
+          path: state/cloud-deploy/pdp-enrich-truoc.json
+          key: pdp-enrich-${{ github.run_id }}
+          restore-keys: pdp-enrich-
+      - name: Lam giau trang chi tiet (+ ghi D1 product_enrich khi bang da co)
         run: node scripts/pdp-enrich.mjs --max-tiki 60 --max-cps 80 --write-d1
+      - name: Giu ket qua cho luot sau
+        run: cp state/cloud-deploy/pdp-enrich.json state/cloud-deploy/pdp-enrich-truoc.json
+      - uses: actions/cache/save@v4
+        with:
+          path: state/cloud-deploy/pdp-enrich-truoc.json
+          key: pdp-enrich-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

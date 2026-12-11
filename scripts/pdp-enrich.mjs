@@ -5,14 +5,15 @@
 //   Tiki: API công khai api.tiki.vn/product-detail/api/v1/products/<pid>?spid=  (Tiki trả trang chặn sau ~60 lượt -> dừng sàn đó lượt này)
 //   CellphoneS: dữ liệu có cấu trúc công khai JSON-LD Product trên trang món (additionalProperty, aggregateRating, sku/mpn/gtin, brand)
 //   Shopee/Lazada/TikTok: API món chặn IP máy chủ, datafeed AccessTrade không có các trường này -> để trống, không bịa.
-// Gặp 403/429/trang chặn: dừng sàn đó, không vượt. Ghi D1 theo khóa riêng: site_snapshot_current id = 2 (không vào gói lớn id = 1, luật 22).
+// Gặp 403/429/trang chặn: dừng sàn đó, không vượt. Ghi D1 theo khóa riêng: bảng ĐỀ XUẤT product_enrich (item_id khóa chính) -
+// site_snapshot_current có CHECK id = 1, không đổi lược đồ khi chưa có Chủ tịch duyệt; tới lúc đó --write-d1 tự bỏ qua, kết quả ở artifact.
 // Ảnh thứ 2-4: đã có deal-gallery-job (vong-du-lieu-cloud.yml), không làm lại ở đây.
 // Usage: node scripts/pdp-enrich.mjs [--max-tiki 60] [--max-cps 80] [--write-d1] [--report]
-import {writeFile, mkdir} from 'node:fs/promises';
+import {writeFile, readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {timBanProduction, sanChuan, SAN} from './khach-thay.mjs';
 
-export const ROW_ID = 2;
+export const BANG = 'product_enrich';
 export const TUOI_GIU_GIO = 72;
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Safari/537.36';
 const QUANG_CAO = /chính hãng|cao cấp|mẫu mới|hot|giá rẻ|siêu|sale|khuyến mãi|freeship|best ?seller/i;
@@ -117,7 +118,11 @@ async function main() {
     ...mua.filter(d => !keDeal.some(i => i.id === d.id)).map(d => ({id: d.id, platform: d.platform, goPath: d.goPath, title: d.name, sourceUrl: d.sourceUrl}))];
 
   let cu = {};
-  try { const r = await query('SELECT payload FROM site_snapshot_current WHERE id = ?', [ROW_ID]); cu = JSON.parse(r.results?.[0]?.payload || '{}').items || {}; } catch {}
+  let coBang = false;
+  try { coBang = !!(await query(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [BANG])).results?.length; } catch {}
+  // Chưa có bảng: lấy lại kết quả lượt trước từ cache Actions (pdp-enrich-truoc.json) để không đọc lại nguồn trong 20 giờ.
+  if (!coBang) { try { cu = JSON.parse(await readFile('state/cloud-deploy/pdp-enrich-truoc.json', 'utf8')).items || {}; } catch {} }
+  if (coBang) { try { const r = await query(`SELECT item_id, payload FROM ${BANG}`, []); for (const x of r.results || []) cu[x.item_id] = JSON.parse(x.payload); } catch {} }
   const now = Date.now(), at = new Date(now).toISOString(), items = {};
   for (const [k, v] of Object.entries(cu)) if (now - Date.parse(v?.nguon?.observed_at) < TUOI_GIU_GIO * 3600e3) items[k] = v;
   const truoc = tyLe(keDeal, items);
@@ -151,14 +156,19 @@ async function main() {
   const sau = tyLe(keDeal, items);
   const out = {schema: 'jayt-pdp-enrich-v1', generatedAt: at, base, stats, ke_deal: keDeal.length, truoc, sau, items};
   await mkdir('state/cloud-deploy', {recursive: true});
-  await writeFile('state/cloud-deploy/pdp-enrich.json', JSON.stringify({...out, items: undefined, so_mon: Object.keys(items).length}, null, 1));
+  await writeFile('state/cloud-deploy/pdp-enrich.json', JSON.stringify({...out, so_mon: Object.keys(items).length}, null, 1));
   console.log('pdp-enrich', JSON.stringify({stats, mon: Object.keys(items).length}));
   for (const s of Object.keys(sau)) console.log(`  ${s}: kệ ${sau[s].ke} | đủ 3 trường ${truoc[s]?.du3 ?? 0} -> ${sau[s].du3} | đủ 2 ${truoc[s]?.du2 ?? 0} -> ${sau[s].du2} | thông số ${sau[s].specs}, sao ${sau[s].rating}, đã bán ${sau[s].sold}`);
   if (stats.tiki.doc + stats.cps.doc > 0 && stats.tiki.ok + stats.cps.ok === 0 && !Object.keys(items).length) throw Error('đọc nguồn mà 0 món có trường (luật 3: 0 dòng = lỗi)');
   if (process.argv.includes('--write-d1')) {
-    const payload = JSON.stringify({schema: out.schema, generatedAt: at, items});
-    await query('INSERT INTO site_snapshot_current (id, generated_at, payload) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET generated_at = excluded.generated_at, payload = excluded.payload', [ROW_ID, at, payload]);
-    console.log('d1: ghi site_snapshot_current id=' + ROW_ID + ' (' + payload.length + ' byte, ' + Object.keys(items).length + ' món)');
+    if (!coBang) { console.log('d1: CHƯA GHI - bảng ' + BANG + ' chưa có (đề xuất chờ duyệt); kết quả ở artifact pdp-enrich'); return; }
+    let n = 0;
+    for (const [k, v] of Object.entries(items)) {
+      if (v?.nguon?.observed_at !== at) continue;
+      await query(`INSERT INTO ${BANG} (item_id, payload, observed_at) VALUES (?, ?, ?) ON CONFLICT(item_id) DO UPDATE SET payload = excluded.payload, observed_at = excluded.observed_at`, [k, JSON.stringify(v), at]);
+      n++;
+    }
+    console.log('d1: ghi ' + n + ' dòng ' + BANG);
   }
 }
 
