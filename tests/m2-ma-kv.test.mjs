@@ -77,3 +77,12 @@ test('age guard: skip when ma:* was written < 25 min ago; run when older or unkn
  assert.equal(decideSkip('2026-12-11T10:04:00Z', now).skip, false);
  assert.equal(decideSkip(null, now).skip, false);
 });
+
+test('only: a workflow writes just its own keys (ma:shopee by coupon-shopee-hourly)', async () => {
+ const calls = [];
+ const query = async (sql, params) => { calls.push({sql, params}); return {results: []}; };
+ const r = await publishMaKv(bundle, {query, now: Date.parse('2026-12-11T05:01:00Z'), only: ['shopee'], sources: {shopee: {ok: true, at: '2026-12-11T05:00:00Z'}}});
+ const keys = calls.filter(c => /INSERT/.test(c.sql)).map(c => c.params[0]);
+ assert.deepEqual(keys, ['ma:shopee']);
+ assert.deepEqual(Object.keys(r.written), ['ma:shopee']);
+});

@@ -103,9 +103,8 @@ jobs:
           run lazada node scripts/lazada-offers-job.mjs --out-dir state/inbox/lazada
           run cellphones node scripts/cellphones-partner-offers-job.mjs
           TIKI_DEADLINE_MS=60000 run tiki node scripts/tiki-vouchers-at-job.mjs state/raw-feed-samples/vouchers-tikivn.json
-          g=state/cloud/results/coupon-shopee-gates.json
-          if [ -s "$g" ]; then node -e 'const fs=require("fs");const [f,g]=process.argv.slice(1);const s=JSON.parse(fs.readFileSync(f,"utf8"));s.shopee={ok:true,at:fs.statSync(g).mtime.toISOString()};fs.writeFileSync(f,JSON.stringify(s))' "$S" "$g"; else mark shopee 0; fi
+          # ma:shopee do coupon-shopee-hourly.yml ghi moi gio (:17); o day khong ghi de bang ban vong cu
           echo "MA_SOURCES $(cat "$S")"
           node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
           [ $c -ne 0 ] && { echo "::error::export loi, giu ma:<san> cu"; exit 1; }
-          node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" --only tiktok,lazada,cellphones,tiki | tee -a "$GITHUB_STEP_SUMMARY"
