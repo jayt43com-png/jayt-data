@@ -17,7 +17,10 @@ async function get(q, tries = 4) {
 }
 
 if (!TOKEN) { console.log("Thieu AT_API_TOKEN"); process.exit(2); }
-for (const merchant of ["lazada", "tiktokshop", "shopee"]) {
+const camps = (await get("/v1/campaigns?approval=successful&limit=200")).j?.data || [];
+const ms = [...new Set(camps.map((c) => String(c.merchant || "")).filter((m) => /laz|tiktok/i.test(m)))];
+console.log("campaign merchants", JSON.stringify(camps.filter((c) => /laz|tiktok/i.test(String(c.merchant))).map((c) => [c.merchant, c.id, String(c.name || "").slice(0, 40)])));
+for (const merchant of ms) {
   let page = 1, seen = 0, live = [], total = null, pages = 0;
   for (;;) {
     const r = await get(`/v1/offers_informations?merchant=${merchant}&limit=100&page=${page}`);
