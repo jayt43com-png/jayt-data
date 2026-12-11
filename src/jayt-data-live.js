@@ -155,11 +155,19 @@ var ORIGIN = "https://api.accesstrade.vn";
 var LIMIT = 50;
 var MAX_BYTES = 4 * 1024 * 1024;
 var MAX_CAMPAIGN_BYTES = 32 * 1024 * 1024; // 11/12 M3: a60317be dung hang nay ma bundle khong khai bao -> ReferenceError -> data_runs UNEXPECTED moi gio
+// 11/12 M3 (TĐH P0): data_runs 91, 92 HELD "AbortError" đúng 10,0 giây - danh sách campaign AccessTrade (tới 32 MB) tải quá 10 giây.
+// Chờ 45 giây cho campaign, 20 giây cho trang khác; quá giờ thì thử lại một lần, vẫn quá thì ghi mã API_TIMEOUT (không còn UNEXPECTED).
 async function get(url, token, fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, maxBytes = MAX_BYTES) {
+  for (let lan = 0; ; lan++) {
+    try { return await getOnce(url, token, fetchImpl, now, maxBytes); }
+    catch (error) { if (error?.name !== "AbortError") throw error; if (lan >= 1) throw Error("API_TIMEOUT"); }
+  }
+}
+async function getOnce(url, token, fetchImpl, now, maxBytes) {
   const u = new URL(url);
   if (u.origin !== ORIGIN || u.username || u.password) throw Error("API_ORIGIN_REJECTED");
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 1e4);
+  const timer = setTimeout(() => controller.abort(), maxBytes > MAX_BYTES ? 45e3 : 2e4);
   try {
     const response = await fetchImpl(u.href, { method: "GET", headers: { Authorization: "token " + token, Accept: "application/json" }, redirect: "manual", signal: controller.signal });
     if (response.status !== 200 || !/^application\/json/i.test(response.headers.get("content-type") || "")) throw Error("API_HTTP_OR_CONTENT_TYPE");

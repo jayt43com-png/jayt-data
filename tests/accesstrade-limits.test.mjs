@@ -22,3 +22,11 @@ test('only the campaigns listing is read with the larger limit (09/11: 14 MB lis
  assert.match(source, /campaign \? MAX_CAMPAIGN_BYTES : MAX_BYTES/);
  assert.match(source, /MAX_CAMPAIGN_BYTES = 32 \* 1024 \* 1024/);
 });
+
+// 11/12 M3: data_runs 91/92 AbortError đúng 10 giây -> chờ dài hơn + thử lại một lần, quá giờ ghi API_TIMEOUT.
+test('jayt-data-live: campaign chờ 45 giây, trang khác 20 giây, AbortError thử lại 1 lần rồi API_TIMEOUT', async () => {
+ const live = await readFile(new URL('../src/jayt-data-live.js', import.meta.url), 'utf8');
+ assert.match(live, /maxBytes > MAX_BYTES \? 45e3 : 2e4/);
+ assert.match(live, /error\?\.name !== "AbortError"\) throw error; if \(lan >= 1\) throw Error\("API_TIMEOUT"\)/);
+ assert.match(live, /var MAX_CAMPAIGN_BYTES = 32 \* 1024 \* 1024/);
+});

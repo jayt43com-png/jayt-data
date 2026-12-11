@@ -82,7 +82,7 @@ async function inspect(env, fetchImpl, now) {
     const items = snapshot.catalog?.items, live = snapshot.liveDeals;
     requireHealth(Array.isArray(items) || Array.isArray(live), 'HEALTH_COMMERCE_SHAPE');
     const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
-    if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null}}); // 11/12 M3: ghi so that khi thieu
+    if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null, colo:String(response.headers.get('cf-ray') || '').split('-')[1] || null, asOf:typeof snapshot.asOf === 'string' ? snapshot.asOf.slice(0, 24) : null, hidden:Number(snapshot.report?.freshness?.deals?.hidden) || 0}}); // 11/12 M3: ghi so that khi thieu
     return {items:total};
    });
   }],
