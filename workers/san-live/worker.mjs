@@ -38,12 +38,13 @@ function row(x, kind, now) {
 }
 
 export function buildSanLive({live = [], plan = []}, now = Date.now()) {
-  const seen = new Set(), sessions = [];
-  for (const it of live) { const r = row(it?.item || it || {}, 'live', now); if (r && !seen.has(r.uid)) { seen.add(r.uid); sessions.push(r); } }
+  // Một kênh (uid) có nhiều kế hoạch trong ngày: chỉ bỏ kế hoạch trùng với phiên đang phát (cùng uid, giờ bắt đầu trong 60 phút tới).
+  const ids = new Set(), liveUid = new Set(), sessions = [];
+  for (const it of live) { const r = row(it?.item || it || {}, 'live', now); if (r && !ids.has(r.id)) { ids.add(r.id); liveUid.add(r.uid); sessions.push(r); } }
   for (const it of plan) {
-    const x = it?.item || it || {}, r = row(x, 'plan', now);
-    if (!r || seen.has(r.uid) || !(num(x.start_time) > now)) continue;
-    seen.add(r.uid); sessions.push(r);
+    const x = it?.item || it || {}, r = row(x, 'plan', now), st = num(x.start_time);
+    if (!r || ids.has(r.id) || !(st > now) || (liveUid.has(r.uid) && st <= now + 3600e3)) continue;
+    ids.add(r.id); sessions.push(r);
   }
   sessions.sort((a, b) => (b.is_live - a.is_live) || String(a.start_time).localeCompare(String(b.start_time)));
   const liveN = sessions.filter((s) => s.is_live).length;

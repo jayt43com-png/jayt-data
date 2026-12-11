@@ -46,10 +46,15 @@ test('quá giờ kết thúc thì is_live false ngay; kế hoạch đã qua gi�
   assert.equal(o.sessions.length, 0);
 });
 
-test('trùng uid: phiên đang phát thắng kế hoạch, xếp đang phát trước rồi theo giờ', () => {
-  const o = buildSanLive({live: [live()], plan: [plan(), plan({plan_id: '2', uid: '9', start_time: String(NOW + 60e3)})]}, NOW);
-  assert.deepEqual(o.sessions.map(s => s.uid), ['1756170', '9']);
-  assert.equal(o.counts.upcoming, 1);
+test('trùng uid: phiên đang phát thắng kế hoạch sát giờ; kế hoạch sau của cùng kênh vẫn giữ; xếp đang phát trước rồi theo giờ', () => {
+  const o = buildSanLive({live: [live()], plan: [plan({start_time: String(NOW + 30 * 60e3)}), plan({plan_id: '5', start_time: String(NOW + 5 * 3600e3)}), plan({plan_id: '2', uid: '9', start_time: String(NOW + 60e3)})]}, NOW);
+  assert.deepEqual(o.sessions.map(s => s.id), ['shopee-live:session:9001', 'shopee-live:plan:2', 'shopee-live:plan:5']);
+  assert.equal(o.counts.upcoming, 2);
+});
+
+test('một kênh nhiều kế hoạch trong ngày: giữ đủ, không gộp theo uid', () => {
+  const o = buildSanLive({live: [], plan: [plan(), plan({plan_id: '7', start_time: String(NOW + 7200e3)})]}, NOW);
+  assert.equal(o.sessions.length, 2);
 });
 
 test('không bịa: thiếu uid/session hoặc ảnh sai dạng thì bỏ dòng/ảnh', () => {
