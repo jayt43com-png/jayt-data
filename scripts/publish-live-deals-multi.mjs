@@ -95,7 +95,9 @@ export async function publishRows(query, rows, publishedAt) {
   const curBy = Object.fromEntries(cur.map(r => [r.platform, Number(r.n)]));
   const skip = new Set(Object.entries(curBy).filter(([p, n]) => n >= 10 && (by[p] || 0) < n * MIN_PER_PLATFORM_KEEP).map(([p]) => p));
   let written = 0;
-  for (const p of Object.keys(by)) {
+  // 11/12 M1 (TĐH): Worker production đọc "ORDER BY rowid LIMIT 800" = 800 dòng tươi cũ nhất, nên sàn ghi sau cùng rơi khỏi cửa sổ (TikTok 0).
+  // Chỉ đổi thứ tự ghi: sàn ít dòng ghi trước (rowid nhỏ hơn). Không bỏ, không làm cũ dòng nào; observed_at giữ giờ đọc thật.
+  for (const p of Object.keys(by).sort((a, b) => by[a] - by[b])) {
     if (skip.has(p)) continue;
     const mine = rows.filter(r => r.platform === p);
     for (let i = 0; i < mine.length; i += 20) {

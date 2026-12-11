@@ -92,3 +92,11 @@ test('10/12 M1: tran D1 rieng moi luot - cham tran thi dung, dem dong doc/ghi tu
   assert.deepEqual(q.used, {read: 1200, write: 20});
   await assert.rejects(q('SELECT 1'), /D1_BUDGET_EXCEEDED/);
 });
+
+test('thu tu ghi: san it dong ghi truoc (rowid nho hon), khong bo dong nao', async () => {
+  const {db, query} = setup();
+  const rows = [...list(0, 300, 'Shopee', T1), ...list(0, 30, 'TikTok', T1)];
+  const r = await publishRows(query, rows, T1);
+  assert.equal(r.written, 330);
+  assert.equal(db.prepare('SELECT platform FROM live_deals_multi ORDER BY rowid LIMIT 1').get().platform, 'TikTok');
+});
