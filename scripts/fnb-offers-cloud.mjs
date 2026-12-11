@@ -437,7 +437,7 @@ function parseStructuredDate(val, nowParts) {
   return null;
 }
 
-const ENDED_TEXT_RE = /\b(?:chuong\s+trinh\s+da\s+ket\s+thuc|uu\s+dai\s+da\s+(?:het\s+han|ket\s+thuc)|da\s+het\s+han|da\s+ngung\s+ap\s+dung|ngung\s+ap\s+dung|het\s+luot\s+su\s+dung|da\s+het\s+suat)\b/;
+const ENDED_TEXT_RE = /\b(?:chuong\s+trinh\s+da\s+ket\s+thuc|uu\s+dai\s+da\s+(?:het\s+han|ket\s+thuc)|da\s+het\s+han|da\s+ngung\s+ap\s+dung|ngung\s+ap\s+dung|het\s+luot\s+su\s+dung|da\s+het\s+suat|da\s+ket\s+thuc\s+(?:ngay\s+)?\d)\b/;
 const ONGOING_TEXT_RE = /\b(?:hang\s+tuan|moi\s+thu\s+[2-7]|thu\s+[2-7]\s+hang\s+tuan|thu\s+[2-7]\s+vui\s+ve|cuoi\s+tuan|hang\s+ngay|moi\s+ngay|den\s+khi\s+co\s+thong\s+bao\s+moi|ap\s+dung\s+dai\s+han|quanh\s+nam|khong\s+gioi\s+han\s+thoi\s+gian)\b/;
 
 export function parseExpiry(rawText, { now = new Date(), structuredEndDate = null, publishedAt = null } = {}) {
@@ -571,6 +571,12 @@ export function extractCondition(rawText, hint = null) {
   if (!text) return null;
   const parts = [];
   const seen = new Set();
+  // 12/12 M5: dieu kien co cau truc (truong conditions / mo ta duoi tieu de) dung thang, khong can khop mau
+  const h = sanitizeUserText(hint || '');
+  if (h.length >= 6) {
+    parts.push(h.slice(0, 160));
+    seen.add(foldVi(h.slice(0, 160)));
+  }
   for (const re of CONDITION_PATTERNS) {
     const m = re.exec(text);
     if (!m) continue;
@@ -706,6 +712,8 @@ function inferOfferBrand(source, candidate) {
 
 const NON_PROMO_NOISE_RE = /\b(?:tuyen\s+dung|bao\s+cao\s+tai\s+chinh|dai\s+hoi\s+co\s+dong|thong\s+bao\s+nghi\s+le|chinh\s+sach\s+bao\s+mat|dieu\s+khoan\s+su\s+dung)\b/;
 
+const NAV_TITLE_RE = /^(?:trang\s+chu|tin\s+tuc(?:\s+su\s+kien)?|khuyen\s+mai(?:\s*[-–]\s*uu\s+dai)?|uu\s+dai|xem\s+them|tat\s+ca|description|og:[a-z:]+|twitter:[a-z:]+|thong\s+tin\s+bao\s+chi)\s*$/;
+
 export function normalizeCandidateToOffer(candidate, source, { now = new Date(), observedAt = now.toISOString() } = {}) {
   if (!candidate || typeof candidate !== 'object') {
     return { ok: false, reason: 'invalid_candidate' };
@@ -716,6 +724,14 @@ export function normalizeCandidateToOffer(candidate, source, { now = new Date(),
 
   if (title.length < 6) {
     return { ok: false, reason: 'empty_title' };
+  }
+  // 12/12 M5: tieu de la nut dieu huong/the meta (vd "Trang chu", "twitter:description") khong phai uu dai
+  if (NAV_TITLE_RE.test(foldVi(title))) {
+    return { ok: false, reason: 'nav_title' };
+  }
+  // 12/12 M5: nguon co ca menu gia thuong -> chi giu tieu de dung kieu keo that (cau hinh title_must_match)
+  if (source?.title_must_match && !new RegExp(source.title_must_match, 'iu').test(title)) {
+    return { ok: false, reason: 'not_promo_title' };
   }
   if (containsCommissionPitch(combinedRaw)) {
     return { ok: false, reason: 'commission_pitch' };
@@ -1517,7 +1533,7 @@ export function robotsChoPhep(robotsTxt, pathname) {
   return khop(cho) >= khop(cam);
 }
 
-async function renderPage(url, { timeoutMs = 30000 } = {}) {
+async function renderPage(url, { timeoutMs = 25000 } = {}) {
   const t0 = Date.now();
   const base = { ok: false, http: null, ms: 0, url, finalUrl: url, text: '', blocked: false, via: 'render', error: null };
   if (!process.env.PW_ROOT) return { ...base, error: 'Chua co PW_ROOT (Chromium) tren runner' };
@@ -1538,7 +1554,7 @@ async function renderPage(url, { timeoutMs = 30000 } = {}) {
     const page = await ctx.newPage();
     try {
       const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-      await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
       await page.mouse.wheel(0, 4000).catch(() => {});
       await page.waitForTimeout(1500);
       const text = await page.content();
@@ -1707,6 +1723,16 @@ export async function crawlSource(source, opts = {}) {
   allRaw = dedupeRawCandidates(allRaw);
   // 11/12 M5: nguon khong co trang chi tiet cong khai cho tung uu dai -> link ve chinh trang danh sach (khong tu che URL)
   if (source.link_to_listing) for (const c of allRaw) c.url = firstRes.finalUrl || source.url;
+  // 12/12 M5: dieu kien nam o mo ta ngay duoi tieu de / o tieu de muc tren trang (vd 'MUA 1 TANG 1 CUOI TUAN') -> chi ghi khi trang con chu do
+  if (source.condition_from_text || source.dieu_kien_theo_trang) {
+    const trangChu = stripHtml(firstRes.text);
+    const them = (source.dieu_kien_theo_trang || []).filter((d) => new RegExp(d.khi, 'iu').test(trangChu)).map((d) => d.ghi);
+    for (const c of allRaw) {
+      const moTa = source.condition_from_text ? sanitizeUserText(String(c.text || '').replace(c.title || '', '')).slice(0, 200) : '';
+      const dk = [...them, moTa].filter(Boolean).join(' ');
+      if (dk) c.conditionHint = c.conditionHint ? `${c.conditionHint} ${dk}` : dk;
+    }
+  }
   report.candidates = allRaw.length;
 
   // Mở trang chi tiết cùng tên miền cho các mục thiếu mức giảm, hạn dùng hoặc điều kiện
@@ -1721,6 +1747,7 @@ export async function crawlSource(source, opts = {}) {
 
   for (const cand of allRaw) {
     if (report.detail_pages_scanned >= maxDetailPages) break;
+    if (Date.now() - t0 > (source.render ? 75000 : 120000)) break; // 12/12 M5: tran thoi gian moi nguon, job khong bi cat 15 phut
     const candUrl = canonicalizeUrl(cand.url, firstRes.finalUrl || source.url);
     if (!candUrl || candUrl === listingCanonical || visitedDetails.has(candUrl)) continue;
     let candOrigin = '';

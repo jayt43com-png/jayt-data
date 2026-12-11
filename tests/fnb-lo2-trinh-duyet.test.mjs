@@ -19,3 +19,25 @@ test('render khong co PW_ROOT: tra loi, khong ok', async () => {
   assert.match(r.error, /PW_ROOT/);
   if (cu) process.env.PW_ROOT = cu;
 });
+
+test('tieu de dieu huong / the meta bi loai', async () => {
+  const { normalizeCandidateToOffer } = await import('../scripts/fnb-offers-cloud.mjs');
+  for (const title of ['Trang chủ', 'Tin tức sự kiện', 'twitter:description']) {
+    const r = normalizeCandidateToOffer({ title, text: 'Giảm 20.000đ khi thanh toán' }, { id: 'x' });
+    assert.equal(r.ok, false);
+  }
+});
+
+test('title_must_match: menu gia thuong bi loai, keo mua 1 tang 1 giu, dieu kien lay tu hint', async () => {
+  const { normalizeCandidateToOffer } = await import('../scripts/fnb-offers-cloud.mjs');
+  const src = { id: 'pizzahut', url: 'https://pizzahut.vn/', brand: 'Pizza Hut', category: 'an_uong', scope: 'has_da_nang', title_must_match: 'mua\\s*\\d+\\s*tặng\\s*\\d+|giảm\\s*\\d+' };
+  assert.equal(normalizeCandidateToOffer({ title: 'COMBO ÁNH SAO', text: 'Chỉ từ 469.000đ' }, src).ok, false);
+  const r = normalizeCandidateToOffer({ title: 'MUA 1 TẶNG 1 PIZZA (CỠ VỪA)', text: 'Mua 01 Pizza cỡ Vừa, Tặng 01 Pizza cùng cỡ', conditionHint: 'Chỉ áp dụng cuối tuần.', url: 'https://pizzahut.vn/' }, src);
+  assert.equal(r.ok, true);
+  assert.match(r.offer.condition, /cuối tuần/);
+});
+
+test('"Da ket thuc 31 thang ..." la het han', async () => {
+  const { parseExpiry } = await import('../scripts/fnb-offers-cloud.mjs');
+  assert.equal(parseExpiry('Giảm 20.000đ. Đã kết thúc 31 tháng mười hai 2024').is_expired, true);
+});

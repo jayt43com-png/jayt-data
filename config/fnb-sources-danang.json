@@ -39,10 +39,12 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "note": "12/12 M5 lo 2: da mo bang Chromium tren runner: trang /khuyen-mai khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai nam trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "kichi",
@@ -52,10 +54,12 @@
       "scope": "has_da_nang",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "note": "12/12 M5 lo 2: da mo bang Chromium tren runner: trang /khuyen-mai khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai nam trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "hutong",
@@ -75,10 +79,11 @@
       "scope": "national_digital",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: danh sach uu dai tai bang JS (Strapi) -> mo bang Chromium, muc An uong.",
+      "note": "12/12 M5 lo 2: mo bang Chromium muc An uong; muc \"Uu dai dang dien ra\" con bai cu (Katinat, Chuk Tea... da ket thuc) -> bo dung; doc 6 gio/lan.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 6
     },
     {
       "id": "pizzahut",
@@ -92,7 +97,16 @@
       "note": "12/12 M5 lo 2: /khuyen-mai 404 -> mo trang chu bang Chromium de tim noi chua uu dai.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 0,
+      "title_must_match": "mua\\s*\\d+\\s*tặng\\s*\\d+|giảm\\s*\\d+",
+      "link_to_listing": true,
+      "condition_from_text": true,
+      "dieu_kien_theo_trang": [
+        {
+          "khi": "MUA 1 TẶNG 1 CUỐI TUẦN",
+          "ghi": "Chỉ áp dụng cuối tuần."
+        }
+      ]
     },
     {
       "id": "thecoffeehouse",
@@ -127,7 +141,7 @@
       "note": "12/12 M5 lo 2: trang promo dung bang JS -> mo bang Chromium.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2
     },
     {
       "id": "kfc",
@@ -203,7 +217,7 @@
       "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2
     },
     {
       "id": "dominos",
@@ -216,7 +230,7 @@
       "note": "12/12 M5 lo 2: truoc bi chan tu IP GitHub; thu lai 1 lan bang Chromium, gap kiem tra/captcha thi danh dau chan.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2
     },
     {
       "id": "sumobbq",
@@ -246,10 +260,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: Golden Gate dung trang uu dai bang JS (GraphQL) -> mo bang Chromium tren runner.",
+      "note": "12/12 M5 lo 2: da mo bang Chromium tren runner: trang /khuyen-mai khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai nam trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "isushi",
@@ -369,7 +385,7 @@
       "note": "12/12 M5 lo 2: /tin-tuc-su-kien 404 -> mo trang chu bang Chromium.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2
     },
     {
       "id": "congcaphe",
@@ -379,10 +395,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: /news 404 -> mo trang chu bang Chromium.",
+      "note": "12/12 M5 lo 2: trang chu (Chromium) chi moi \"Cong nhieu uu dai khi dang ky thanh vien qua Zalo OA\", khong co uu dai cong khai -> \"khong co\", doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "phela",
@@ -464,10 +482,12 @@
       "scope": "national_digital",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 2: trang /khuyen-mai la bai blog; mo bang Chromium xem co danh sach uu dai.",
-      "render": true,
+      "note": "12/12 M5 lo 2: /khuyen-mai la bai blog SEO, khong co danh sach uu dai -> \"khong co\", doc 1 lan/ngay.",
+      "render": false,
       "delay_ms": 2000,
-      "max_detail_pages": 4
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "shopeepay",
