@@ -5,6 +5,7 @@ import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, 
 import {tagCouponChannels} from '../lib/coupon-channel.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
+import {withPlatformRating} from '../lib/platform-ratings.mjs';
 import {snapshotUsedGoPaths} from '../lib/snapshot-used-gopaths.mjs';
 import {catalogHygiene, catalogRejection, travelOfferKey} from '../lib/catalog-hygiene-and-diversity.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
@@ -733,6 +734,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   if (productShelf && catalogRejection(row)) return;
   if (marked(row) && !allowFixtures || row.historical || row.stock === 0 || row.in_stock === false ||
    row.status && !['AVAILABLE', 'PUBLISHED', 'READY_OFFLINE', 'verified'].includes(row.status)) return;
+  if (productShelf) row = withPlatformRating(row, input.platformRatings, now);
   const observed = time(checkedAt ?? row.observed_at ?? row.observedAt ?? row.verified_at);
   const refreshBy = Math.min(observed + 72 * HOUR, row.refresh_by == null ? Infinity : time(row.refresh_by));
   const realExpiry = time(row.expires_at);
@@ -1409,6 +1411,8 @@ export async function snapshotInputs({root = '.', feeds, now = Date.now(), toler
   try { input.listings = await optional(resolve(root, 'state/shopee-listings.json')); }
   catch (error) { if (!tolerateSourceErrors) throw error; }
  }
+ // 12/12 M4 (TĐH CT-02): sao + số đánh giá CellphoneS từ JSON-LD trang món (scripts/cellphones-rating-job.mjs chạy trước trong vòng mây).
+ try { input.platformRatings = await optional(resolve(root, 'state/out/cellphones-ratings.json')); } catch { input.platformRatings = undefined; }
  for (const key of SECONDARY_SOURCE_FILES) {
   if (input[key] !== undefined || sourceWarnings.some(w => w.source === paths[key])) continue;
   sourceWarnings.push({source_id: key === 'cinemaShowtimes' ? 'cinema-showtimes' : key, status: 'MISSING', reason: 'SOURCE_FILE_MISSING', source: paths[key], observed_at: observedNow});

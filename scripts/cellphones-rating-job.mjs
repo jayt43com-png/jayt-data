@@ -11,6 +11,7 @@ import {parseCellphonesRating, cellphonesPdpUrl, cellphonesKey, CPS_RATING_MAX_A
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LIMIT = Number(process.env.CPS_RATING_LIMIT || 80);
 const CPS_NONE_TTL_MS = 3 * 24 * 3600000;
+const CPS_REFRESH_MS = 48 * 3600000;
 const readJson = async p => { try { return JSON.parse(await readFile(p, 'utf8')); } catch { return null; } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -24,8 +25,11 @@ export async function runCellphonesRating({root = ROOT, fetchImpl = fetch, now =
   for (const [k, at0] of Object.entries(prevOut?.none || {})) { const at = Date.parse(at0); if (Number.isFinite(at) && now - at <= CPS_NONE_TTL_MS) none[k] = at0; }
   const ratings = {};
   for (const [k, r] of Object.entries(prev)) { const at = Date.parse(r?.observedAt || ''); if (Number.isFinite(at) && now - at <= CPS_RATING_MAX_AGE_MS) ratings[k] = r; }
+  // 12/12 M4 (CT-02): build-snapshot chỉ nhận sao đọc < 72 giờ, nên sao cũ hơn 48 giờ được đọc lại (món chưa có sao đi trước).
+  const stale = k => { const at = Date.parse(ratings[k]?.observedAt || ''); return Number.isFinite(at) && now - at > CPS_REFRESH_MS; };
   const todo = recs.map(r => ({key: r?.product_id ? cellphonesKey(r.product_id) : '', url: cellphonesPdpUrl(r), pct: Number(r?.discount_rate) || 0}))
-    .filter(x => x.key && x.url && !ratings[x.key] && !none[x.key]).sort((a, b) => b.pct - a.pct).slice(0, limit);
+    .filter(x => x.key && x.url && (!ratings[x.key] || stale(x.key)) && !none[x.key])
+    .sort((a, b) => (ratings[a.key] ? 1 : 0) - (ratings[b.key] ? 1 : 0) || b.pct - a.pct).slice(0, limit);
   let fetched = 0, found = 0, failed = 0;
   const queue = todo.slice();
   const worker = async () => {
