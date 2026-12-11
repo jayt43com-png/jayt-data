@@ -42,3 +42,13 @@ test('đọc chip và chuẩn hoá tên sàn', () => {
   assert.equal(sanChuan('tiktok_shop'), 'TikTok'); assert.equal(sanChuan('Tiki'), 'Tiki'); assert.equal(sanChuan('cellphones'), 'CellphoneS');
   assert.deepEqual(demTheoSan([{platform: 'shopee'}, {merchant: 'Lazada'}, {platform: 'x'}]), {Shopee: 1, Lazada: 1, TikTok: 0, Tiki: 0, CellphoneS: 0});
 });
+
+// 11/12 M3: trạm xa rơi về dự phòng 24 món -> bộ đo hỏng, không phải số khách thấy.
+test('keRoi: trạm Mỹ 24 món (3 sàn = 0) là rơi; trạm SIN thấp vẫn là số khách thấy; đủ 5 sàn không rơi', async () => {
+ const {keRoi} = await import('../scripts/khach-thay.mjs');
+ const mk = by => ({liveDeals: Object.entries(by).flatMap(([s, n]) => Array.from({length: n}, () => ({platform: s})))});
+ assert.match(keRoi(mk({Tiki: 12, CellphoneS: 12}), 'IAD'), /trạm IAD kệ 24 món/);
+ assert.equal(keRoi(mk({Tiki: 12, CellphoneS: 12}), 'SIN'), null);
+ assert.equal(keRoi(mk({Shopee: 200, Lazada: 160, TikTok: 40, Tiki: 200, CellphoneS: 200}), 'PRG'), null);
+ assert.match(keRoi({...mk({Shopee: 200, Lazada: 160, TikTok: 40, Tiki: 200, CellphoneS: 200}), report: {commerceFallback: true}}, 'ORD'), /dự phòng/);
+});

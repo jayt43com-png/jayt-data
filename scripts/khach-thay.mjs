@@ -22,6 +22,17 @@ export function sanChuan(v) {
   return null;
 }
 
+// Trạm Cloudflare gần khách Việt Nam: số đo ở đây là số khách thấy, kể cả khi thấp (FAIL thật).
+export const TRAM_KHACH = new Set(['SIN', 'HKG', 'HAN', 'SGN', 'BKK', 'KUL', 'CGK', 'MNL', 'TPE', 'NRT', 'KIX', 'ICN']);
+// Kệ rơi về dự phòng: Worker tự đánh dấu, hoặc ở trạm xa có sàn = 0 / tổng < 100. Trả lý do, hoặc null khi kệ đủ.
+export function keRoi(ke, colo) {
+  const by = demTheoSan(ke?.liveDeals), tong = Object.values(by).reduce((a, b) => a + b, 0);
+  const co = ke?.report?.commerceFallback || (ke?.report?.sourcesHeld || []).some(x => /D1_(UNAVAILABLE|TIMEOUT)/.test(String(x?.reason || '')));
+  const thap = tong < 100 || SAN.some(s => !by[s]);
+  if (TRAM_KHACH.has(String(colo || '').toUpperCase())) return null;
+  if (co || thap) return 'trạm ' + (colo || '?') + ' kệ ' + tong + ' món ' + JSON.stringify(by) + (co ? ' (Worker đánh dấu dự phòng)' : '');
+  return null;
+}
 export function demTheoSan(list) {
   const by = Object.fromEntries(SAN.map(s => [s, 0]));
   for (const d of list || []) { const s = sanChuan(d.platform || d.merchant); if (s) by[s]++; }
@@ -92,10 +103,23 @@ async function chay() {
   const qua = (path, opt = {}) => fetch(BASE + path, {redirect: 'manual', ...opt, headers: {'user-agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131 Mobile Safari/537.36 jayt-khach-thay', ...(opt.headers || {})}});
   const json = async path => { const r = await qua(path, {headers: {accept: 'application/json'}}); if (r.status !== 200) throw Error(path + ' HTTP ' + r.status + ' ' + (await r.text()).slice(0, 120).replace(/\s+/g, ' ')); return r.json(); };
   const snap = await json('/studio-api/snapshot');
-  const ke = await json('/studio-api/studio/commerce/shelf/deals');
-  const deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+  // 11/12 M3 (TĐH): máy chạy ở Mỹ nên đi qua trạm Cloudflare Mỹ/Âu. Trạm xa đọc D1 quá hạn, kệ rơi về bản dự phòng 24 món (Shopee/Lazada/TikTok = 0)
+  // trong khi khách Việt Nam (trạm SIN/HKG/HAN/SGN) thấy ~800. Kệ rơi ở trạm xa thì đọc lại sau 150 giây (bộ đệm kệ <= 300 giây), tối đa 3 lần;
+  // vẫn rơi thì ĐỎ "BO_DO_HONG" (không ghi số sai thành số khách thấy).
+  let ke, deals, colo = null;
+  for (let lan = 1; ; lan++) {
+    const r = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}});
+    if (r.status !== 200) throw Error('/studio-api/studio/commerce/shelf/deals HTTP ' + r.status);
+    colo = String(r.headers.get('cf-ray') || '').split('-')[1] || null;
+    ke = await r.json(); deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+    const roi = keRoi(ke, colo);
+    if (!roi) break;
+    console.log('ke roi lan ' + lan + ': ' + roi);
+    if (lan >= 3) { const e = Error('BO_DO_HONG: ' + roi + ' - không phải số khách Việt Nam thấy'); e.boDoHong = {colo, roi, base: BASE}; throw e; }
+    await new Promise(x => setTimeout(x, 150000));
+  }
   if (!deals.length) throw Error('kệ deal rỗng (bộ đo hoặc API hỏng)');
-  const so = {deal: demTheoSan(deals), goiLuc: snap.generatedAt || null, keLuc: ke.asOf || null,
+  const so = {deal: demTheoSan(deals), tram: colo, goiLuc: snap.generatedAt || null, keLuc: ke.asOf || null,
     quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
@@ -157,4 +181,9 @@ async function issue(r) {
   else console.log('issue: mở', await gh(['issue', 'create', '--label', LABEL, '--title', 'Khách thấy dưới chuẩn trên jayt43.com: ' + r.failed.join(', '), '--body', thanIssue(r)]));
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) chay().catch(e => { console.error('KHACH_THAY_HONG', e.message); process.exit(1); });
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) chay().catch(async e => {
+  console.error('KHACH_THAY_HONG', e.message);
+  // Bộ đo hỏng: ghi rõ để dòng KHÁCH THẤY không dùng số cũ hay số trạm xa; job đỏ.
+  if (e.boDoHong) try { await mkdir('state/cloud-deploy', {recursive: true}); await writeFile('state/cloud-deploy/khach-thay.json', JSON.stringify({schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), verdict: 'BO_DO_HONG', failed: ['bo-do-hong'], lyDo: e.message, ...e.boDoHong, numbers: null}, null, 1)); } catch {}
+  process.exit(1);
+});
