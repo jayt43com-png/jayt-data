@@ -130,7 +130,7 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
  const browser = await chromium.launch({headless: true});
  process.stderr.write('LZC_LAUNCHED\n');
  const rowsById = new Map(), queryStats = {}, held = {};
- let blocked = false, requests = 0, rawRows = 0, sessions = 0;
+ let blocked = false, captchaSeen = false, requests = 0, rawRows = 0, sessions = 0;
  const offset = Math.floor(now / 3600000) % LAZADA_CATALOG_QUERIES.length;
  const rotated = [...LAZADA_CATALOG_QUERIES.slice(offset), ...LAZADA_CATALOG_QUERIES.slice(0, offset)];
  const queries = queriesPerRun > 0 ? rotated.slice(0, queriesPerRun) : rotated;
@@ -157,6 +157,7 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
       }, {q: query, pageNo}).catch(() => ({ok: false, captcha: false}))]);
       process.stderr.write(`LZC_QUERY ${query} p=${pageNo} ok=${result.ok} status=${result.status ?? ''} captcha=${result.captcha} timeout=${Boolean(result.timeout)} items=${Array.isArray(result.json?.mods?.listItems) ? result.json.mods.listItems.length : -1}\n`);
       requests++;
+      if (result.captcha) captchaSeen = true;
       if (!result.ok || result.captcha) { failStreak++; if (failStreak >= 3) blocked = true; break; }
       failStreak = 0;
       const items = result.json?.mods?.listItems;
@@ -187,7 +188,7 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
   schema: LAZADA_CATALOG_CLOUD_SCHEMA, job: 'lazada-catalog-cloud', platform: 'lazada', domain: 'lazada.vn',
   observed_at: observedAt, source: 'LAZADA_PUBLIC_CATALOG', price_verification: 'LAZADA_SEARCH_LISTING_READ',
   status: blocked ? 'BLOCKED' : timedOut ? 'TIME_LIMIT' : freshRecords.length ? 'OK' : 'ZERO_DEALS', min_pct: minPct, max_suspect_pct: MAX_DEEP_PCT,
-  pages_fetched: requests, total_fetched: rawRows, fresh_count: freshRecords.length, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
+  captcha_seen: captchaSeen, pages_fetched: requests, total_fetched: rawRows, fresh_count: freshRecords.length, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
  };
  // Luot moi doc duoc mon (ke ca bi chan giua chung) thi ghi ban cong don; 0 mon moi = loi, giu ban cu.
  const ok = freshRecords.length > 0;
@@ -207,9 +208,18 @@ if (isMain) {
  try {
   const opts = parseCliArgs(process.argv.slice(2));
   const {chromium} = await import('playwright');
-  const result = await runCatalogCloudJob({...opts, chromium});
-  process.stdout.write(JSON.stringify({job: 'lazada-catalog-cloud', status: result.status, ok: result.ok, min_pct: result.min_pct, requests: result.pages_fetched, sessions: result.sessions, total_fetched: result.total_fetched, count: result.count, query_stats: result.query_stats, held_summary: result.held_summary, out: result.file}) + '\n');
-  if (!result.ok) process.exitCode = 2;
+  let result = await runCatalogCloudJob({...opts, chromium});
+  // 11/12 M1 (M3 báo 2/6 lượt đỏ): Lazada không trả lời IP GitHub (timeout, không captcha) thì đợi 90 giây thử lại một lần với trình duyệt mới.
+  // Vẫn 0 món mà không có captcha: giữ bản cũ, lượt xanh kèm cảnh báo (::warning), không báo đỏ. Có captcha hoặc lỗi khác vẫn đỏ.
+  if (!result.ok && result.status === 'BLOCKED' && !result.captcha_seen) {
+   process.stderr.write('LZC_TIMEOUT_RETRY\n');
+   await new Promise(r => setTimeout(r, 90000));
+   result = await runCatalogCloudJob({...opts, chromium, now: Date.now()});
+  }
+  const timeoutHeld = !result.ok && result.status === 'BLOCKED' && !result.captcha_seen;
+  if (timeoutHeld) process.stdout.write('::warning::LAZADA_TIMEOUT_HELD: Lazada khong tra loi IP GitHub sau 2 lan, giu ban cu\n');
+  process.stdout.write(JSON.stringify({job: 'lazada-catalog-cloud', status: timeoutHeld ? 'TIMEOUT_HELD' : result.status, ok: result.ok, min_pct: result.min_pct, requests: result.pages_fetched, sessions: result.sessions, total_fetched: result.total_fetched, count: result.count, query_stats: result.query_stats, held_summary: result.held_summary, out: result.file}) + '\n');
+  if (!result.ok && !timeoutHeld) process.exitCode = 2;
  } catch (error) {
   const code = /^[A-Z0-9_]+$/.test(String(error?.message ?? '')) ? error.message : 'LAZADA_CATALOG_CLOUD_FAILED';
   process.stderr.write(`${code}\n`);
