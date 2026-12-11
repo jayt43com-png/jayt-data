@@ -39,11 +39,14 @@ test('số người xem chỉ khi nguồn trả số thật; cờ chính hãng c
   assert.equal('viewers' in b, false);
 });
 
-test('quá giờ kết thúc thì is_live false ngay; kế hoạch đã qua giờ mà không có trong danh sách đang phát thì bỏ', () => {
-  const ended = buildSanLive({live: [live({end_time: String(NOW - 1000)})], plan: []}, NOW).sessions[0];
-  assert.equal(ended.is_live, false);
+test('quá giờ kết thúc thì không tính đang phát; kế hoạch đã tới giờ giữ 3 giờ dạng "bắt đầu lúc", quá 3 giờ thì bỏ (TĐH 11/12 19:40)', () => {
+  const ended = buildSanLive({live: [live({end_time: String(NOW - 1000)})], plan: []}, NOW);
+  assert.equal(ended.counts.live, 0);
   const o = buildSanLive({live: [], plan: [plan({start_time: String(NOW - 7200e3)})]}, NOW);
-  assert.equal(o.sessions.length, 0);
+  assert.equal(o.sessions.length, 1);
+  assert.equal(o.sessions[0].is_live, false);
+  assert.equal(o.sessions[0].started, true);
+  assert.equal(buildSanLive({live: [], plan: [plan({start_time: String(NOW - 4 * 3600e3)})]}, NOW).sessions.length, 0);
 });
 
 test('trùng uid: phiên đang phát thắng kế hoạch sát giờ; kế hoạch sau của cùng kênh vẫn giữ; xếp đang phát trước rồi theo giờ', () => {
