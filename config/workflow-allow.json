@@ -5,6 +5,7 @@
   "deal-heat-recheck.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
   "at-full-scan.yml": {"chu": "M1", "push_paths": ["state/at-scan"]},
   "kv-deals-refresh.yml": {"chu": "M1"},
+  "demand-report.yml": {"chu": "M1"},
   "lazada-catalog-cloud.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/lazada-catalog-cloud.json"]},
   "lazada-deep-deals.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/deals-*.json", "state/price-history"]},
   "tiktok-deep-deals-cloud.yml": {"chu": "M1", "push_paths": ["state/at-scan/tiktok.com.json", "state/out/at-deep-deals.json", "state/at-scan/tiktok-price-history.jsonl", "state/at-scan/tiktok-pdp-cache.json"]},
@@ -19,5 +20,6 @@
   "danang-quan-doc-lai.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "push_paths": ["data/danang/quan_an_60.json", "data/danang/cafe_40_argon.json", "data/danang/foody_quan.json"]},
   "dao-keo-cloud.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "push_paths": ["dn-keo.json"]},
   "san-an-uong.yml": {"chu": "M5", "push_paths": ["data/san-an-uong/san-an-uong-now.json", "data/san-an-uong/san-an-uong-report.json", "data/san-an-uong/san-an-uong-go-map.json"]},
-  "fnb-offers-cloud.yml": {"chu": "M5", "secrets": ["CF_FETCH_RELAY_URL", "CF_FETCH_RELAY_TOKEN"], "push_paths": ["state/out/fnb-offers-cloud.json"]}
+  "fnb-offers-cloud.yml": {"chu": "M5", "secrets": ["CF_FETCH_RELAY_URL", "CF_FETCH_RELAY_TOKEN"], "push_paths": ["state/out/fnb-offers-cloud.json"]},
+  "grabfood-dn.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "11/12 M5: ghi D1 jayt_kv uu-dai:grabfood-dn theo viec TDH giao (GIAO_VIEC_M_1112 muc M5 16:38)"}
 }

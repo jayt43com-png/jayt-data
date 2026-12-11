@@ -1,0 +1,46 @@
+name: M1 Do nhom nhu cau khach JayT (chi doc)
+# 11/12 M1 (TDH): bang san x nhom tren toan bo deal da kiem tren may (live_deals_multi + deals:<san>).
+# Doc D1 ~ (so dong live_deals_multi, ~5.000) + 5 khoa = ~5.000 dong/luot x 2 luot/ngay = ~10.000/ngay (tran 3,5 trieu).
+# Ghi 1 dong vao khoa rieng nhu-cau-nhom:moi-nhat (Worker production KHONG doc). Thieu cong -> MOT Issue nhan nhu-cau-nhom, workflow van xanh.
+on:
+  schedule:
+    - cron: '41 1,13 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+      DEMAND_WRITE_KV: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/demand-groups.test.mjs
+      - name: Do nhom nhu cau
+        run: node scripts/demand-report.mjs | tee demand-table.md | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Thieu cong thi ghi MOT Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          verdict=$(node -e "console.log(JSON.parse(require('fs').readFileSync('demand-report.json','utf8')).verdict)")
+          num=$(gh issue list --label nhu-cau-nhom --state open --json number --jq '.[0].number' || true)
+          if [ "$verdict" = "DAT" ]; then
+            if [ -n "$num" ]; then gh issue close "$num" --comment "Đủ 8/8 nhóm chính (run ${{ github.run_id }})." || true; fi
+          elif [ -n "$num" ]; then
+            gh issue comment "$num" --body-file demand-table.md || true
+          else
+            gh label create nhu-cau-nhom --color FBCA04 2>/dev/null || true
+            gh issue create --title "nhu-cau-nhom: chua du 8 nhom chinh" --label nhu-cau-nhom --body-file demand-table.md || true
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demand-report
+          path: demand-report.json

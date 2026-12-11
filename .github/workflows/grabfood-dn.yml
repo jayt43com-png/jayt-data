@@ -1,0 +1,66 @@
+name: GrabFood Da Nang (mon giam)
+# 11/12 M5 (TDH giao): doc trang quan cong khai food.grab.com (robots cho phep, Crawl-delay 2) bang trinh duyet that,
+# lay mon dang giam (gia truoc/sau that) cua quan Da Nang -> D1 jayt_kv 'uu-dai:grabfood-dn'.
+# Khong goi thang API (403 WAF), khong tai khoan, khong vuot chan. Chan 403/captcha hoac duoi 50 quan -> do + Issue nhan grabfood-dn.
+on:
+  schedule:
+    - cron: '10 23,4,10 * * *' # 06:10, 11:10, 17:10 gio Viet Nam
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: grabfood-dn
+  cancel-in-progress: false
+jobs:
+  quet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/grabfood-dn.test.mjs
+      - name: Cache Playwright
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+      - name: Cai Chromium
+        run: |
+          PW_ROOT="$HOME/.cache/jayt-playwright"; mkdir -p "$PW_ROOT"
+          [ -f "$PW_ROOT/package.json" ] || printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          [ -d "$PW_ROOT/node_modules/playwright" ] || npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
+      - name: Quet mon giam GrabFood Da Nang
+        env:
+          PW_ROOT: /home/runner/.cache/jayt-playwright
+        run: |
+          set -o pipefail
+          node scripts/grabfood-dn-job.mjs 2>&1 | tee /tmp/gf.log
+      - name: Tom tat
+        if: always()
+        run: grep -E 'GRABFOOD|PUBLISHED|GIU_BAN_CU|trang mon' /tmp/gf.log | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: grabfood-dn
+          path: state/out/grabfood-dn.json
+          retention-days: 7
+          if-no-files-found: ignore
+      - name: Bao LOI vao Issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          LY=$(grep -E 'GRABFOOD_LOI|GRABFOOD ' /tmp/gf.log | tail -n 2 | tr '\n' ' ')
+          N=$(gh issue list -R "$GITHUB_REPOSITORY" -l grabfood-dn -s open --json number -q '.[0].number')
+          BODY="Run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}: ${LY:-xem log}. Chu: M5. Khong vuot chan; nguon chan thi giu ban cu tren D1."
+          gh label create grabfood-dn -R "$GITHUB_REPOSITORY" -c B60205 2>/dev/null || true
+          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -b "$BODY"; else gh issue create -R "$GITHUB_REPOSITORY" -l grabfood-dn -t "LOI may GrabFood Da Nang" -b "$BODY"; fi

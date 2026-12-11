@@ -1,0 +1,49 @@
+name: JayT bao cao sang (web, gui Chu tich)
+
+# 11/12 M3 (TDH, Chu tich duyet "Giao M3"): thay bao cao sang Antigravity. Chi DOC D1, ghi jayt_kv bao-cao-sang:moi-nhat,
+# gui Telegram CHI chat Chu tich (TELEGRAM_CHAT_ID). Workflow chi do khi chinh may bao cao hong; nguon thieu ghi "chua co so".
+
+on:
+  schedule:
+    - cron: '13 1 * * *'   # 08:13 gio VN
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: bao-cao-sang
+  cancel-in-progress: false
+
+jobs:
+  bao-cao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/bao-cao-sang.test.mjs
+      - name: Lay so khach thay moi nhat (khach-thay.yml)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow khach-thay.yml --status success -L 1 --json databaseId --jq '.[0].databaseId')
+          [ -n "$id" ] && gh run download "$id" -n khach-thay -D state/cloud-deploy || echo "khong co so khach thay"
+      - name: Lap va gui bao cao
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/bao-cao-sang.mjs --write-d1 --gui
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bao-cao-sang
+          path: state/cloud-deploy/bao-cao-sang.json
+          if-no-files-found: ignore

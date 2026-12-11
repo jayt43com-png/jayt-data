@@ -99,3 +99,15 @@ test('đầu vào hỏng -> không đổi gì', () => {
   assert.deepEqual(fillD1FromBundle({snapshot: {}}, goi(), {now: NOW}), {vouchers: {}, tips: 0, routes: 0, held: 0});
   assert.equal(JSON.stringify(p), before);
 });
+
+test('11/12 M2: mã cùng id đã có trên D1 được thay bằng bản gói đọc nguồn mới hơn; bản gói cũ hơn thì giữ', () => {
+ const old = '2026-12-05T08:00:00.000Z', fresh = '2026-12-05T17:30:00.000Z';
+ const payload = {snapshot: {shelves: [{id: 'vouchers-lazada', title: 'V', status: 'READY', items: [v('a', 1, {source: {checkedAt: old}}), v('b', 2, {source: {checkedAt: fresh}})]}]}, routes: [route(1), route(2)]};
+ const bundle = {snapshot: {shelves: [{id: 'vouchers-lazada', title: 'V', status: 'READY', items: [v('a', 1, {source: {checkedAt: fresh}}), v('b', 2, {source: {checkedAt: old}})]}]}, routes: [route(1), route(2)]};
+ const out = fillD1FromBundle(payload, bundle, {now: NOW});
+ const items = payload.snapshot.shelves[0].items;
+ assert.equal(items.length, 2);
+ assert.equal(items.find(x => x.id === 'a').source.checkedAt, fresh);
+ assert.equal(items.find(x => x.id === 'b').source.checkedAt, fresh);
+ assert.equal(out.refreshed, 1);
+});
