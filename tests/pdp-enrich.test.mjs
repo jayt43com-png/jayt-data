@@ -48,3 +48,28 @@ test('tỉ lệ theo sàn: đủ 3 trường cần cả thông số, sao, đã b
   const r = tyLe(ke, items);
   assert.equal(r.Tiki.ke, 2); assert.equal(r.Tiki.du3, 1); assert.equal(r.Tiki.du2, 2); assert.equal(r.CellphoneS.du3, 0); assert.equal(r.CellphoneS.specs, 1);
 });
+
+// 12/12 M3 (B1): sao thật của sàn từ dòng deal /mua vào pdp:<id>; không bịa, không đè nguồn đọc trực tiếp.
+test('napDanhGiaTuDeal: dương - Lazada có sao + số lượt thì vào pdp, giữ nguồn và giờ nguồn', async () => {
+ const {napDanhGiaTuDeal} = await import('../scripts/pdp-enrich.mjs');
+ const items = {};
+ const n = napDanhGiaTuDeal([{id: 'lz1', platform: 'Lazada', ratingAvg: 4.82, reviewCount: 170, sourceUpdatedAt: '2026-12-11T18:00:00Z', observedAt: '2026-12-11T19:00:00Z'}], items);
+ assert.equal(n.length, 1);
+ assert.deepEqual(items.lz1.rating, {star: 4.8, count: 170, nguon: 'datafeed'});
+ assert.equal(items.lz1.nguon.observed_at, '2026-12-11T18:00:00Z');
+});
+test('napDanhGiaTuDeal: âm - không có sao, sao 0, số lượt 0, sao > 5, thiếu giờ thì bỏ', async () => {
+ const {napDanhGiaTuDeal} = await import('../scripts/pdp-enrich.mjs');
+ const items = {}, at = '2026-12-11T18:00:00Z';
+ const n = napDanhGiaTuDeal([{id: 'a', observedAt: at}, {id: 'b', ratingAvg: 0, reviewCount: 3, observedAt: at}, {id: 'c', ratingAvg: 4.5, reviewCount: 0, observedAt: at},
+  {id: 'd', ratingAvg: 5.5, reviewCount: 3, observedAt: at}, {id: 'e', ratingAvg: 4.5, reviewCount: 3}], items);
+ assert.equal(n.length, 0); assert.deepEqual(items, {});
+});
+test('napDanhGiaTuDeal: biên - món đã có sao từ api.tiki.vn không bị đè; món có thông số chưa có sao thì giữ thông số và nguồn cũ', async () => {
+ const {napDanhGiaTuDeal} = await import('../scripts/pdp-enrich.mjs');
+ const items = {t1: {rating: {star: 4.9, count: 10}, nguon: {source: 'api.tiki.vn', observed_at: 'x'}}, c1: {specs: [1, 2], nguon: {source: 'cellphones.com.vn JSON-LD', observed_at: 'y'}}};
+ const n = napDanhGiaTuDeal([{id: 't1', ratingAvg: 3, reviewCount: 5, observedAt: '2026-12-11T18:00:00Z'}, {id: 'c1', rating_value: 5, rating_count: 1, observedAt: '2026-12-11T18:00:00Z'}], items);
+ assert.deepEqual(n, ['c1']);
+ assert.equal(items.t1.rating.star, 4.9);
+ assert.deepEqual(items.c1.specs, [1, 2]); assert.equal(items.c1.nguon.source, 'cellphones.com.vn JSON-LD'); assert.equal(items.c1.rating.count, 1);
+});

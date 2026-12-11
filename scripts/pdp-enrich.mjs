@@ -90,6 +90,23 @@ export function tikiIds(url) {
   try { const u = new URL(url), m = /-p(\d+)\.html$/.exec(u.pathname); return m ? {pid: m[1], spid: u.searchParams.get('spid')} : null; } catch { return null; }
 }
 
+// 12/12 M3 (TĐH, CHI_THI_1212 mục B1): đánh giá thật của sàn đã có sẵn trong datafeed của món /mua (Lazada đủ, một phần Tiki/CellphoneS).
+// Món chưa có sao trong pdp:<id> thì lấy sao + số lượt từ chính dòng deal đó (không đọc thêm nguồn, không bịa): chỉ khi sao 1..5 và số lượt > 0.
+// observed_at = giờ nguồn cập nhật dòng deal, nên dòng pdp chỉ ghi lại khi nguồn đổi.
+export function napDanhGiaTuDeal(mua, items) {
+  const ids = [];
+  for (const d of mua || []) {
+    if (!d?.id || items[d.id]?.rating) continue;
+    const star = Number(d.ratingAvg ?? d.rating_value), count = Number(d.reviewCount ?? d.rating_count);
+    if (!(star >= 1 && star <= 5) || !(Number.isInteger(count) && count > 0)) continue;
+    const at = [d.sourceUpdatedAt, d.observedAt].find(x => Date.parse(x)) || null;
+    if (!at) continue;
+    const cu = items[d.id];
+    items[d.id] = {...(cu || {}), rating: {star: Math.round(star * 10) / 10, count, nguon: 'datafeed'}, nguon: cu?.nguon || {source: 'datafeed sàn qua AccessTrade', observed_at: at}};
+    ids.push(d.id);
+  }
+  return ids;
+}
 const du3 = d => !!(d?.specs?.length >= 2 && d?.rating && d?.sold);
 const du2 = d => [d?.specs?.length >= 2, !!d?.rating, !!d?.sold].filter(Boolean).length >= 2;
 export function tyLe(ke, items) {
@@ -157,12 +174,18 @@ async function main() {
       }
     } catch {}
   }
-  const sau = tyLe(keDeal, items);
-  const out = {schema: 'jayt-pdp-enrich-v1', generatedAt: at, base, stats, ke_deal: keDeal.length, truoc, sau, items};
+  const muaTruoc = tyLe(mua, items);
+  const tuDeal = napDanhGiaTuDeal(mua, items);
+  const sau = tyLe(keDeal, items), muaSau = tyLe(mua, items);
+  const out = {schema: 'jayt-pdp-enrich-v1', generatedAt: at, base, stats, ke_deal: keDeal.length, truoc, sau, mua: mua.length, mua_truoc: muaTruoc, mua_sau: muaSau, danh_gia_tu_deal: tuDeal.length, items};
   await mkdir('state/cloud-deploy', {recursive: true});
   await writeFile('state/cloud-deploy/pdp-enrich.json', JSON.stringify({...out, so_mon: Object.keys(items).length}, null, 1));
   console.log('pdp-enrich', JSON.stringify({stats, mon: Object.keys(items).length}));
   for (const s of Object.keys(sau)) console.log(`  ${s}: kệ ${sau[s].ke} | đủ 3 trường ${truoc[s]?.du3 ?? 0} -> ${sau[s].du3} | đủ 2 ${truoc[s]?.du2 ?? 0} -> ${sau[s].du2} | thông số ${sau[s].specs}, sao ${sau[s].rating}, đã bán ${sau[s].sold}`);
+  // Tỉ lệ món /mua có đánh giá thật theo sàn (đầu việc B1: >= 80% món khách thấy).
+  const pct = (a, b) => b ? Math.round(a * 1000 / b) / 10 : 0;
+  console.log('mua-danh-gia ' + JSON.stringify({tu_deal: tuDeal.length, tong: pct(Object.values(muaSau).reduce((s, x) => s + x.rating, 0), mua.length),
+    theo_san: Object.fromEntries(Object.entries(muaSau).map(([s, x]) => [s, {mon: x.ke, truoc: muaTruoc[s]?.rating ?? 0, sau: x.rating, pct: pct(x.rating, x.ke)}]))}));
   if (stats.tiki.doc + stats.cps.doc > 0 && stats.tiki.ok + stats.cps.ok === 0 && !Object.keys(items).length) throw Error('đọc nguồn mà 0 món có trường (luật 3: 0 dòng = lỗi)');
   if (process.argv.includes('--write-d1')) {
     if (!coBang) { console.log('d1: CHƯA GHI - bảng ' + BANG + ' chưa có (đề xuất chờ duyệt); kết quả ở artifact pdp-enrich'); return; }
@@ -170,10 +193,11 @@ async function main() {
     const ls = new Map();
     try { const r = await query(`SELECT payload FROM ${BANG} WHERE key IN ('deals:tiki', 'deals:cellphones')`, []); for (const x of r.results || []) for (const it of JSON.parse(x.payload).items || []) { const o = {}; for (const f of TRUONG_LICH_SU) if (it[f] != null) o[f] = it[f]; if (o.gia_min_30n != null) ls.set(it.id, o); } } catch {}
     let n = 0;
+    const moiDanhGia = new Set(tuDeal); // món vừa có sao từ datafeed: ghi kể cả khi giờ nguồn không đổi
     for (const [k, v] of Object.entries(items)) {
       const cuLs = JSON.stringify(v.lich_su_gia ?? null);
       if (ls.has(k)) v.lich_su_gia = ls.get(k); else delete v.lich_su_gia;
-      if (trongD1.get(k) === v?.nguon?.observed_at && cuLs === JSON.stringify(v.lich_su_gia ?? null)) continue; // chỉ ghi dòng mới/đổi
+      if (!moiDanhGia.has(k) && trongD1.get(k) === v?.nguon?.observed_at && cuLs === JSON.stringify(v.lich_su_gia ?? null)) continue; // chỉ ghi dòng mới/đổi
       const payload = JSON.stringify(v);
       if (Buffer.byteLength(payload) >= 1e6) { console.log('d1: bỏ ' + k + ' payload >= 1 MB'); continue; }
       await query(`INSERT INTO ${BANG} (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at`, [KHOA(k), payload, v.nguon.observed_at, 'jayt-data/pdp-enrich ' + v.nguon.source]);
