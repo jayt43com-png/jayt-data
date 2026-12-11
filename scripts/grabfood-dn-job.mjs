@@ -77,7 +77,7 @@ const prev = ((await query('SELECT payload, generated_at FROM jayt_kv WHERE key 
 let prevN = 0; try { prevN = JSON.parse(prev?.payload || '{}').quan?.length || 0; } catch {}
 if (prev && prevN && so < prevN * 0.7 && Date.now() - Date.parse(prev.generated_at) < 864e5) { console.log(`GIU_BAN_CU moi ${so} < 70% cu ${prevN}`); process.exit(0); }
 const payload = JSON.stringify({ ...g, loi: undefined });
-if (payload.length > 950000) { console.error('GRABFOOD_LOI payload qua 950 KB'); process.exit(2); }
+if (payload.length > 950000) { console.error('GRABFOOD_LOI may: payload qua 950 KB'); process.exit(1); }
 const now = new Date().toISOString();
 await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at', [KEY, payload, g.luc, 'grabfood-dn-job', now]);
 console.log(JSON.stringify({ status: 'PUBLISHED', key: KEY, quan: so, mon, bytes: payload.length, truoc: prevN }));

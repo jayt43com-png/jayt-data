@@ -19,7 +19,10 @@ async function main() {
   const {d1Client} = await import('./price-feed-job.mjs');
   const config = await readFile('wrangler.toml', 'utf8');
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1], CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
-  const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", [])).results || [];
+  // 11/12 M1 (TĐH P0): --since-hours N chỉ xét dòng feed vừa ghi (chỉ mục idx_deal_feed_observed_at) thay vì quét ~16.700 dòng mỗi lần.
+  const sinceArg = process.argv.indexOf('--since-hours'), sinceH = sinceArg > 0 ? Number(process.argv[sinceArg + 1]) : 0;
+  const since = sinceH > 0 ? new Date(Date.now() - sinceH * 3600000).toISOString() : null;
+  const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE " + (since ? 'observed_at > ? AND ' : '') + "domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", since ? [since] : [])).results || [];
   const now = Date.now();
   const fixes = pickStrikeFixes(rows, await readHistory(query, rows.map((r) => ({domain: r.domain, id: r.product_id})), now), now);
   let changed = 0;

@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 // Chấm giá trong phiên là mục chờ nguồn riêng (chưa có nguồn giá hợp lệ), không làm Issue mở mãi.
 const run = promisify(execFile);
 const LABEL = "san-live";
-const TITLE = "Săn live: lịch/phòng live cũ, rỗng hoặc link hỏng";
+const TITLE = "Săn live: lịch/phòng live cũ, rỗng, link hỏng hoặc giờ vàng 0 phiên đang live";
 export const NOW_URL = "https://jayt-san-live.jaytran1009.workers.dev/now";
 const STALE_MS = 20 * 60e3;
 const ROOM_RE = /^https:\/\/live\.shopee\.vn\/(?:share\?from=plan&uid=\d+|p\/share\?from=live&session=\d+)$/;
@@ -28,6 +28,11 @@ export function lyDoBaoDong(doc, now = Date.now()) {
   const ss = Array.isArray(doc.sessions) ? doc.sessions : [];
   if (!ss.length || !(Number(doc.counts?.total) > 0)) out.push("RONG");
   if (ss.some((s) => !linkDung(s))) out.push("LINK_HONG");
+  // TĐH 11/12 19:40: khung 19:00–22:00 giờ VN có phiên đã tới giờ mà 0 phiên đang live quá 30 phút.
+  const h = new Date(now + 7 * 3600e3).getUTCHours();
+  const since = Date.parse(doc.no_live_since || "");
+  if (h >= 19 && h < 22 && Number.isFinite(since) && now - since > 30 * 60e3) out.push("KHONG_LIVE_GIO_VANG");
+  if (doc.live_check?.blocked) out.push("DO_PHONG_BI_CHAN");
   return out;
 }
 

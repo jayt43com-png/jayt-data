@@ -12,7 +12,7 @@ on:
       max_calls:
         description: 'Số lượt gọi tối đa AccessTrade TikTok v2'
         required: false
-        default: '420'
+        default: ''
         type: string
 
 permissions:
@@ -39,7 +39,7 @@ jobs:
           node-version: '24'
 
       - name: Run offline unit tests
-        run: node --test tests/tiktok-deep-deals-cloud.test.mjs tests/tiktok-pdp-discount.test.mjs tests/tiktok-scan-full-pages.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs
+        run: node --test tests/tiktok-deep-deals-cloud.test.mjs tests/tiktok-pdp-discount.test.mjs tests/tiktok-scan-full-pages.test.mjs tests/at-scan-live-pool.test.mjs tests/at-deep-deals-catalog.test.mjs tests/tiktok-price-days.test.mjs
 
       - name: Stage existing at-scan files and history (read-only)
         run: |
@@ -54,10 +54,17 @@ jobs:
             fi
           fi
 
+      - name: Keo lich su gia TikTok theo ngay tu D1 jayt_kv (M4)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/tiktok-price-kv.mjs pull state/out/tiktok-price-days.json
+
       - name: Scan TikTok Shop deep deals and build state/out/at-deep-deals.json
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
-          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '420' }}
+          # 11/12 M4 luat 16: bo tran 420 luot, lat het trang theo total_count (tran trong ma: 120 trang/truy van)
+          TIKTOK_MAX_API_CALLS: ${{ inputs.max_calls || '' }}
           TIKTOK_PDP_MAX: '0'
         run: |
           node scripts/tiktok-deep-deals-cloud.mjs \
@@ -67,7 +74,14 @@ jobs:
             --scan-dir state/at-scan \
             --candidates state/out/tiktok-history-candidates.json \
             --community state/out/community-cloud.json \
-            --pdp-max 0
+            --pdp-max 0 \
+            --days-file state/out/tiktok-price-days.json
+
+      - name: Day lich su gia TikTok theo ngay len D1 jayt_kv (M4)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/tiktok-price-kv.mjs push state/out/tiktok-price-days.json
 
       - name: Write job summary
         run: |

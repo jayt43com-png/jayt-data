@@ -12,11 +12,14 @@ export const DEFAULTS = Object.freeze({budget: 3000000, estimate: 120000, enable
 // Spread the budget over the day so the morning cannot eat it all: at UTC hour h (0-23) the run may use up to budget * (h + 1) / 24 + one run of slack.
 export function allowedByHour(budget, hourUtc, estimate) { return Math.floor(budget * (hourUtc + 1) / 24) + estimate; }
 
-export function decideBudget({enabled, rowsToday, budget = DEFAULTS.budget, estimate = DEFAULTS.estimate, hourUtc = new Date().getUTCHours()} = {}) {
+// 11/12 M1 (TĐH P0): luật "deal <= 3 giờ" đứng trên phần rải theo giờ. Khi gói khách thấy (site_snapshot_current) đã cũ >= staleHours
+// thì được chạy dù vượt phần rải theo giờ, NHƯNG trần ngày (budget) giữ nguyên, không nới. staleHours chỉ đặt ở vòng mây (STALE_OVERRIDE_HOURS).
+export function decideBudget({enabled, rowsToday, budget = DEFAULTS.budget, estimate = DEFAULTS.estimate, hourUtc = new Date().getUTCHours(), snapshotAgeHours = null, staleHours = 0} = {}) {
  if (enabled !== 'true') return {run_live: false, reason: 'KILL_SWITCH_OFF', detail: 'JAYT_CLOUD_FEED_ENABLED is not "true"'};
  if (!Number.isFinite(rowsToday) || rowsToday < 0) return {run_live: false, reason: 'ROWS_UNKNOWN', detail: 'could not read today\'s D1 rows read; no figure = no D1 spend'};
  if (rowsToday + estimate > budget) return {run_live: false, reason: 'DAILY_BUDGET', detail: `rows_today ${rowsToday} + estimate ${estimate} > budget ${budget}`};
  const allowed = allowedByHour(budget, hourUtc, estimate);
+ if (rowsToday > allowed && staleHours > 0 && Number.isFinite(snapshotAgeHours) && snapshotAgeHours >= staleHours) return {run_live: true, reason: 'STALE_SNAPSHOT', detail: `snapshot ${snapshotAgeHours.toFixed(1)}h >= ${staleHours}h; rows_today ${rowsToday} + estimate ${estimate} <= budget ${budget} (allowance ${allowed} vượt, trần ngày giữ)`};
  if (rowsToday > allowed) return {run_live: false, reason: 'HOURLY_ALLOWANCE', detail: `rows_today ${rowsToday} > allowance ${allowed} at UTC hour ${hourUtc}`};
  return {run_live: true, reason: 'OK', detail: `rows_today ${rowsToday} + estimate ${estimate} <= budget ${budget}`};
 }
@@ -37,12 +40,26 @@ export async function readRowsToday({fetchImpl = fetch, token, accountId, now = 
  } catch { return null; }
 }
 
+// Tuổi gói khách thấy: 1 dòng D1 (id = 1). Không đọc được -> null (không mở ngoại lệ).
+async function readSnapshotAgeHours(env, now) {
+ try {
+  const {readFile} = await import('node:fs/promises');
+  const {d1Client} = await import('./price-feed-job.mjs');
+  const config = await readFile('wrangler.toml', 'utf8');
+  const query = d1Client({...env, CLOUDFLARE_DATABASE_ID: config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1], CLOUDFLARE_API_TOKEN_V3: env.CLOUDFLARE_API_TOKEN_V3 || env.CLOUDFLARE_API_TOKEN});
+  const at = Date.parse((await query('SELECT generated_at FROM site_snapshot_current WHERE id = 1', [])).results?.[0]?.generated_at);
+  return Number.isFinite(at) ? (now.getTime() - at) / 3600000 : null;
+ } catch { return null; }
+}
+
 export async function runGuard({env = process.env, fetchImpl = fetch, now = new Date(), write = text => process.stdout.write(text + '\n')} = {}) {
  const budget = Number(env.D1_DAILY_BUDGET) > 0 ? Number(env.D1_DAILY_BUDGET) : DEFAULTS.budget;
  const estimate = Number(env.D1_RUN_ESTIMATE) > 0 ? Number(env.D1_RUN_ESTIMATE) : DEFAULTS.estimate;
  const enabled = env.JAYT_CLOUD_FEED_ENABLED ?? '';
  const rowsToday = enabled === 'true' ? await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now}) : null;
- const decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours()}), rows_today: rowsToday, budget, estimate};
+ const staleHours = Number(env.STALE_OVERRIDE_HOURS) > 0 ? Number(env.STALE_OVERRIDE_HOURS) : 0;
+ const snapshotAgeHours = staleHours && Number.isFinite(rowsToday) ? await readSnapshotAgeHours(env, now) : null;
+ const decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours(), snapshotAgeHours, staleHours}), rows_today: rowsToday, budget, estimate, snapshot_age_h: snapshotAgeHours};
  write('D1_BUDGET_GUARD ' + JSON.stringify(decision));
  if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `run_live=${decision.run_live}\nreason=${decision.reason}\n`);
  return decision;

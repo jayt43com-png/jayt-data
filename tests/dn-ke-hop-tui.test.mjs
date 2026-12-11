@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {ganKe} from '../lib/dn-ke-hop-tui.mjs';
+
+const now = Date.parse('2026-12-11T12:00:00Z');
+const han = '2026-12-17T07:00:00Z';
+const q = (id, ten, ke, gia) => ({id, name_vi: ten, shelf: ke, image: 'https://a/x.jpg', imageSource: 'https://foody.vn/x', price_range: {min_vnd: gia, max_vnd: gia * 3}, open_label: '07:00 - 22:00', hours: [['07:00', '22:00']], district: 'Hải Châu', expires_at: han, observed_at: '2026-12-10T07:00:00Z'});
+const snap = () => ({
+ shelves: [{id: 'danang-coffee', items: [{id: 'c1', title: 'Highlands Coffee', name_vi: 'Highlands Coffee'}, {id: 'c2', title: 'Trình cà phê'}]},
+  {id: 'danang-places', items: [{id: 'p1', title: 'Bếp Hên'}]}],
+ dnQuan: {items: [q('f1', 'EZI Coffee', 'danang-coffee', 12000), q('f0', 'MiLan Milktea', 'danang-coffee', 9000), q('f2', 'Bún Mắm Ngọc', 'danang-places', 20000), q('f3', 'Trình cà phê - 12 Lê Lợi', 'danang-coffee', 20000), {...q('f4', 'Hết hạn', 'danang-places', 1000), expires_at: '2026-12-01T00:00:00Z'}]},
+ dnUuDaiChuoi: {items: [{chain: 'highlands', name: 'Highlands Coffee', badge: 'Mua 1 tặng 1 · khách mới · hạn 30/12', line: 'Mua 1 tặng 1', dk: ['Khách mới.'], han: '2026-12-30', go: '/go/brand-highlands-zalo'},
+  {chain: 'katinat', name: 'Katinat', badge: 'Cũ', han: '2026-12-01', go: '/go/x'}]}
+});
+
+test('quan co gia len dau ke, re truoc, khong bot quan cu', () => {
+ const s = snap();
+ assert.equal(ganKe(s, now), 2);
+ const cf = s.shelves[0].items;
+ assert.deepEqual(cf.map(i => i.title_short || i.title), ['Highlands Coffee', 'MiLan Milktea', 'EZI Coffee', 'Trình cà phê']);
+ assert.equal(cf[1].price_range.min_vnd, 9000);
+ // Worker loc: source.checkedAt <= now va expiresAt > now
+ assert.ok(Date.parse(cf[1].source.checkedAt) <= now && Date.parse(cf[1].expiresAt) > now);
+ assert.equal(cf.length, 4); // Trinh ca phe da co tren ke -> khong them trung
+ const pl = s.shelves[1].items;
+ assert.deepEqual(pl.map(i => i.title_short || i.title), ['Bún Mắm Ngọc', 'Bếp Hên']); // quan het han khong len
+});
+
+test('Highlands nhan uu dai Zalo con han, chuoi het han bo qua', () => {
+ const s = snap(); ganKe(s, now);
+ const hl = s.shelves[0].items.find(i => i.title === 'Highlands Coffee');
+ assert.equal(hl.venue_promos.length, 1);
+ assert.equal(hl.venue_promos[0].goPath, '/go/brand-highlands-zalo');
+ assert.match(hl.venue_promos[0].promo_badge, /Mua 1 tặng 1/);
+ assert.match(hl.venue_promos[0].conditions, /Zalo mini app/);
+});
+
+test('quan chuoi co uu dai chua co gia nhan gia Foody da kiem', async () => {
+ const {giaTuCafe28} = await import('../lib/dn-ke-hop-tui.mjs');
+ const gia = giaTuCafe28([{name: 'Highlands Coffee Điện Biên Phủ', verified: true, price_per_cup_min_vnd: 9000, price_per_cup_max_vnd: 65000, source_url: 'https://foody.vn/hl'}, {name: 'Highlands Coffee X', verified: false, price_per_cup_min_vnd: null}]);
+ assert.equal(gia.length, 1);
+ const s = snap(); ganKe(s, now, {giaChuoi: gia});
+ const hl = s.shelves[0].items.find(i => i.title === 'Highlands Coffee');
+ assert.equal(hl.price_range.min_vnd, 9000);
+ assert.equal(s.shelves[0].items.find(i => i.title === 'Trình cà phê').price_range, undefined);
+});
+
+test('chay lai khong nhan doi, tra 0 khi khong doi', () => {
+ const s = snap(); ganKe(s, now);
+ const n = s.shelves[0].items.length;
+ assert.equal(ganKe(s, now), 0);
+ assert.equal(s.shelves[0].items.length, n);
+ assert.equal(s.shelves[0].items.find(i => i.title === 'Highlands Coffee').venue_promos.length, 1);
+});
+
+test('khong co ke hoac khong co dnQuan thi khong loi', () => {
+ assert.equal(ganKe({}, now), 0);
+ assert.equal(ganKe(null, now), 0);
+ const s = {shelves: [{id: 'danang-coffee', items: [{id: 'a', title: 'A'}]}]};
+ assert.equal(ganKe(s, now), 0);
+});

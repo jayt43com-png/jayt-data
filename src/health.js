@@ -77,10 +77,13 @@ async function inspect(env, fetchImpl, now) {
     requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
     const snapshot = JSON.parse(await readBody(response, signal));
     requireHealth(snapshot?.schema === 'jayt-studio-commerce-snapshot-v1', 'HEALTH_COMMERCE_SCHEMA');
-    const items = snapshot.catalog?.items;
-    requireHealth(Array.isArray(items), 'HEALTH_COMMERCE_SHAPE');
-    requireHealth(items.length >= 100, 'HEALTH_COMMERCE_TOO_FEW');
-    return {items:items.length};
+    // 11/12 M3 (TĐH P0): catalog.items là kệ duyệt tay cũ (0 món từ khi chuyển sang deal sống); khách thấy liveDeals.
+    // Ngưỡng giữ nguyên 100 món, đếm món khách thấy = catalog.items + liveDeals.
+    const items = snapshot.catalog?.items, live = snapshot.liveDeals;
+    requireHealth(Array.isArray(items) || Array.isArray(live), 'HEALTH_COMMERCE_SHAPE');
+    const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
+    if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null}}); // 11/12 M3: ghi so that khi thieu
+    return {items:total};
    });
   }],
   ['data_runs', 'Lượt dữ liệu', async () => {
@@ -104,7 +107,7 @@ async function inspect(env, fetchImpl, now) {
   if (result.status === 'fulfilled') return {id, label, ok:true, ...result.value};
   const message = result.reason?.message || '';
   const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:SCHEMA|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
-  return {id, label, ok:false, code};
+  return {id, label, ok:false, code, ...(result.reason?.observed || {})};
  });
 }
 

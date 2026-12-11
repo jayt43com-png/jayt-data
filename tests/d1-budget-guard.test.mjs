@@ -75,3 +75,14 @@ test('workflow wiring: live collect step needs the guard; fixtures still run; ma
  assert.match(yml, /id: collect\s+if: env\.FIXTURES != 'true' && steps\.budget\.outputs\.run_live == 'true'/);
  assert.match(yml, /JAYT_CLOUD_FEED_ENABLED: \$\{\{ vars\.JAYT_CLOUD_FEED_ENABLED \}\}/);
 });
+
+test('11/12 M1: goi khach thay cu >= 3 gio thi vuot phan rai theo gio, tran ngay giu', async () => {
+ const {decideBudget} = await import('../scripts/d1-budget-guard.mjs');
+ const base = {enabled: 'true', rowsToday: 2291956, budget: 3500000, estimate: 200000, hourUtc: 12};
+ assert.equal(decideBudget(base).reason, 'HOURLY_ALLOWANCE');
+ assert.equal(decideBudget({...base, staleHours: 3, snapshotAgeHours: 2.5}).reason, 'HOURLY_ALLOWANCE');
+ assert.equal(decideBudget({...base, staleHours: 3, snapshotAgeHours: null}).reason, 'HOURLY_ALLOWANCE');
+ const d = decideBudget({...base, staleHours: 3, snapshotAgeHours: 3.2});
+ assert.equal(d.run_live, true); assert.equal(d.reason, 'STALE_SNAPSHOT');
+ assert.equal(decideBudget({...base, rowsToday: 3400000, staleHours: 3, snapshotAgeHours: 9}).reason, 'DAILY_BUDGET');
+});

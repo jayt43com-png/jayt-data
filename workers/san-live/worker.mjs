@@ -42,18 +42,83 @@ function row(x, kind, now) {
   return r;
 }
 
-export function buildSanLive({live = [], plan = []}, now = Date.now()) {
-  // Một kênh (uid) có nhiều kế hoạch trong ngày: chỉ bỏ kế hoạch trùng với phiên đang phát (cùng uid, giờ bắt đầu trong 60 phút tới).
+// 11/12 19:40 TĐH P0: homepage/live trả 0 đúng giờ cao điểm, phiên 19:00 rời lịch. Giữ phiên đã tới giờ trong 3 giờ,
+// dò từng kênh qua API công khai của chính phòng (shop_page/live/ongoing?uid=). Xác nhận mới ghi "đang live"; không xác nhận
+// thì chỉ "bắt đầu lúc HH:MM"; nguồn 403/captcha/đòi chữ ký thì DỪNG dò, ghi lại, không đoán.
+export const STARTED_KEEP_MS = 3 * 3600e3, MAX_CHECK = 35;
+
+// ongoing: {uid: ongoing_live|null} cho kênh đã dò được; prev: bản lượt trước (để giữ phiên đã rời lịch).
+export function buildSanLive({live = [], plan = [], ongoing = {}, prev = null, check = null}, now = Date.now()) {
   const ids = new Set(), liveUid = new Set(), sessions = [];
-  for (const it of live) { const r = row(it?.item || it || {}, 'live', now); if (r && !ids.has(r.id)) { ids.add(r.id); liveUid.add(r.uid); sessions.push(r); } }
-  for (const it of plan) {
-    const x = it?.item || it || {}, r = row(x, 'plan', now), st = num(x.start_time);
-    if (!r || ids.has(r.id) || !(st > now) || (liveUid.has(r.uid) && st <= now + 3600e3)) continue;
-    ids.add(r.id); sessions.push(r);
+  const meta = {};
+  for (const it of plan) { const x = it?.item || it || {}; if (x.uid) meta[String(x.uid)] = x; }
+  for (const s of prev?.sessions || []) if (s.uid && !meta[s.uid]) meta[s.uid] = {username: s.shop_name, shop_id: s.shop_id};
+  const addLive = (r) => { if (r && r.is_live && !ids.has(r.id) && !liveUid.has(r.uid)) { ids.add(r.id); liveUid.add(r.uid); sessions.push(r); } };
+  for (const it of live) addLive(row(it?.item || it || {}, 'live', now));
+  for (const [uid, o] of Object.entries(ongoing)) {
+    if (!o || !o.session_id) continue;
+    const m = meta[uid] || {};
+    const r = row({...o, view_count: undefined, uid, shop_id: m.shop_id, username: m.username}, 'live', now);
+    if (!r) continue;
+    r.live_checked_at = iso(now); r.live_source = 'live.shopee.vn shop_page/live/ongoing';
+    const vc = num(o.view_count); if (vc !== null) r.view_count = vc; // lượt xem cộng dồn của phòng, không phải người đang xem
+    addLive(r);
   }
-  sessions.sort((a, b) => (b.is_live - a.is_live) || String(a.day_vn).localeCompare(String(b.day_vn)) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
-  const liveN = sessions.filter((s) => s.is_live).length;
-  return {v: 1, source: 'live.shopee.vn homepage/live+plan', observed_at: iso(now), counts: {live: liveN, upcoming: sessions.length - liveN, total: sessions.length, perk: sessions.filter((s) => s.perk).length}, sessions};
+  const keep = (r, st) => {
+    if (!r || ids.has(r.id) || !(st > now - STARTED_KEEP_MS) || (liveUid.has(r.uid) && st <= now + 3600e3)) return;
+    if (st <= now) { r.started = true; r.is_live = false; }
+    ids.add(r.id); sessions.push(r);
+  };
+  for (const it of plan) { const x = it?.item || it || {}; keep(row(x, 'plan', now), num(x.start_time)); }
+  // Phiên lượt trước đã tới giờ nhưng nguồn lịch bỏ: giữ tới 3 giờ, KHÔNG mang cờ đang live sang (phải dò lại).
+  for (const s of prev?.sessions || []) {
+    const st = Date.parse(s.start_time || '');
+    if (Number.isFinite(st) && st <= now) {
+      const {is_live, live_checked_at, live_source, view_count, viewers, ...rest} = s;
+      keep({...rest, id: String(s.id).replace(':session:', ':started:'), is_live: false}, st);
+    }
+  }
+  const today = new Date(now + 7 * 3600e3).toISOString().slice(0, 10);
+  sessions.sort((a, b) => (b.is_live - a.is_live) || ((b.day_vn === today) - (a.day_vn === today)) || (!!b.started - !!a.started)
+    || String(a.day_vn).localeCompare(String(b.day_vn)) || (!!b.perk - !!a.perk) || String(a.start_time).localeCompare(String(b.start_time)));
+  const liveN = sessions.filter((s) => s.is_live).length, startedN = sessions.filter((s) => s.started).length;
+  const doc = {v: 2, source: 'live.shopee.vn homepage/live+plan + shop_page/live/ongoing', observed_at: iso(now),
+    counts: {live: liveN, started: startedN, upcoming: sessions.length - liveN - startedN, total: sessions.length, today: sessions.filter((s) => s.day_vn === today).length, perk: sessions.filter((s) => s.perk).length},
+    sessions};
+  if (check) doc.live_check = check;
+  // Bộ dò giờ vàng: có phiên đã tới giờ mà 0 phiên đang live, tính từ lúc nào.
+  doc.no_live_since = startedN > 0 && liveN === 0 ? (prev?.no_live_since || iso(now)) : null;
+  return doc;
+}
+
+// Thứ tự dò: kênh có phiên đã tới giờ (≤ 3 giờ), rồi phiên hôm nay, rồi còn lại; tối đa MAX_CHECK (trần subrequest Worker).
+export function uidsToCheck({plan = [], prev = null}, now = Date.now()) {
+  const score = new Map();
+  const put = (uid, st) => {
+    if (!/^\d+$/.test(String(uid || ''))) return;
+    const s = st <= now && st > now - STARTED_KEEP_MS ? 0 : st - now < 18 * 3600e3 ? 1 : 2;
+    score.set(String(uid), Math.min(score.get(String(uid)) ?? 9, s));
+  };
+  for (const it of plan) { const x = it?.item || it || {}; put(x.uid, num(x.start_time) || 0); }
+  for (const s of prev?.sessions || []) put(s.uid, Date.parse(s.start_time || '') || 0);
+  return [...score.entries()].sort((a, b) => a[1] - b[1]).map(([u]) => u).slice(0, MAX_CHECK);
+}
+
+// Dò từng kênh; gặp chặn thì dừng cả lượt dò (không vượt), trả kết quả phần đã dò.
+export async function checkOngoing(uids, fetchFn = fetch, now = Date.now()) {
+  const ongoing = {}, check = {at: iso(now), asked: uids.length, checked: 0, live: 0, blocked: false};
+  for (const uid of uids) {
+    let r, j = null;
+    try { r = await fetchFn(`https://live.shopee.vn/api/v1/shop_page/live/ongoing?uid=${uid}`, {headers: H}); j = JSON.parse(await r.text()); } catch (e) { j = null; }
+    if (!r || !r.ok || !j || (j.err_code ?? 0) !== 0 || j.error) {
+      check.blocked = true; check.error = `ONGOING_${r?.status ?? 'net'}_${j?.error ?? j?.err_code ?? 'parse'}`;
+      break;
+    }
+    check.checked++;
+    const o = j.data?.ongoing_live || null;
+    ongoing[uid] = o; if (o?.session_id) check.live++;
+  }
+  return {ongoing, check};
 }
 
 export function isStale(doc, now = Date.now()) {
@@ -77,12 +142,14 @@ async function readDoc(db) {
 export async function refresh(env, now = Date.now()) {
   const db = env.JAYT_DATA_DB;
   let doc;
+  const prev = await readDoc(db).catch(() => null);
   try {
     const [live, plan] = await Promise.all([getList('live', 50), getList('plan', 60)]);
-    doc = buildSanLive({live, plan}, now);
+    const {ongoing, check} = await checkOngoing(uidsToCheck({plan, prev}, now), fetch, now);
+    doc = buildSanLive({live, plan, ongoing, prev, check}, now);
   } catch (e) {
     // Không lách: giữ bản tốt cũ, chỉ ghi lỗi để bộ dò thấy.
-    const old = (await readDoc(db)) || {v: 1, observed_at: null, counts: {live: 0, upcoming: 0, total: 0}, sessions: []};
+    const old = prev || {v: 1, observed_at: null, counts: {live: 0, upcoming: 0, total: 0}, sessions: []};
     doc = {...old, last_error: String(e.message || e).slice(0, 120), last_error_at: iso(now)};
   }
   await db.prepare('INSERT INTO health_state (monitor, details, checked_at) VALUES (?, ?, ?) ON CONFLICT (monitor) DO UPDATE SET details = excluded.details, checked_at = excluded.checked_at')

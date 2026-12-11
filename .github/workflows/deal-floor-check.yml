@@ -37,6 +37,8 @@ jobs:
       - name: Deals per platform customers see (read-only D1 SELECT)
         run: node scripts/deal-floor-check.mjs --live --report
       - name: One Issue for the deal floor (update or close)
+        # 11/12 M3 (luật 15): ghi Issue là báo tin, không phải bộ đo. GitHub API 504 đã thử lại 3 lần trong script; vẫn lỗi thì vàng, không đỏ.
+        continue-on-error: true
         run: node scripts/deal-floor-issue.mjs state/cloud-deploy/deal-floor.json
       # 11/12 M3 (TĐH): bộ dò báo cáo sáng - khóa bao-cao-sang:moi-nhat cũ > 26 giờ hoặc không gửi được -> Issue bao-cao-sang. Không thêm lịch.
       - name: Bo do bao cao sang (khoa cu > 26 gio)
@@ -53,7 +55,8 @@ jobs:
         # 11/12 M1: moi lan doc ~16.700 dong deal_feed (1,2 trieu dong/ngay). Vong may da chay ngay sau khi cap nhat feed; o day chi luoi an toan 6 gio/lan.
         # 11/12 M3: dong nay tung la chuoi tron chua ": " -> YAML hong, lich hang gio ngung tu 21:32Z 10/12. Giu khoi "|".
         run: |
-          if [ $(( 10#$(date -u +%H) % 6 )) -eq 0 ]; then
+          # 11/12 M1 (TĐH P0 ngân sách D1): quét đủ bảng chỉ 1 lần/ngày (20h UTC = 03h VN); vòng mây quét phần mới 4 giờ qua chỉ mục observed_at.
+          if [ "$(date -u +%H)" = "20" ]; then
             node scripts/deal-feed-strike-guard.mjs
           else
             echo "bo qua - vong may da chay strike-guard"

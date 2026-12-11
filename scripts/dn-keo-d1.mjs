@@ -3,9 +3,10 @@
 //  dnKeo  = ưu đãi quán, rạp, app (dao-keo/goi.json)
 //  dnUuDaiChuoi = 11/12 M5: uu dai chuoi con han + duong JayT (state/out/venue-promos.json)
 //  dnQuan = 10/12 M5: <= 30 quán chọn lọc đã qua cổng chất lượng (data/danang/foody_quan.json)
-import {snapshotTooLarge} from '../lib/snapshot-size-budget.mjs';
+import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
+import {ganKe, giaTuCafe28} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 6 || !g.cua) return 'it uu dai';
@@ -58,7 +59,15 @@ async function main() {
  const row = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1')).results || [])[0];
  if (!row || typeof row.payload !== 'string') { console.log(JSON.stringify({status: 'NO_ROW'})); process.exitCode = 2; return; }
  const payload = packPayload(JSON.parse(row.payload));
- if (!ganGoi(payload, g, key)) { console.log(JSON.stringify({status: 'SAME', key})); return; }
+ const doiGoi = ganGoi(payload, g, key);
+ // 11/12 M5: gan quan chon loc co gia + uu dai chuoi vao shelves (giao dien go-live-1 chi doc shelves)
+ let giaChuoi = []; try { giaChuoi = giaTuCafe28(JSON.parse(await readFile('data/danang/cafe_28.json', 'utf8'))); } catch {}
+ const doiKe = ganKe(payload.snapshot ?? payload, Date.now(), {giaChuoi});
+ if (!doiGoi && !doiKe) { console.log(JSON.stringify({status: 'SAME', key})); return; }
+ const keDem = ['danang-places', 'danang-coffee'].map(id => { const sh = (payload.snapshot ?? payload).shelves; const k = Array.isArray(sh) ? sh.find(r => r?.id === id) : sh?.[id]; return k?.items ? `${id}=${k.items.length}(dnq ${k.items.filter(i => i.dn_quan).length})` : id + '=0'; }).join(' ');
+ console.log('DN_KE ' + keDem);
+ // 11/12 M5: qua tran 3,3 MiB thi dung bac cat chung (lich su gia, catalog; giu mon dang tren ke), khong bo goi Da Nang
+ if (snapshotTooLarge(JSON.stringify(payload))) { const f = fitSnapshotBudget(payload); console.log('DN_FIT ' + JSON.stringify({before: f.before, after: f.after, steps: f.steps})); }
  const text = JSON.stringify(payload), bytes = Buffer.byteLength(text);
  if (bytes > MAX) { console.log(JSON.stringify({status: 'HELD_SIZE', bytes})); process.exitCode = 2; return; }
  if (dry) { console.log(JSON.stringify({status: 'DRY_RUN', key, bytes, items: g.items.length})); return; }

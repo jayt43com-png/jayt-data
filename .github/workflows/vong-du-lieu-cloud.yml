@@ -113,6 +113,7 @@ jobs:
           JAYT_CLOUD_FEED_ENABLED: ${{ (github.event_name == 'workflow_dispatch' && inputs.live) && 'true' || vars.JAYT_CLOUD_FEED_ENABLED }}
           D1_DAILY_BUDGET: ${{ vars.D1_DAILY_BUDGET || '3500000' }}
           D1_RUN_ESTIMATE: ${{ vars.D1_RUN_ESTIMATE || '200000' }}
+          STALE_OVERRIDE_HOURS: '3' # 11/12 M1: goi khach thay cu >= 3 gio thi duoc chay du vuot phan rai theo gio; tran ngay giu nguyen
         working-directory: v2/jayt-data
         run: node scripts/d1-budget-guard.mjs
       - name: Check home inbox freshness (<= 6h)
@@ -136,7 +137,7 @@ jobs:
           # 10/12 M1: coupon-shopee chạy trong bước Build (runCloudJobs, có bộ đệm trang); chạy thêm ở đây là lặp, từng ăn hết 25 phút (exit 124)
           job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
           job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
-          if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs; fi
+          if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
           job danang-osm node scripts/danang-osm-job.mjs
