@@ -20,9 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: actionlint (chi loi cu phap/bieu thuc; bo qua goi y shellcheck)
-        uses: docker://rhysd/actionlint:1.7.7
-        with:
-          args: -color -shellcheck= -pyflakes=
+        run: |
+          bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7
+          ./actionlint -color -shellcheck= -pyflakes=
       - name: Workflow GitHub khong doc duoc (ten = duong dan tep)
         env:
           GH_TOKEN: ${{ github.token }}
