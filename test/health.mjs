@@ -162,7 +162,10 @@ export async function testHealth() {
   clock++;
   assert.equal(code(await run(), 'data_runs'), 'HEALTH_DATA_RUN_STALE');
   reset();
-  // A fresh earlier publication does not mask a later failed attempt.
+  // 11/12 M3: one held attempt (AccessTrade hang) keeps the fresh publication customers still see; three held in a row alert.
+  sqlite.prepare('INSERT INTO data_runs (started_at, finished_at, status, records) VALUES (?, ?, ?, ?)').run(old(0), old(0), 'HELD', 0);
+  assert.equal(code(await run(), 'data_runs'), undefined, 'one held attempt behind a fresh publication is not an alert');
+  sqlite.prepare('INSERT INTO data_runs (started_at, finished_at, status, records) VALUES (?, ?, ?, ?)').run(old(0), old(0), 'HELD', 0);
   sqlite.prepare('INSERT INTO data_runs (started_at, finished_at, status, records) VALUES (?, ?, ?, ?)').run(old(0), old(0), 'HELD', 0);
   assert.equal(code(await run(), 'data_runs'), 'HEALTH_DATA_RUN_NOT_PUBLISHED');
   for (const stamp of ['invalid', old(-1000), '2026-11-01 10:00:00']) {

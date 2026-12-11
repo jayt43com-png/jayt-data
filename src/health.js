@@ -65,15 +65,7 @@ function fresh(value, now, maxAge) {
 }
 
 async function inspect(env, fetchImpl, now) {
- const checks = [
-  ['home', 'Trang chủ', async () => {
-   await request(HOME, {method:'GET', headers:{Accept:'text/html'}}, fetchImpl, async (response, signal) => {
-    requireHealth(/^text\/html(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
-    requireHealth((await readBody(response, signal)).trim().length > 0, 'HEALTH_BODY_MISSING');
-   });
-  }],
-  ['commerce', 'Danh sách món', async () => {
-   return request(COMMERCE, {method:'GET', headers:{Accept:'application/json'}}, fetchImpl, async (response, signal) => {
+ const commerceOnce = () => request(COMMERCE, {method:'GET', headers:{Accept:'application/json'}}, fetchImpl, async (response, signal) => {
     requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
     const snapshot = JSON.parse(await readBody(response, signal));
     requireHealth(snapshot?.schema === 'jayt-studio-commerce-snapshot-v1', 'HEALTH_COMMERCE_SCHEMA');
@@ -84,12 +76,24 @@ async function inspect(env, fetchImpl, now) {
     const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
     if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null, colo:String(response.headers.get('cf-ray') || '').split('-')[1] || null, asOf:typeof snapshot.asOf === 'string' ? snapshot.asOf.slice(0, 24) : null, hidden:Number(snapshot.report?.freshness?.deals?.hidden) || 0}}); // 11/12 M3: ghi so that khi thieu
     return {items:total};
+ });
+ const checks = [
+  ['home', 'Trang chủ', async () => {
+   await request(HOME, {method:'GET', headers:{Accept:'text/html'}}, fetchImpl, async (response, signal) => {
+    requireHealth(/^text\/html(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
+    requireHealth((await readBody(response, signal)).trim().length > 0, 'HEALTH_BODY_MISSING');
    });
   }],
+  ['commerce', 'Danh sách món', async () => {
+   // 11/12 M3: trạm Cloudflare xa (PRG) có lúc chỉ nhận 24 món trong khi trạm khác 800 -> thử lại tối đa 3 lần cách 3 giây; ngưỡng 100 giữ nguyên.
+   for (let lan = 0; ; lan++) { try { return await commerceOnce(); } catch (e) { if (e?.message !== 'HEALTH_COMMERCE_TOO_FEW' || lan >= 2) throw e; await new Promise(r => setTimeout(r, 3000)); } }
+  }],
   ['data_runs', 'Lượt dữ liệu', async () => {
-   const row = await env.JAYT_DATA_DB.prepare('SELECT status, finished_at FROM data_runs ORDER BY id DESC LIMIT 1').first();
-   requireHealth(row, 'HEALTH_DATA_RUN_MISSING');
-   requireHealth(row.status === 'PUBLISHED', 'HEALTH_DATA_RUN_NOT_PUBLISHED');
+   // 11/12 M3: một lượt HELD (AccessTrade treo) không làm mất mã đang hiện - khách vẫn thấy bản PUBLISHED gần nhất.
+   // LỖI khi 3 lượt liền không đăng, hoặc bản đăng gần nhất cũ quá 14 giờ (RUN_MAX_AGE giữ nguyên).
+   const row = await env.JAYT_DATA_DB.prepare("SELECT (SELECT count(*) FROM (SELECT id FROM data_runs ORDER BY id DESC LIMIT 3)) AS n, (SELECT count(*) FROM (SELECT status FROM data_runs ORDER BY id DESC LIMIT 3) WHERE status = 'PUBLISHED') AS pub, (SELECT finished_at FROM data_runs WHERE status = 'PUBLISHED' ORDER BY id DESC LIMIT 1) AS finished_at").first();
+   requireHealth(row && row.n > 0, 'HEALTH_DATA_RUN_MISSING');
+   requireHealth(row.finished_at && (row.n < 3 || row.pub > 0), 'HEALTH_DATA_RUN_NOT_PUBLISHED');
    requireHealth(fresh(row.finished_at, now(), RUN_MAX_AGE), 'HEALTH_DATA_RUN_STALE');
    return {finished_at:row.finished_at};
   }],
