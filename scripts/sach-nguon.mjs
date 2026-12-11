@@ -10,18 +10,19 @@ const camps = [];
 for (let page = 1; page <= 10; page++) {
   const j = await get(`https://api.accesstrade.vn/v1/campaigns?limit=100&page=${page}`);
   if (page === 1) console.log('SACH_KHOA ' + JSON.stringify({khoa: Object.keys(j || {}), total: j?.total ?? null, mau: Array.isArray(j?.data) && j.data[0] ? Object.keys(j.data[0]) : null}));
-  const d = Array.isArray(j.data) ? j.data : [];
+  const d = Array.isArray(j) ? j : Array.isArray(j?.data) ? j.data : [];
   camps.push(...d);
   if (d.length < 100) break;
 }
 console.log('SACH_DUYET ' + JSON.stringify(camps.reduce((a, c) => (a[String(c.approval ?? c.status)] = (a[String(c.approval ?? c.status)] || 0) + 1, a), {})));
+console.log('SACH_TEN ' + JSON.stringify(camps.map(c => c.merchant || c.name)));
 const sach = camps.filter(c => SACH.test([c.name, c.merchant, c.url, c.category, c.sub_category].join(' ')));
 const out = [];
 for (const c of sach.slice(0, 12)) {
   const row = {id: c.id, name: c.name, merchant: c.merchant, url: c.url, status: c.status};
   try {
     const f = await get(`https://api.accesstrade.vn/v1/datafeeds?campaign=${encodeURIComponent(c.merchant || '')}&limit=5&page=1`);
-    const items = Array.isArray(f.data) ? f.data : [];
+    const items = Array.isArray(f) ? f : Array.isArray(f?.data) ? f.data : [];
     row.datafeed = {total: f.total ?? null, mau: items.length, truong: items[0] ? Object.keys(items[0]).slice(0, 40) : [],
       co_isbn: items.some(x => /isbn/i.test(JSON.stringify(x))), co_gia: items.some(x => Number(x.price) > 0 || Number(x.discount) > 0)};
   } catch (e) { row.datafeed = {loi: e.message}; }
