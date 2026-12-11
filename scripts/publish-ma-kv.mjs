@@ -76,6 +76,7 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   p.items = p.items.filter(it => live(it, now));
   p.count = p.items.length;
   if (sources?.[plat]?.at) p.sourceAt = sources[plat].at;
+  p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
   const d = decideMaWrite(prevCount[key] || 0, p.items.length);
   if (!d.write) { held[key] = d.why; continue; }
   let body = JSON.stringify(p);
