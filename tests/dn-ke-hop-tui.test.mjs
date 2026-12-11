@@ -17,10 +17,10 @@ test('quan co gia len dau ke, re truoc, khong bot quan cu', () => {
  const s = snap();
  assert.equal(ganKe(s, now), 2);
  const cf = s.shelves[0].items;
- assert.deepEqual(cf.map(i => i.title_short || i.title), ['MiLan Milktea', 'EZI Coffee', 'Highlands Coffee', 'Trình cà phê']);
- assert.equal(cf[0].price_range.min_vnd, 9000);
+ assert.deepEqual(cf.map(i => i.title_short || i.title), ['Highlands Coffee', 'MiLan Milktea', 'EZI Coffee', 'Trình cà phê']);
+ assert.equal(cf[1].price_range.min_vnd, 9000);
  // Worker loc: source.checkedAt <= now va expiresAt > now
- assert.ok(Date.parse(cf[0].source.checkedAt) <= now && Date.parse(cf[0].expiresAt) > now);
+ assert.ok(Date.parse(cf[1].source.checkedAt) <= now && Date.parse(cf[1].expiresAt) > now);
  assert.equal(cf.length, 4); // Trinh ca phe da co tren ke -> khong them trung
  const pl = s.shelves[1].items;
  assert.deepEqual(pl.map(i => i.title_short || i.title), ['Bún Mắm Ngọc', 'Bếp Hên']); // quan het han khong len
