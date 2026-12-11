@@ -118,3 +118,14 @@ test('publishKvDeals: ghi deals:<san>, gop mon cu con tuoi khi giam qua 10%, gia
   const r3 = await publishKvDeals(q, mk(50, '2026-12-13T02:00:00.000Z', 900), '2026-12-13T02:00:00.000Z');
   assert.equal(r3.lazada.merged, 0); // mon cu qua 24 gio khong gop
 });
+
+test('11/12 M1: ghi xen ke cac san -> 800 rowid nho nhat chia deu, khong bo dong nao', async () => {
+ const {db, query, visible} = setup();
+ const rows = [...list(0, 400, 'Lazada', T1), ...list(0, 300, 'Shopee', T1), ...list(0, 250, 'Tiki', T1), ...list(0, 40, 'TikTok', T1)];
+ await publishRows(query, rows, T1);
+ const win = db.prepare("SELECT platform, COUNT(*) n FROM (SELECT platform FROM live_deals_multi WHERE observed_at > '2026-12-08' ORDER BY rowid LIMIT 800) GROUP BY platform").all();
+ const by = Object.fromEntries(win.map(r => [r.platform, r.n]));
+ assert.equal(by.TikTok, 40); assert.equal(by.Tiki >= 200, true); assert.equal(by.Shopee >= 200, true);
+ assert.equal(visible('Lazada') + visible('Shopee') + visible('Tiki') + visible('TikTok'), 990);
+ assert.equal(db.prepare("SELECT id FROM live_deals_multi WHERE platform='Tiki' ORDER BY rowid LIMIT 1").get().id, 'Tiki0');
+});
