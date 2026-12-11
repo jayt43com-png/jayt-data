@@ -1998,6 +1998,21 @@ function parseCliArgs(argv) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const cli = parseCliArgs(process.argv.slice(2));
   const config = JSON.parse(await readFile(cli.config, 'utf8'));
+  // 11/12 M5: tham do diem doc moi cua nguon (API/JSON cong khai) tren runner, luu vao FNB_DUMP_DIR; khong doc tu IP nha
+  if (process.env.FNB_DUMP_DIR) {
+    try {
+      const probe = JSON.parse(await readFile('config/fnb-probe.json', 'utf8'));
+      await mkdir(process.env.FNB_DUMP_DIR, { recursive: true });
+      let n = 0;
+      for (const u of (probe.urls || []).slice(0, 30)) {
+        n += 1;
+        const r = await safeFetchText(u, { timeoutMs: 20000 });
+        await writeFile(`${process.env.FNB_DUMP_DIR}/probe-${String(n).padStart(2, '0')}.txt`, `URL ${u}\nHTTP ${r.http} blocked=${Boolean(r.blocked)} via=${r.via}\n\n${r.text || r.error || ''}`);
+        if (r.blocked || r.http === 403 || r.http === 429) break; // chan thi dung, khong vuot
+        await sleep(1500);
+      }
+    } catch (e) { console.log('FNB_PROBE bo qua: ' + String(e?.message || e).slice(0, 80)); }
+  }
   const relay = process.env.CF_FETCH_RELAY_URL
     ? { url: process.env.CF_FETCH_RELAY_URL, token: process.env.CF_FETCH_RELAY_TOKEN || '' }
     : null;
