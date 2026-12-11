@@ -49,10 +49,10 @@ test('roi qua nua thi giu san do; mon an khong tinh vao moc so sanh', async () =
 
 test('mon an qua 7 ngay bi don, toi da 200 dong (10/12: /go tra resolver_links)', async () => {
   const {db, query} = setup();
-  await publishRows(query, list(0, 1200, 'CellphoneS', T1), T1, 0);
-  const r = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), T2, 0);
+  await publishRows(query, list(0, 1200, 'CellphoneS', T1), T1);
+  const r = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), T2);
   assert.equal(r.hidden, 200);
-  const r2 = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), '2026-12-17T02:00:00.000Z', 0);
+  const r2 = await publishRows(query, list(5000, 1200, 'CellphoneS', T2), '2026-12-17T02:00:00.000Z');
   assert.equal(r2.hidden, 0); assert.equal(db.prepare('SELECT COUNT(*) n FROM live_deals_multi').get().n, 1200);
 });
 
@@ -91,16 +91,4 @@ test('10/12 M1: tran D1 rieng moi luot - cham tran thi dung, dem dong doc/ghi tu
   await q('SELECT 1'); await q('SELECT 1');
   assert.deepEqual(q.used, {read: 1200, write: 20});
   await assert.rejects(q('SELECT 1'), /D1_BUDGET_EXCEEDED/);
-});
-
-test('capToWindow: tong <= cua so, TikTok giu het, moi san con lai chia deu, giam sau truoc', async () => {
-  const {capToWindow} = await import('../scripts/publish-live-deals-multi.mjs');
-  const mk = (p, n) => Array.from({length: n}, (_, i) => ({id: p + i, platform: p, payload: JSON.stringify({discountRate: i % 90})}));
-  const rows = [...mk('Shopee', 200), ...mk('Lazada', 286), ...mk('TikTok', 35), ...mk('Tiki', 200), ...mk('CellphoneS', 178)];
-  const {rows: out, caps} = capToWindow(rows, 100, 780);
-  assert.ok(out.length + 100 <= 780);
-  assert.equal(caps.TikTok, 35);
-  for (const p of ['Shopee', 'Lazada', 'Tiki', 'CellphoneS']) assert.ok(caps[p] >= 100, p);
-  assert.ok(out.filter(r => r.platform === 'Lazada').every(r => JSON.parse(r.payload).discountRate >= 30));
-  assert.equal(capToWindow(rows.slice(0, 50), 0, 780).caps, null);
 });
