@@ -1,6 +1,7 @@
 // jayt-kiem-nhanh (09/12 TDH): Cloudflare cron, khong can may nha. Moi 5 phut kiem lai vai mon khach dang thay (Tiki, CellphoneS):
 // het hang / het ban / gia tang > 5% o HAI luot lien tiep thi an ngay. San chan may doc thi nghi 2 gio, khong tim cach vuot.
 // Ngan sach goi mien phi: 288 luot/ngay, moi luot <= PER_RUN trang + 3-5 cau D1. Trang thai nam o health_state (monitor = kiem-nhanh).
+import {refreshAll} from '../workers/jayt-kv-cron/worker.mjs';
 export const MONITOR = 'kiem-nhanh', PER_RUN = 4, COOL_MS = 2 * 3600000, MAX_AGE_MS = 6 * 3600000, TOLERANCE = 0.05;
 export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
 const MAX_BYTES = 600000;
@@ -89,6 +90,9 @@ export default {
  async scheduled(event, env, ctx) {
   // 10 phut mot lan goi may lay deal trong jayt-data (src/gom-deal.js); loi ben do khong lam hong kiem nhanh.
   if (env.GOM && Math.floor(event.scheduledTime / 60000) % 10 < 5) ctx.waitUntil(env.GOM.gom(event.scheduledTime).catch(e => console.log('gom-deal', String(e?.message || e).slice(0, 120))));
+  // 11/12 M1 (TĐH): lịch GitHub bỏ lượt và gói miễn phí hết cron (5/5) -> cò dự phòng ở đây: phút :05 và :35 dựng lại
+  // jayt_kv deals:<sàn> trong D1 (workers/jayt-kv-cron/worker.mjs, cổng không ít hơn theo sàn trong SQL), tuổi khóa <= 30 phút.
+  if (Math.floor(event.scheduledTime / 60000) % 30 === 5) ctx.waitUntil(refreshAll(env.JAYT_DATA_DB, event.scheduledTime).then(r => console.log('KV_CRON ' + JSON.stringify(r))).catch(e => console.log('kv-cron', String(e?.message || e).slice(0, 120))));
   await run({db: env.JAYT_DATA_DB, hide: env.HIDE === '1', now: event.scheduledTime});
  }
 };
