@@ -1583,6 +1583,10 @@ export async function crawlSource(source, opts = {}) {
   }
 
   report.pages_scanned = 1;
+  // 11/12 M5: FNB_DUMP_DIR -> luu HTML trang dau cua tung nguon (chay tren runner GitHub, khong dung IP nha) de sua bo doc
+  if (process.env.FNB_DUMP_DIR) {
+    try { await mkdir(process.env.FNB_DUMP_DIR, { recursive: true }); await writeFile(`${process.env.FNB_DUMP_DIR}/${source.id}.html`, firstRes.text); } catch {}
+  }
   let allRaw = extractCandidatesFromDocument(firstRes.text, firstRes.finalUrl || source.url);
 
   // Quét thêm trang phân trang (nếu có)
@@ -1665,6 +1669,7 @@ export async function crawlSource(source, opts = {}) {
   }
 
   report.kept = offers.length;
+  report.dropped = { ...dropped };
   report.ms = Date.now() - t0;
   return { offers, report, dropped };
 }

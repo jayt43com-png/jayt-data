@@ -64,6 +64,7 @@ jobs:
           CF_FETCH_RELAY_URL: ${{ secrets.CF_FETCH_RELAY_URL }}
           CF_FETCH_RELAY_TOKEN: ${{ secrets.CF_FETCH_RELAY_TOKEN }}
           PASGO_VENUE_PROMOS_PATH: ${{ steps.pasgo.outputs.path }}
+          FNB_DUMP_DIR: /tmp/fnb-dump
         id: quet
         # 11/12 M5: nguon ra 0 uu dai -> rc=3; van luu du lieu cac nguon khac, buoc cuoi moi do + ghi Issue
         run: |
@@ -78,6 +79,16 @@ jobs:
           name: fnb-offers-cloud
           path: state/out/fnb-offers-cloud.json
           retention-days: 7
+
+      # 11/12 M5: HTML trang dau tung nguon (trang cong khai) de sua bo doc ma khong doc tu IP nha
+      - name: Luu HTML nguon
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fnb-dump
+          path: /tmp/fnb-dump
+          retention-days: 3
+          if-no-files-found: ignore
 
       - name: Đẩy state/out/fnb-offers-cloud.json lên nhánh at-scan
         run: |
