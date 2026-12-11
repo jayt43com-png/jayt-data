@@ -15,7 +15,8 @@ export function issueBody(r) {
   '| Sàn | Deal giảm sâu | Tất cả deal | Mã |', '|---|---|---|---|', ...rows, '', `Thiếu: ${(r.low ?? []).join(', ') || 'không'}`].join('\n');
 }
 
-const gh = args => run('gh', args, {maxBuffer: 4e6}).then(r => r.stdout.trim());
+// 11/12 M3 (TĐH, luật 15): GitHub API 504/502 tạm thời từng làm workflow đỏ (run 48768201477). Thử lại 3 lần, giãn 5/15 giây.
+const gh = async args => { for (let i = 0; ; i++) { try { return (await run('gh', args, {maxBuffer: 4e6})).stdout.trim(); } catch (e) { if (i >= 2 || !/\b(50[234]|timeout|ECONNRESET)\b/i.test(String(e.stderr || e.message))) throw e; await new Promise(r => setTimeout(r, i ? 15000 : 5000)); } } };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  const r = JSON.parse(await readFile(process.argv[2], 'utf8'));
