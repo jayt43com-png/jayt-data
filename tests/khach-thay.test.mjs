@@ -60,3 +60,34 @@ test('cham: /go bị tường lửa chặn -> BO_DO_HONG; /go Worker 500 -> hụ
  const r = cham({...m, go: [{san: 'Shopee', status: 500, waf: false}]}, null);
  assert.equal(r.find(x => x.ten === 'go-302').ok, false);
 });
+
+// 12/12 M3: live đếm theo liveFeed.counts.live (nguồn /san), lịch UPCOMING là dòng riêng.
+test('demLive: dương - counts.live 5 -> 5 phiên, tuổi theo observed_at, lịch riêng', async () => {
+ const {demLive} = await import('../scripts/khach-thay.mjs');
+ const now = Date.parse('2026-12-11T19:20:00Z');
+ const lf = {observed_at: '2026-12-11T19:15:00Z', stale: false, counts: {live: 5, upcoming: 12},
+  sessions: [{platform: 'shopee', is_live: true}, {platform: 'tiktok', is_live: true}, {platform: 'lazada', is_live: false}]};
+ const r = demLive(lf, [{status: 'UPCOMING'}], now);
+ assert.equal(r.live.length, 5); assert.equal(r.liveSo, 5); assert.equal(r.liveLich, 12); assert.equal(r.liveNguon, 'liveFeed');
+ assert.equal(r.live[0].san, 'Shopee'); assert.equal(r.live[0].tuoiPhut, 5);
+});
+test('demLive: âm - không có liveFeed thì 0 live, nguồn không đọc được, lịch đếm từ snapshot; không đoán live từ lịch', async () => {
+ const {demLive} = await import('../scripts/khach-thay.mjs');
+ const r = demLive(null, [{status: 'UPCOMING'}, {status: 'UPCOMING'}, {status: 'LIVE'}]);
+ assert.equal(r.live.length, 0); assert.equal(r.liveNguon, 'khong-doc-duoc'); assert.equal(r.liveLich, 2);
+ const m = tot(); Object.assign(m, r);
+ assert.equal(cham(m, null).find(x => x.ten === 'live-20-phut').ok, false);
+});
+test('demLive: biên - counts thiếu thì đếm is_live; counts.live 0 đạt; feed cũ 21 phút là hụt, 20 phút đạt', async () => {
+ const {demLive} = await import('../scripts/khach-thay.mjs');
+ const now = Date.parse('2026-12-11T19:20:00Z');
+ const sess = [{platform: 'shopee', is_live: true}, {platform: 'tiki', is_live: 'true'}];
+ assert.equal(demLive({observed_at: '2026-12-11T19:19:00Z', sessions: sess}, [], now).live.length, 1);
+ const zero = demLive({observed_at: '2026-12-11T19:19:00Z', counts: {live: 0}, sessions: sess}, [], now);
+ assert.equal(zero.live.length, 0);
+ const m = tot(); Object.assign(m, zero); assert.equal(cham(m, null).find(x => x.ten === 'live-20-phut').ok, true);
+ Object.assign(m, demLive({observed_at: '2026-12-11T18:59:00Z', counts: {live: 2}, sessions: sess}, [], now));
+ assert.equal(cham(m, null).find(x => x.ten === 'live-20-phut').ok, false);
+ Object.assign(m, demLive({observed_at: '2026-12-11T19:00:00Z', counts: {live: 2}, sessions: sess}, [], now));
+ assert.equal(cham(m, null).find(x => x.ten === 'live-20-phut').ok, true);
+});

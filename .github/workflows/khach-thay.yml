@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '9 * * * *'
   workflow_dispatch:
+    inputs:
+      base:
+        description: 'Do ban xem thu (vd https://<id>.jayt-studio-preview.pages.dev); de trong = production. Ban xem thu khong mo Issue, khong ghi so luot truoc.'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -43,10 +48,14 @@ jobs:
           key: khach-thay-${{ github.run_id }}
           restore-keys: khach-thay-
       - name: Do khach thay tren jayt43.com (375px)
-        run: node scripts/khach-thay.mjs --issue
+        env:
+          KHACH_THAY_BASE: ${{ inputs.base }}
+        run: node scripts/khach-thay.mjs ${{ inputs.base == '' && '--issue' || '' }}
       - name: Giu so do cho luot sau
+        if: ${{ !inputs.base }}
         run: cp state/cloud-deploy/khach-thay.json state/cloud-deploy/khach-thay-truoc.json
       - uses: actions/cache/save@v4
+        if: ${{ !inputs.base }}
         with:
           path: state/cloud-deploy/khach-thay-truoc.json
           key: khach-thay-${{ github.run_id }}

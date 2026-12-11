@@ -22,6 +22,19 @@ export function sanChuan(v) {
   return null;
 }
 
+// 12/12 M3: live khách thấy = liveFeed.counts.live (cùng nguồn trang /san). so.live là danh sách phiên đang phát (độ dài = số live,
+// dòng KHÁCH THẤY đếm mảng này), tuoiPhut = tuổi liveFeed.observed_at. Không có liveFeed -> liveNguon 'khong-doc-duoc', không đoán từ lịch.
+// so.liveLich = số phiên sắp tới (lịch), dòng riêng.
+export function demLive(lf, lich, nowMs = Date.now()) {
+  const ok = !!lf && Array.isArray(lf.sessions);
+  const tuoi = ok && Date.parse(lf.observed_at) ? Math.max(0, Math.round((nowMs - Date.parse(lf.observed_at)) / 60000)) : null;
+  const dang = ok ? lf.sessions.filter(s => s && s.is_live === true) : [];
+  const soLive = ok ? (Number.isInteger(lf.counts?.live) && lf.counts.live >= 0 ? lf.counts.live : dang.length) : 0;
+  const live = Array.from({length: soLive}, (_, i) => ({san: sanChuan(dang[i]?.platform) || dang[i]?.platform || null, tuoiPhut: tuoi}));
+  const lichSapToi = ok && Number.isInteger(lf.counts?.upcoming) ? lf.counts.upcoming
+    : (Array.isArray(lich) ? lich.filter(l => /^upcoming$/i.test(String(l?.status || ''))).length : 0);
+  return {live, liveSo: soLive, liveLich: lichSapToi, liveNguon: ok ? (lf.stale ? 'liveFeed-cu' : 'liveFeed') : 'khong-doc-duoc'};
+}
 // Trạm Cloudflare gần khách Việt Nam: số đo ở đây là số khách thấy, kể cả khi thấp (FAIL thật).
 export const TRAM_KHACH = new Set(['SIN', 'HKG', 'HAN', 'SGN', 'BKK', 'KUL', 'CGK', 'MNL', 'TPE', 'NRT', 'KIX', 'ICN']);
 // Kệ rơi về dự phòng: Worker tự đánh dấu, hoặc ở trạm xa có sàn = 0 / tổng < 100. Trả lý do, hoặc null khi kệ đủ.
@@ -69,7 +82,7 @@ export function cham(m, prev, now = Date.now()) {
   add('go-302', (m.go || []).length > 0 && !goHong.length, (m.go || []).map(g => g.san + ':' + g.status).join(', ') || 'không có /go mẫu');
   add('quan-da-nang', m.quan > 0 && !(prev?.quan > 0 && m.quan < prev.quan * (1 - CHUAN.rotToiDa)), 'số quán: ' + m.quan + (prev?.quan != null ? ' (trước ' + prev.quan + ')' : ''));
   const liveCu = (m.live || []).filter(l => l.tuoiPhut == null || l.tuoiPhut > CHUAN.livePhut);
-  add('live-20-phut', !liveCu.length, (m.live || []).length ? (m.live.length + ' phiên đang phát' + (liveCu.length ? ', cũ: ' + liveCu.map(l => l.san + ' ' + l.tuoiPhut + 'p').join(', ') : ', đều mới')) : 'không có phiên đang phát');
+  add('live-20-phut', !liveCu.length && m.liveNguon !== 'khong-doc-duoc', m.liveNguon === 'khong-doc-duoc' ? 'không đọc được liveFeed /studio-api/san/now' : (m.live || []).length ? (m.live.length + ' phiên đang phát' + (liveCu.length ? ', cũ: ' + liveCu.map(l => l.san + ' ' + l.tuoiPhut + 'p').join(', ') : ', đều mới')) : 'không có phiên đang phát');
   return c;
 }
 
@@ -126,8 +139,11 @@ async function chay() {
     quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
-  so.live = (snap.liveSchedule || []).filter(l => /^live$/i.test(String(l.status || ''))).map(l => ({san: sanChuan(l.platform) || l.platform,
-    tuoiPhut: Date.parse(l.observed_at) ? Math.round((nowMs - Date.parse(l.observed_at)) / 60000) : null}));
+  // 12/12 M3 (TĐH, gốc M4 tìm): snapshot.liveSchedule chỉ là lịch (toàn UPCOMING) -> "live 0" sai. Số live khách thấy ở /san là
+  // liveFeed của /studio-api/san/now (Worker jayt-san-live). Đếm theo counts.live; lịch sắp tới ghi dòng riêng (so.liveLich).
+  let sanNow = null;
+  try { const r = await qua('/studio-api/san/now', {headers: {accept: 'application/json'}}); if (r.status === 200) sanNow = await r.json(); } catch {}
+  Object.assign(so, demLive(sanNow?.liveFeed, snap.liveSchedule, nowMs));
   // /go mẫu: mỗi sàn 1 món, HEAD (Worker không đếm lượt bấm với HEAD), không theo tracker.
   so.go = [];
   for (const s of SAN) {
@@ -162,14 +178,14 @@ async function chay() {
 
   let prev = null; try { prev = JSON.parse(await readFile('state/cloud-deploy/khach-thay-truoc.json', 'utf8')).so || null; } catch {}
   const checks = cham(so, prev);
-  const r = {schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), nguon: 'bản production jayt43.com', base: BASE, banId,
+  const r = {schema: 'jayt-khach-thay-v1', at: new Date().toISOString(), nguon: process.env.KHACH_THAY_BASE ? 'bản xem thử ' + BASE : 'bản production jayt43.com', base: BASE, banId,
     verdict: checks.every(x => x.ok) ? 'PASS' : 'FAIL', failed: checks.filter(x => !x.ok).map(x => x.ten), checks, so,
     // khóa giống state/khach-thay.json để dòng KHÁCH THẤY đọc được
     numbers: {deals_by_platform: so.deal, vouchers_by_platform: so.ma, copy_buttons: so.nutChepMa, danang_places: so.quan},
     runUrl: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null};
   await mkdir('state/cloud-deploy', {recursive: true});
   await writeFile('state/cloud-deploy/khach-thay.json', JSON.stringify(r, null, 1));
-  console.log('khach-thay', r.verdict, JSON.stringify({deal: so.deal, ma: so.ma, nut: so.nutChepMa, goi: so.goiLuc, go: so.go.map(g => g.status), quan: so.quan, live: so.live.length}));
+  console.log('khach-thay', r.verdict, JSON.stringify({deal: so.deal, ma: so.ma, nut: so.nutChepMa, goi: so.goiLuc, go: so.go.map(g => g.status), quan: so.quan, live: so.live.length, liveLich: so.liveLich, liveNguon: so.liveNguon}));
   for (const x of checks) console.log((x.ok ? 'DAT ' : 'HUT ') + x.ten + ' :: ' + x.chiTiet);
   if (process.argv.includes('--issue')) await issue(r);
 }
