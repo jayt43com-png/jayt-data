@@ -1,0 +1,45 @@
+name: San live Worker jayt-san-live (dua len Cloudflare)
+
+# 11/12 M4 (TDH): Worker cron 10 phut doc live.shopee.vn homepage/live + plan, ghi 1 dong health_state 'san-live-now'.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/san-live/**'
+      - 'tests/san-live-now.test.mjs'
+      - '.github/workflows/san-live-worker-deploy.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: san-live-worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test
+        run: node --test tests/san-live-now.test.mjs
+      - name: Dua len Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node workers/san-live/deploy.mjs
+      - name: Doc thu /now sau 1 luot cron
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            out=$(curl -s https://jayt-san-live.jaytran1009.workers.dev/now || true)
+            echo "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log("observed_at",j.observed_at,"counts",JSON.stringify(j.counts),"stale",j.stale,"loi",j.last_error||"-");process.exit(j.observed_at?0:3)}catch{console.log("chua doc duoc");process.exit(3)}})' && exit 0
+            sleep 30
+          done
+          echo "::warning::Chua co luot cron nao ghi (doi toi 6 phut)"

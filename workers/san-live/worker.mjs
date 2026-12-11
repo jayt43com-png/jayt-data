@@ -1,0 +1,105 @@
+// 11/12 M4 (TĐH): Worker jayt-san-live. Cron 10 phút đọc live.shopee.vn homepage/live + homepage/plan (công khai, không đăng nhập),
+// ghi MỘT dòng nhỏ health_state monitor='san-live-now' (không dồn vào gói lớn). GET /now trả bản đó, đệm 60 s.
+// Trung thực: chỉ trường nguồn trả; không có giờ kết thúc/số người xem/cờ chính hãng thì bỏ trường. Nguồn lỗi hoặc 403/90309999: DỪNG,
+// không đổi IP/header/cookie; giữ bản tốt cũ, observed_at đứng yên để bộ dò (cũ > 20 phút) báo.
+export const MONITOR = 'san-live-now', STALE_MS = 20 * 60e3;
+const API = 'https://live.shopee.vn/api/v1/homepage/';
+const AFF = 'https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=';
+const H = {'user-agent': 'Mozilla/5.0 (compatible; JayT/1.0; +https://jayt43.com)', accept: 'application/json', referer: 'https://live.shopee.vn/'};
+
+const num = (v) => (v === '' || v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+const iso = (ms) => (ms ? new Date(ms).toISOString() : null);
+export function img(c) {
+  const id = String(c || '').replace(/^https:\/\/(?:cf\.shopee\.vn|down-vn\.img\.susercontent\.com)\/file\//, '');
+  return /^[A-Za-z0-9_-]{8,80}$/.test(id) ? 'https://down-vn.img.susercontent.com/file/' + id : null;
+}
+function pickNum(x, keys) { for (const k of keys) { const n = num(x[k]); if (n !== null && n >= 0) return n; } return null; }
+function pickBool(x, keys) { for (const k of keys) if (typeof x[k] === 'boolean' || x[k] === 0 || x[k] === 1) return !!x[k]; return null; }
+
+function row(x, kind, now) {
+  const uid = String(x.uid || '').trim(), sid = String(x.session_id || '').trim();
+  if (!/^\d+$/.test(uid) || (kind === 'live' && !/^\d+$/.test(sid))) return null;
+  const start = num(x.start_time), end = num(x.end_time);
+  const room = kind === 'live' ? 'https://live.shopee.vn/p/share?from=live&session=' + sid : 'https://live.shopee.vn/share?from=plan&uid=' + uid;
+  const image = img(x.cover) || img(x.avatar);
+  const r = {
+    id: kind === 'live' ? 'shopee-live:session:' + sid : 'shopee-live:plan:' + String(x.plan_id || uid),
+    platform: 'Shopee', uid, shop_id: String(x.shop_id || '') || null, shop_name: String(x.username || '').trim() || null,
+    title: String(x.title || '').trim() || null,
+    is_live: kind === 'live' && !(end && end <= now),
+    start_time: iso(start), room_url: room, go_url: AFF + encodeURIComponent(room),
+    image, image_source: image ? 'live.shopee.vn' : null,
+  };
+  if (end) r.end_time = iso(end);
+  const v = pickNum(x, ['ccu', 'viewer_count', 'view_count', 'member_cnt']); if (kind === 'live' && v !== null) r.viewers = v;
+  const o = pickBool(x, ['is_official_shop', 'is_official']); if (o !== null) r.official = o;
+  const rc = num(x.remind_count); if (rc !== null) r.remind_count = rc;
+  return r;
+}
+
+export function buildSanLive({live = [], plan = []}, now = Date.now()) {
+  const seen = new Set(), sessions = [];
+  for (const it of live) { const r = row(it?.item || it || {}, 'live', now); if (r && !seen.has(r.uid)) { seen.add(r.uid); sessions.push(r); } }
+  for (const it of plan) {
+    const x = it?.item || it || {}, r = row(x, 'plan', now);
+    if (!r || seen.has(r.uid) || !(num(x.start_time) > now)) continue;
+    seen.add(r.uid); sessions.push(r);
+  }
+  sessions.sort((a, b) => (b.is_live - a.is_live) || String(a.start_time).localeCompare(String(b.start_time)));
+  const liveN = sessions.filter((s) => s.is_live).length;
+  return {v: 1, source: 'live.shopee.vn homepage/live+plan', observed_at: iso(now), counts: {live: liveN, upcoming: sessions.length - liveN, total: sessions.length}, sessions};
+}
+
+export function isStale(doc, now = Date.now()) {
+  const t = Date.parse(doc?.observed_at || '');
+  return !Number.isFinite(t) || now - t > STALE_MS;
+}
+
+async function getList(kind, limit) {
+  const r = await fetch(`${API}${kind}?offset=0&limit=${limit}`, {headers: H});
+  const t = await r.text();
+  let j = null; try { j = JSON.parse(t); } catch {}
+  if (!r.ok || !j || (j.err_code ?? 0) !== 0) throw new Error(`SOURCE_${kind}_${r.status}_${j?.error ?? j?.err_code ?? 'parse'}`);
+  return j.data?.list || [];
+}
+
+async function readDoc(db) {
+  const r = await db.prepare('SELECT details, checked_at FROM health_state WHERE monitor = ?').bind(MONITOR).first();
+  try { return r ? JSON.parse(r.details) : null; } catch { return null; }
+}
+
+export async function refresh(env, now = Date.now()) {
+  const db = env.JAYT_DATA_DB;
+  let doc;
+  try {
+    const [live, plan] = await Promise.all([getList('live', 50), getList('plan', 60)]);
+    doc = buildSanLive({live, plan}, now);
+  } catch (e) {
+    // Không lách: giữ bản tốt cũ, chỉ ghi lỗi để bộ dò thấy.
+    const old = (await readDoc(db)) || {v: 1, observed_at: null, counts: {live: 0, upcoming: 0, total: 0}, sessions: []};
+    doc = {...old, last_error: String(e.message || e).slice(0, 120), last_error_at: iso(now)};
+  }
+  await db.prepare('INSERT INTO health_state (monitor, details, checked_at) VALUES (?, ?, ?) ON CONFLICT (monitor) DO UPDATE SET details = excluded.details, checked_at = excluded.checked_at')
+    .bind(MONITOR, JSON.stringify(doc), iso(now)).run();
+  return doc;
+}
+
+export default {
+  async scheduled(_ev, env, ctx) { ctx.waitUntil(refresh(env)); },
+  async fetch(req, env, ctx) {
+    const url = new URL(req.url);
+    if (req.method !== 'GET' || url.pathname !== '/now') return new Response('not found', {status: 404});
+    const key = new Request('https://jayt-san-live.cache/now'), cache = caches.default;
+    let res = await cache.match(key);
+    if (!res) {
+      const doc = (await readDoc(env.JAYT_DATA_DB)) || {v: 1, observed_at: null, counts: {live: 0, upcoming: 0, total: 0}, sessions: []};
+      // Phiên quá giờ kết thúc giữa hai lượt cron: hạ is_live ngay khi đọc.
+      const now = Date.now();
+      for (const s of doc.sessions || []) if (s.end_time && Date.parse(s.end_time) <= now) s.is_live = false;
+      doc.stale = isStale(doc, now);
+      res = new Response(JSON.stringify(doc), {headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=60', 'access-control-allow-origin': '*'}});
+      ctx.waitUntil(cache.put(key, res.clone()));
+    }
+    return res;
+  },
+};
