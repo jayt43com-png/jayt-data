@@ -33,6 +33,35 @@ test('scan reads every page until a short page and writes the export shape', asy
  assert.ok(!JSON.stringify(written).includes('token t'));
 });
 
+test('luat 16: deadline saves a page cursor, next run resumes there and merges, lap wraps to page 1', async () => {
+ const pages = {1: [...Array(50)].map((_, i) => row('tikivn', 'A' + i)), 2: [...Array(50)].map((_, i) => row('tikivn', 'B' + i)), 3: [row('tikivn', 'END')]};
+ const fetchImpl = async url => { const p = Number(new URL(url).searchParams.get('page')); return {ok: true, status: 200, json: async () => ({data: pages[p] || [], total: 101})}; };
+ let t = 0; const clock = () => t;
+ let state = null, written = null;
+ const io = {readState: async () => state, writeState: async s => { state = s; }, readPrev: async () => written, write: async (_p, b) => { written = b; }};
+ const slowFetch = async (url, o) => { t += 200000; return fetchImpl(url, o); };
+ const r1 = await runTikiVouchersAtJob({token: 't', fetchImpl: slowFetch, pauseMs: 0, clock, deadlineMs: 291000, outPath: 'x.json', ...io});
+ assert.equal(r1.pages, 2);
+ assert.equal(r1.next_page, 3);
+ assert.equal(r1.lap_done, false);
+ assert.equal(written.rows.length, 100);
+ const r2 = await runTikiVouchersAtJob({token: 't', fetchImpl: slowFetch, pauseMs: 0, clock, deadlineMs: 291000, outPath: 'x.json', ...io});
+ assert.equal(r2.start_page, 3);
+ assert.equal(r2.lap_done, true);
+ assert.equal(r2.next_page, 1);
+ assert.equal(r2.total, 101);
+ assert.equal(written.rows.length, 101);
+});
+
+test('a page that keeps failing keeps the cursor on that page (no skipping)', async () => {
+ const fetchImpl = async url => { const p = Number(new URL(url).searchParams.get('page')); if (p === 2) return {ok: false, status: 429, json: async () => ({})}; return {ok: true, status: 200, json: async () => ({data: [...Array(50)].map((_, i) => row('tikivn', 'P' + p + '_' + i))})}; };
+ let state = null;
+ const r = await runTikiVouchersAtJob({token: 't', fetchImpl, pauseMs: 0, outPath: 'x.json', readState: async () => state, writeState: async s => { state = s; }, readPrev: async () => null, write: async () => {}});
+ assert.equal(r.stop, 'ERROR');
+ assert.equal(r.next_page, 2);
+ assert.equal(state.next_page, 2);
+});
+
 test('zero rows is an error, old file kept', async () => {
  const fetchImpl = async () => ({ok: true, status: 200, json: async () => ({data: []})});
  let written = null;
