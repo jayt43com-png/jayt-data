@@ -25,18 +25,33 @@ export function decideBudget({enabled, rowsToday, budget = DEFAULTS.budget, esti
 }
 
 // Same query as qa\d1-rows-today.ps1 (UTC day, account wide). Returns a number or null.
-export async function readRowsToday({fetchImpl = fetch, token, accountId, now = new Date()}) {
+export async function readRowsToday(args) { return (await readUsageToday(args))?.read ?? null; }
+
+// 12/12 M1 (TĐH (c)): gói miễn phí D1 = 100.000 dòng GHI/ngày; vượt là D1 từ chối ghi, dữ liệu dừng.
+// >= writeCap: chế độ 'core' (giữ ghi deal khách thấy + mã: gói, live_deals_multi, d1-enrich; hoãn ghi phụ deal_feed/observe-prices);
+// >= writeStop: dừng ghi hẳn (DAILY_WRITES) để chừa chỗ cho Worker/mã. Không đọc được số ghi -> 'full' như cũ (không chặn vì thiếu số).
+export const WRITE_DEFAULTS = Object.freeze({writeCap: 85000, writeStop: 97000});
+export function decideWrites({writesToday, writeCap = WRITE_DEFAULTS.writeCap, writeStop = WRITE_DEFAULTS.writeStop} = {}) {
+ if (!Number.isFinite(writesToday)) return {write_mode: 'full', write_detail: 'writes unknown'};
+ if (writesToday >= writeStop) return {write_mode: 'stop', write_detail: `writes_today ${writesToday} >= stop ${writeStop}`};
+ if (writesToday >= writeCap) return {write_mode: 'core', write_detail: `writes_today ${writesToday} >= cap ${writeCap}: giu ghi deal + ma, hoan ghi phu`};
+ return {write_mode: 'full', write_detail: `writes_today ${writesToday} < cap ${writeCap}`};
+}
+
+export async function readUsageToday({fetchImpl = fetch, token, accountId, now = new Date()}) {
  if (!token || !accountId) return null;
  const day = now.toISOString().slice(0, 10);
  try {
   const response = await fetchImpl('https://api.cloudflare.com/client/v4/graphql', {
    method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-   body: JSON.stringify({query: 'query($a:String!,$s:Date!,$e:Date!){viewer{accounts(filter:{accountTag:$a}){d1AnalyticsAdaptiveGroups(limit:200,filter:{date_geq:$s,date_leq:$e}){sum{rowsRead}}}}}', variables: {a: accountId, s: day, e: day}})
+   body: JSON.stringify({query: 'query($a:String!,$s:Date!,$e:Date!){viewer{accounts(filter:{accountTag:$a}){d1AnalyticsAdaptiveGroups(limit:200,filter:{date_geq:$s,date_leq:$e}){sum{rowsRead rowsWritten}}}}}', variables: {a: accountId, s: day, e: day}})
   });
   if (!response.ok) return null;
   const groups = (await response.json())?.data?.viewer?.accounts?.[0]?.d1AnalyticsAdaptiveGroups;
   if (!Array.isArray(groups)) return null;
-  return groups.reduce((sum, group) => sum + Number(group?.sum?.rowsRead ?? 0), 0);
+  const read = groups.reduce((sum, group) => sum + Number(group?.sum?.rowsRead ?? 0), 0);
+  const known = groups.length > 0 && groups.every(g => Number.isFinite(Number(g?.sum?.rowsWritten)) && g?.sum?.rowsWritten != null);
+  return {read, written: known ? groups.reduce((sum, group) => sum + Number(group.sum.rowsWritten), 0) : null};
  } catch { return null; }
 }
 
@@ -56,12 +71,17 @@ export async function runGuard({env = process.env, fetchImpl = fetch, now = new 
  const budget = Number(env.D1_DAILY_BUDGET) > 0 ? Number(env.D1_DAILY_BUDGET) : DEFAULTS.budget;
  const estimate = Number(env.D1_RUN_ESTIMATE) > 0 ? Number(env.D1_RUN_ESTIMATE) : DEFAULTS.estimate;
  const enabled = env.JAYT_CLOUD_FEED_ENABLED ?? '';
- const rowsToday = enabled === 'true' ? await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now}) : null;
+ const usage = enabled === 'true' ? await readUsageToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now}) : null;
+ const rowsToday = usage?.read ?? null, writesToday = usage?.written ?? null;
  const staleHours = Number(env.STALE_OVERRIDE_HOURS) > 0 ? Number(env.STALE_OVERRIDE_HOURS) : 0;
  const snapshotAgeHours = staleHours && Number.isFinite(rowsToday) ? await readSnapshotAgeHours(env, now) : null;
- const decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours(), snapshotAgeHours, staleHours}), rows_today: rowsToday, budget, estimate, snapshot_age_h: snapshotAgeHours};
+ const writeCap = Number(env.D1_WRITE_CAP) > 0 ? Number(env.D1_WRITE_CAP) : WRITE_DEFAULTS.writeCap;
+ const writeStop = Number(env.D1_WRITE_STOP) > 0 ? Number(env.D1_WRITE_STOP) : WRITE_DEFAULTS.writeStop;
+ const w = decideWrites({writesToday, writeCap, writeStop});
+ let decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours(), snapshotAgeHours, staleHours}), rows_today: rowsToday, budget, estimate, snapshot_age_h: snapshotAgeHours, writes_today: writesToday, ...w};
+ if (decision.run_live && w.write_mode === 'stop') decision = {...decision, run_live: false, reason: 'DAILY_WRITES', detail: w.write_detail};
  write('D1_BUDGET_GUARD ' + JSON.stringify(decision));
- if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `run_live=${decision.run_live}\nreason=${decision.reason}\n`);
+ if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `run_live=${decision.run_live}\nreason=${decision.reason}\nwrite_mode=${decision.write_mode}\n`);
  return decision;
 }
 

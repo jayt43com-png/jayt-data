@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {allowedByHour, decideBudget, readRowsToday, runGuard} from '../scripts/d1-budget-guard.mjs';
+import {allowedByHour, decideBudget, decideWrites, readRowsToday, runGuard} from '../scripts/d1-budget-guard.mjs';
 
 // FABLE_E: the free cloud feed run is gated by a kill switch and a D1 budget (<= 3M rows/day). Offline: injected fetch, no network, no D1.
 const gql = rows => async () => ({ok: true, json: async () => ({data: {viewer: {accounts: [{d1AnalyticsAdaptiveGroups: rows.map(rowsRead => ({sum: {rowsRead}}))}]}}})});
@@ -63,7 +63,7 @@ test('GITHUB_OUTPUT gets run_live and reason; the query asks for today (UTC) and
   const out = join(dir, 'out.txt'); let body;
   const fetchImpl = async (url, init) => { body = JSON.parse(init.body); assert.match(url, /graphql/); assert.equal(init.headers.Authorization, 'Bearer tok'); return gql([10])(); };
   await runGuard({env: {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 'tok', CLOUDFLARE_ACCOUNT_ID: 'acc', GITHUB_OUTPUT: out}, fetchImpl, now: at(9), write: () => {}});
-  assert.equal(await readFile(out, 'utf8'), 'run_live=true\nreason=OK\n');
+  assert.equal(await readFile(out, 'utf8'), 'run_live=true\nreason=OK\nwrite_mode=full\n');
   assert.deepEqual(body.variables, {a: 'acc', s: '2026-11-12', e: '2026-11-12'});
   assert.equal(await readRowsToday({token: '', accountId: 'a'}), null);
  } finally { await rm(dir, {recursive: true, force: true}); }
@@ -85,4 +85,27 @@ test('11/12 M1: goi khach thay cu >= 3 gio thi vuot phan rai theo gio, tran ngay
  const d = decideBudget({...base, staleHours: 3, snapshotAgeHours: 3.2});
  assert.equal(d.run_live, true); assert.equal(d.reason, 'STALE_SNAPSHOT');
  assert.equal(decideBudget({...base, rowsToday: 3400000, staleHours: 3, snapshotAgeHours: 9}).reason, 'DAILY_BUDGET');
+});
+
+// 12/12 M1 (TĐH (c)): trần GHI D1 (gói miễn phí 100k/ngày). >= 85k: chỉ ghi deal + mã; >= 97k: dừng ghi.
+const gqlRW = (read, written) => async () => ({ok: true, json: async () => ({data: {viewer: {accounts: [{d1AnalyticsAdaptiveGroups: [{sum: {rowsRead: read, rowsWritten: written}}]}]}}})});
+test('trần ghi: dưới 85k full, từ 85k core (vẫn chạy), từ 97k dừng ghi; không biết số ghi thì full', async () => {
+ assert.equal(decideWrites({writesToday: 84999}).write_mode, 'full');
+ assert.equal(decideWrites({writesToday: 85000}).write_mode, 'core');
+ assert.equal(decideWrites({writesToday: 96999}).write_mode, 'core');
+ assert.equal(decideWrites({writesToday: 97000}).write_mode, 'stop');
+ assert.equal(decideWrites({writesToday: null}).write_mode, 'full');
+ const env = {JAYT_CLOUD_FEED_ENABLED: 'true', CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'};
+ const core = await runGuard({env, fetchImpl: gqlRW(1000, 90000), now: at(12), write: () => {}});
+ assert.equal(core.run_live, true); assert.equal(core.write_mode, 'core'); assert.equal(core.writes_today, 90000);
+ const stop = await runGuard({env, fetchImpl: gqlRW(1000, 98000), now: at(12), write: () => {}});
+ assert.equal(stop.run_live, false); assert.equal(stop.reason, 'DAILY_WRITES');
+ const old = await runGuard({env, fetchImpl: gql([1000]), now: at(12), write: () => {}});
+ assert.equal(old.run_live, true); assert.equal(old.write_mode, 'full');
+});
+
+test('workflow vòng: chế độ core hoãn ghi phụ (deal_feed --execute, observe-prices), vẫn ghi gói/live_deals_multi', async () => {
+ const y = await readFile(new URL('../.github/workflows/vong-du-lieu-cloud.yml', import.meta.url), 'utf8');
+ assert.match(y, /WRITE_MODE: \$\{\{ steps\.budget\.outputs\.write_mode \}\}/);
+ assert.match(y, /\[ "\$RUN_LIVE" = "true" \] && \[ "\$WRITE_MODE" != "core" \] && mode=--execute/);
 });

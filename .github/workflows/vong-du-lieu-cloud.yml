@@ -123,21 +123,24 @@ jobs:
         working-directory: v2/jayt-data
         env:
           RUN_LIVE: ${{ steps.budget.outputs.run_live }}
+          WRITE_MODE: ${{ steps.budget.outputs.write_mode }}
           JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: |
           set +e
-          mode=--dry-run; [ "$RUN_LIVE" = "true" ] && mode=--execute
+          # 12/12 M1 (TDH (c)): D1 ghi >= 85k/ngay -> WRITE_MODE=core: hoan ghi phu (deal_feed --execute, observe-prices); goi, live_deals_multi, d1-enrich, ma van ghi
+          mode=--dry-run; [ "$RUN_LIVE" = "true" ] && [ "$WRITE_MODE" != "core" ] && mode=--execute
+          [ "$WRITE_MODE" = "core" ] && echo "::warning::D1 ghi >= tran 85k/ngay: che do core, hoan ghi phu"
           res="$V/runs/feed-results.txt"; : > "$res"
           job() { n="$1"; shift; s=$(date +%s); out=$(timeout 600 "$@" 2>&1); c=$?; echo "$n exit=$c secs=$(( $(date +%s) - s ))" | tee -a "$res"; echo "$out" | tail -n 4 | cut -c1-400; }
           older() { [ ! -f "$1" ] || [ $(( $(date +%s) - $(stat -c %Y "$1") )) -ge $(( $2 * 3600 )) ]; }
           run=$(( ( $(date -u +%s) - $(date -u -d 2026-10-31 +%s) ) / 3600 / 4 ))
           cps=$(( 1 + (run * 20) % 140 )); tks=$(( 1 + (run * 20) % 900 ))
           job lazada-campaigns node "$V/qa/lazada-campaigns.mjs"
-          if [ "$RUN_LIVE" = "true" ]; then job observe-prices node scripts/observe-prices-job.mjs; fi
+          if [ "$RUN_LIVE" = "true" ] && [ "$WRITE_MODE" != "core" ]; then job observe-prices node scripts/observe-prices-job.mjs; fi
           # 10/12 M1: coupon-shopee chạy trong bước Build (runCloudJobs, có bộ đệm trang); chạy thêm ở đây là lặp, từng ăn hết 25 phút (exit 124)
           job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
           job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
-          if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
+          if [ "$RUN_LIVE" = "true" ] && [ "$WRITE_MODE" != "core" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
           job danang-osm node scripts/danang-osm-job.mjs
