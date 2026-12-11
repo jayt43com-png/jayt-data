@@ -1,10 +1,10 @@
 # 12/12 M2 (TĐH duyệt phương án a): món giảm >= 30% của shop Shopee có mã chép được (Lá Tre) vào live_deals_multi.
 # Lật hết feed AccessTrade đã lọc 30-59% (luật 16), nghỉ 4 s/trang; 429 thì lưu trang dở, lượt sau đọc tiếp.
-# Giờ lẻ :05 để không tranh nguồn với vòng mây (giờ chẵn :35). Chủ: M2. Không sửa vong-du-lieu-cloud.yml.
+# Mỗi giờ :05 (lượt đầu 19:46Z đọc 7/31 trang rồi 429); vòng mây chạy :35 nên không tranh nguồn. Chủ: M2. Không sửa vong-du-lieu-cloud.yml.
 name: shopee-shop-ma-deals
 on:
   schedule:
-    - cron: '5 1-23/2 * * *'
+    - cron: '5 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
