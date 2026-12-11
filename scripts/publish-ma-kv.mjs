@@ -4,6 +4,8 @@
 // Usage: node scripts/publish-ma-kv.mjs <bundle.json>   Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID. Không in khóa.
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {themPhamVi} from '../lib/ma-pham-vi.mjs';
+const dealsOf = b => { const sh = (b?.snapshot ?? b ?? {}).shelves; return (Array.isArray(sh) ? sh : []).find(s => s?.id === 'deals')?.items || []; };
 
 export const MA_KEYS = Object.freeze([
  ['ma:shopee', 'vouchers-shopee'],
@@ -75,6 +77,9 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   if (only && !only.includes(plat)) continue; // 11/12 M2: moi workflow chi ghi khoa cua minh (ma:shopee do coupon-shopee-hourly)
   if (sources && sources[plat]?.ok === false) { held[key] = 'SOURCE_ERROR'; continue; }
   p.items = p.items.filter(it => live(it, now));
+  // 11/12 Chủ tịch qua TĐH: phạm vi từng mã, mô tả, thứ tự (toàn sàn/freeship/hợp giỏ trước, riêng shop sau), lợi nhất cho giỏ kèm phạm vi
+  const pv = themPhamVi(p.items, {deals: dealsOf(bundle)});
+  p.items = pv.items; p.loi_nhat_gio = pv.loi_nhat_gio; p.dem_pham_vi = pv.dem_pham_vi; p.gan_mon_shop = pv.gan_mon_shop; p.nhom_freeship = pv.nhom_freeship;
   p.count = p.items.length;
   if (sources?.[plat]?.at) p.sourceAt = sources[plat].at;
   p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
