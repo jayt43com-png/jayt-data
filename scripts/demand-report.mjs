@@ -44,6 +44,8 @@ if (process.argv[1]?.endsWith('demand-report.mjs')) {
  }
  const out = {at: new Date().toISOString(), nguon: {live_deals_multi: liveCount, khoa_deals: items.length - liveCount}, ...demandTable(items, compileGroups(loadDemandConfig().groups))};
  await writeFile('demand-report.json', JSON.stringify(out, null, 1));
+ // Khóa riêng, Worker production KHÔNG đọc (TĐH 11/12): chỉ để TĐH/M-chat xem bảng mới nhất.
+ if (process.env.DEMAND_WRITE_KV === '1') await query("INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES ('nhu-cau-nhom:moi-nhat', ?, ?, 'demand-report', ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at", [JSON.stringify({at: out.at, nguon: out.nguon, table: out.table, gate: out.gate, mainPass: out.mainPass, verdict: out.verdict}), out.at, out.at]);
  console.log('| Nhóm | ' + ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'].join(' | ') + ' | Cổng |');
  console.log('|---|---|---|---|---|---|---|');
  for (const [g, byP] of Object.entries(out.table)) {
