@@ -67,7 +67,7 @@ jobs:
         run: |
           set +e
           S="$RUNNER_TEMP/ma-sources.json"
-          t0=$(date +%s); timeout 1500 node scripts/shopee-coupon-hourly.mjs 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
+          t0=$(date +%s); timeout 1500 node scripts/shopee-coupon-hourly.mjs 2>&1 | grep -E '^(SHOPEE_|COUPON_)' | cut -c1-900; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
           if [ $c -ne 0 ]; then echo "::error::LOI nguon ma shopee exit=$c (giu ban ma:shopee cu)"; exit 1; fi
           node -e 'const fs=require("fs");fs.writeFileSync(process.argv[1],JSON.stringify({shopee:{ok:true,at:new Date().toISOString()}}))' "$S"
           node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"

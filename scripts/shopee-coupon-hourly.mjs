@@ -30,7 +30,10 @@ try {
  const r = await runCouponJob({execute: true, publisherId: '7056405346456083290', envFile}, {
   env: cloudEnv, query, stateDir: join(priv, 'hash-cache'),
   async beforePublish(feed) {
-   const gates = await publicationGate(feed, {cache, localCache: {}, cacheFile, local: false, http: redirectHttp(globalThis.fetch)});
+   console.log('SHOPEE_BEFORE_PUBLISH ' + JSON.stringify({records: feed.records?.length ?? null, guard: feed.guard?.status ?? null, secs: Math.round((Date.now() - t0) / 1000)}));
+   let gates;
+   try { gates = await publicationGate(feed, {cache, localCache: {}, cacheFile, local: false, http: redirectHttp(globalThis.fetch)}); }
+   catch (e) { console.log('SHOPEE_GATE_ERROR ' + JSON.stringify({msg: String(e?.message || e).slice(0, 160), code: e?.code ?? null, detail: e?.detail ? Object.fromEntries(Object.entries(e.detail).filter(([, v]) => typeof v !== 'object').slice(0, 12)) : null})); throw e; }
    await mkdir('state/cloud/results', {recursive: true});
    await writeFile(OUT + '.tmp', JSON.stringify(gates));
    await (await import('node:fs/promises')).rename(OUT + '.tmp', OUT);
