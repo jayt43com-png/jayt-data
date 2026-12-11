@@ -43,11 +43,12 @@ test('ca âm: mã Lazada/CellphoneS đọc nguồn cách 10 giờ vẫn mang che
   }
   // Sau khi ghi ma:<sàn>: checkedAt từng mã giữ nguyên; giờ làm mới khóa nằm ở refreshedAt riêng.
   const calls = [];
-  await publishMaKv(bundle, {query: async (sql, params) => { calls.push({sql, params}); return {results: []}; }, now: NOW + 5 * 60000});
+  await publishMaKv(bundle, {query: async (sql, params) => { calls.push({sql, params}); return {results: []}; }, now: NOW + 5 * 60000, sources: {lazada: {ok: true, at: OLD}}});
   const up = calls.find(c => /INSERT/.test(c.sql) && c.params[0] === 'ma:lazada');
   const p = JSON.parse(up.params[1]);
   assert.equal(p.items[0].source.checkedAt, OLD);
   assert.equal(p.refreshedAt, new Date(NOW + 5 * 60000).toISOString());
+  assert.equal(up.params[2], OLD, 'cột generated_at = giờ nguồn');
  } finally {
   await rm(root, {recursive: true, force: true});
  }

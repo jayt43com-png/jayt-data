@@ -49,7 +49,10 @@ export function decideMaWrite(prevCount, newCount) {
  return {write: true, why: 'OK'};
 }
 
-export async function publishMaKv(bundle, {query, now = Date.now(), source = 'jayt-data/publish-ma-kv'} = {}) {
+// sources (11/12, kv-ma-refresh 30 phút): {shopee|lazada|tiktok|tiki|cellphones: {ok, at}}. ok=false -> giữ dòng cũ (SOURCE_ERROR);
+// at = giờ đọc nguồn thật của sàn đó -> cột generated_at (không ghi giờ export là giờ nguồn).
+const live = (it, now) => String(it?.status ?? 'AVAILABLE').toUpperCase() === 'AVAILABLE' && !(Date.parse(it?.expiresAt || it?.expires_at || '') <= now);
+export async function publishMaKv(bundle, {query, now = Date.now(), source = 'jayt-data/publish-ma-kv', sources = null, only = null} = {}) {
  // Một dòng đọc: kệ + routes của gói D1 đang chạy. Lỗi đọc thì đi tiếp bằng bundle (không chặn).
  let d1Shelves = [], d1Routes = [];
  try {
@@ -68,13 +71,19 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  const nowIso = new Date(now).toISOString();
  for (const key of keys) {
   const p = payloads[key];
+  const plat = key.slice(3);
+  if (only && !only.includes(plat)) continue; // 11/12 M2: moi workflow chi ghi khoa cua minh (ma:shopee do coupon-shopee-hourly)
+  if (sources && sources[plat]?.ok === false) { held[key] = 'SOURCE_ERROR'; continue; }
+  p.items = p.items.filter(it => live(it, now));
+  p.count = p.items.length;
+  if (sources?.[plat]?.at) p.sourceAt = sources[plat].at;
   p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
   const d = decideMaWrite(prevCount[key] || 0, p.items.length);
   if (!d.write) { held[key] = d.why; continue; }
   let body = JSON.stringify(p);
   if (Buffer.byteLength(body) >= MAX_BYTES) { held[key] = 'OVER_1MB'; continue; }
   await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
-   [key, body, p.generatedAt || nowIso, source, nowIso]);
+   [key, body, p.sourceAt || p.generatedAt || nowIso, source, nowIso]);
   written[key] = p.items.length;
   if (p.missing_routes) held[key + ':missing_routes'] = p.missing_routes;
  }
@@ -89,7 +98,12 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const config = await readFile('wrangler.toml', 'utf8');
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
- const r = await publishMaKv(bundle, {query});
+ const si = process.argv.indexOf('--sources');
+ let sources = null;
+ if (si > 0) { try { sources = JSON.parse(await readFile(process.argv[si + 1], 'utf8')); } catch { sources = null; } }
+ const oi = process.argv.indexOf('--only');
+ const only = oi > 0 ? String(process.argv[oi + 1] || '').split(',').filter(Boolean) : null;
+ const r = await publishMaKv(bundle, {query, sources, only});
  console.log('MA_KV ' + JSON.stringify(r));
  process.exit(r.status === 'OK' ? 0 : 1);
 }

@@ -1,0 +1,75 @@
+name: M2 Ma Shopee moi gio (coupon-shopee -> ma:shopee)
+# 11/12 M2 (TDH duyet 21:40): coupon-shopee (AccessTrade) rieng, moi gio phut :17, khong chay chong (concurrency).
+# Chay dung phan coupon-shopee cua vong may (runCouponJob + publicationGate) -> state/cloud/results/coupon-shopee-gates.json,
+# export-studio-bundle dung ke vouchers-shopee, publish-ma-kv --only shopee ghi ma:shopee (generated_at = gio doc nguon).
+# D1: chi doc nho co LIMIT; moi cau GHI bi chan (bang ma do vong may ghi). Nguon loi -> giu ma:shopee cu, bao LOI.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: coupon-shopee-hourly
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      V: ${{ github.workspace }}/v2
+      J: ${{ github.workspace }}/v2/jayt-data
+      TZ: Asia/Ho_Chi_Minh
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: v2/jayt-data
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Layout + secrets (masked)
+        env:
+          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+        run: |
+          mkdir -p "$V/qa" "$V/state" "$V/runs" "$V/bundle-out"
+          cp "$J"/opc-qa/*.mjs "$J"/opc-qa/*.cjs "$V/qa/"
+          cp "$J/opc-qa/lazada-offers-seed.json" "$V/state/lazada-offers-seed.json"
+          f="$RUNNER_TEMP/.env.collector"
+          if [ -n "$ENV_COLLECTOR" ]; then printf '%s\n' "$ENV_COLLECTOR" | tr -d '\r' > "$f"; else : > "$f"; fi
+          if ! grep -q '^ACCESSTRADE_API_TOKEN=' "$f" && [ -n "$AT_OLD" ]; then echo "ACCESSTRADE_API_TOKEN=$AT_OLD" >> "$f"; fi
+          while IFS='=' read -r k v; do case "$k" in *TOKEN*|*KEY*|*SECRET*|PUBLISHER_ID) [ -n "$v" ] && echo "::add-mask::$v";; esac; done < "$f"
+          at=$(grep -m1 '^ACCESSTRADE_API_TOKEN=' "$f" | cut -d= -f2-)
+          pub=$(grep -m1 '^PUBLISHER_ID=' "$f" | cut -d= -f2-)
+          cf="${CF_V3:-$CF_OLD}"
+          { echo "ACCESSTRADE_ENV_FILE=$f"; echo "ACCESSTRADE_API_TOKEN=$at"; echo "JAYT_PUBLISHER_ID=$pub"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
+      - name: Restore loop state (read only)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            v2/jayt-data/state
+            v2/jayt-data/IMAGE_REGISTRY.json
+            v2/bundle-out/assets
+            v2/state
+            !v2/jayt-data/state/cloud-fixtures
+            !v2/jayt-data/state/raw-feed-samples
+          key: jayt-vdl-none
+          restore-keys: jayt-vdl-
+      - name: Test hop dong
+        working-directory: v2/jayt-data
+        run: node --test tests/m2-ma-kv.test.mjs tests/m2-tiki-vouchers-at.test.mjs
+      - name: coupon-shopee (AccessTrade) -> gates -> ke vouchers-shopee -> ma:shopee
+        working-directory: v2/jayt-data
+        run: |
+          set +e
+          S="$RUNNER_TEMP/ma-sources.json"
+          t0=$(date +%s); timeout 1500 node scripts/shopee-coupon-hourly.mjs 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
+          if [ $c -ne 0 ]; then echo "::error::LOI nguon ma shopee exit=$c (giu ban ma:shopee cu)"; exit 1; fi
+          node -e 'const fs=require("fs");fs.writeFileSync(process.argv[1],JSON.stringify({shopee:{ok:true,at:new Date().toISOString()}}))' "$S"
+          node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
+          [ $c -ne 0 ] && { echo "::error::export loi, giu ma:shopee cu"; exit 1; }
+          node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" --only shopee | tee -a "$GITHUB_STEP_SUMMARY"

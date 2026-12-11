@@ -55,3 +55,34 @@ test('publish: upsert per key with ON CONFLICT, one read, payload under 1 MB', a
  assert.equal(r.held['ma:tiki'], 'DROP_OVER_HALF');
  assert.ok(ups.every(c => Buffer.byteLength(c.params[1]) < 1e6));
 });
+
+test('sources: generated_at is the platform source time; a failed source keeps the old row; expired codes dropped', async () => {
+ const calls = [];
+ const query = async (sql, params) => { calls.push({sql, params}); return {results: []}; };
+ const b = structuredClone(bundle);
+ b.snapshot.shelves[1].items[0].expiresAt = '2026-12-10T00:00:00Z';
+ const sources = {shopee: {ok: true, at: '2026-12-11T04:00:00Z'}, tiktok: {ok: true, at: '2026-12-11T05:00:30Z'}, lazada: {ok: false}, tiki: {ok: true, at: '2026-12-11T05:00:10Z'}, cellphones: {ok: true, at: '2026-12-11T05:00:20Z'}};
+ const r = await publishMaKv(b, {query, now: Date.parse('2026-12-11T05:01:00Z'), sources});
+ const ups = Object.fromEntries(calls.filter(c => /INSERT/.test(c.sql)).map(c => [c.params[0], c.params]));
+ assert.equal(r.held['ma:lazada'], 'SOURCE_ERROR');
+ assert.equal(ups['ma:shopee'][2], '2026-12-11T04:00:00Z');
+ assert.equal(ups['ma:tiktok'][2], '2026-12-11T05:00:30Z');
+ assert.equal(r.written['ma:tiktok'], 13);
+});
+
+test('age guard: skip when ma:* was written < 25 min ago; run when older or unknown', async () => {
+ const {decideSkip} = await import('../scripts/ma-kv-age.mjs');
+ const now = Date.parse('2026-12-11T10:30:00Z');
+ assert.equal(decideSkip('2026-12-11T10:10:00Z', now).skip, true);
+ assert.equal(decideSkip('2026-12-11T10:04:00Z', now).skip, false);
+ assert.equal(decideSkip(null, now).skip, false);
+});
+
+test('only: a workflow writes just its own keys (ma:shopee by coupon-shopee-hourly)', async () => {
+ const calls = [];
+ const query = async (sql, params) => { calls.push({sql, params}); return {results: []}; };
+ const r = await publishMaKv(bundle, {query, now: Date.parse('2026-12-11T05:01:00Z'), only: ['shopee'], sources: {shopee: {ok: true, at: '2026-12-11T05:00:00Z'}}});
+ const keys = calls.filter(c => /INSERT/.test(c.sql)).map(c => c.params[0]);
+ assert.deepEqual(keys, ['ma:shopee']);
+ assert.deepEqual(Object.keys(r.written), ['ma:shopee']);
+});
