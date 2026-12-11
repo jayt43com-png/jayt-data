@@ -1,0 +1,30 @@
+name: M1 Ghi deals:<san> moi 30 phut (jayt_kv)
+# 11/12 M1 (TDH bo sung 16:10): moi san tu ghi jayt_kv deals:<san> <= 60 phut, khong cho vong may 90 phut.
+# Chay sau may kiem nong deal-heat-recheck (:17, :47): dung lai khoa tung san tu live_deals_multi da soat
+# (an mon het hang/tang gia, sua gia), cong khong it hon theo san. Mon moi van do vong may them moi luot.
+# Doc D1 ~1.000 dong/luot x 48 = ~50.000 dong/ngay (tran 3,5 trieu); ghi 5 dong/luot.
+on:
+  schedule:
+    - cron: '22,52 * * * *'
+  workflow_dispatch:
+concurrency:
+  group: kv-deals-refresh
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/kv-deals-refresh.test.mjs tests/publish-live-deals-multi.test.mjs
+      - name: Ghi deals:<san>
+        run: node scripts/kv-deals-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
