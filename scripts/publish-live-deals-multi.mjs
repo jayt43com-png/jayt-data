@@ -10,6 +10,8 @@ import {d1Client} from './price-feed-job.mjs';
 import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
+import {ganSoSan} from '../lib/so-san.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
@@ -63,10 +65,27 @@ async function readHistory(query, rows, now = Date.now()) {
   const since = new Date(now - 120 * 86400000).toISOString(), hist = new Map();
   for (const [domain, set] of byDomain) for (let i = 0, keys = [...set]; i < keys.length; i += 80) {
     const part = keys.slice(i, i + 80);
-    const res = await query(`SELECT domain, product_id, MAX(price_vnd) AS mx, COUNT(*) AS n, MIN(observed_at) AS tu FROM deal_history WHERE domain = ? AND product_id IN (${part.map(() => '?').join(',')}) AND observed_at > ? GROUP BY domain, product_id`, [domain, ...part, since]);
-    for (const x of res.results || []) hist.set(`${x.domain}|${x.product_id}`, {mx: Number(x.mx), n: Number(x.n), tu: x.tu});
+    // 12/12 M2 (TĐH: lịch sử giá): đọc từng dòng đổi giá thay vì gộp - cùng số dòng quét (rows read); gộp mx/n/tu trong JS, giữ ds cho lib/lich-su-gia.
+    const res = await query(`SELECT domain, product_id, price_vnd, observed_at, run_id FROM deal_history WHERE domain = ? AND product_id IN (${part.map(() => '?').join(',')}) AND observed_at > ?`, [domain, ...part, since]);
+    for (const x of res.results || []) {
+      const k = `${x.domain}|${x.product_id}`, h = hist.get(k) || {mx: 0, n: 0, tu: null, ds: []};
+      h.ds.push({price_vnd: Number(x.price_vnd), observed_at: x.observed_at});
+      // Dòng lịch sử M2 tự ghi (Shopee/Lazada/TikTok) không vào phép kiểm giá gạch: giữ nguyên cách lọc deal trước 12/12.
+      if (!String(x.run_id || '').startsWith(RUN_LICH_SU)) { h.mx = Math.max(h.mx, Number(x.price_vnd) || 0); h.n++; if (!h.tu || x.observed_at < h.tu) h.tu = x.observed_at; }
+      hist.set(k, h);
+    }
   }
+  // Món chỉ có dòng M2 (n = 0): guardStrikeVsHistory bỏ qua vì n < HIST_MIN_N; ds vẫn dùng cho lịch sử giá.
   return hist;
+}
+// 12/12 M2: ghi dòng đổi giá Shopee/Lazada/TikTok vào deal_history (bảng có sẵn, chỉ khi giá đổi). Lỗi thì bỏ qua, không chặn lượt.
+async function ghiLichSu(query, rows, hist, publishedAt) {
+  const moi = dongLichSuMoi(rows, hist, histKey, publishedAt);
+  for (let i = 0; i < moi.length; i += 20) {
+    const chunk = moi.slice(i, i + 20);
+    await query('INSERT INTO deal_history (domain, product_id, price_vnd, discount_rate, observed_at, run_id) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?, ?)').join(', '), chunk.flat());
+  }
+  return moi.length;
 }
 // 09/12 TDH (Chu tich: "quet deal moi thi khach dang xem co bi anh huong khi mat deal cu?"): KHONG xoa roi ghi lai.
 // Ghi de mon moi truoc, roi an mon da roi (observed_at = HIDDEN_AT: Worker chi hien dong moi nen tu bo qua), dong van con de /go mo dung san.
@@ -211,7 +230,10 @@ async function main() {
   await query('CREATE INDEX IF NOT EXISTS live_deals_multi_observed ON live_deals_multi (observed_at)');
   const publishedAt = new Date().toISOString();
   let guarded = {rows, flagged: 0};
-  try { guarded = guardStrikeVsHistory(rows, await readHistory(query, rows)); } catch (e) { console.error('history guard skipped', e?.message || e); }
+  let lichSu = 0, lichSuGhi = 0;
+  try { const hist = await readHistory(query, rows); guarded = guardStrikeVsHistory(rows, hist); const ls = ganLichSu(guarded.rows, hist, histKey); guarded.rows = ls.rows; lichSu = ls.gan; try { lichSuGhi = await ghiLichSu(query, rows, hist, publishedAt); } catch (e) { console.error('lich-su ghi skipped', String(e?.message || e).slice(0, 120)); } } catch (e) { console.error('history guard skipped', e?.message || e); }
+  let soSan = {gan: 0, soNhom: 0};
+  try { const ss = ganSoSan(guarded.rows); guarded.rows = ss.rows; soSan = {gan: ss.gan, soNhom: ss.soNhom}; } catch (e) { console.error('so-san skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
   const {written, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
@@ -226,7 +248,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

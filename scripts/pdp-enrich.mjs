@@ -11,6 +11,7 @@
 // Usage: node scripts/pdp-enrich.mjs [--max-tiki 60] [--max-cps 80] [--write-d1] [--report]
 import {writeFile, readFile, mkdir} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {TRUONG_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {timBanProduction, sanChuan, SAN} from './khach-thay.mjs';
 
 export const BANG = 'jayt_kv';
@@ -165,9 +166,14 @@ async function main() {
   if (stats.tiki.doc + stats.cps.doc > 0 && stats.tiki.ok + stats.cps.ok === 0 && !Object.keys(items).length) throw Error('đọc nguồn mà 0 món có trường (luật 3: 0 dòng = lỗi)');
   if (process.argv.includes('--write-d1')) {
     if (!coBang) { console.log('d1: CHƯA GHI - bảng ' + BANG + ' chưa có (đề xuất chờ duyệt); kết quả ở artifact pdp-enrich'); return; }
+    // 12/12 M2 (TĐH: lịch sử giá cho pdp:<id>): chép trường lịch sử từ deals:<sàn> (publish-live-deals-multi tính từ deal_history), đọc 2 dòng.
+    const ls = new Map();
+    try { const r = await query(`SELECT payload FROM ${BANG} WHERE key IN ('deals:tiki', 'deals:cellphones')`, []); for (const x of r.results || []) for (const it of JSON.parse(x.payload).items || []) { const o = {}; for (const f of TRUONG_LICH_SU) if (it[f] != null) o[f] = it[f]; if (o.gia_min_30n != null) ls.set(it.id, o); } } catch {}
     let n = 0;
     for (const [k, v] of Object.entries(items)) {
-      if (trongD1.get(k) === v?.nguon?.observed_at) continue; // chỉ ghi dòng mới/đổi
+      const cuLs = JSON.stringify(v.lich_su_gia ?? null);
+      if (ls.has(k)) v.lich_su_gia = ls.get(k); else delete v.lich_su_gia;
+      if (trongD1.get(k) === v?.nguon?.observed_at && cuLs === JSON.stringify(v.lich_su_gia ?? null)) continue; // chỉ ghi dòng mới/đổi
       const payload = JSON.stringify(v);
       if (Buffer.byteLength(payload) >= 1e6) { console.log('d1: bỏ ' + k + ' payload >= 1 MB'); continue; }
       await query(`INSERT INTO ${BANG} (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at`, [KHOA(k), payload, v.nguon.observed_at, 'jayt-data/pdp-enrich ' + v.nguon.source]);
