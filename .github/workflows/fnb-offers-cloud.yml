@@ -123,15 +123,18 @@ jobs:
             exit 1
           fi
 
-      - name: Nguon ra 0 uu dai = LOI (Issue fnb-nguon-0, do)
-        if: steps.quet.outputs.rc == '3'
+      # 11/12 TDH: nguon chan/ra 0 khong lam do moi gio; ghi trang thai vao MOT Issue fnb-nguon-0 (sua noi dung, khong binh luan don dap). Chi do khi may hong.
+      - name: Trang thai nguon ra 0 vao Issue fnb-nguon-0 (khong do)
+        if: always() && steps.quet.outputs.rc != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          RC: ${{ steps.quet.outputs.rc }}
         run: |
           LY=$(grep -E '^FNB_NGUON_0' /tmp/fnb.log | tail -n 1 | cut -c1-3000)
-          echo "$LY" >> "$GITHUB_STEP_SUMMARY"
-          gh label create fnb-nguon-0 -R "$GITHUB_REPOSITORY" -c B60205 2>/dev/null || true
           N=$(gh issue list -R "$GITHUB_REPOSITORY" -l fnb-nguon-0 -s open --json number -q '.[0].number')
-          BODY="Run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}: ${LY}. Chu: M5. Nguon doc duoc ma giu 0 uu dai cung la LOI (luat 3)."
-          if [ -n "$N" ]; then gh issue comment "$N" -R "$GITHUB_REPOSITORY" -b "$BODY"; else gh issue create -R "$GITHUB_REPOSITORY" -l fnb-nguon-0 -t "LOI nguon uu dai an uong Da Nang ra 0" -b "$BODY"; fi
-          exit 1
+          RUN="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ "$RC" != "3" ]; then [ -n "$N" ] && gh issue close "$N" -R "$GITHUB_REPOSITORY" -c "Moi nguon deu ra uu dai: $RUN" || true; exit 0; fi
+          echo "TRANG_THAI: $LY" >> "$GITHUB_STEP_SUMMARY"
+          gh label create fnb-nguon-0 -R "$GITHUB_REPOSITORY" -c B60205 2>/dev/null || true
+          BODY="Cap nhat $(date -u +%FT%TZ) | $RUN | ${LY}. Trang thai bo do phan-cong: nguon chan (chan/403/ERR) = khong vuot; nguon 200 ma 0 uu dai = sua bo doc. Chu: M5."
+          if [ -n "$N" ]; then gh issue edit "$N" -R "$GITHUB_REPOSITORY" -b "$BODY"; else gh issue create -R "$GITHUB_REPOSITORY" -l fnb-nguon-0 -t "Trang thai nguon uu dai an uong Da Nang ra 0" -b "$BODY"; fi
