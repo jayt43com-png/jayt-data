@@ -88,8 +88,28 @@ export async function publishGoAliases(query, rows, publishedAt) {
   await query("DELETE FROM resolver_links WHERE id >= 'go:' AND id < 'go;' AND expires_at < ?", [publishedAt]);
   return items.length;
 }
-export async function publishRows(query, rows, publishedAt) {
-  const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
+// 11/12 M1 (TĐH P0): Worker production đọc "ORDER BY rowid LIMIT 800", tức 800 dòng tươi CŨ NHẤT, nên khi bảng có khoảng 1.436 dòng tươi thì TikTok rơi khỏi cửa sổ (khách thấy 0).
+// Giữ tổng dòng tươi <= LDM_WINDOW thì thứ tự đọc không còn quan trọng. TikTok (sàn ít nhất) giữ hết. Mỗi sàn còn lại chia đều phần còn lại, giữ món giảm sâu trước.
+// Dòng dư bị làm cũ (vẫn còn cho /go). Bỏ (JAYT_LDM_WINDOW=0) khi Worker LIMIT 1600 (ba75f813) đã lên.
+export const LDM_WINDOW = Number(process.env.JAYT_LDM_WINDOW ?? 780);
+const rate = r => { try { return Number(JSON.parse(r.payload).discountRate) || 0; } catch { return 0; } };
+export function capToWindow(rows, reserved = 0, window = LDM_WINDOW) {
+  if (!window) return {rows, caps: null};
+  const groups = new Map();
+  for (const r of rows) { if (!groups.has(r.platform)) groups.set(r.platform, []); groups.get(r.platform).push(r); }
+  if (rows.length + reserved <= window) return {rows, caps: null};
+  const caps = {}; let left = Math.max(0, window - reserved);
+  const order = [...groups.keys()].sort((a, b) => groups.get(a).length - groups.get(b).length);
+  order.forEach((p, i) => { const share = Math.floor(left / (order.length - i)); caps[p] = Math.min(groups.get(p).length, share); left -= caps[p]; });
+  const keep = new Set();
+  for (const [p, list] of groups) [...list].sort((a, b) => rate(b) - rate(a)).slice(0, caps[p]).forEach(r => keep.add(r));
+  return {rows: rows.filter(r => keep.has(r)), caps};
+}
+export async function publishRows(query, allRows, publishedAt, window = LDM_WINDOW) {
+  const by = allRows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
+  // Dòng gom-deal (Cloudflare tự ghi) cũng nằm trong cửa sổ đọc của Worker: trừ ra trước khi chia hạn mức.
+  const gom = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND payload LIKE \'%"nguon":"gom-deal"%\'', [new Date(Date.parse(publishedAt) - 86400000).toISOString()])).results?.[0]?.n || 0);
+  const {rows, caps} = capToWindow(allRows, gom, window);
   // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
   const cur = (await query('SELECT platform, COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\' GROUP BY platform', [HIDDEN_CUT])).results || [];
   const curBy = Object.fromEntries(cur.map(r => [r.platform, Number(r.n)]));
@@ -107,11 +127,11 @@ export async function publishRows(query, rows, publishedAt) {
     await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\'', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
-  await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX]);
+  await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX + (allRows.length - rows.length)]); // dòng bị hạn mức làm cũ vẫn giữ cho /go
   // Doi moc phien ban SAU CUNG: Worker bo ban nho dem da luu giua luc dang ghi.
   if (written) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(Date.parse(publishedAt) + 1).toISOString()]);
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
-  return {written, skip, curBy, hidden};
+  return {written, skip, curBy, hidden, caps, gom};
 }
 // 10/12 M3: may kiem nong (deal-heat-recheck) doc trang san, an mon het hang / tang gia, sua gia lech. Vong 2 gio ghi
 // INSERT OR REPLACE tu nguon cu se dua mon do tro lai. Giu ket luan cua may kiem 24 gio: mon da an thi khong ghi lai,
@@ -172,7 +192,7 @@ async function main() {
   try { guarded = guardStrikeVsHistory(rows, await readHistory(query, rows)); } catch (e) { console.error('history guard skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
-  const {written, skip, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  const {written, skip, curBy, hidden, caps, gom} = await publishRows(query, heat.rows, publishedAt);
   let goAliases = 0;
   try { goAliases = await publishGoAliases(query, heat.rows.filter(r => !skip.has(r.platform)), publishedAt); } catch (e) { console.error('go aliases skipped', e?.message || e); }
   const liveRoutes = extractLiveDealsRoutes(bundle);
@@ -181,7 +201,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], previous: curBy, window: {cap: LDM_WINDOW, gom, caps}, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });
