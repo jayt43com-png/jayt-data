@@ -35,11 +35,12 @@ async function tiki() {
   return {status: 'NO_SOURCE', source, reason: n ? `API deal trả ${n} dòng, chưa đối chiếu được giờ và suất flash` : 'API deal công khai trả 0 món; món flash Tiki do trình duyệt tải, chưa có nguồn đọc được'};
 }
 
-export async function run(now = Date.now()) {
+// browser: kết quả scripts/flash-browser-job.mjs (Chromium chạy ngầm) cho Tiki và CellphoneS, nếu có.
+export async function run(now = Date.now(), browser = null) {
   const parts = {
     lazada: await lazada(now).catch((e) => ({status: 'ERROR', reason: String(e.message || e).slice(0, 80)})),
-    tiki: await tiki().catch((e) => ({status: 'ERROR', reason: String(e.message || e).slice(0, 80)})),
-    cellphones: {status: 'NO_SOURCE', source: 'cellphones.com.vn', reason: 'món flash/xả kho tải phía trình duyệt (home-dynamic); trang hot-sale trả 404, máy đọc gặp chặn 12/12'},
+    tiki: browser?.tiki?.items?.length ? browser.tiki : (browser?.tiki?.status === 'BLOCKED' ? browser.tiki : await tiki().catch((e) => ({status: 'ERROR', reason: String(e.message || e).slice(0, 80)}))),
+    cellphones: browser?.cellphones || {status: 'NO_SOURCE', source: 'cellphones.com.vn', reason: 'chưa chạy trình duyệt chạy ngầm lượt này'},
     tiktok: {status: 'NO_SOURCE', source: 'tiktok.com', reason: 'trang TikTok trả captcha cho máy đọc 12/12; không vượt'},
   };
   return buildFlashMulti(parts, now);
@@ -59,7 +60,10 @@ async function d1Upsert(doc) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith('flash-multi-job.mjs')) {
-  const doc = await run();
+  const bi = process.argv.indexOf('--browser-file');
+  let browser = null;
+  if (bi > 0) { try { browser = JSON.parse((await import('node:fs')).readFileSync(process.argv[bi + 1], 'utf8')); } catch (e) { console.error('Không đọc được tệp trình duyệt: ' + e.message); } }
+  const doc = await run(Date.now(), browser);
   const sum = Object.fromEntries(Object.entries(doc.platforms).map(([p, v]) => [p, {status: v.status, count: v.count, deep30: v.deep30 ?? 0, reason: v.reason || null}]));
   console.log('FLASH_MULTI_SUMMARY ' + JSON.stringify({at: doc.observed_at, platforms: sum}));
   if (process.argv.includes('--write')) {

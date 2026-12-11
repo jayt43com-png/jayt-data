@@ -7,8 +7,11 @@ on:
     branches: [main]
     paths:
       - 'lib/flash-multi.mjs'
+      - 'lib/flash-browser.mjs'
       - 'scripts/flash-multi-job.mjs'
+      - 'scripts/flash-browser-job.mjs'
       - 'tests/flash-multi.test.mjs'
+      - 'tests/flash-browser.test.mjs'
       - '.github/workflows/flash-multi.yml'
 permissions:
   contents: read
@@ -18,16 +21,34 @@ concurrency:
 jobs:
   flash:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: test hop dong
-        run: node --test tests/flash-multi.test.mjs
+        run: node --test tests/flash-multi.test.mjs tests/flash-browser.test.mjs
+      - name: Cache Chromium
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/ms-playwright
+            ~/.cache/jayt-playwright
+          key: playwright-chromium-${{ runner.os }}-1.52.0
+      - name: Cai Chromium
+        run: |
+          PW_ROOT="$HOME/.cache/jayt-playwright"; mkdir -p "$PW_ROOT"
+          [ -f "$PW_ROOT/package.json" ] || printf '{"private":true}\n' > "$PW_ROOT/package.json"
+          [ -d "$PW_ROOT/node_modules/playwright" ] || npm install --prefix "$PW_ROOT" --no-audit --no-fund playwright@1.52.0
+          (cd "$PW_ROOT" && npx playwright install --with-deps chromium)
+      - name: Tiki + CellphoneS bang trinh duyet chay ngam (robots.txt, 2 giay/trang, chan thi dung)
+        continue-on-error: true
+        env:
+          PW_ROOT: /home/runner/.cache/jayt-playwright
+        run: node scripts/flash-browser-job.mjs state/out/flash-browser.json
       - name: doc flash sale cong khai, ghi D1 health_state san-flash-multi (Lazada 0 mon thi do, giu ban cu)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node scripts/flash-multi-job.mjs --write
+        run: node scripts/flash-multi-job.mjs --write --browser-file state/out/flash-browser.json
