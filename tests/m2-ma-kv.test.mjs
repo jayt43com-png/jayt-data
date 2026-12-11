@@ -69,3 +69,11 @@ test('sources: generated_at is the platform source time; a failed source keeps t
  assert.equal(ups['ma:tiktok'][2], '2026-12-11T05:00:30Z');
  assert.equal(r.written['ma:tiktok'], 13);
 });
+
+test('age guard: skip when ma:* was written < 25 min ago; run when older or unknown', async () => {
+ const {decideSkip} = await import('../scripts/ma-kv-age.mjs');
+ const now = Date.parse('2026-12-11T10:30:00Z');
+ assert.equal(decideSkip('2026-12-11T10:10:00Z', now).skip, true);
+ assert.equal(decideSkip('2026-12-11T10:04:00Z', now).skip, false);
+ assert.equal(decideSkip(null, now).skip, false);
+});
