@@ -1,5 +1,7 @@
 name: Dao keo Da Nang cloud
 # 09/12: dao uu dai quan, rap, app o Da Nang roi ghi thang vao snapshot D1 (snapshot.dnKeo), khach thay ngay khong can ban moi.
+# 11/12 M5: vouchersan tra 403 cho IP GitHub (khong vuot chan). Khi nguon chan: giu goi tot gan nhat (D1, du phong nhanh dn-keo-luu),
+# ghi lai D1 neu bi vong khac xoa; chi do khi goi da cu hon 3 ngay (goiDat) -> bao that, khong do moi luot vi IP.
 on:
   schedule:
     - cron: '20 1,7,13,19 * * *'
@@ -13,6 +15,10 @@ jobs:
   dao:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,24 +26,26 @@ jobs:
           node-version: '24'
       - run: node --test tests/dn-keo-d1.test.mjs
       - name: Dao uu dai
-        run: cd dao-keo && set -o pipefail && node dao-keo.mjs 2>&1 | tail -n 45
-      - name: Luu goi len nhanh at-scan
+        id: dao
+        run: |
+          set +e
+          (cd dao-keo && node dao-keo.mjs > /tmp/dao.log 2>&1); rc=$?
+          tail -n 45 /tmp/dao.log
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ $rc -ne 0 ]; then echo "::notice::Nguon vouchersan chan IP GitHub (rc=$rc), giu goi tot gan nhat"; fi
+      - name: Chon goi (moi dao hoac goi tot gan nhat)
+        run: |
+          if [ "${{ steps.dao.outputs.rc }}" = "0" ]; then cp dao-keo/goi.json /tmp/goi.json; echo "nguon=dao moi" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          node scripts/dn-keo-d1.mjs --lay dnKeo /tmp/goi.json || true
+          if [ -s /tmp/goi.json ]; then echo "nguon=D1 dang co" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu && git show origin/dn-keo-luu:dn-keo.json > /tmp/goi.json
+          test -s /tmp/goi.json && echo "nguon=nhanh dn-keo-luu (D1 mat dnKeo)" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Ghi vao snapshot D1 (goi qua 3 ngay thi do)
+        run: node scripts/dn-keo-d1.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sao luu goi len nhanh dn-keo-luu
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for i in 1 2 3; do
-            git worktree remove -f /tmp/at 2>/dev/null || true; rm -rf /tmp/at
-            git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan
-            git worktree add -q -B at-scan /tmp/at origin/at-scan
-            mkdir -p /tmp/at/state/out && cp dao-keo/goi.json /tmp/at/state/out/dn-keo.json
-            git -C /tmp/at add -f state/out/dn-keo.json
-            git -C /tmp/at commit -q -m "data: uu dai Da Nang" && git -C /tmp/at push -q origin at-scan && exit 0
-            sleep 4
-          done
-          exit 1
-      - name: Ghi vao snapshot D1
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
-        run: node scripts/dn-keo-d1.mjs dao-keo/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf /tmp/luu && mkdir /tmp/luu && cd /tmp/luu && git init -q -b dn-keo-luu
+          cp /tmp/goi.json dn-keo.json && git add dn-keo.json && git commit -q -m "data: goi uu dai Da Nang $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dn-keo-luu
