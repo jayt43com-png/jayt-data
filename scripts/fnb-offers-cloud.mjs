@@ -1546,11 +1546,16 @@ async function renderPage(url, { timeoutMs = 25000 } = {}) {
   if (!robotsChoPhep(_robotsCache.get(u.origin), u.pathname)) return { ...base, error: 'robots.txt cam duong dan nay' };
   try {
     if (!_trinhDuyet) {
-      const { createRequire } = await import('node:module');
-      const req = createRequire(`${process.env.PW_ROOT.replace(/\/$/, '')}/package.json`);
-      _trinhDuyet = await req('playwright').chromium.launch({ headless: true });
+      // 12/12 M5: giu Promise de 4 nguon song song dung chung MOT Chromium
+      _trinhDuyet = (async () => {
+        const { createRequire } = await import('node:module');
+        const req = createRequire(`${process.env.PW_ROOT.replace(/\/$/, '')}/package.json`);
+        return req('playwright').chromium.launch({ headless: true });
+      })();
     }
-    const ctx = await _trinhDuyet.newContext({ locale: 'vi-VN' });
+    const br = await _trinhDuyet;
+    const ctx = await br.newContext({ locale: 'vi-VN' });
+    ctx.setDefaultTimeout(timeoutMs);
     const page = await ctx.newPage();
     try {
       const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
@@ -1570,12 +1575,18 @@ async function renderPage(url, { timeoutMs = 25000 } = {}) {
 }
 
 export async function dongTrinhDuyet() {
-  if (_trinhDuyet) await _trinhDuyet.close().catch(() => {});
+  if (_trinhDuyet) await (await _trinhDuyet.catch(() => null))?.close().catch(() => {});
   _trinhDuyet = null;
 }
 
+// 12/12 M5: han cung — mot trang treo khong duoc giu ca job (lo 3 bi cat 20 phut)
+export function henGio(promise, ms, giaTriKhiHet) {
+  let h;
+  return Promise.race([promise, new Promise((r) => { h = setTimeout(() => r(giaTriKhiHet), ms); })]).finally(() => clearTimeout(h));
+}
+
 export async function safeFetchText(url, opts = {}) {
-  if (opts.render) return renderPage(url, opts);
+  if (opts.render) return henGio(renderPage(url, opts), 60000, { ok: false, http: 'ERR', url, finalUrl: url, text: '', blocked: false, via: 'render', error: 'Qua 60 giay, bo trang nay' });
   const direct = await fetchDirectSafe(url, opts);
   if (direct.blocked_affiliate || direct.blocked_ssrf) return direct;
   const shouldTryRelay = Boolean(
@@ -1971,7 +1982,7 @@ export async function runFnbOffersPipeline({
     concurrency ?? defaults.concurrency ?? 4,
     async (src) => {
       try {
-        return await crawlSource(src, {
+        return await henGio(crawlSource(src, {
           fetchImpl,
           now,
           observedAt,
@@ -1979,7 +1990,7 @@ export async function runFnbOffersPipeline({
           defaults,
           delayMs: delayMs ?? defaults.delay_ms ?? 500,
           tryBlockedDirect,
-        });
+        }), 180000, { offers: [], dropped: {}, report: { id: src?.id || 'unknown', brand: src?.brand || '', url: src?.url || '', via: src?.render ? 'render' : 'direct', http: 'ERR', blocked: false, kept: 0, candidates: 0, pages_scanned: 0, detail_pages_scanned: 0, error: 'Nguon qua 180 giay, bo luot nay' } });
       } catch (err) {
         return {
           offers: [],

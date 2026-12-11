@@ -127,11 +127,11 @@
       "id": "betacinemas",
       "brand": "Beta Cinemas",
       "category": "phim",
-      "url": "https://www.betacinemas.vn/khuyen-mai.htm",
+      "url": "https://www.betacinemas.vn/tin-moi-va-uu-dai.htm",
       "scope": "check_location",
       "probe_status": "live_github",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: danh sach \"Tin moi va uu dai\" dung bang JS -> Chromium.",
+      "note": "12/12 M5 lo 3: /khuyen-mai.htm la trang chu phim; danh sach that o /tin-moi-va-uu-dai.htm (Chromium).",
       "render": true,
       "delay_ms": 2000,
       "max_detail_pages": 2
@@ -284,10 +284,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "note": "12/12 M5 lo 3: da mo bang Chromium: khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "shogun",
@@ -297,10 +299,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "note": "12/12 M5 lo 3: da mo bang Chromium: khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "kpub",
@@ -310,10 +314,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: Golden Gate (giong Gogi) -> kiem bang Chromium tung trang.",
+      "note": "12/12 M5 lo 3: da mo bang Chromium: khong co danh sach uu dai, chi moi \"Tai App ... Cham Ngay Uu Dai\" -> uu dai trong app, web \"khong co\". Doc 1 lan/ngay.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co_web"
     },
     {
       "id": "ashima",
@@ -400,10 +406,12 @@
       "scope": "has_da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: Chromium loi HTTP2 -> doc thuong trang chu.",
+      "note": "12/12 M5 lo 3: trang chu khong co uu dai, /tin-tuc-su-kien 404 -> \"khong co\", doc 1 lan/ngay.",
       "render": false,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "congcaphe",
@@ -436,14 +444,15 @@
       "id": "metiz",
       "brand": "Metiz Cinema Đà Nẵng",
       "category": "phim",
-      "url": "https://metiz.vn/",
+      "url": "https://metiz.vn/tin-va-khuyen-mai.html",
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: /khuyen-mai 404 -> mo trang chu bang Chromium tim noi chua uu dai.",
+      "note": "12/12 M5 lo 3: muc \"Tin tuc & Uu dai\" hien chi co tin (nang cap web, gui xe, phim hot) -> doc 6 gio/lan, co uu dai thi tu len.",
       "render": true,
       "delay_ms": 2000,
-      "max_detail_pages": 2
+      "max_detail_pages": 2,
+      "every_hours": 6
     },
     {
       "id": "starlight",
@@ -586,7 +595,9 @@
       "scope": "da_nang",
       "probe_status": "candidate_new",
       "allow_cf_relay": false,
-      "note": "12/12 M5 lo 3: /tin-tuc khong phai muc uu dai; doc muc \"Uu dai\" (id=175) cua trang du lich Da Nang."
+      "note": "12/12 M5 lo 3: muc Uu dai (id=175) dang rong (chi \"Kham pha them\") -> \"khong co\", doc 1 lan/ngay.",
+      "every_hours": 24,
+      "trang_thai_doc": "khong_co"
     },
     {
       "id": "mikazuki",

@@ -41,3 +41,10 @@ test('"Da ket thuc 31 thang ..." la het han', async () => {
   const { parseExpiry } = await import('../scripts/fnb-offers-cloud.mjs');
   assert.equal(parseExpiry('Giảm 20.000đ. Đã kết thúc 31 tháng mười hai 2024').is_expired, true);
 });
+
+test('henGio: promise treo thi tra gia tri khi het gio', async () => {
+  const { henGio } = await import('../scripts/fnb-offers-cloud.mjs');
+  const r = await henGio(new Promise(() => {}), 20, 'het');
+  assert.equal(r, 'het');
+  assert.equal(await henGio(Promise.resolve('ok'), 1000, 'het'), 'ok');
+});
