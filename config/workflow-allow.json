@@ -1,0 +1,21 @@
+{
+  "_ghi_chu": "11/12 M3, TĐH duyệt: danh sách cho phép THEO TỪNG workflow cho scripts/lint-workflows.mjs. Danh sách secret chung giữ nguyên. secrets = secret ngoài danh sách chung được dùng ở đúng tệp này; push_paths = mọi 'git add' trong tệp phải khớp (cho phép * trong tên tệp); tệp có git push mà không có mục push_paths thì đỏ. CLOUDFLARE_API_TOKEN_V3 chỉ ở 4 tệp (snapshot-fit-d1, vong-du-lieu-cloud, danang-quan-doc-lai, dao-keo-cloud). ENV_COLLECTOR theo tệp tới khi tách ACCESSTRADE_API_TOKEN (sau 12.12).",
+  "at-doi-soat.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
+  "deal-heat-recheck.yml": {"chu": "M3", "secrets": ["ENV_COLLECTOR"]},
+  "at-full-scan.yml": {"chu": "M1", "push_paths": ["state/at-scan"]},
+  "lazada-catalog-cloud.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/lazada-catalog-cloud.json"]},
+  "lazada-deep-deals.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/deals-*.json", "state/price-history"]},
+  "tiktok-deep-deals-cloud.yml": {"chu": "M1", "push_paths": ["state/at-scan/tiktok.com.json", "state/out/at-deep-deals.json", "state/at-scan/tiktok-price-history.jsonl", "state/at-scan/tiktok-pdp-cache.json"]},
+  "tiki-public-deals.yml": {"chu": "M1", "push_paths": ["state/at-scan/tiki-public.json"]},
+  "shopee-flash-deals.yml": {"chu": "M1", "push_paths": ["state/out/shopee-flash-deals.json"]},
+  "snapshot-fit-d1.yml": {"chu": "M1", "secrets": ["CLOUDFLARE_API_TOKEN_V3", "JAYT_OFFER_KEY"]},
+  "community-deals-cloud.yml": {"chu": "M1", "push_paths": ["state/out/community-cloud.json", "state/cloud-deploy/community-source-probe.json"]},
+  "vong-du-lieu-cloud.yml": {"chu": "M1", "secrets": ["ENV_COLLECTOR", "CLOUDFLARE_API_TOKEN_V3", "JAYT_OFFER_KEY"]},
+  "offer-sources-probe.yml": {"chu": "M2", "secrets": ["JAYT_OFFER_KEY", "ENV_COLLECTOR"]},
+  "san-live-price-m2.yml": {"chu": "M2", "secrets": ["AT_FEED_URL"]},
+  "san-live-lazmall-tiktok.yml": {"chu": "M4", "secrets": ["JAYT_DEEPLINK_LAZADA_BASE", "JAYT_DEEPLINK_TIKTOK_BASE", "JAYT_DEEPLINK_LAZADA_TEMPLATE", "JAYT_DEEPLINK_TIKTOK_TEMPLATE"]},
+  "danang-quan-doc-lai.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "push_paths": ["data/danang/quan_an_60.json", "data/danang/cafe_40_argon.json", "data/danang/foody_quan.json"]},
+  "dao-keo-cloud.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "push_paths": ["dn-keo.json"]},
+  "san-an-uong.yml": {"chu": "M5", "push_paths": ["data/san-an-uong/san-an-uong-now.json", "data/san-an-uong/san-an-uong-report.json", "data/san-an-uong/san-an-uong-go-map.json"]},
+  "fnb-offers-cloud.yml": {"chu": "M5", "secrets": ["CF_FETCH_RELAY_URL", "CF_FETCH_RELAY_TOKEN"], "push_paths": ["state/out/fnb-offers-cloud.json"]}
+}
