@@ -15,7 +15,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       V: ${{ github.workspace }}/v2
       J: ${{ github.workspace }}/v2/jayt-data
@@ -59,6 +59,13 @@ jobs:
             !v2/jayt-data/state/raw-feed-samples
           key: jayt-vdl-none
           restore-keys: jayt-vdl-
+      # 11/12 M3: so link da do (va tam dung sau 429) rieng cua job nay, luu giua cac luot - khong do lai tu dau moi gio.
+      - name: Restore so link da do (coupon-shopee)
+        uses: actions/cache/restore@v4
+        with:
+          path: v2/jayt-data/state/shopee-hourly
+          key: coupon-shopee-hourly-none
+          restore-keys: coupon-shopee-hourly-
       - name: Test hop dong
         working-directory: v2/jayt-data
         run: node --test tests/m2-ma-kv.test.mjs tests/m2-tiki-vouchers-at.test.mjs
@@ -67,9 +74,15 @@ jobs:
         run: |
           set +e
           S="$RUNNER_TEMP/ma-sources.json"
-          t0=$(date +%s); timeout 1500 node scripts/shopee-coupon-hourly.mjs 2>&1 | grep -E '^(SHOPEE_|COUPON_)' | cut -c1-900; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
+          t0=$(date +%s); timeout 1900 node scripts/shopee-coupon-hourly.mjs 2>&1 | grep -E '^(SHOPEE_|COUPON_)' | cut -c1-900; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
           if [ $c -ne 0 ]; then echo "::error::LOI nguon ma shopee exit=$c (giu ban ma:shopee cu)"; exit 1; fi
           node -e 'const fs=require("fs");fs.writeFileSync(process.argv[1],JSON.stringify({shopee:{ok:true,at:new Date().toISOString()}}))' "$S"
           node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
           [ $c -ne 0 ] && { echo "::error::export loi, giu ma:shopee cu"; exit 1; }
           node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" --only shopee | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Luu so link da do (ke ca khi loi)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: v2/jayt-data/state/shopee-hourly
+          key: coupon-shopee-hourly-${{ github.run_id }}-${{ github.run_attempt }}
