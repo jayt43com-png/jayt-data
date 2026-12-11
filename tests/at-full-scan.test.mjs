@@ -139,3 +139,17 @@ test('xoay vong: lan Lazada noi trang, het 5.279 trang thi quay ve 1', () => {
  c = stepCursor(c, 'laz', {domain: 'lazada.vn', nextPage: 5280, done: true});
  assert.equal(c.laz.page, 1); assert.equal(c.rounds.laz, 1);
 });
+
+test('staleBlocks: CellphoneS cu qua 4 gio thi quet lai du khoi, con tuoi thi bo qua', async () => {
+  const {staleBlocks} = await import('../scripts/at-full-scan.mjs');
+  const {mkdtemp, writeFile} = await import('node:fs/promises');
+  const {tmpdir} = await import('node:os');
+  const dir = await mkdtemp(tmpdir() + '/atscan-');
+  const now = Date.parse('2026-12-11T06:00:00Z');
+  assert.deepEqual(await staleBlocks({dir, domain: 'cellphones.com.vn', now}), {blocks: 2, ageHours: Infinity});
+  await writeFile(dir + '/cellphones.com.vn-b0.json', JSON.stringify({at: '2026-12-10T19:21:55Z', total_pages: 28}));
+  await writeFile(dir + '/cellphones.com.vn-b1.json', JSON.stringify({at: '2026-12-10T19:22:38Z', total_pages: 28}));
+  const s = await staleBlocks({dir, domain: 'cellphones.com.vn', now});
+  assert.equal(s.blocks, 2); assert.ok(s.ageHours > 10);
+  assert.equal(await staleBlocks({dir, domain: 'cellphones.com.vn', now: Date.parse('2026-12-10T21:00:00Z')}), null);
+});

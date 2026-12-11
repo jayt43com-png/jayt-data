@@ -178,6 +178,22 @@ export function stepCursor(cur, lane, {domain, nextPage, done}) {
  return c;
 }
 
+export const REFRESH_FIRST = ['cellphones.com.vn'];
+export const REFRESH_HOURS = 4, REFRESH_MAX_BLOCKS = 4;
+// Trả {blocks, ageHours} khi tệp khối của domain cũ hơn REFRESH_HOURS (hoặc chưa có), null khi còn tươi.
+export async function staleBlocks({dir, domain, now = Date.now()}) {
+ const {readdir, readFile} = await import('node:fs/promises');
+ let files = [];
+ try { files = (await readdir(dir)).filter(f => f.startsWith(`${domain}-b`) && f.endsWith('.json')); } catch {}
+ if (!files.length) return {blocks: 2, ageHours: Infinity};
+ let oldest = Infinity, totalPages = 0;
+ for (const f of files) {
+  try { const j = JSON.parse(await readFile(`${dir}/${f}`, 'utf8')); oldest = Math.min(oldest, Date.parse(j.at) || 0); totalPages = Math.max(totalPages, Number(j.total_pages) || 0); } catch { oldest = 0; }
+ }
+ const ageHours = (now - oldest) / 3600000;
+ if (ageHours < REFRESH_HOURS) return null;
+ return {blocks: Math.max(files.length, Math.ceil(totalPages / BLOCK) || 1), ageHours};
+}
 async function rotate({token, minutes, dir = 'state/at-scan'}) {
  const {readFile} = await import('node:fs/promises');
  await mkdir(dir, {recursive: true});
@@ -185,6 +201,20 @@ async function rotate({token, minutes, dir = 'state/at-scan'}) {
  const t0 = Date.now(), fastEnd = t0 + minutes * 60000 * 0.58, end = t0 + minutes * 60000;
  const log = [];
  const save = async (name, body) => writeFile(`${dir}/${name}`, JSON.stringify({at: new Date().toISOString(), ...body}) + '\n');
+ // 11/12 M1 (gốc lượt vòng 48726565959 mất 104 deal CellphoneS): Tiki giữ làn nhanh > 10 giờ nên tệp CellphoneS quá hạn
+ // max_age 10 giờ của at-deep-deals → 0 món. Sàn nhỏ (≤ REFRESH_MAX_BLOCKS khối) cũ quá REFRESH_HOURS thì quét lại trọn trước khi xoay.
+ for (const domain of REFRESH_FIRST) {
+  const stale = await staleBlocks({dir, domain, now: t0});
+  if (!stale || stale.blocks > REFRESH_MAX_BLOCKS) continue;
+  for (let k = 0; k < stale.blocks && Date.now() < fastEnd - 20000; k++) {
+   const r = await scanDomain({domain, token, fromPage: k * BLOCK + 1, toPage: (k + 1) * BLOCK, deadline: fastEnd});
+   if (!r.pages) break;
+   const totalPages = r.total ? Math.ceil(r.total / LIMIT) : null;
+   await save(`${domain}-b${k}.json`, {schema: 'jayt-at-scan-v1', block: k, total_pages: totalPages, ...r});
+   log.push(`lam-moi ${domain} b${k} tr${r.from_page}-${r.last_page}/${totalPages ?? '?'} sau30=${r.deep30}`);
+   if (totalPages !== null && r.last_page >= totalPages) break;
+  }
+ }
  for (const lane of ['fast', 'laz']) {
   const laneEnd = lane === 'fast' ? fastEnd : end;
   while (Date.now() < laneEnd - 20000) {

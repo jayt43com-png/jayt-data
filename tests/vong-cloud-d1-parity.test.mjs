@@ -120,3 +120,11 @@ test('TDD: build-snapshot + cloud-feed-jobs xuất gói bọc D1 đầy đủ kh
   assert.match(yml, /--transport d1-api/);
   assert.match(yml, /dry_run_candidate/);
 });
+
+test('countVisibleDealsByPlatform: bo mon do d1-enrich chen (added_by / coupon_ids) khi so', () => {
+  const snap = {shelves: [{id: 'deals', items: [
+    {id: 'a', platform: 'lazada', coupon_ids: ['v1']}, {id: 'b', platform: 'lazada', added_by: 'd1-enrich'},
+    {id: 'c', platform: 'cellphones'}, {id: 'd', platform: 'tiki'}]}]};
+  const c = countVisibleDealsByPlatform(snap);
+  assert.equal(c.lazada || 0, 0); assert.equal(c.cellphones, 1); assert.equal(c.tiki, 1);
+});

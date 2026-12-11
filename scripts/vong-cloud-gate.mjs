@@ -76,7 +76,9 @@ export function countVisibleDealsByPlatform(input) {
   if (!snap || typeof snap !== 'object') throw new Error('Snapshot khong hop le');
   if (!Array.isArray(snap) && 'payload' in snap && Object.keys(snap).length === 1) return countVisibleDealsByPlatform(snap.payload);
   const countList = (arr) => arr.reduce((acc, item) => {
-    if (isVisibleDeal(item)) { const p = extractPlatform(item); acc[p] = (acc[p] || 0) + 1; }
+    // 11/12 M1: món do d1-enrich chèn sau khi dựng (deal có mã, added_by) không có trong bản dựng mới → không đem so, tránh chặn ảo (lượt 48726565959: Lazada 148→0, TikTok 24→0).
+    // Gói D1 ghi trước khi có added_by: món chèn nhận ra bằng coupon_ids (chỉ appendCouponDeals sinh trường này trên kệ deal).
+    if (isVisibleDeal(item) && item.added_by !== 'd1-enrich' && !Array.isArray(item.coupon_ids)) { const p = extractPlatform(item); acc[p] = (acc[p] || 0) + 1; }
     return acc;
   }, {});
   if (Array.isArray(snap)) return countList(snap);
