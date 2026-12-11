@@ -32,7 +32,7 @@ export function decideWrite(prevCount, newCount) {
  return {write: true, why: 'OK'};
 }
 
-export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 291000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write, readState, writeState, clock = Date.now} = {}) {
+export async function runTikiVouchersAtJob({token, fetchImpl = fetch, pauseMs = 300, deadlineMs = 280000, maxPages = 400, outPath = DEFAULT_OUT, readPrev, write, readState, writeState, clock = Date.now} = {}) {
  // Luat 16: scan every page, but cap each loop at deadlineMs (291 s); a cursor in the cached state file
  // carries the next page to the next loop, so a full lap completes across loops within 24 h.
  const t0 = clock();
