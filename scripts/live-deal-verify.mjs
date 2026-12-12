@@ -163,12 +163,18 @@ async function pool(items, n, fn) {
   return out;
 }
 
-export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 4, timeoutMs = 15000, fetcher = fetchObs, now = new Date(), reasons = false} = {}) {
+export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 4, timeoutMs = 15000, fetcher = fetchObs, now = new Date(), reasons = false, hanChot = Infinity} = {}) {
   const deals = Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti : [];
-  const results = {};
+  const results = {}; let chuaKip = 0;
+  // hanChot (ms): quá giờ thì thôi đọc; món chưa kịp đọc giữ nguyên như chưa soát, không tính vào tỉ lệ sàn chặn.
   await Promise.all(Object.entries(CHECKERS).map(async ([p, c]) => {
     const list = deals.filter((d) => d.platform === p).slice(0, maxPerPlatform);
-    results[p] = await pool(list, concurrency, async (d) => ({id: d.id, j: judge(d, await fetcher(c.url(d), c.parse, timeoutMs))}));
+    results[p] = (await pool(list, concurrency, async (d) => {
+      const con = hanChot - Date.now(); if (con <= 0) { chuaKip++; return null; }
+      const obs = await fetcher(c.url(d), c.parse, Math.min(timeoutMs, con));
+      if (Date.now() >= hanChot && obs?.state === 'error') { chuaKip++; return null; }
+      return {id: d.id, j: judge(d, obs)};
+    })).filter(Boolean);
   }));
   const {kept: daSoat, per} = applyResults(deals, results, now.toISOString());
   const {kept, lyDo} = dropStaleUnverified(daSoat, now.getTime());
@@ -179,7 +185,7 @@ export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 
   const con = new Set(daSoat.map((d) => d.id));
   const boIds = Object.fromEntries(Object.values(results).flat().filter((x) => DROP.has(x.j.verdict) && !con.has(x.id)).map((x) => [x.id, x.j.verdict]));
   const boGia = Object.fromEntries(Object.values(results).flat().filter((x) => boIds[x.id] && x.j.pagePrice).map((x) => [x.id, x.j.pagePrice]));
-  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per, boIds, boGia}};
+  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per, boIds, boGia, ...(chuaKip ? {chuaKip} : {})}};
 }
 
 async function main() {
@@ -190,7 +196,8 @@ async function main() {
   bundle.liveDealsMulti = kept;
   await writeFile(bundlePath, JSON.stringify(bundle));
   await mkdir(dirname(reportPath), {recursive: true});
-  await writeFile(reportPath, JSON.stringify(report, null, 2));
+  // Mã lượt mây: publish-d1-enrich chỉ dùng báo cáo của chính lượt đang chạy (luật 21), không dùng tệp lượt trước còn trong cache.
+  await writeFile(reportPath, JSON.stringify({...report, runId: process.env.GITHUB_RUN_ID || null}, null, 2));
   for (const [p, s] of Object.entries(report.perPlatform))
     console.log(`${p}: ${s.total} deal, soat ${s.checked}, dung ${s.dung}, bo ${s.bo} ${JSON.stringify(s.lyDo)}, khong soat duoc ${s.khongSoatDuoc}${s.sanBiChan ? ' (SAN CHAN MAY DOC)' : ''} [${s.nguon}]`);
   console.log(`live-deal-verify: ${report.before} -> ${report.after}`);

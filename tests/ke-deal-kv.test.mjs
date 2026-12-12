@@ -125,7 +125,7 @@ test('bo do: san phai giu ban cu qua 6 gio thi bao do', async () => {
  const {keCu, tomKe} = await import('../scripts/publish-d1-enrich.mjs');
  const r = {ke: {tiki: {vi: 'GIU_CU', truoc: 5, moi: 4, hut: 1, an: 1, tuoiGio: 7.2}, shopee: {vi: 'DU', truoc: 5, moi: 6}}, d1: {doc: 9, ghi: 1}};
  assert.equal(keCu(r), 'tiki 7.2 gio');
- assert.equal(tomKe(r), 'tiki GIU_CU 5>4 hut 1 an 1 | shopee DU 5>6 | d1 doc 9 ghi 1');
+ assert.equal(tomKe(r), 'tiki GIU_CU 5>4 hut 1 an 1 | shopee DU 5>6 | d1 doc 9 ghi 1 ngay 0');
 });
 
 test('duong mua: chi ghi dong thieu, doi link hoac sap het han', async () => {
@@ -133,4 +133,41 @@ test('duong mua: chi ghi dong thieu, doi link hoac sap het han', async () => {
  const ds = ['a', 'b', 'c', 'd'].map(k => ({goPath: '/go/' + k})), duong = new Map(ds.map(x => [x.goPath, {aff_link: 'https://m' + x.goPath}]));
  const q = async () => ({results: [{id: 'go:/go/a', expires_at: gio(-160), link: 'https://m/go/a'}, {id: 'go:/go/b', expires_at: gio(-160), link: 'https://cu'}, {id: 'go:/go/c', expires_at: gio(-60), link: 'https://m/go/c'}]});
  assert.deepEqual((await duongCanGhi(q, ds, duong, now)).map(x => x.goPath), ['/go/b', '/go/c', '/go/d']);
+});
+// D1 có đếm rows_written và sổ ke-deal:ghi.
+function d1dem(cu = {}, so = null, moiGhi = 3) {
+ const d = d1(cu), q = d.query;
+ if (so) q.kho = so;
+ const query = async (sql, p) => { if (/^SELECT/.test(sql) && so && p.includes('ke-deal:ghi')) { const r = await q(sql, p); r.results.push({key: 'ke-deal:ghi', payload: JSON.stringify(so)}); return r; } const r = await q(sql, p); if (!/^SELECT/.test(sql)) r.meta = {rows_written: moiGhi}; return r; };
+ return {...d, query};
+}
+const homNay = new Date(now).toISOString().slice(0, 10);
+test('tran ghi 15.000 dong/ngay: cham tran thi giu ke cu, van ghi danh sach go, so dem ghi rows_written that', async () => {
+ const d = d1dem(cu5(), {schema: 'jayt-ke-deal-ghi-v1', ngay: homNay, ghi: 14990, khoa: false});
+ const r = await ghiKeDeal(snap({}), {query: d.query, now, bo: {'tiki:4': 'het-hang'}});
+ assert.ok(d.go()['tiki:4']);
+ for (const p of SAN) assert.equal(r[p].vi, 'CHAM_TRAN_GIU_CU');
+ assert.equal(r.soGhi.cham, true);
+ assert.ok(!d.ghi.some(k => Object.values(KE_DEAL_KEYS).includes(k)));
+ assert.equal(d.ghi.at(-1), 'ke-deal:ghi');
+});
+test('so dem sang ngay moi thi dem lai; mot vong ghi qua 1.500 dong thi khoa toi het ngay', async () => {
+ const d = d1dem(cu5(), {schema: 'jayt-ke-deal-ghi-v1', ngay: '2026-12-11', ghi: 15000, khoa: true}, 400);
+ const r = await ghiKeDeal(snap({}), {query: d.query, now});
+ assert.equal(r.shopee.vi, 'DU'); assert.equal(r.soGhi.ngay, homNay);
+ assert.equal(r.soGhi.ghi, 2002); assert.equal(r.soGhi.khoa, true);
+ const d2 = d1dem(cu5(), {schema: 'jayt-ke-deal-ghi-v1', ngay: homNay, ghi: 2002, khoa: true});
+ assert.equal((await ghiKeDeal(snap({}), {query: d2.query, now})).tiki.vi, 'CHAM_TRAN_GIU_CU');
+});
+test('duong mua can ghi vuot phan con lai cua ngay: khong ghi dong nao, giu ke cu', async () => {
+ const d = d1dem(cu5(), {schema: 'jayt-ke-deal-ghi-v1', ngay: homNay, ghi: 14900, khoa: false}); // con 80 dong, 50 duong mua can 150
+ let goi = 0; const r = await ghiKeDeal(snap({}), {query: d.query, now, ghiLink: async (ds, con) => { goi++; return ds.length * 3 > con ? null : new Set(ds.map(x => x.goPath)); }});
+ assert.equal(goi, 1); assert.equal(r.lazada.vi, 'CHAM_TRAN_GIU_CU');
+});
+test('doc lai trang san dung sau tong han chot, mon chua kip doc khong co gio, khong tinh la san chan', async () => {
+ const ds = Array.from({length: 6}, (_, i) => bu('tiki', i, 30, {platform: 'Tiki', sourceUrl: 'https://tiki.vn/p' + i + '.html', productId: String(i)}));
+ let doc = 0; const fetcher = async () => { doc++; await new Promise(r => setTimeout(r, 40)); return {state: 'error'}; };
+ const k = await verifyBundle({liveDealsMulti: ds}, {concurrency: 1, fetcher, now: new Date(now), hanChot: Date.now() + 60});
+ assert.ok(doc <= 3 && doc >= 1); assert.ok(k.report.chuaKip >= 3);
+ assert.ok(k.kept.every(x => x.verifiedAt === ds.find(y => y.id === x.id).verifiedAt));
 });

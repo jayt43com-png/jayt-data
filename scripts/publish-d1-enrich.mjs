@@ -26,26 +26,31 @@ async function docGoiDangChay() {
 }
 // 12/12 M2: ghi kệ deals từng sàn vào jayt_kv ke-deal:<sàn> TRƯỚC bước ghi gói, nên gói bị giữ vì một sàn hụt thì bốn sàn kia vẫn có giá mới.
 // Lỗi ở đây không chặn gói. Đếm dòng D1 đọc/ghi ra log.
-export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(), query, boFile = 'state/cloud/live-deal-verify.json', kiem = null} = {}) {
+export const DOC_LAI_MS = 3 * 60000;
+export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(), query, boFile = 'state/cloud/live-deal-verify.json', kiem = null, runId = process.env.GITHUB_RUN_ID || null, docLaiMs = DOC_LAI_MS} = {}) {
  const {ghiKeDeal, canKiemLai} = await import('../lib/ke-deal-kv.mjs');
  const TEN_SAN = {shopee: 'Shopee', lazada: 'Lazada', tiktokshop: 'TikTok', tiki: 'Tiki', cellphones: 'CellphoneS'};
  const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
  const d1 = {doc: 0, ghi: 0}, q0 = query || await moD1();
  const q = async (sql, p) => { const r = await q0(sql, p); d1.doc += Number(r?.meta?.rows_read) || 0; d1.ghi += Number(r?.meta?.rows_written) || 0; return r; };
- let bo = {}, boGia = {}, boLuc = null;
- try { const v = JSON.parse(await readFile(boFile, 'utf8')); boLuc = v.generatedAt; if (now - Date.parse(v.generatedAt) < 3 * 3600000) { bo = {...v.boIds}; boGia = {...v.boGia}; } } catch {}
+ let bo = {}, boGia = {}, boLuc = null, coKiem = false;
+ // Báo cáo kiểm phải của chính lượt này. Thiếu thì không biết món nào hết hàng: giữ kệ cũ, không ghi gì.
+ try { const v = JSON.parse(await readFile(boFile, 'utf8')); boLuc = v.generatedAt; if (v.boIds && now - Date.parse(v.generatedAt) < 3 * 3600000 && (!runId || String(v.runId) === String(runId))) { coKiem = true; bo = {...v.boIds}; boGia = {...v.boGia}; } } catch {}
+ if (!coKiem) return {ke: {}, d1, thieuKiem: true, boLuc};
  const goi = hydrateStudioBundle(JSON.parse(JSON.stringify(payload))), live = Array.isArray(bundle?.liveDealsMulti) ? [...bundle.liveDealsMulti] : [];
- // Món trên kệ chưa có giờ đọc thật trong 24 giờ: đọc lại trang sàn ngay (tối đa 60 món mỗi sàn); sàn chặn máy đọc thì món đó không lên kệ, không điền giờ.
- const thieu = canKiemLai(goi?.snapshot ?? goi, live, now); let kiemLai = 0;
- if (thieu.length) { try { const k = await (kiem || (await import('./live-deal-verify.mjs')).verifyBundle)({liveDealsMulti: thieu.map(x => ({...x, platform: TEN_SAN[x.platform] || x.platform}))}, {maxPerPlatform: 60, timeoutMs: 8000, now: new Date(now)}); for (const x of k.kept) if (x.verifiedAt === new Date(now).toISOString()) { live.push(x); kiemLai++; } Object.assign(bo, k.report.boIds); Object.assign(boGia, k.report.boGia); } catch {} }
+ // Món trên kệ chưa có giờ đọc thật trong 24 giờ: đọc lại trang sàn ngay (tối đa 60 món mỗi sàn, tổng 3 phút; chưa kịp đọc thì để vòng sau); sàn chặn máy đọc thì món đó không lên kệ, không điền giờ.
+ const thieu = canKiemLai(goi?.snapshot ?? goi, live, now); let kiemLai = 0, chuaKip = 0;
+ if (thieu.length) { try { const k = await (kiem || (await import('./live-deal-verify.mjs')).verifyBundle)({liveDealsMulti: thieu.map(x => ({...x, platform: TEN_SAN[x.platform] || x.platform}))}, {maxPerPlatform: 60, timeoutMs: 8000, now: new Date(now), hanChot: Date.now() + docLaiMs}); chuaKip = k.report.chuaKip || 0; for (const x of k.kept) if (x.verifiedAt === new Date(now).toISOString()) { live.push(x); kiemLai++; } Object.assign(bo, k.report.boIds); Object.assign(boGia, k.report.boGia); } catch {} }
  const duong = new Map();
  for (const r of [...(goi?.routes || []), ...(bundle?.routes || []), ...live.filter(x => x?.route).map(x => ({goPath: x.goPath, ...x.route}))]) if (r?.goPath && /^https:\/\//.test(String(r.aff_link || '')) && !duong.has(r.goPath)) duong.set(r.goPath, r);
- const ra = await ghiKeDeal(goi?.snapshot ?? goi, {query: q, goiCu, live, bo, boGia, now,
+ const ra = await ghiKeDeal(goi?.snapshot ?? goi, {query: q, daGhi: () => d1.ghi, goiCu, live, bo, boGia, now,
   soGia: async ds => { const cho = {shelves: [{id: 'deals', items: ds}]}; guardSnapshotStrike(cho, await readHistory(q, snapshotStrikeItems(cho).map(x => x.id), now), now); },
-  ghiLink: async ds => { const co = ds.filter(x => duong.has(x.goPath)); const can = await duongCanGhi(q, co, duong, now); if (can.length) await publishGoAliases(q, can.map(x => ({payload: JSON.stringify({goPath: x.goPath, id: x.id, platform: x.platform, name: x.title || x.name, route: duong.get(x.goPath)})})), new Date(now).toISOString(), {don: false}); return new Set(co.map(x => x.goPath)); }});
- return {ke: ra, d1, boIds: Object.keys(bo).length, boLuc, thieuGio: thieu.length, kiemLai};
+  ghiLink: async (ds, conLai) => { const co = ds.filter(x => duong.has(x.goPath)); const can = await duongCanGhi(q, co, duong, now); if (can.length * DONG_MOI_LINK > conLai) return null; if (can.length) await publishGoAliases(q, can.map(x => ({payload: JSON.stringify({goPath: x.goPath, id: x.id, platform: x.platform, name: x.title || x.name, route: duong.get(x.goPath)})})), new Date(now).toISOString(), {don: false}); return new Set(co.map(x => x.goPath)); }});
+ return {ke: ra, d1, soGhi: ra.soGhi, chuaKip, boIds: Object.keys(bo).length, boLuc, thieuGio: thieu.length, kiemLai};
 }
-export const tomKe = r => Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.an ? ' an ' + x.an : ''}${x.loiKiem ? ' go ' + x.loiKiem : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi}`;
+// resolver_links: bảng + khóa chính + chỉ mục expires_at = 3 dòng ghi mỗi đường mua.
+export const DONG_MOI_LINK = 3;
+export const tomKe = r => r.thieuKiem ? 'thieu bao cao live-deal-verify cua luot nay, giu ke cu' : Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.an ? ' an ' + x.an : ''}${x.loiKiem ? ' go ' + x.loiKiem : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi} ngay ${r.soGhi?.ghi ?? 0}${r.chuaKip ? ' chua kip ' + r.chuaKip : ''}`;
 // Đường mua đã có đúng link và còn hạn trên 3 ngày thì không ghi lại (món trên kệ chỉ sống 24 giờ).
 // publish-live-deals-multi ghi cùng khóa với tên sàn/tên món khác chữ, so cả payload thì hai bên ghi đè nhau mỗi vòng (đo 12/12: 240/467 dòng).
 export async function duongCanGhi(q, ds, duong, now) {
@@ -58,6 +63,7 @@ export async function duongCanGhi(q, ds, duong, now) {
 }
 export const KE_CU_GIO = 6;
 export const keLoi = r => Object.entries(r.ke).filter(([, x]) => x.loiKiem).map(([p, x]) => `${p} go ${x.loiKiem}`).join(', ');
+export const keTran = r => [r.thieuKiem && '::error::KE_DEAL_THIEU_KIEM', r.soGhi?.cham && '::error::KE_DEAL_CHAM_TRAN_GHI ' + r.soGhi.ghi + '/15000', r.d1.ghi > 1500 && '::error::KE_DEAL_GHI_QUA_1500 ' + r.d1.ghi + ', khoa ghi ke toi het ngay UTC'].filter(Boolean).map(x => '\n' + x).join('');
 export const keCu = r => Object.entries(r.ke).filter(([, x]) => x.tuoiGio > KE_CU_GIO).map(([p, x]) => `${p} ${x.tuoiGio} gio`).join(', ');
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
@@ -128,7 +134,7 @@ async function main() {
  // 12/12 M2: thiếu mốc gói đang chạy thì không ghi khóa (không có gì để so "không ít hơn").
  if (outFile && goiCu && !args.includes('--current-file') && !dry) {
   // Vòng mây chỉ giữ 600 ký tự cuối của log nên dòng KE_DEAL in gọn, in sau cùng.
-  let dong; try { const kq = await ghiKeTheoSan(payload, bundle, {goiCu, now: nowMs}), cu = keCu(kq), loi = keLoi(kq); dong = tomKe(kq) + (cu ? '\n::error::KE_DEAL_CU_HON_6_GIO ' + cu : '') + (loi ? '\n::error::KE_DEAL_MAY_KIEM_LOI ' + loi : ''); } catch (e) { dong = 'loi ' + String(e?.code || e?.message || e).slice(0, 120); }
+  let dong; try { const kq = await ghiKeTheoSan(payload, bundle, {goiCu, now: nowMs}), cu = keCu(kq), loi = keLoi(kq); dong = tomKe(kq) + keTran(kq) + (cu ? '\n::error::KE_DEAL_CU_HON_6_GIO ' + cu : '') + (loi ? '\n::error::KE_DEAL_MAY_KIEM_LOI ' + loi : ''); } catch (e) { dong = 'loi ' + String(e?.code || e?.message || e).slice(0, 120); }
   process.once('exit', () => console.log('KE_DEAL ' + dong));
  }
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
