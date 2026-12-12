@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {chuongTrinh, lichChuongTrinh, xepMau, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
+import {chuongTrinh, khopHaiKhoa, lichChuongTrinh, monTrangChu, xepMau, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
 import {rutTen} from '../lib/ten-gon.mjs';
 import {doAnh} from '../lib/banner-ba-mon.mjs';
 
@@ -91,4 +91,20 @@ test('khong hai tam lien nhau trung mau, ke ca vong ve dau, voi moi chuong trinh
   for (const m of [['lam', 'lam', 'cam'], ['xanh', 'lam', 'cam'], ['lam', 'cam', 'lam', 'lam'], ['lam', 'cam', 'xanh', 'lam', 'lam'], ['cam', 'cam', 'cam']]) {
     const t = xepMau([ct('xanh'), ct('noel'), ...m.map((x, i) => g('g' + i, x))]); assert.ok(dat(t), m + ' -> ' + t.map((x) => x.mau)); assert.equal(t.length, m.length + 2);
   }
+});
+test('banner khong trung mon lon va 5 mon; het mon chinh thi mon lon nhuong, khong lam trang chu thieu mon', () => {
+  const the = (x) => ({id: x.id, goPath: x.goPath}), chon = {mon_lon: {500000: the(kho[0]), 50000: null}, nam_mon: [the(kho[5])], thieu: []};
+  const goi = (uv, hist) => (cam) => dungTam(uv, {hist, histKey, doCua: () => dep, bang, cam, now: NOW});
+  const id = (t) => [...t.tam, ...t.du_phong].flatMap((x) => x.mon.map((m) => m.id)), khongGoi = () => { throw Error('khong duoc goi'); };
+  // Còn món chính khác (s1 có giá JayT ghi): trang chủ giữ nguyên.
+  const a = khopHaiKhoa(chon, goi(kho, ls(kho[0], kho[1])), khongGoi);
+  assert.equal(a.nhuong, null); assert.equal(a.t.tam[0].loai, 'chuong-trinh'); assert.ok(!id(a.t).some((x) => monTrangChu(a.chon).has(x)));
+  // Loa là món chính duy nhất: món lớn nhường.
+  const lai = {...chon, mon_lon: {500000: the(kho[8]), 50000: null}};
+  const b = khopHaiKhoa(chon, goi(kho, ls(kho[0])), (tranh) => { assert.deepEqual([...tranh], [kho[0].id]); return lai; });
+  assert.equal(b.nhuong, kho[0].id); assert.equal(b.t.tam[0].mon.find((m) => m.chinh).id, kho[0].id); assert.ok(!id(b.t).some((x) => monTrangChu(b.chon).has(x)));
+  // Nhường mà trang chủ thiếu món thì không nhường.
+  assert.equal(khopHaiKhoa(chon, goi(kho, ls(kho[0])), () => ({...lai, thieu: ['mon_lon_500000']})).nhuong, null);
+  const p = {generatedAt: new Date(NOW).toISOString(), tam: dung(kho).tam};
+  assert.match(xetBanner(p, kho, NOW, chon).join(), /trùng món với trang chủ/);
 });

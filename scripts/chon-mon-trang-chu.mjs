@@ -7,7 +7,7 @@ import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chonTrangChu, duDieuKien, histKey, KHOA_KV} from '../lib/chon-mon-trang-chu.mjs';
 import {chonBanner, doAnh, giaCu} from '../lib/banner-ba-mon.mjs';
-import {dungTam, KHOA_BANNER, nenGhi, ngayVN} from '../lib/banner-tam.mjs';
+import {dungTam, khopHaiKhoa, monTrangChu, KHOA_BANNER, nenGhi, ngayVN} from '../lib/banner-tam.mjs';
 import {loaiHang} from '../lib/loai-hang.mjs';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
@@ -78,7 +78,7 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
   }
   if (!items.length) return {ok: false, ly_do: 'KHONG_CO_DEALS', san};
   const hist = await docLichSu(query, items.filter((x) => duDieuKien(x, now)), now);
-  const out = chonTrangChu(items, hist, truoc, now, {lamLai});
+  let out = chonTrangChu(items, hist, truoc, now, {lamLai});
   // Banner mẫu 3: hỏng phần này không được làm hỏng bộ chọn trang chủ.
   let tamMoi = null, tamDu = [];
   try {
@@ -86,13 +86,16 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
     let kho = {}; if (tepAnh) try { kho = JSON.parse(await readFile(tepAnh, 'utf8')); } catch {}
     const a = await doNhieuAnh(coGia.map((x) => x.image), kho, {fetchImpl, toiDa: tepAnh || fetchImpl ? 200 : 0});
     if (tepAnh) { await mkdir(dirname(tepAnh), {recursive: true}); await writeFile(tepAnh, JSON.stringify(a.kho)); }
-    const cam = new Set(out.nam_mon.map((m) => m.id));
-    const b = chonBanner(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], cam, now, truoc: !lamLai && truoc?.ngay === out.ngay && truoc.banner_ba_mon?.v === 2 ? truoc.banner_ba_mon.bo : null});
+    const bang = JSON.parse(await readFile(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8')), bam = await docBam(query, items, now);
+    const doCua = (x) => a.kho[khoaAnh(x.image)];
+    // Hai khóa chọn trong cùng lượt: banner tránh món lớn và 5 món; hết món chính cho tấm chương trình thì món lớn nhường và chọn món khác.
+    const k = khopHaiKhoa(out, (cam) => dungTam(uv, {hist, histKey, doCua, bang, bam, cam, now, truoc: lamLai ? null : tamTruoc}), (tranh) => chonTrangChu(items, hist, truoc, now, {lamLai, tranh}));
+    out = k.chon;
+    const t = k.t; tamMoi = t.tam; tamDu = t.du_phong;
+    const b = chonBanner(uv, {hist, histKey, doCua, cam: monTrangChu(out), now, truoc: !lamLai && truoc?.ngay === out.ngay && truoc.banner_ba_mon?.v === 2 ? truoc.banner_ba_mon.bo : null});
     out.banner_ba_mon = {v: 2, bo: b.bo, du_phong: b.du_phong}; out.banner_mon = b.banner_mon;
     out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
-    const bang = JSON.parse(await readFile(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8'));
-    const t = dungTam(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], bang, bam: await docBam(query, items, now), cam, now, truoc: lamLai ? null : tamTruoc});
-    tamMoi = t.tam; tamDu = t.du_phong; out.do.tam_do = {...t.do, ghi: nenGhi(tamMoi, tamTruoc, now, tamDu)};
+    out.do.tam_do = {...t.do, nhuong: k.nhuong, ghi: nenGhi(tamMoi, tamTruoc, now, tamDu)};
   } catch (e) { out.banner_ba_mon = {v: 2, bo: null, du_phong: [], loi: String(e.message).slice(0, 80)}; out.banner_mon = []; }
   const tat = (m) => `${m.san}/${m.loai} ${m.ten} ${m.gia}<-${m.giaCu} (${m.gia_cu_can_cu})`;
   const tom = {banner: [out.banner_ba_mon.bo, ...out.banner_ba_mon.du_phong].filter(Boolean).map((b) => [b.chinh, ...b.phu].map(tat)), ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),

@@ -5,10 +5,10 @@ import {KHOA_BANNER, xetBanner} from '../lib/banner-tam.mjs';
 
 const {d1Client} = await import('./price-feed-job.mjs');
 try {
-  const rows = (await d1Client(process.env)("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANNER])).results || [];
-  let p = null; const ke = [];
-  for (const r of rows) { const j = JSON.parse(r.payload); if (r.key === KHOA_BANNER) p = j; else ke.push(...(j.items || [])); }
-  const loi = xetBanner(p, ke);
+  const rows = (await d1Client(process.env)("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key IN (?, 'trang-chu:chon')", [KHOA_BANNER])).results || [];
+  let p = null, chon = null; const ke = [];
+  for (const r of rows) { const j = JSON.parse(r.payload); if (r.key === KHOA_BANNER) p = j; else if (r.key === 'trang-chu:chon') chon = j; else ke.push(...(j.items || [])); }
+  const loi = xetBanner(p, ke, Date.now(), chon);
   console.log('BANNER_TRANG_CHU_DO', loi.length ? loi.join(' | ') : `OK ${p.tam.length} tam, ${p.tam.flatMap((t) => t.mon).length} mon`);
   if (process.argv.includes('--issue')) try {
     const gh = (a) => execFileSync('gh', a, {encoding: 'utf8'}).trim(), N = 'banner-trang-chu';
