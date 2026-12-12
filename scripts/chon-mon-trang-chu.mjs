@@ -80,7 +80,7 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
   const hist = await docLichSu(query, items.filter((x) => duDieuKien(x, now)), now);
   const out = chonTrangChu(items, hist, truoc, now, {lamLai});
   // Banner mẫu 3: hỏng phần này không được làm hỏng bộ chọn trang chủ.
-  let tamMoi = null;
+  let tamMoi = null, tamDu = [];
   try {
     const uv = items.filter((x) => duDieuKien(x, now)), coGia = uv.filter((x) => giaCu(x, hist.get(histKey(x.domain, x.id)), now));
     let kho = {}; if (tepAnh) try { kho = JSON.parse(await readFile(tepAnh, 'utf8')); } catch {}
@@ -92,14 +92,14 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
     out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
     const bang = JSON.parse(await readFile(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8'));
     const t = dungTam(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], bang, bam: await docBam(query, items, now), cam, now, truoc: lamLai ? null : tamTruoc});
-    tamMoi = t.tam; out.do.tam_do = {...t.do, ghi: nenGhi(tamMoi, tamTruoc, now)};
+    tamMoi = t.tam; tamDu = t.du_phong; out.do.tam_do = {...t.do, ghi: nenGhi(tamMoi, tamTruoc, now, tamDu)};
   } catch (e) { out.banner_ba_mon = {v: 2, bo: null, du_phong: [], loi: String(e.message).slice(0, 80)}; out.banner_mon = []; }
   const tat = (m) => `${m.san}/${m.loai} ${m.ten} ${m.gia}<-${m.giaCu} (${m.gia_cu_can_cu})`;
   const tom = {banner: [out.banner_ba_mon.bo, ...out.banner_ba_mon.du_phong].filter(Boolean).map((b) => [b.chinh, ...b.phu].map(tat)), ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),
     nam_mon: out.nam_mon.map((m) => `${m.nhu_cau}:${m.platform} ${m.priceVnd}`), hom_qua: out.hom_qua?.mon?.map((m) => `${m.trang_thai} ${m.gia_hom_qua}->${m.gia_hom_nay}`) ?? null, thieu: out.thieu};
-  tom.tam = (tamMoi || []).map((t) => `${t.chu}: ${t.mon.map(tatTam).join(' | ')}`);
+  tom.tam = [...(tamMoi || []), ...tamDu.map((t) => ({...t, chu: '(du phong) ' + t.chu}))].map((t) => `${t.chu}: ${t.mon.map(tatTam).join(' | ')}`);
   if (!dry) {
-    if (out.do.tam_do?.ghi && tamMoi?.length) await query(GHI_KV, [KHOA_BANNER, JSON.stringify({v: 1, ngay: ngayVN(now), generatedAt: new Date(now).toISOString(), tam: tamMoi}), new Date(now).toISOString(), 'chon-mon-trang-chu (M1)', new Date(now).toISOString()]);
+    if (out.do.tam_do?.ghi && tamMoi?.length) await query(GHI_KV, [KHOA_BANNER, JSON.stringify({v: 1, ngay: ngayVN(now), generatedAt: new Date(now).toISOString(), tam: tamMoi, du_phong: tamDu}), new Date(now).toISOString(), 'chon-mon-trang-chu (M1)', new Date(now).toISOString()]);
     await query(GHI_KV, [KHOA_KV, JSON.stringify(out), out.generatedAt, 'chon-mon-trang-chu (M1)', out.generatedAt]);
   }
   return {ok: true, ghi: !dry, ...tom};

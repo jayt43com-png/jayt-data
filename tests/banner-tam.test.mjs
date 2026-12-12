@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {chuongTrinh, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
+import {chuongTrinh, lichChuongTrinh, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
 import {doAnh} from '../lib/banner-ba-mon.mjs';
 
 const bang = JSON.parse(readFileSync(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8'));
 const NOW = Date.parse('2026-12-12T15:00:00Z'), gio = (n) => new Date(NOW - n * 3600e3).toISOString();
-const dep = {vien: 1, rong: .7, cao: .7, khoi: 1, canh: 900, vuong: true, cat: [.15, .15, .7, .7], kin: .9, cham: ''};
+const dep = {nen: 250, vien: 1, rong: .7, cao: .7, khoi: 1, canh: 900, vuong: true, cat: [.15, .15, .7, .7], kin: .9, cham: ''};
 const histKey = (d, id) => d + '|' + String(id).split(':').pop();
 const mk = (id, loai, them = {}) => ({id: 'x:d.vn:' + id, domain: 'd.vn', name: 'Món ' + id, loai, platform: 'Tiki', image: 'https://a/' + id, goPath: '/go/' + id, priceVnd: 100000, listingPriceVnd: 200000, observed_at: gio(1), ...them});
 const ls = (...x) => new Map(x.map((m) => [histKey(m.domain, m.id), [{price_vnd: 150000, observed_at: gio(480)}, {price_vnd: m.priceVnd, observed_at: gio(24)}]]));
@@ -18,21 +18,29 @@ test('chuong trinh theo ngay VN, ngoai mua la HOM NAY', () => {
   assert.deepEqual(['2026-12-12', '2026-12-14', '2026-12-15', '2026-12-25', '2026-12-26', '2027-01-16', '2027-02-06'].map(c), ['12.12', '12.12', 'NOEL', 'NOEL', 'HÔM NAY', 'TẾT', 'HÔM NAY']);
 });
 test('3-6 tam, tam 1 la chuong trinh, khong trung mon, mon chinh o giua, du truong', () => {
-  const {tam} = dung(kho), id = tam.flatMap((t) => t.mon.map((m) => m.id));
-  assert.equal(tam[0].loai, 'chuong-trinh'); assert.equal(tam[0].den, '2026-12-14'); assert.ok(tam.length >= 3 && tam.length <= 6);
+  const {tam} = dung(kho), hien = tam.filter((t) => !t.tu || t.tu <= '2026-12-12'), id = hien.flatMap((t) => t.mon.map((m) => m.id));
+  assert.equal(tam[0].loai, 'chuong-trinh'); assert.equal(tam[0].den, '2026-12-14'); assert.ok(hien.length >= 3 && hien.length <= 6);
   assert.equal(new Set(id).size, id.length); assert.equal(tam[0].mon[1].chinh, true); assert.equal(tam[0].mon[1].id, kho[0].id);
   for (const k of ['ten', 'gia', 'cu', 'san', 'go', 'anh', 'cat']) assert.ok(tam[0].mon[0][k], k);
   assert.ok(tam.some((t) => t.id === 'bep')); // chảo duy nhất để dành cho tấm bếp
 });
+test('chuong trinh sap toi ghi san, noi lien khong chong ngay', () => {
+  const l = (n) => lichChuongTrinh(bang.chuong_trinh, n).map((c) => [c.chu, c.tu, c.den]);
+  assert.deepEqual(l('2026-12-12'), [['12.12', '2026-12-10', '2026-12-14'], ['NOEL', '2026-12-15', '2026-12-25']]);
+  assert.deepEqual(l('2026-12-24'), [['NOEL', '2026-12-15', '2026-12-25'], ['HÔM NAY', '2026-12-26', '2027-01-15']]);
+  assert.deepEqual(l('2027-03-01'), [['HÔM NAY', '2027-03-01', null]]);
+  const {tam, du_phong} = dung([...kho, mk('s5', 'sach'), mk('s6', 'sach')]); assert.equal(tam[1].chu, 'NOEL'); assert.ok(du_phong.length >= 1);
+  const m = tam[0].mon.find((x) => x.chinh); for (const k of ['gia_cu_can_cu', 'nen_sang', 'het_hang', 'expires_at']) assert.ok(k in m, k);
+});
 test('mon het hang thi thay, doi gia thi gia moi', () => {
-  const a = dung(kho).tam, bo = a[1].mon.find((m) => m.chinh).id;
+  const a = dung(kho).tam, bo = a[2].mon.find((m) => m.chinh).id;
   const b = dung(kho.filter((x) => x.id !== bo), {truoc: {ngay: '2026-12-12', tam: a}}).tam;
   assert.ok(!JSON.stringify(b).includes(bo + '"')); assert.ok(b.length >= 3);
   const c = dung(kho.map((x) => x.id === kho[5].id ? {...x, priceVnd: 90000} : x), {truoc: {ngay: '2026-12-12', tam: a}}).tam;
   assert.equal(c.flatMap((t) => t.mon).find((m) => m.id === kho[5].id).gia, 90000);
 });
 test('nhom khach bam nhieu len truoc khi du so, it so thi giu bang', () => {
-  const thu = (bam) => dung(kho, {bam}).tam.slice(1).map((t) => t.id);
+  const thu = (bam) => dung(kho, {bam}).tam.filter((t) => t.loai !== 'chuong-trinh').map((t) => t.id);
   assert.equal(thu(new Map([['hoc', 30]]))[0], 'hoc'); assert.equal(thu(new Map([['hoc', 5]]))[0], 'sach');
 });
 test('khong bia gia cu: lich su bac gia san thi mon khong vao', () => {
