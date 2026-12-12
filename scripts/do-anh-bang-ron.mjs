@@ -45,7 +45,9 @@ export async function chay(query, {dry = false, tep = null, toiDa = 400, song = 
   const ghi = !dry && (doi || cu) && Object.keys(con).length >= anh.size * .5; // đo chưa tới nửa số ảnh thì chưa ghi, tránh gỡ nhãn vì thiếu số
   if (ghi) await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
     [KHOA_BANG_RON, JSON.stringify({v: 1, generatedAt: new Date(now).toISOString(), bam}), new Date(now).toISOString(), 'do-anh-bang-ron (M1)', new Date(now).toISOString()]);
-  return {ok: true, anh: anh.size, con_cho: viec.length, da_do: Object.keys(con).length, do_moi: moi, loi, bang_ron: bam.length, ly_do: ly, theo_san: Object.fromEntries(Object.entries(theoSan).map(([k, v]) => [k, v[0] + '/' + v[1]])), ghi};
+  // In vài ảnh bị gắn nhãn để người soát xem bằng mắt (log công khai, chỉ địa chỉ ảnh CDN của sàn).
+  const mau = [...anh.keys()].filter((u) => con[bamAnh(u)]?.b).slice(0, 60).map((u) => con[bamAnh(u)].b + ' ' + u);
+  return {ok: true, anh: anh.size, mau, con_cho: viec.length, da_do: Object.keys(con).length, do_moi: moi, loi, bang_ron: bam.length, ly_do: ly, theo_san: Object.fromEntries(Object.entries(theoSan).map(([k, v]) => [k, v[0] + '/' + v[1]])), ghi};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
