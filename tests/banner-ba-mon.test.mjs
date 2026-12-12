@@ -69,6 +69,15 @@ test('khong co mon chinh co gia JayT ghi: khong ra bo nao', () => {
   assert.equal(chonBanner([mk('tai', 'Lazada'), mk('bep', 'Tiki'), mk('tui', 'CellphoneS')], {hist: new Map(), histKey, doCua: () => dep, now: NOW}).bo, null);
 });
 
+test('banner_mon (ten truong M7): mon chinh dung dau, gia cu la gia co can cu, du truong ve anh', () => {
+  const a = mk('tai', 'CellphoneS', {listingPriceVnd: 635000}), b = mk('bep', 'Lazada'), c = mk('tui', 'Tiki');
+  const r = chonBanner([b, c, a], {hist: ls(a), histKey, doCua: () => dep, now: NOW}), m = r.banner_mon;
+  assert.deepEqual(m.map((x) => x.id), [r.bo.chinh, ...r.bo.phu].map((x) => x.id));
+  assert.equal(m[0].id, a.id); assert.equal(m[0].listingPriceVnd, 150000); // không phải 635.000 sàn ghi
+  assert.equal(m[0].can_cu.loai, 'jayt-ghi'); assert.equal(m[0].nen_sang, 255); assert.equal(m[0].chan_trong, .1); assert.equal(m[0].nhom, 'tai');
+  assert.deepEqual(chonBanner([b, c], {hist: new Map(), histKey, doCua: () => dep, now: NOW}).banner_mon, []);
+});
+
 test('trong ngay giu bo cu; mon tang gia hoac anh hong thi dung lai', () => {
   const x = ['tai', 'bep', 'tui', 'da', 'hoc', 'mac'].map((l, i) => mk(l, ['Tiki', 'Lazada', 'CellphoneS'][i % 3]));
   const opt = {hist: ls(...x), histKey, doCua: () => dep, now: NOW}, truoc = chonBanner([x[3], x[4], x[5]], opt).bo;

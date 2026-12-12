@@ -38,8 +38,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .cache/do-anh.json
-          key: banner-do-anh-v1-${{ github.run_id }}
-          restore-keys: banner-do-anh-v1-
+          key: banner-do-anh-v2-${{ github.run_id }}
+          restore-keys: banner-do-anh-v2-
       - name: Test hop dong
         run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs
       - name: Chon mon trang chu
