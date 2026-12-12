@@ -13,8 +13,9 @@ on:
         default: false
 permissions:
   contents: read
+# 12/12 TDH: chung nhom voi vong may de khong cung quet AccessTrade (lan dau an 429 khi chay cung vong may); xep hang, khong huy.
 concurrency:
-  group: san-live-shop-items
+  group: jayt-vong-du-lieu-cloud
   cancel-in-progress: false
 jobs:
   quet:

@@ -60,7 +60,7 @@ test('alias /go: chi ghi khi link moi hoac doi; khoa rieng khong phai deals:shop
 
 test('noi day: workflow chay job tren GitHub Actions co cron va cache con tro', async () => {
  const wf = await readFile(new URL('../.github/workflows/san-live-shop-items.yml', import.meta.url), 'utf8');
- assert.match(wf, /cron:/); assert.match(wf, /node scripts\/shopee-live-shop-items-job\.mjs/); assert.match(wf, /state\/live-shop-items/);
+ assert.match(wf, /cron:/); assert.match(wf, /group: jayt-vong-du-lieu-cloud\s+cancel-in-progress: false/); assert.match(wf, /node scripts\/shopee-live-shop-items-job\.mjs/); assert.match(wf, /state\/live-shop-items/);
  const allow = JSON.parse(await readFile(new URL('../config/workflow-allow.json', import.meta.url), 'utf8'));
  assert.match(JSON.stringify(allow), /san-live-shop-items\.yml/);
 });
