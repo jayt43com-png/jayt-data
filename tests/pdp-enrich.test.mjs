@@ -73,3 +73,19 @@ test('napDanhGiaTuDeal: biên - món đã có sao từ api.tiki.vn không bị �
  assert.equal(items.t1.rating.star, 4.9);
  assert.deepEqual(items.c1.specs, [1, 2]); assert.equal(items.c1.nguon.source, 'cellphones.com.vn JSON-LD'); assert.equal(items.c1.rating.count, 1);
 });
+
+// 12/12 TĐH: cổng không-tệ-hơn khi ghi pdp:<id>.
+test('khongTeHon: dương - bản mới đủ trường thì lấy bản mới', async () => {
+ const {khongTeHon} = await import('../scripts/pdp-enrich.mjs');
+ assert.deepEqual(khongTeHon({specs: [1], rating: {star: 4, count: 2}}, {specs: [2], rating: {star: 5, count: 3}}), {specs: [2], rating: {star: 5, count: 3}});
+});
+test('khongTeHon: âm - bản mới mất thông số/sao thì giữ của bản cũ, không ghi trống', async () => {
+ const {khongTeHon} = await import('../scripts/pdp-enrich.mjs');
+ const out = khongTeHon({specs: [1, 2], rating: {star: 4.5, count: 9}, sold: 30}, {specs: [], rating: null, nguon: {observed_at: 'm'}});
+ assert.deepEqual(out.specs, [1, 2]); assert.equal(out.rating.count, 9); assert.equal(out.sold, 30); assert.equal(out.nguon.observed_at, 'm');
+});
+test('khongTeHon: biên - không có bản cũ thì giữ bản mới; không có bản mới thì giữ bản cũ', async () => {
+ const {khongTeHon} = await import('../scripts/pdp-enrich.mjs');
+ assert.deepEqual(khongTeHon(undefined, {specs: [1]}), {specs: [1]});
+ assert.deepEqual(khongTeHon({specs: [1]}, undefined), {specs: [1]});
+});

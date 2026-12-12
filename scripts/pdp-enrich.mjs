@@ -93,6 +93,15 @@ export function tikiIds(url) {
 // 12/12 M3 (TĐH, CHI_THI_1212 mục B1): đánh giá thật của sàn đã có sẵn trong datafeed của món /mua (Lazada đủ, một phần Tiki/CellphoneS).
 // Món chưa có sao trong pdp:<id> thì lấy sao + số lượt từ chính dòng deal đó (không đọc thêm nguồn, không bịa): chỉ khi sao 1..5 và số lượt > 0.
 // observed_at = giờ nguồn cập nhật dòng deal, nên dòng pdp chỉ ghi lại khi nguồn đổi.
+// 12/12 TĐH: ghi pdp:<id> qua cổng không-tệ-hơn: lượt đọc mới thiếu trường (thông số, sao, đã bán...) thì giữ trường đó của bản cũ, không ghi đè trống.
+const TRUONG_GIU = ['specs', 'rating', 'sold', 'warranty', 'chinh_hang', 'gtin', 'brand'];
+const coGiaTri = x => x != null && x !== '' && !(Array.isArray(x) && !x.length) && !(typeof x === 'object' && !Array.isArray(x) && !Object.keys(x).length);
+export function khongTeHon(cu, moi) {
+  if (!cu || !moi) return moi || cu;
+  const out = {...moi};
+  for (const k of TRUONG_GIU) if (!coGiaTri(out[k]) && coGiaTri(cu[k])) out[k] = cu[k];
+  return out;
+}
 export function napDanhGiaTuDeal(mua, items) {
   const ids = [];
   for (const d of mua || []) {
@@ -164,12 +173,12 @@ async function main() {
         const ids = tikiIds(url); if (!ids) { stats.khongNguon++; continue; }
         const r = await fetch(`https://api.tiki.vn/product-detail/api/v1/products/${ids.pid}${ids.spid ? '?spid=' + ids.spid : ''}`, {headers: {'user-agent': UA, accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
         if ([403, 429].includes(r.status) || !/json/i.test(r.headers.get('content-type') || '')) { st.chan = r.status || 'trang-chan'; continue; }
-        if (r.status === 200) { const f = tikiFields(await r.json(), at); if (f) { items[it.id] = {...f, source_url: url}; st.ok++; } }
+        if (r.status === 200) { const f = tikiFields(await r.json(), at); if (f) { items[it.id] = khongTeHon(cu[it.id], {...f, source_url: url}); st.ok++; } }
         await new Promise(x => setTimeout(x, 1200));
       } else {
         const r = await fetch(url, {headers: {'user-agent': UA, accept: 'text/html'}, signal: AbortSignal.timeout(25000)});
         if ([403, 429].includes(r.status)) { st.chan = r.status; continue; }
-        if (r.status === 200) { const f = cpsFields(await r.text(), at); if (f) { items[it.id] = {...f, source_url: url}; st.ok++; } }
+        if (r.status === 200) { const f = cpsFields(await r.text(), at); if (f) { items[it.id] = khongTeHon(cu[it.id], {...f, source_url: url}); st.ok++; } }
         await new Promise(x => setTimeout(x, 500));
       }
     } catch {}
@@ -192,7 +201,8 @@ async function main() {
     // 12/12 M2 (TĐH: lịch sử giá cho pdp:<id>): chép trường lịch sử từ deals:<sàn> (publish-live-deals-multi tính từ deal_history), đọc 2 dòng.
     const ls = new Map();
     try { const r = await query(`SELECT payload FROM ${BANG} WHERE key IN ('deals:tiki', 'deals:cellphones')`, []); for (const x of r.results || []) for (const it of JSON.parse(x.payload).items || []) { const o = {}; for (const f of TRUONG_LICH_SU) if (it[f] != null) o[f] = it[f]; if (o.gia_min_30n != null) ls.set(it.id, o); } } catch {}
-    let n = 0;
+    let n = 0; const theoSan = {};
+    const sanCuaId = new Map(ke.map(it => [it.id, sanChuan(it.platform)]));
     const moiDanhGia = new Set(tuDeal); // món vừa có sao từ datafeed: ghi kể cả khi giờ nguồn không đổi
     for (const [k, v] of Object.entries(items)) {
       const cuLs = JSON.stringify(v.lich_su_gia ?? null);
@@ -201,9 +211,9 @@ async function main() {
       const payload = JSON.stringify(v);
       if (Buffer.byteLength(payload) >= 1e6) { console.log('d1: bỏ ' + k + ' payload >= 1 MB'); continue; }
       await query(`INSERT INTO ${BANG} (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at`, [KHOA(k), payload, v.nguon.observed_at, 'jayt-data/pdp-enrich ' + v.nguon.source]);
-      n++;
+      n++; const s = sanCuaId.get(k) || 'khac'; theoSan[s] = (theoSan[s] || 0) + 1;
     }
-    console.log('d1: ghi ' + n + ' dòng ' + BANG);
+    console.log('d1: ghi ' + n + ' dòng ' + BANG + ' ' + JSON.stringify(theoSan));
   }
 }
 

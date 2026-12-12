@@ -38,7 +38,7 @@ jobs:
           key: pdp-enrich-${{ github.run_id }}
           restore-keys: pdp-enrich-
       - name: Lam giau trang chi tiet (+ ghi D1 product_enrich khi bang da co)
-        run: node scripts/pdp-enrich.mjs --max-tiki 60 --max-cps 80 --write-d1
+        run: node scripts/pdp-enrich.mjs --max-tiki 200 --max-cps 150 --write-d1
       - name: Giu ket qua cho luot sau
         run: cp state/cloud-deploy/pdp-enrich.json state/cloud-deploy/pdp-enrich-truoc.json
       - uses: actions/cache/save@v4
