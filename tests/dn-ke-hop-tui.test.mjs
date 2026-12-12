@@ -75,7 +75,7 @@ test('DN-02: open_label dong bang "Mo den 23:30" ghi lai thanh khung de giao die
   assert.equal(it.open_now, undefined);
 });
 
-test('12/12 diem Foody cua quan dnq len ke thanh truong review, thieu can cu thi khong gan', () => {
+test('12/12 TDH: diem Foody cua quan dnq KHONG len ke (giao dien tu an dong diem)', () => {
  const s = snap(), url = 'https://www.foody.vn/da-nang/ezi-coffee';
  const diem = {rating_avg: 8.1, rating_scale: 10, review_count: 37, rating_source_url: url, rating_observed_at: '2026-12-10T07:00:00Z'};
  Object.assign(s.dnQuan.items[0], diem);
@@ -83,7 +83,20 @@ test('12/12 diem Foody cua quan dnq len ke thanh truong review, thieu can cu thi
  Object.assign(s.dnQuan.items[2], diem, {rating_source_url: 'https://vi-du.vn/da-nang/x'});
  ganKe(s, now);
  const tim = ten => s.shelves.flatMap(k => k.items).find(i => i.title === ten);
- assert.deepEqual(tim('EZI Coffee').review, {provider: 'FOODY', score: 8.1, scale: 10, count: 37, url, observedAt: '2026-12-10T07:00:00Z'});
+ assert.equal(tim('EZI Coffee').review, undefined); assert.equal(tim('EZI Coffee').rating_avg, undefined);
  assert.equal(tim('MiLan Milktea').review, undefined);
  assert.equal(tim('Bún Mắm Ngọc').review, undefined);
+});
+
+// 12/12 TĐH: điểm Foody không vào gói production; quán vẫn giữ ảnh, giá, giờ, nguồn.
+test('Foody scores are removed from dnQuan and both shop shelves, old items included', async () => {
+ const {ganKe: gk, boDiemFoody} = await import('../lib/dn-ke-hop-tui.mjs');
+ const rv = {provider: 'FOODY', score: 8, scale: 10, count: 157, url: 'https://www.foody.vn/da-nang/x'};
+ const snap = {dnQuan: {luc: '2026-12-12T00:00:00Z', items: [{id: 'foody:1', rating_avg: 9.2, rating_scale: 10, review_count: 224, rating_source_url: 'https://www.foody.vn/da-nang/a', review_note: 'Foody 9,2/10 từ 224 lượt đánh giá', image: 'https://x/a.jpg', price_range: {min_vnd: 20000}, expires_at: '2099-01-01T00:00:00Z', shelf: 'danang-places', name: 'Quán A', source_url: 'https://www.foody.vn/da-nang/a'}]},
+  shelves: [{id: 'danang-places', items: [{id: 'old', title: 'Quán Cũ', review: rv, review_note: 'Foody 7,6/10 từ 155 lượt đánh giá'}, {id: 'mine', title: 'Quán JayT', review: {provider: 'JAYT', score: 4}, review_note: 'Bàn rộng, giữ xe miễn phí'}]}, {id: 'danang-coffee', items: [{id: 'c', title: 'Cà phê', review: rv}]}]};
+ assert.ok(gk(snap, Date.parse('2026-12-12T12:00:00Z')) > 0);
+ const s = JSON.stringify(snap);
+ assert.ok(!/rating_avg|review_count|rating_source_url|"FOODY"|Foody \d/.test(s), s);
+ assert.match(s, /Bàn rộng, giữ xe miễn phí/); assert.match(s, /"JAYT"/); assert.match(s, /foody\.vn\/da-nang\/a/);
+ const it = {id: 'z', title: 'Z'}; assert.equal(boDiemFoody(it), it, 'item without Foody score is untouched');
 });

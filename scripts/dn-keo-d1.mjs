@@ -7,7 +7,7 @@ import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.m
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
-import {ganKe, giaTuCafe28} from '../lib/dn-ke-hop-tui.mjs';
+import {ganKe, giaTuCafe28, boDiemFoody} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 6 || !g.cua) return 'it uu dai';
@@ -53,7 +53,7 @@ async function main() {
  if (!['dnKeo', 'dnQuan', 'dnUuDaiChuoi'].includes(key)) throw new Error('key la ' + key);
  const dry = process.argv.includes('--dry-run'), raw = JSON.parse(await readFile(process.argv[2], 'utf8'));
  // dnUuDaiChuoi: dau vao la state/out/venue-promos.json, loc qua lib/dn-uu-dai-chuoi.mjs (con han, chi nhanh Da Nang, duong JayT)
- const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: raw.items} : key === 'dnUuDaiChuoi' ? (raw?.luc && Array.isArray(raw?.items) && !raw?.generated_at ? raw : (await import('../lib/dn-uu-dai-chuoi.mjs')).dnUuDaiChuoiKhoi(raw)) : raw;
+ const g = key === 'dnQuan' ? {luc: raw.luc, nguon: raw.nguon, items: (raw.items || []).map(boDiemFoody)} : key === 'dnUuDaiChuoi' ? (raw?.luc && Array.isArray(raw?.items) && !raw?.generated_at ? raw : (await import('../lib/dn-uu-dai-chuoi.mjs')).dnUuDaiChuoiKhoi(raw)) : raw;
  const loi = key === 'dnQuan' ? quanDat(g) : key === 'dnUuDaiChuoi' ? (g ? '' : 'khong co uu dai chuoi con han') : goiDat(g);
  if (loi) { console.log(JSON.stringify({status: 'HELD', key, loi})); process.exitCode = 2; return; }
  // 11/12 TĐH P0: --payload <tep>: gắn vào gói ứng viên TRƯỚC bước ghi D1 (cùng lượt), không đọc/ghi D1.

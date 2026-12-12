@@ -43,11 +43,11 @@ test('attachReviews gắn sách/quán/phim, bỏ bản quá 7 ngày, không đè
   venues: {v1: {provider: 'FOODY', score: 7.2, scale: 10, count: 142, url: 'https://www.foody.vn/da-nang/x', observedAt: OBS}},
   films: {[filmKey('Trại Giam Hạnh Phúc')]: {pct: 92, count: 87, url: 'https://moveek.com/phim/trai-giam-hanh-phuc/', observedAt: OBS}}};
  const r = attachReviews(snap, ledger, {now: NOW});
- assert.deepEqual(r, {books: 1, venues: 1, films: 1});
+ assert.deepEqual(r, {books: 1, venues: 0, films: 1}); // 12/12 TDH: diem Foody khong vao goi production
  const [b1, b2, b3] = snap.shelves[0].items;
  assert.deepEqual([b1.rating_avg, b1.review_count, b1.units_sold, b1.ratingSource.provider], [4.7, 91, 300, 'TIKI_API']);
  assert.equal(b2.rating_avg, 4.1); assert.equal(b3.rating_avg, undefined);
- assert.equal(snap.shelves[1].items[0].review.count, 142); assert.equal(snap.shelves[1].items[1].review, undefined);
+ assert.equal(snap.shelves[1].items[0].review, undefined); assert.equal(snap.shelves[1].items[1].review, undefined);
  assert.equal(snap.movieShowtimes[0].days[0].movies[0].review.pct, 92); assert.equal(snap.movieShowtimes[0].days[0].movies[1].review, undefined);
 });
 

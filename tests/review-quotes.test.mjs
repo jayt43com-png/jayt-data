@@ -64,6 +64,6 @@ test('attachReviews: gắn lời review cho sách, quán, phim; bản cũ quá 7
  assert.equal(b1.review.provider, 'TIKI');
  assert.equal(b1.review.quotes[0].stars, 5);
  assert.equal(b2.review, undefined);
- assert.equal(snap.shelves[1].items[0].review.quotes.length, 1);
+ assert.equal(snap.shelves[1].items[0].review, undefined); // 12/12 TDH: diem Foody khong vao goi production
  assert.equal(snap.movieShowtimes[0].days[0].movies[0].quotes.items[0].verdict, 'Thích');
 });
