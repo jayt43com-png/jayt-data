@@ -1,8 +1,13 @@
 // scripts/chon-mon-trang-chu.mjs (12/12 M1): chạy bộ chọn trang chủ trên mây, ghi jayt_kv 'trang-chu:chon' (bảng có sẵn, không đổi lược đồ).
 // Đọc: 5 khóa deals:<sàn> + khóa cũ + deal_history theo chỉ mục (domain, product_id) cho món đủ điều kiện. Ghi: 1 dòng.
 // Thiếu khóa deals của mọi sàn hoặc D1 lỗi: không ghi (giữ bản tốt, thoát 2). --dry-run: chỉ in số đo. --lam-lai: chọn lại bộ hôm nay khi sửa luật.
+import {createHash} from 'node:crypto';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chonTrangChu, duDieuKien, histKey, KHOA_KV} from '../lib/chon-mon-trang-chu.mjs';
+import {chonBanner, doAnh, giaCu} from '../lib/banner-ba-mon.mjs';
+import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
 export async function docLichSu(query, items, now = Date.now()) {
   const byDomain = new Map(), hist = new Map(), since = new Date(now - 120 * 86400e3).toISOString();
@@ -24,7 +29,26 @@ export async function docLichSu(query, items, now = Date.now()) {
   return hist;
 }
 
-export async function chay(query, {dry = false, now = Date.now(), lamLai = false} = {}) {
+// Đo ảnh món (nền trắng, cỡ hàng). Kết quả nhớ theo địa chỉ ảnh trong tệp đệm của GitHub Actions, không ghi D1. Chỉ tải từ CDN ảnh của sàn.
+const CDN_ANH = /^https:\/\/(?:salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|(?:[a-z0-9-]+\.)*slatic\.net|filebroker-cdn\.lazada\.vn|down-vn\.img\.susercontent\.com|p\d+-oec-[a-z]+\.ibyteimg\.com)\//;
+const GIAI_ANH = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert');
+// CDN CellphoneS phóng ảnh 600 lên 1028 (enlarge:1): đo bản không phóng để biết cỡ thật.
+export const khoaAnh = (url) => createHash('sha1').update(String(url)).digest('hex').slice(0, 16);
+export async function doNhieuAnh(urls, kho = {}, {fetchImpl = fetch, toiDa = 200, song = 6} = {}) {
+  const can = [...new Set(urls)].filter((u) => CDN_ANH.test(u)), moi = Object.fromEntries(can.map((u) => [khoaAnh(u), kho[khoaAnh(u)]]).filter(([, d]) => d));
+  const viec = can.filter((u) => !moi[khoaAnh(u)]).slice(0, toiDa); let tai = 0, loi = 0;
+  await Promise.all(Array.from({length: song}, async () => {
+    for (let u; (u = viec.shift());) try {
+      const r = await fetchImpl(u.replace('/enlarge:1/', '/enlarge:0/'), {signal: AbortSignal.timeout(15000)});
+      if (!r.ok) throw Error('HTTP_' + r.status);
+      if (Number(r.headers?.get?.('content-length') || 0) > MAX_IMAGE_BYTES) throw Error('ANH_QUA_LON');
+      moi[khoaAnh(u)] = doAnh(await decodeImage(Buffer.from(await r.arrayBuffer()), {decoder: GIAI_ANH})); tai++;
+    } catch { loi++; } // lỗi không nhớ: lượt sau thử lại
+  }));
+  return {kho: moi, tai, loi};
+}
+
+export async function chay(query, {dry = false, now = Date.now(), lamLai = false, tepAnh = null, fetchImpl} = {}) {
   const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_KV])).results || [];
   let truoc = null;
   const items = [], san = {};
@@ -38,7 +62,19 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
   if (!items.length) return {ok: false, ly_do: 'KHONG_CO_DEALS', san};
   const hist = await docLichSu(query, items.filter((x) => duDieuKien(x, now)), now);
   const out = chonTrangChu(items, hist, truoc, now, {lamLai});
-  const tom = {ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),
+  // Banner mẫu 3: hỏng phần này không được làm hỏng bộ chọn trang chủ.
+  try {
+    const uv = items.filter((x) => duDieuKien(x, now)), coGia = uv.filter((x) => giaCu(x, hist.get(histKey(x.domain, x.id)), now));
+    let kho = {}; if (tepAnh) try { kho = JSON.parse(await readFile(tepAnh, 'utf8')); } catch {}
+    const a = await doNhieuAnh(coGia.map((x) => x.image), kho, {fetchImpl, toiDa: tepAnh || fetchImpl ? 200 : 0});
+    if (tepAnh) { await mkdir(dirname(tepAnh), {recursive: true}); await writeFile(tepAnh, JSON.stringify(a.kho)); }
+    const cam = new Set(out.nam_mon.map((m) => m.id));
+    const b = chonBanner(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], cam, now, truoc: !lamLai && truoc?.ngay === out.ngay ? truoc.banner_ba_mon?.bo : null});
+    out.banner_ba_mon = {v: 1, bo: b.bo, du_phong: b.du_phong};
+    out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
+  } catch (e) { out.banner_ba_mon = {v: 1, bo: null, du_phong: [], loi: String(e.message).slice(0, 80)}; }
+  const tat = (m) => `${m.san}/${m.loai} ${m.ten} ${m.gia}<-${m.giaCu} (${m.gia_cu_can_cu})`;
+  const tom = {banner: [out.banner_ba_mon.bo, ...out.banner_ba_mon.du_phong].filter(Boolean).map((b) => [b.chinh, ...b.phu].map(tat)), ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),
     nam_mon: out.nam_mon.map((m) => `${m.nhu_cau}:${m.platform} ${m.priceVnd}`), hom_qua: out.hom_qua?.mon?.map((m) => `${m.trang_thai} ${m.gia_hom_qua}->${m.gia_hom_nay}`) ?? null, thieu: out.thieu};
   if (!dry) {
     await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
@@ -51,8 +87,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const {d1Client} = await import('./price-feed-job.mjs');
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: process.env.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f',
     CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
-  const r = await chay(query, {dry: process.argv.includes('--dry-run'), lamLai: process.argv.includes('--lam-lai')});
+  const r = await chay(query, {dry: process.argv.includes('--dry-run'), lamLai: process.argv.includes('--lam-lai'), tepAnh: process.env.TEP_DO_ANH || null});
   console.log('CHON_MON_TRANG_CHU ' + JSON.stringify(r, null, 1));
   if (!r.ok) { console.log('::error::CHON_MON_TRANG_CHU ' + r.ly_do); process.exit(2); }
+  if (!r.banner.length) console.log('::warning::BANNER_BA_MON khong du bo, trang chu giu banner du phong');
   if (r.thieu.length) console.log('::warning::CHON_MON_TRANG_CHU thieu ' + r.thieu.join(','));
 }

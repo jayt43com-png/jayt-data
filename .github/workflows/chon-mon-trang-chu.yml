@@ -32,10 +32,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: ImageMagick (do nen trang anh banner)
+        run: command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
+      - name: Nho ket qua do anh (khong ghi D1)
+        uses: actions/cache@v4
+        with:
+          path: .cache/do-anh.json
+          key: banner-do-anh-v1-${{ github.run_id }}
+          restore-keys: banner-do-anh-v1-
       - name: Test hop dong
-        run: node --test tests/chon-mon-trang-chu.test.mjs
+        run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs
       - name: Chon mon trang chu
         env:
+          TEP_DO_ANH: .cache/do-anh.json
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
           LAM_LAI: ${{ inputs.lam_lai && '--lam-lai' || '' }}
         run: set -o pipefail; node scripts/chon-mon-trang-chu.mjs $DRY $LAM_LAI | tee -a "$GITHUB_STEP_SUMMARY"
