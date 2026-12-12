@@ -10,6 +10,7 @@ import {d1Client} from './price-feed-job.mjs';
 import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {chiaShop, ganBangRon, KHOA_BANG_RON} from '../lib/anh-bang-ron.mjs';
 import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {ganSoSan} from '../lib/so-san.mjs';
 
@@ -145,6 +146,8 @@ export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok'
 export const KV_MAX_BYTES = 1000 * 1000;
 export async function publishKvDeals(query, rows, publishedAt, skip = new Set()) {
   const out = {};
+  // 13/12 M1 DS3: ảnh băng rôn do do-anh-bang-ron.mjs đo (khóa anh:bang-ron) -> imageKind='banner', /mua đặt ảnh một món lên trước. Lỗi đọc thì bỏ qua.
+  let bangRon = new Set(); try { bangRon = new Set(JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', [KHOA_BANG_RON])).results?.[0]?.payload || '{}').bam || []); } catch {}
   const nowMs = Date.parse(publishedAt), fresh = x => nowMs - Date.parse(x?.observed_at || x?.observedAt || 0) <= 86400000;
   for (const [platform, slug] of Object.entries(KV_PLATFORM)) {
     if (skip.has(platform)) { out[slug] = {status: 'HELD'}; continue; }
@@ -160,6 +163,9 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set())
       for (const x of old) if (x?.id && !have.has(x.id) && fresh(x)) { items.push(x); have.add(x.id); merged++; }
     }
     items.sort((a, b) => (Number(b.discountRate) || 0) - (Number(a.discountRate) || 0));
+    // 13/12 M1: trong cùng bậc 5% chia đều theo shop (Shopee 3 shop từng chiếm 160/204 món đầu); không đổi số món.
+    items.splice(0, items.length, ...chiaShop(items));
+    const nhanBangRon = ganBangRon(items, bangRon);
     let payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, items});
     let bytes = Buffer.byteLength(payload), compact = false;
     // Quá 1 MB: không bỏ món nào; coupons_applicable (≈2,4 KB/món) đổi thành coupon_ids, chi tiết mã đọc ở khóa ma:<sàn> (M2). best_coupon giữ nguyên.
@@ -171,7 +177,7 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set())
     if (bytes > KV_MAX_BYTES) { out[slug] = {status: 'TOO_LARGE_KEPT_OLD', count: items.length, bytes, before: old.length}; continue; }
     await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
       [key, payload, publishedAt, 'publish-live-deals-multi', new Date().toISOString()]);
-    out[slug] = {status: 'WRITTEN', before: old.length, after: items.length, merged, bytes, compact};
+    out[slug] = {status: 'WRITTEN', before: old.length, after: items.length, merged, bytes, compact, bang_ron: items.filter(x => x.imageKind === 'banner').length, nhan_moi: nhanBangRon};
   }
   return out;
 }

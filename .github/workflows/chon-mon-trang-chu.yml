@@ -23,7 +23,7 @@ permissions:
 jobs:
   chon:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 16
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
@@ -32,8 +32,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: ImageMagick (do nen trang anh banner)
-        run: command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null)
+      - name: ImageMagick (do nen trang anh banner) + tesseract (doc chu anh bang ron)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick tesseract-ocr tesseract-ocr-vie >/dev/null
       - name: Nho ket qua do anh (khong ghi D1)
         uses: actions/cache@v4
         with:
@@ -41,7 +41,19 @@ jobs:
           key: banner-do-anh-v3-${{ github.run_id }}
           restore-keys: banner-do-anh-v3-
       - name: Test hop dong
-        run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs tests/banner-tam.test.mjs tests/anh-mon.test.mjs
+        run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs tests/banner-tam.test.mjs tests/anh-mon.test.mjs tests/anh-bang-ron.test.mjs
+      - name: Nho ket qua do anh bang ron (khong ghi D1)
+        uses: actions/cache@v4
+        with:
+          path: .cache/bang-ron.json
+          key: bang-ron-v1-${{ github.run_id }}
+          restore-keys: bang-ron-v1-
+      - name: Anh bang ron (DS3, khoa anh:bang-ron cho kv-deals-refresh)
+        continue-on-error: true
+        env:
+          TEP_BANG_RON: .cache/bang-ron.json
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/do-anh-bang-ron.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Chon mon trang chu
         env:
           TEP_DO_ANH: .cache/do-anh.json
