@@ -215,8 +215,13 @@ function logRowsRead(env, sql, result) {
 
 // Fixed endpoint, no redirects; retry transient failures at most twice.
 // Shape of the failure line: the first 70 characters of the SQL (whitespace folded), its length, bind count, serialized bind bytes and D1's error codes.
-export function d1StatementFailure(sql, params = [], failure, status, codes, attempt) {
- return {sql: String(sql).replace(/\s+/g, ' ').slice(0, 70), sql_length: String(sql).length, binds: params.length, bind_bytes: Buffer.byteLength(JSON.stringify(params)), failure, http_status: status, codes, attempt};
+// 12/12 M2: kèm lý do, chỉ lấy mã RAISE chữ hoa, tên cột của ràng buộc hoặc câu lỗi cố định của SQLite; không in giá trị.
+export function d1LyDo(errors) {
+ const t = (Array.isArray(errors) ? errors : []).map(e => String(e?.message ?? '')).join(' ');
+ return t.match(/\b(?:UNIQUE|CHECK|NOT NULL|FOREIGN KEY) constraint failed(?:: [\w.]+(?:, [\w.]+)*)?|too many SQL variables|\bFEED_[A-Z_]+|\bSQLITE_[A-Z_]+/)?.[0].slice(0, 120) ?? null;
+}
+export function d1StatementFailure(sql, params = [], failure, status, codes, attempt, why = null) {
+ return {...(why ? {why} : {}), sql: String(sql).replace(/\s+/g, ' ').slice(0, 70), sql_length: String(sql).length, binds: params.length, bind_bytes: Buffer.byteLength(JSON.stringify(params)), failure, http_status: status, codes, attempt};
 }
 /* 01/12: gói snapshot 5,6 MB ghi qua mạng chậm bị quá 30 s ba lần → dữ liệu khách thấy kẹt bản cũ. Trần thời gian theo cỡ gói: 30 s + 1 s mỗi 40 KB, tối đa 240 s. */
 export function d1TimeoutFor(sql, params = [], base = 30000) {
@@ -251,7 +256,7 @@ export function d1Client(env, fetchImpl = (...args) => globalThis.fetch(...args)
    // 10/12 M2: a dropped connection (TRANSPORT, no HTTP status) held coupon-shopee 3 runs; retry it like a timeout.
    if (attempt === 3 || !(failure === 'TIMEOUT' || failure === 'TRANSPORT' || status === 429 || status >= 500)) {
     // 14/11: say WHICH statement failed (head of the SQL, sizes, D1 error codes); never the bound values or row data.
-    console.error('D1_STATEMENT_FAILED ' + JSON.stringify(d1StatementFailure(sql, params, failure, status, codes, attempt)));
+    console.error('D1_STATEMENT_FAILED ' + JSON.stringify(d1StatementFailure(sql, params, failure, status, codes, attempt, d1LyDo(body?.errors))));
     throw error;
    }
    await sleep((failure === 'TRANSPORT' ? 1500 : 250) * attempt);

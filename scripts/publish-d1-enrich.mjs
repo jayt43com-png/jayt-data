@@ -3,7 +3,7 @@
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
-import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
+import {snapshotTooLarge, fitSnapshotBudget, doCoGoi, SNAPSHOT_MAX_BYTES, CHUA_CHO} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
@@ -141,10 +141,11 @@ async function main() {
  let fit = fitSnapshotBudget(payload);
  let text = JSON.stringify(payload);
  // 11/12 TĐH: cắt chi tiết rồi vẫn vượt 3 MiB thì KHÔNG chặn cả gói: hoãn phần deal-có-mã vừa thêm (không bỏ món đang có), log deferred, mở Issue goi-day.
- if (snapshotTooLarge(text) && couponDeals.ids?.length) {
+ const tranThem = SNAPSHOT_MAX_BYTES - CHUA_CHO;
+ if (snapshotTooLarge(text, tranThem) && couponDeals.ids?.length) {
   const shelf = (snap.shelves || []).find(s => s?.id === 'deals');
   couponDeals.bytesWith = Buffer.byteLength(text); couponDeals.fitWith = fit.steps;
-  const h = hoanDealCoMa(shelf, couponDeals.ids, goiCu || {}, () => !snapshotTooLarge(JSON.stringify(payload)));
+  const h = hoanDealCoMa(shelf, couponDeals.ids, goiCu || {}, () => !snapshotTooLarge(JSON.stringify(payload), tranThem));
   couponDeals.deferred = h.hoan; couponDeals.giuChoMoc = h.can; couponDeals.added = h.giu; delete couponDeals.ids;
   fit = fitSnapshotBudget(payload); text = JSON.stringify(payload);
   if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm (giữ ${couponDeals.added} cho đủ mốc); gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
@@ -152,6 +153,8 @@ async function main() {
  if (couponDeals.ids) delete couponDeals.ids;
  const couponBy = {};
  for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
+ const coGoi = doCoGoi(payload);
+ process.once('exit', () => console.error(coGoi.dong));
  const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt, buSan};
  if (outFile) {
   if (Buffer.byteLength(text) > MAX_PAYLOAD || snapshotTooLarge(text)) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }

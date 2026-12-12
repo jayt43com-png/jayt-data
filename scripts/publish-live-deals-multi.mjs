@@ -79,10 +79,11 @@ async function readHistory(query, rows, now = Date.now()) {
   return hist;
 }
 // 12/12 M2: ghi dòng đổi giá Shopee/Lazada/TikTok vào deal_history (bảng có sẵn, chỉ khi giá đổi). Lỗi thì bỏ qua, không chặn lượt.
-async function ghiLichSu(query, rows, hist, publishedAt) {
+export async function ghiLichSu(query, rows, hist, publishedAt) {
   const moi = dongLichSuMoi(rows, hist, histKey, publishedAt);
-  for (let i = 0; i < moi.length; i += 20) {
-    const chunk = moi.slice(i, i + 20);
+  // D1 nhận tối đa 100 tham số mỗi câu: 6 cột x 16 dòng = 96 (20 dòng = 120 thì bị từ chối, mã 7500).
+  for (let i = 0; i < moi.length; i += 16) {
+    const chunk = moi.slice(i, i + 16);
     await query('INSERT INTO deal_history (domain, product_id, price_vnd, discount_rate, observed_at, run_id) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?, ?)').join(', '), chunk.flat());
   }
   return moi.length;
