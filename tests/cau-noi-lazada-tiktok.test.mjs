@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
-import {lazadaDeals, tiktokDeals, docTiktok, keHoachTiktok, chay} from '../scripts/cau-noi-lazada-tiktok.mjs';
+import {lazadaDeals, tiktokDeals, docTiktok, keHoachTiktok, chay, sanCanChay} from '../scripts/cau-noi-lazada-tiktok.mjs';
+import {readFileSync} from 'node:fs';
 import {sanCu} from '../scripts/kv-deals-refresh.mjs';
 
 const NOW = Date.parse('2026-12-12T06:30:00Z'), gio = h => new Date(NOW - h * 3600000).toISOString();
@@ -74,4 +75,24 @@ test('kv-deals-refresh: ca that 12/12 - Lazada, TikTok dung 15 gio thi bao loi, 
  const r = sanCu(rows, NOW);
  assert.deepEqual(r.cu.map(x => [x.san, x.gio]), [['Lazada', 15], ['TikTok', 15]]); assert.equal(r.moi.CellphoneS, gio(2));
  assert.deepEqual(sanCu(rows.filter(x => x.platform !== 'Shopee'), NOW).cu[0], {san: 'Shopee', moi_nhat: null, gio: null}, 'san khong con mon nao cung la loi');
+});
+
+test('B7: TikTok bi 429 (doc 0 dong) thi D1 giu nguyen mon cu, bao so mon con han; luot rieng mot san khong dung san kia', async () => {
+ const m = mo();
+ await chay({query: m.query, lazada: lazadaDeals([lz(1, 10)], NOW), tiktok: tiktokDeals([tt(1), tt(2)], NOW), now: NOW});
+ const doc = async () => JSON.stringify((await m.query('SELECT id, observed_at, payload FROM live_deals_multi ORDER BY id')).results);
+ const truoc = await doc();
+ const feed = await docTiktok({token: 'x', keHoach: [{loai: 'ban_chay', tk: '', trang: 5}], pauseMs: 0, fetchImpl: async () => ({status: 429})});
+ assert.deepEqual([feed.goi, feed.dung, feed.rows.length], [1, 'http_429', 0]);
+ const r = await chay({query: m.query, lazada: null, tiktok: tiktokDeals(feed.rows, NOW), now: NOW + 3600000});
+ assert.equal(await doc(), truoc);
+ assert.equal(r.TikTok.conHan, 2); assert.equal(r.Lazada, undefined);
+ assert.equal((await chay({query: m.query, lazada: null, tiktok: [], now: NOW + 25 * 3600000})).TikTok.conHan, 0);
+});
+
+test('B7: hai may goi AccessTrade TikTok v2 theo lich phai cung mot hang doi; --san sai thi bao loi', () => {
+ for (const f of ['cau-noi-lazada-tiktok', 'tiktok-deep-deals-cloud']) assert.match(readFileSync(`.github/workflows/${f}.yml`, 'utf8'), /group: accesstrade-tiktok-v2\s+cancel-in-progress: false/);
+ assert.deepEqual(sanCanChay(['--san', 'lazada']), {lazada: true, tiktok: false});
+ assert.deepEqual(sanCanChay([]), {lazada: true, tiktok: true});
+ assert.throws(() => sanCanChay(['--san', 'shopee']));
 });

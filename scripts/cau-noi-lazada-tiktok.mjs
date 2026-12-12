@@ -94,6 +94,7 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2})
 export async function chay({query, lazada, tiktok, now = Date.now(), write = true}) {
  const out = {};
  for (const [platform, deals, target] of [['Lazada', lazada, LAZADA_TARGET], ['TikTok', tiktok, TIKTOK_TARGET]]) {
+  if (!deals) continue; // lượt này không chạy sàn đó
   const cu = (await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = ?', [platform])).results || [];
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
   const moiNhat = list => list.map(x => x.observed_at).filter(Boolean).sort().at(-1) || null;
@@ -105,9 +106,18 @@ export async function chay({query, lazada, tiktok, now = Date.now(), write = tru
   }
   // Báo Worker bỏ bản nhớ đệm cũ (cùng cách gom-deal).
   if (write && dong.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(now).toISOString()]);
-  out[platform] = {...so, ghi: write ? dong.length : 0, truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
+  // Số món còn hạn 24 giờ ở D1: nguồn bị chặn thì đây là bản tốt đang giữ cho khách.
+  const conHan = new Set([...cu, ...dong].filter(x => now - Date.parse(x.observed_at) <= MAX_AGE_MS).map(x => x.id)).size;
+  out[platform] = {...so, conHan, ghi: write ? dong.length : 0, truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
  }
  return out;
+}
+
+/** --san lazada | tiktok: chỉ chạy một sàn; không ghi thì chạy cả hai. */
+export function sanCanChay(argv) {
+ const i = argv.indexOf('--san'), san = i < 0 ? 'ca-hai' : argv[i + 1];
+ if (!['ca-hai', 'lazada', 'tiktok'].includes(san)) throw new Error('--san phai la lazada hoac tiktok');
+ return {lazada: san !== 'tiktok', tiktok: san !== 'lazada'};
 }
 
 if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
@@ -116,11 +126,12 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
  const databaseId = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
  try {
-  const lz = await loadLazadaPortalCandidates({now, directory: 'state/inbox/lazada-affiliate'});
+  const can = sanCanChay(process.argv);
+  const lz = can.lazada ? await loadLazadaPortalCandidates({now, directory: 'state/inbox/lazada-affiliate'}) : [];
   const token = process.env.ACCESSTRADE_API_TOKEN || '';
-  const tt = token ? await docTiktok({token, keHoach: keHoachTiktok({now, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
-  const res = await chay({query, lazada: lazadaDeals(lz, now), tiktok: tiktokDeals(tt.rows, Date.now()), now: Date.now(), write});
+  const tt = can.tiktok && token ? await docTiktok({token, keHoach: keHoachTiktok({now, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
+  const res = await chay({query, lazada: can.lazada ? lazadaDeals(lz, now) : null, tiktok: can.tiktok ? tiktokDeals(tt.rows, Date.now()) : null, now: Date.now(), write});
   console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
-  if (!tt.rows.length) { console.log('::error::TikTok doc 0 dong: ' + tt.dung); process.exitCode = 2; }
+  if (can.tiktok && !tt.rows.length) { console.log('::error::TikTok doc 0 dong: ' + tt.dung + '; D1 giu ' + res.TikTok.conHan + ' mon con han 24 gio'); process.exitCode = 2; }
  } catch (e) { console.error('cau-noi FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
 }

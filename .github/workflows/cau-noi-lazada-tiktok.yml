@@ -17,7 +17,30 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  noi:
+  lazada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/cau-noi-lazada-tiktok.test.mjs
+      - name: Noi Lazada vao live_deals_multi
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs --san lazada $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+
+  tiktok:
+    # 12/12 M1 (B7): AccessTrade v2 chi chiu mot may goi mot luc. Luot 48960661063 bi 429 vi trung gio tiktok-deep-deals-cloud.
+    # Cung nhom thi xep hang, khong goi chong.
+    concurrency:
+      group: accesstrade-tiktok-v2
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
@@ -31,7 +54,7 @@ jobs:
           node-version: '24'
       - name: Test hop dong
         run: node --test tests/cau-noi-lazada-tiktok.test.mjs
-      - name: Noi Lazada, TikTok vao live_deals_multi
+      - name: Noi TikTok vao live_deals_multi
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs --san tiktok $DRY | tee -a "$GITHUB_STEP_SUMMARY"

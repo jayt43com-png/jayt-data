@@ -24,6 +24,10 @@ concurrency:
 
 jobs:
   scan:
+    # 12/12 M1 (B7): xep hang voi cau-noi-lazada-tiktok, khong goi chong AccessTrade v2
+    concurrency:
+      group: accesstrade-tiktok-v2
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
 
