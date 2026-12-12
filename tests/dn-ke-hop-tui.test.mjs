@@ -74,3 +74,16 @@ test('DN-02: open_label dong bang "Mo den 23:30" ghi lai thanh khung de giao die
   assert.equal(it.open_label, '06:30 - 23:30');
   assert.equal(it.open_now, undefined);
 });
+
+test('12/12 diem Foody cua quan dnq len ke thanh truong review, thieu can cu thi khong gan', () => {
+ const s = snap(), url = 'https://www.foody.vn/da-nang/ezi-coffee';
+ const diem = {rating_avg: 8.1, rating_scale: 10, review_count: 37, rating_source_url: url, rating_observed_at: '2026-12-10T07:00:00Z'};
+ Object.assign(s.dnQuan.items[0], diem);
+ Object.assign(s.dnQuan.items[1], diem, {review_count: 0});
+ Object.assign(s.dnQuan.items[2], diem, {rating_source_url: 'https://vi-du.vn/da-nang/x'});
+ ganKe(s, now);
+ const tim = ten => s.shelves.flatMap(k => k.items).find(i => i.title === ten);
+ assert.deepEqual(tim('EZI Coffee').review, {provider: 'FOODY', score: 8.1, scale: 10, count: 37, url, observedAt: '2026-12-10T07:00:00Z'});
+ assert.equal(tim('MiLan Milktea').review, undefined);
+ assert.equal(tim('Bún Mắm Ngọc').review, undefined);
+});
