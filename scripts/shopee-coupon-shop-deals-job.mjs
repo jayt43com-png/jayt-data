@@ -91,10 +91,11 @@ export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate =
   const list = byShop.get(sid);
   if (!list) continue;
   funnel.in_code_shop++;
-  const listPrice = int(x?.price), sale = int(x?.discount);
-  if (!(listPrice > 0 && sale > 0 && sale < listPrice)) continue;
+  // 12/12 M2 (code_ok 0/320): datafeed Shopee ghi price = giá bán, discount = % sàn khai (như src/gom-deal.js), không có giá gốc.
+  // Trước đọc discount là giá bán -> sale = 45 (đồng), không mã shop nào đủ đơn tối thiểu. Không tự dựng giá gốc từ %.
+  const sale = int(x?.price), rate = int(x?.discount);
+  if (!(sale > 0 && rate > 0 && rate < 100)) continue;
   funnel.price_ok++;
-  const rate = Math.round((listPrice - sale) * 100 / listPrice);
   if (rate < minRate) continue;
   funnel.rate_ok++;
   if (!ids || ids.shop !== sid) continue;
@@ -109,12 +110,12 @@ export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate =
   out.push({
    domain: 'shopee.vn', product_id: String(x.product_id ?? itemId), product_url: productUrl,
    name: String(x.name || '').trim(), category: x.cate || null,
-   price_vnd: sale, listing_price_vnd: listPrice, discount_rate: rate,
+   price_vnd: sale, listing_price_vnd: null, discount_rate: rate, sale_pct_declared: rate, declaredSalePct: rate,
    campaign: 'shopee', promotion: x.promotion ?? null, image: x.image || null,
    affiliate_url: x.aff_link || null, shop_name: x.shop_name || null, shop_id: sid,
    source_updated_at: x.update_time ? new Date(x.update_time).toISOString() : nowIso,
-   observed_at: nowIso, listingPrice: listPrice, salePrice: sale,
-   discountEvidence: {basis: 'SOURCE_DECLARED', source_kind: 'ACCESSTRADE_DATAFEED', source_url: productUrl, price_vnd: sale, listing_price_vnd: listPrice, observedAt: nowIso},
+   observed_at: nowIso, salePrice: sale,
+   discountEvidence: {basis: 'SOURCE_DECLARED', source_kind: 'ACCESSTRADE_DATAFEED', source_url: productUrl, price_vnd: sale, declared_pct: rate, observedAt: nowIso},
    discountEvidenceState: {status: 'AVAILABLE', reason: null},
    coupon_hint: {...best, price_after_coupon: sale - best.save_vnd},
    id: 'shopee:' + itemId, platform: 'shopee', fixtureOnly: false, source_job: 'shopee-coupon-shop-deals'
