@@ -3,7 +3,16 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {pickGates, LASTGOOD_MAX_MS} from '../scripts/shopee-coupon-shop-deals-job.mjs';
-import {p0Alerts, alertBody} from '../scripts/cloud-job-alert.mjs';
+import {p0Alerts, alertBody, snapshotAlert} from '../scripts/cloud-job-alert.mjs';
+
+test('bao dong goi production: cu hon 6 gio la P0; dung 6 gio chua; khong doc duoc thi khong bia', () => {
+ const t = Date.parse('2026-12-12T04:00:00Z');
+ const a = snapshotAlert('2026-12-11T15:23:43.045Z', t);
+ assert.equal(a.job, 'goi-production'); assert.equal(a.ageH, 12.6);
+ assert.match(alertBody([a]), /Gói production cũ 12.6 giờ/);
+ assert.equal(snapshotAlert(new Date(t - 6 * 3600000).toISOString(), t), null);
+ assert.equal(snapshotAlert(null, t), null); assert.equal(snapshotAlert('x', t), null);
+});
 
 const now = Date.parse('2026-12-12T03:00:00Z');
 const code = (shop, c, exp = '2026-12-31T00:00:00Z') => ({shop_id: shop, code: c, expires_at: exp});

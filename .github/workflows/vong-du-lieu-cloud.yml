@@ -205,7 +205,8 @@ jobs:
       # 12/12 M1 (TĐH luật 19): coupon-shopee hỏng 3 lượt liền (502) mà không ai được báo. Job P0 hỏng >= 2 lượt liền -> Issue nhãn nguon-p0; lành lại thì tự đóng.
       - name: P0 source alert (consecutiveFailures >= 2)
         id: p0alert
-        if: always() && steps.cand.outcome != 'skipped'
+        # Chạy cả khi Build bị bỏ qua (ngân sách D1 chặn): đó chính là lúc gói production cũ dần.
+        if: always()
         working-directory: v2/jayt-data
         env:
           GH_TOKEN: ${{ github.token }}
