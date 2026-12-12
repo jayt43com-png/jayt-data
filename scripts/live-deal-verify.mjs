@@ -175,7 +175,10 @@ export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 
   for (const [p, ks] of Object.entries(lyDo)) for (const [k, n] of Object.entries(ks)) { per[p].bo += n; per[p].lyDo[k] = (per[p].lyDo[k] || 0) + n; }
   const verdicts = reasons ? {verdicts: Object.fromEntries(Object.values(results).flat().map((x) => [x.id, x.j]))} : {};
   if (reasons) return {kept: daSoat, report: {perPlatform: per, ...verdicts}}; // may kiem nhanh chi xet mon doc duoc trang
-  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per}};
+  // 12/12 M2: id món đọc trang thấy hết bán/hết hàng/tăng giá/đổi giá gốc, để kệ theo sàn (lib/ke-deal-kv.mjs) không giữ lại món hỏng cho đủ số.
+  const con = new Set(daSoat.map((d) => d.id));
+  const boIds = Object.fromEntries(Object.values(results).flat().filter((x) => DROP.has(x.j.verdict) && !con.has(x.id)).map((x) => [x.id, x.j.verdict]));
+  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per, boIds}};
 }
 
 async function main() {

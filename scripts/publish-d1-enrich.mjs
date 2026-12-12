@@ -16,12 +16,32 @@ import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiv
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
-async function docGoiDangChay() {
+async function moD1() {
  const {d1Client} = await import('./price-feed-job.mjs');
  const databaseId = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
- const q = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
- return ((await q('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
+ return d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
 }
+async function docGoiDangChay() {
+ return ((await (await moD1())('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
+}
+// 12/12 M2: ghi kệ deals từng sàn vào jayt_kv ke-deal:<sàn> TRƯỚC bước ghi gói, nên gói bị giữ vì một sàn hụt thì bốn sàn kia vẫn có giá mới.
+// Lỗi ở đây không chặn gói. Đếm dòng D1 đọc/ghi ra log.
+export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(), query, boFile = 'state/cloud/live-deal-verify.json'} = {}) {
+ const {ghiKeDeal} = await import('../lib/ke-deal-kv.mjs');
+ const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
+ const d1 = {doc: 0, ghi: 0}, q0 = query || await moD1();
+ const q = async (sql, p) => { const r = await q0(sql, p); d1.doc += Number(r?.meta?.rows_read) || 0; d1.ghi += Number(r?.meta?.rows_written) || 0; return r; };
+ let bo = {}, boLuc = null;
+ try { const v = JSON.parse(await readFile(boFile, 'utf8')); boLuc = v.generatedAt; if (now - Date.parse(v.generatedAt) < 3 * 3600000) bo = v.boIds || {}; } catch {}
+ const goi = hydrateStudioBundle(JSON.parse(JSON.stringify(payload))), live = Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti : [];
+ const duong = new Map();
+ for (const r of [...(goi?.routes || []), ...(bundle?.routes || []), ...live.filter(x => x?.route).map(x => ({goPath: x.goPath, ...x.route}))]) if (r?.goPath && /^https:\/\//.test(String(r.aff_link || '')) && !duong.has(r.goPath)) duong.set(r.goPath, r);
+ const ra = await ghiKeDeal(goi?.snapshot ?? goi, {query: q, goiCu, live, bo, now,
+  soGia: async ds => { const cho = {shelves: [{id: 'deals', items: ds}]}; guardSnapshotStrike(cho, await readHistory(q, snapshotStrikeItems(cho).map(x => x.id), now), now); },
+  ghiLink: async ds => { const co = ds.filter(x => duong.has(x.goPath)); await publishGoAliases(q, co.map(x => ({payload: JSON.stringify({goPath: x.goPath, id: x.id, platform: x.platform, name: x.title || x.name, route: duong.get(x.goPath)})})), new Date(now).toISOString(), {don: false}); return new Set(co.map(x => x.goPath)); }});
+ return {ke: ra, d1, boIds: Object.keys(bo).length, boLuc};
+}
+export const tomKe = r => Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.goHong ? ' go ' + x.goHong : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi}`;
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
@@ -51,12 +71,12 @@ async function main() {
  const couponDeals = appendCouponDeals(snap, bundle.snapshot ?? bundle, {now: nowMs, liveDealsMulti: bundle.liveDealsMulti});
  r.items += couponDeals.added;
  // 12/12 M2: chỉ ở lượt gắn TRƯỚC khi ghi (--out): sàn hụt so với gói đang chạy thì bù bằng món vừa kiểm. Đọc 1 dòng D1; đọc lỗi thì bỏ qua, cổng ghi vẫn giữ.
- let buSan = null;
+ let buSan = null, goiCu = null;
  if (outFile) {
   try {
    const cf = args.indexOf('--current-file');
    const cur = cf > 0 ? await readFile(args[cf + 1], 'utf8') : await docGoiDangChay();
-   if (cur) { buSan = fillShortPlatforms(snap, snapshotStats(JSON.parse(cur)).deals, bundle.liveDealsMulti); r.items += buSan.added; }
+   if (cur) { goiCu = snapshotStats(JSON.parse(cur)).deals; buSan = fillShortPlatforms(snap, goiCu, bundle.liveDealsMulti); r.items += buSan.added; }
   } catch (e) { buSan = {error: String(e?.code || e?.name || 'ERR')}; }
  }
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
@@ -88,6 +108,12 @@ async function main() {
  if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
  r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
+ // 12/12 M2: thiếu mốc gói đang chạy thì không ghi khóa (không có gì để so "không ít hơn").
+ if (outFile && goiCu && !args.includes('--current-file') && !dry) {
+  // Vòng mây chỉ giữ 600 ký tự cuối của log nên dòng KE_DEAL in gọn, in sau cùng.
+  let dong; try { dong = tomKe(await ghiKeTheoSan(payload, bundle, {goiCu, now: nowMs})); } catch (e) { dong = 'loi ' + String(e?.code || e?.message || e).slice(0, 120); }
+  process.once('exit', () => console.log('KE_DEAL ' + dong));
+ }
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
  let fit = fitSnapshotBudget(payload);
  let text = JSON.stringify(payload);
@@ -124,4 +150,4 @@ async function main() {
  }
  console.log(JSON.stringify({status: changed === 0 ? 'SKIPPED_NEWER' : 'PUBLISHED', changes: Number.isFinite(changed) ? changed : null, ...info}));
 }
-main().catch(e => { console.error('publish-d1-enrich FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); });
+if (process.argv[1]?.endsWith('publish-d1-enrich.mjs')) main().catch(e => { console.error('publish-d1-enrich FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); });
