@@ -27,6 +27,25 @@ export async function lottePosters(fetchImpl = globalThis.fetch) {
  return map;
 }
 
+// 12/12 M5: rap khong dang anh (Starlight) dung anh cung phim cua rap khac. Trung ten, hoac ten ngan la phan dau cua ten dai ("Me Min" / "Me Min: Giao keo voi quy").
+export function posterByTitle(map, title) {
+ const key = fold(title); if (map.has(key)) return map.get(key);
+ if (key.length < 6) return undefined;
+ const hits = new Set([...map].filter(([name]) => name.length >= 6 && (name.startsWith(key + ' ') || key.startsWith(name + ' '))).map(([, url]) => url));
+ return hits.size === 1 ? [...hits][0] : undefined;
+}
+// 12/12 M5: chi dua anh vao snapshot khi trang that tra duoc tep (Worker doc nhanh anh-phim). Chua tra duoc thi bo truong poster, khach khong thay anh vo.
+export async function dropUnservedPosters(data, {site = 'https://jayt43.com', fetchImpl = globalThis.fetch} = {}) {
+ const ok = new Map(), stats = {served: 0, dropped: 0};
+ for (const cinema of data?.cinemas ?? []) for (const day of cinema.days ?? []) for (const movie of day.movies ?? []) {
+  const src = movie.poster?.src; if (!src) continue;
+  if (!ok.has(src)) ok.set(src, await fetchImpl(site + src, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(15000)}).then(async r => { await r.body?.cancel?.(); return r.status === 200 && /^image\//.test(r.headers.get('content-type') ?? ''); }, () => false));
+  if (!ok.get(src)) delete movie.poster;
+ }
+ for (const good of ok.values()) stats[good ? 'served' : 'dropped']++;
+ return stats;
+}
+
 function magick(args, input) {
  return new Promise((resolve, reject) => {
   const child = spawn(process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert'), args, {windowsHide: true}), chunks = [];
@@ -49,11 +68,13 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
  const byName = lotte ?? await lottePosters(fetchImpl).catch(() => new Map());
  const ledger = await json(path(LEDGER)).catch(() => ({schema: 'jayt-movie-poster-ledger-v1', records: []}));
  const records = new Map(ledger.records.map(row => [row.source_image, row]));
+ const own = new Map();
+ for (const cinema of data.cinemas ?? []) for (const day of cinema.days ?? []) for (const movie of day.movies ?? []) if (posterHost(movie.poster_url) && !own.has(fold(movie.title))) own.set(fold(movie.title), movie.poster_url);
  const stats = {movies: 0, with_poster: 0, downloaded: 0, cached: 0, failed: 0, no_source: 0}, seen = new Set();
  await mkdir(path(DIR), {recursive: true});
  for (const cinema of data.cinemas ?? []) for (const day of cinema.days ?? []) for (const movie of day.movies ?? []) {
   stats.movies++;
-  const source = [movie.poster_url, byName.get(fold(movie.title))].find(value => posterHost(value));
+  const source = [movie.poster_url, byName.get(fold(movie.title)), posterByTitle(own, movie.title)].find(value => posterHost(value));
   if (!source) { stats.no_source++; delete movie.poster; continue; }
   let record = records.get(source);
   // 01/12: poster hien 96-170px; ban cu 400x600 (toi 54 KB) tu tai lai mot lan. Tai lai hong thi giu ban cu.
@@ -65,7 +86,7 @@ export async function runMoviePosterJob({root = '.', now = Date.now(), fetchImpl
     if (raw.length > 8 * 1048576) throw Error('POSTER_SOURCE_TOO_LARGE');
     const webp = await toPoster(raw, run), name = createHash('sha256').update(webp).digest('hex').slice(0, 10) + '.webp', file = `${DIR}/${name}`;
     await writeFile(path(file) + '.tmp', webp); await rename(path(file) + '.tmp', path(file));
-    record = {source_image: source, file, width: W, height: H, bytes: webp.length, credit: HOSTS[new URL(source).hostname], source_url: movie.poster_url === source ? cinema.source_url : 'https://www.lottecinemavn.com/vi-vn/movies/now-showing',
+    record = {source_image: source, file, width: W, height: H, bytes: webp.length, credit: HOSTS[new URL(source).hostname], source_url: movie.poster_url === source ? cinema.source_url : new URL(source).hostname === 'admin.metiz.vn' ? 'https://metiz.vn/lich-chieu-phim.html' : 'https://www.lottecinemavn.com/vi-vn/movies/now-showing',
      license: 'Poster phim do rạp đăng công khai trên trang chính thức; ghi nguồn, gỡ khi chủ sở hữu yêu cầu', fetched_at: new Date(now).toISOString(), aiGenerated: false, status: 'ACTIVE'};
     records.set(source, record); stats.downloaded++;
    } catch { stats.failed++; if (!record || !await exists(path(record.file))) { delete movie.poster; continue; } }
