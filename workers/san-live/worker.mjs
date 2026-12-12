@@ -177,7 +177,11 @@ export function shopDealItem(x, now = Date.now()) {
   const at = Date.parse(x?.observed_at || x?.observedAt || '');
   if (!name || !/^https:\/\//.test(image) || !(price > 0) || !d || !/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(go)) return null;
   if (!Number.isFinite(at) || at > now + 60e3 || now - at > 24 * 3600e3) return null; // luật 19g: nguồn > 24 giờ thì bỏ
-  return {name: name.slice(0, 90), image, price, discount_pct: d, go_url: 'https://jayt43.com' + go, source: 'deals:shopee (AccessTrade)', observed_at: iso(at)};
+  const out = {name: name.slice(0, 90), image, price, discount_pct: d, go_url: 'https://jayt43.com' + go, source: 'deals:shopee (AccessTrade)', observed_at: iso(at)};
+  // 12/12 TĐH duyệt: list_price chỉ từ listingPriceVnd của món đã qua live-deal-verify (verifiedAt trong 24 giờ) và lớn hơn giá bán; không suy giá gốc từ %.
+  const list = num(x?.listingPriceVnd), ver = Date.parse(x?.verifiedAt || '');
+  if (list > price && Number.isFinite(ver) && ver <= now + 60e3 && now - ver <= 24 * 3600e3) { out.list_price = list; out.list_price_verified_at = iso(ver); }
+  return out;
 }
 export function shopsForDeals(doc, now = Date.now()) {
   const today = new Date(now + 7 * 3600e3).toISOString().slice(0, 10);

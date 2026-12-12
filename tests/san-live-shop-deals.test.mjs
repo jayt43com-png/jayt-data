@@ -61,3 +61,14 @@ test('món thiếu ảnh/giá/giảm/link /go hoặc cũ > 24 giờ thì bỏ; k
   const ok = shopDealItem(item(9), NOW);
   assert.deepEqual(Object.keys(ok).sort(), ['discount_pct', 'go_url', 'image', 'name', 'observed_at', 'price', 'source']);
 });
+
+test('list_price chỉ khi món đã qua live-deal-verify trong 24 giờ và giá niêm yết > giá bán', () => {
+  const base = {name: 'Bình nước', image: 'https://cf.shopee.vn/file/vn-x', priceVnd: 59000, discountRate: 0.35, goPath: '/go/snapshot-16809f91aa7144009caa8c42', observedAt: OBS};
+  const ver = new Date(NOW - 3600e3).toISOString();
+  const ok = shopDealItem({...base, listingPriceVnd: 91000, verifiedAt: ver}, NOW);
+  assert.equal(ok.list_price, 91000); assert.equal(ok.list_price_verified_at, ver);
+  assert.equal(shopDealItem({...base, listingPriceVnd: 91000}, NOW).list_price, undefined); // chưa qua verify
+  assert.equal(shopDealItem({...base, listingPriceVnd: 91000, verifiedAt: new Date(NOW - 25 * 3600e3).toISOString()}, NOW).list_price, undefined); // verify cũ
+  assert.equal(shopDealItem({...base, listingPriceVnd: 59000, verifiedAt: ver}, NOW).list_price, undefined); // không lớn hơn giá bán
+  assert.equal(shopDealItem({...base, verifiedAt: ver}, NOW).list_price, undefined); // không suy từ %
+});
