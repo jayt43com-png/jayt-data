@@ -178,7 +178,8 @@ export async function verifyBundle(bundle, {maxPerPlatform = 400, concurrency = 
   // 12/12 M2: id món đọc trang thấy hết bán/hết hàng/tăng giá/đổi giá gốc, để kệ theo sàn (lib/ke-deal-kv.mjs) không giữ lại món hỏng cho đủ số.
   const con = new Set(daSoat.map((d) => d.id));
   const boIds = Object.fromEntries(Object.values(results).flat().filter((x) => DROP.has(x.j.verdict) && !con.has(x.id)).map((x) => [x.id, x.j.verdict]));
-  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per, boIds}};
+  const boGia = Object.fromEntries(Object.values(results).flat().filter((x) => boIds[x.id] && x.j.pagePrice).map((x) => [x.id, x.j.pagePrice]));
+  return {kept, report: {generatedAt: now.toISOString(), priceTolerance: PRICE_TOLERANCE, before: deals.length, after: kept.length, perPlatform: per, boIds, boGia}};
 }
 
 async function main() {
