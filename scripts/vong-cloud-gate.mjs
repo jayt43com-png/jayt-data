@@ -146,6 +146,36 @@ export function carryBlockedPlatforms(candidate, current, blocked) {
   return {carried, routes, from};
 }
 
+// 12/12 M2 (TĐH U2, luật 22): cổng ghi D1 (lib/snapshot-write-gate.mjs) đòi MỌI sàn trên kệ deals không ít hơn gói đang chạy, đếm cả món
+// d1-enrich; cổng 50% ở trên thì bỏ món d1-enrich. Lượt 48946331964 qua cổng 50% nhưng bị cổng ghi giữ: Lazada 0<142, TikTok 0<24 (enrich trước ghi
+// không gắn lại vì gói nguồn coupons 0), Tiki 76<83, CellphoneS 114<117. Bù đúng phần hụt của từng sàn bằng món của chính gói đang chạy
+// (cách đếm như cổng ghi, đánh dấu carried_from), bỏ món có mã đã hết hạn; không tạo món mới, không đổi ngưỡng cổng nào.
+const shelfPlatform = (d) => d?.platform || '?';
+export function topUpShortPlatforms(candidate, current, {now = Date.now()} = {}) {
+  const cand = dealListRef(candidate), cur = dealListRef(current);
+  if (!cand || !cur) return {carried: {}, routes: 0};
+  const count = (arr) => arr.reduce((a, d) => { const p = shelfPlatform(d); a[p] = (a[p] || 0) + 1; return a; }, {});
+  const want = count(cur), have = count(cand), ids = new Set(cand.map((d) => String(d?.id ?? '')));
+  const from = current?.snapshot?.generatedAt ?? current?.generatedAt ?? null;
+  const carried = {}, goPaths = new Set();
+  for (const d of cur) {
+    const p = shelfPlatform(d), id = String(d?.id ?? '');
+    if (!id || (have[p] || 0) >= want[p] || ids.has(id)) continue;
+    const exp = Date.parse(d?.best_coupon?.expires_at || d?.best_coupon?.expiresAt || '');
+    if (d?.best_coupon && Number.isFinite(exp) && exp <= now) continue;
+    cand.push({...d, carried_from: from, carried_reason: 'WRITE_GATE_TOPUP'});
+    ids.add(id); have[p] = (have[p] || 0) + 1; carried[p] = (carried[p] || 0) + 1;
+    if (d.goPath) goPaths.add(d.goPath);
+  }
+  let routes = 0;
+  if (Array.isArray(candidate?.routes) && Array.isArray(current?.routes)) {
+    const known = new Set(candidate.routes.map((r) => r?.goPath));
+    for (const r of current.routes) if (goPaths.has(r?.goPath) && !known.has(r.goPath)) { candidate.routes.push(r); known.add(r.goPath); routes++; }
+  }
+  const short = Object.fromEntries(Object.entries(want).filter(([p, n]) => (have[p] || 0) < n).map(([p, n]) => [p, n - (have[p] || 0)]));
+  return {carried, routes, from, short};
+}
+
 export function comparePlatformCounts(currentCounts, candidateCounts, maxDropRatio = DEFAULT_MAX_DROP_RATIO) {
   if (!currentCounts || typeof currentCounts !== 'object' || Array.isArray(currentCounts)) throw new Error('Bang dem D1 hien tai khong hop le');
   if (!candidateCounts || typeof candidateCounts !== 'object' || Array.isArray(candidateCounts)) throw new Error('Bang dem ban ung vien khong hop le');
@@ -393,6 +423,15 @@ export function main(argv = process.argv.slice(2)) {
         process.stderr.write(`NEVER_WORSE_CARRY ${JSON.stringify({blocked: firstBlocked, ...carry, bytes: Buffer.byteLength(text)})}\n`);
       } else {
         report = {...report, carry_failed: again.allow_publish ? 'OVER_MAX_BYTES' : 'STILL_BLOCKED', carry};
+      }
+    }
+    if (opts['carry-blocked'] && report.allow_publish) {
+      const topup = topUpShortPlatforms(candidateSnap, currentSnap);
+      if (Object.keys(topup.carried).length) {
+        const text = JSON.stringify(candidateSnap), maxBytes = Number(opts['carry-max-bytes'] || 3.6 * 1024 * 1024), bytes = Buffer.byteLength(text);
+        if (bytes <= maxBytes) { fs.writeFileSync(candidatePath + '.tmp', text); fs.renameSync(candidatePath + '.tmp', candidatePath); report = {...report, topup}; }
+        else report = {...report, topup_failed: 'OVER_MAX_BYTES', topup};
+        process.stderr.write(`NEVER_WORSE_TOPUP ${JSON.stringify({...topup, bytes, written: bytes <= maxBytes})}\n`);
       }
     }
     writeJson(opts.report, report);
