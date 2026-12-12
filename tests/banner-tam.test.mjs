@@ -108,3 +108,9 @@ test('banner khong trung mon lon va 5 mon; het mon chinh thi mon lon nhuong, kho
   const p = {generatedAt: new Date(NOW).toISOString(), tam: dung(kho).tam};
   assert.match(xetBanner(p, kho, NOW, chon).join(), /trùng món với trang chủ/);
 });
+
+test('mon phu cu khong tu thanh mon chinh khi mon chinh cu mat; mon chinh cu con thi giu', () => {
+  const pin = mk('pin', 'sac', {priceVnd: 120000}), hist = ls(kho[0], kho[1], pin), a = dung(kho, {hist}).tam, truoc = {ngay: '2026-12-12', tam: a};
+  const chinh = (uv) => dung(uv, {hist, truoc}).tam[0].mon.find((m) => m.chinh).id;
+  assert.equal(chinh([...kho, pin]), kho[0].id); assert.equal(chinh([...kho.slice(1), pin]), pin.id);
+});
