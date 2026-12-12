@@ -51,13 +51,22 @@ test('mon lon: mon doi thuong thang sach khi ca hai co lich su; chi sach thi van
   assert.equal(chonTrangChu([sach], hist(sach), null, NOW).mon_lon[100000].id, sach.id);
 });
 
-test('mon lon: co mon giam that theo lich su thi khong lay mon chi "khong tang"', () => {
-  const manh = mk({priceVnd: 90000, discountRate: 20}), yeu = mk({name: 'Cốc nước thủy tinh cầm tay', category: 'Gia dụng', priceVnd: 80000, discountRate: 60});
-  const h = hist(manh);
+test('mon lon: doi thuong giam that > doi thuong khong tang > sach giam that (Dieu 0)', () => {
+  const coc = (o) => mk({name: 'Cốc nước thủy tinh cầm tay', category: 'Gia dụng', ...o});
+  const manh = coc({priceVnd: 90000, discountRate: 20}), yeu = coc({priceVnd: 80000, discountRate: 60}), sach = mk({priceVnd: 85000, discountRate: 70});
+  const h = hist(manh, sach);
   h.set(histKey(yeu.domain, yeu.id), [{price_vnd: 80000, observed_at: iso(NOW - 20 * D)}]);
-  const r = chonTrangChu([manh, yeu], h, null, NOW);
-  assert.equal(r.mon_lon[100000].id, manh.id);
-  assert.equal(chonTrangChu([yeu], h, null, NOW).mon_lon[100000].can_cu.loai, 'khong-tang-7n');
+  assert.equal(chonTrangChu([manh, yeu, sach], h, null, NOW).mon_lon[100000].id, manh.id);
+  const r = chonTrangChu([yeu, sach], h, null, NOW).mon_lon[100000];
+  assert.equal(r.id, yeu.id, 'mon doi thuong co can cu thang sach');
+  assert.equal(r.can_cu.loai, 'khong-tang-7n');
+  assert.equal(chonTrangChu([sach], h, null, NOW).mon_lon[100000].id, sach.id, 'chi con sach thi van chon sach');
+});
+
+test('mon vua mot doi may khong len trang chu', () => {
+  assert.equal(duDieuKien(mk({name: 'Ốp lưng Samsung Galaxy M55 dẻo trong', category: 'Phụ kiện'}), NOW), false);
+  assert.equal(duDieuKien(mk({name: 'Kính cường lực iPhone 15', category: 'Phụ kiện'}), NOW), false);
+  assert.equal(duDieuKien(mk({name: 'Cáp sạc nhanh USB-C 60W', category: 'Phụ kiện'}), NOW), true);
 });
 
 test('lam lai: bo bo da chot trong ngay, giu bo hom qua', () => {
