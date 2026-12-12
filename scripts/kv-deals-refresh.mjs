@@ -4,6 +4,7 @@
 // (cổng không ít hơn theo sàn, gộp món cũ còn tươi khi rơi > 10%, > 1 MB thì nén mã). Một sàn lỗi không chặn sàn khác.
 import {readFile} from 'node:fs/promises';
 import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
+import {suaDau} from '../lib/sua-dau.mjs';
 
 export const FRESH_HOURS = 24;
 // 12/12 M1 (TĐH): khóa ghi đều nên generated_at trông mới dù quan sát đã đứng 14 giờ (Lazada, TikTok 11/12). Đo theo observed_at thật.
@@ -34,6 +35,8 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
   const cu = (await query(`SELECT platform, payload, observed_at FROM live_deals_multi WHERE platform = ? AND observed_at <= ? ORDER BY observed_at DESC LIMIT ${thieu * 2}`, [platform, since])).results || [];
   visible.push(...buLaiCu(cu, thieu));
  }
+ // 12/12 M1: món ghi từ trước còn tên rơi dấu thanh thì sửa ngay ở khóa khách đọc.
+ for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name); if (ten !== p.name) r.payload = JSON.stringify({...p, name: ten}); }
  const out = await publishKvDeals(query, visible, new Date(now).toISOString());
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;

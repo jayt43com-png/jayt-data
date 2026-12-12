@@ -13,6 +13,8 @@ import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
+import {docNhuCau, dungNhuCau} from '../lib/nhu-cau-mon.mjs';
+import nhuCauMon from '../config/nhu-cau-mon.json' with {type: 'json'};
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
@@ -23,6 +25,7 @@ import {listingTradedProof} from '../lib/listing-traded-proof.mjs';
 import {observationMatchesRow} from '../lib/observation-sources.mjs';
 import {compactPayloadBody, packPayload} from '../lib/payload-compact.mjs';
 import {historySaving, historyListingFields, guardHistorySaving} from '../lib/history-saving.mjs';
+import {khopReasonSnapshot} from '../lib/khop-reason.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 import {movieShowtimesBlock, cinemaShowtimeCards} from '../lib/movie-showtimes-block.mjs';
 import {dnUuDaiChuoiKhoi} from '../lib/dn-uu-dai-chuoi.mjs';
@@ -841,7 +844,23 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, deepTopN]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(tierCatalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
-  const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
+  // 12/12 M1 (TĐH): suất riêng cho món đúng nhu cầu (config/nhu-cau-mon.json): cộng thêm sau các tầng giá, không lấy chỗ món khác (luật 22).
+  const nguonNhuCau = selectorInput(tierCatalog);
+  const nhuCauDeals = docNhuCau(nhuCauMon).flatMap(n => {
+   let records = nguonNhuCau.records.filter(row => platformKey(row) === n.platform && dungNhuCau(row, n));
+   const chon = [];
+   // Một nhu cầu toàn món cùng loại, mà selectDeals chỉ cho 2 món cùng loại mỗi bảng ngắn: chọn nhiều lượt tới đủ suất, cổng kiểm giữ nguyên.
+   while (records.length && chon.length < n.suat) {
+    const luot = selectDeals({...nguonNhuCau, records}, {now, allowFixtures, topN: n.suat - chon.length, weather: input.danangWeather,
+     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking;
+    if (!luot.length) break;
+    chon.push(...luot);
+    const da = new Set(luot.map(deal => String(deal.id)));
+    records = records.filter(row => !da.has(String(row.id)));
+   }
+   return chon;
+  });
+  const deals = new Map([...selected.ranking, ...budgetDeals, ...nhuCauDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
   for (const deal of deals.values()) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
@@ -1687,6 +1706,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    const evClean = stripUndeployedEventImages(d1Snapshot, liveSet, {shelfIds: ['danang-events']});
    if (evClean.stripped > 0) console.error(`EVENT_IMG_D1_SANITIZED stripped=${evClean.stripped} kept=${evClean.kept} removed=${evClean.removedPaths.join(',')}`);
   }
+  // 12/12 M1: số tiền trong reason luôn lấy từ saving_vnd cuối cùng (M7: 3049_35603 ghi 195.000đ, bớt thật 35.000đ).
+  { const sua = khopReasonSnapshot(d1Snapshot); if (sua) console.error('KHOP_REASON sua=' + sua); }
   const body = compactPayloadBody({snapshot: d1Snapshot, routes: links.map(slimLink), resolver, ...(retainInput ? {input: slimInput} : {})}, {slimLink});
   // 10/12 M3-A: moi deep link JayT phai neu chien dich (1.197/4.105 link thieu luc 09:2x).
   const affCampaignFixed = normalizeSnapshotBody(body);

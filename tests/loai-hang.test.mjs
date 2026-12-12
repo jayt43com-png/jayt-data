@@ -1,0 +1,72 @@
+// 12/12 M1 (TĐH D1): loại hàng thật + nhãn câu hỏi, so chữ có dấu, không đoán khi không chắc.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {loaiHang, nhanHang, ganLoai, LOAI} from '../lib/loai-hang.mjs';
+
+const la = (ten, cat, mong) => assert.equal(loaiHang(ten, cat), mong, ten);
+
+test('kệ Gia dụng không còn lẫn áo, giày, cà phê, túi, kính râm, sách (HOC_TGDD mục 3)', () => {
+ la('Áo thun CỔ TRÒN nam nữ kiểu trơn tay ngắn', 'Gia dụng', 'mac');
+ la('Giày Thể Thao Wika Maru Màu Trắng Navy', null, 'mac');
+ la('Kính râm đổi màu nam nữ Seisen Kr06', null, 'mac');
+ la('Cà phê sữa hòa tan G7 3in1 hộp 18 gói', 'Gia dụng', 'an');
+ la('Túi đeo chéo nam vải canvas chống nước', null, 'tui');
+ la('Combo Giáo Trình AutoCAD Phần Cơ Bản', null, 'sach');
+ la('Nồi chảo nhôm Lock&Lock chống dính', null, 'bep');
+});
+
+test('danh từ đứng trước thắng: ốp tai nghe là phụ kiện máy, cáp không phải cấp (luật 19c)', () => {
+ la('Ốp lưng cho tai nghe AirPods Pro 2', null, 'may');
+ la('Túi chống sốc đựng tai nghe', null, 'tui');
+ la('Cáp sạc nhanh Type-C 1m', null, 'sac');
+ la('Nước cấp ẩm cho da khô', 'Chăm sóc cá nhân', 'da');
+ la('Ví da nam', null, 'tui');
+ la('Gia vị lẩu Tứ Xuyên', null, 'an');
+});
+
+test('túi quà, túi giấy, massage, vitamin không vào nhóm sai', () => {
+ la('Túi quà tặng ý nghĩa tặng Mẹ', null, 'khac');
+ la('Combo 50 túi giấy Kraft Nhật', null, 'khac');
+ la('Máy massage cổ Breo N5 mini', 'health_and_beauty', 'khac');
+ la('Viên Nhai Bổ Sung Vitamin C', 'Thực phẩm & đồ uống', 'khac');
+ la('Tăm nước cầm tay H2ofloss HF-2', null, 'da');
+ la('SHEGLAM Bút Tạo Khối 2 in 1', null, 'da');
+});
+
+test('sách nhận từ danh mục, tên sách - tác giả, tái bản; đồ học tập riêng', () => {
+ la('Đắc Nhân Tâm', 'book', 'sach');
+ la('Chuyển hóa tâm thức - Satoru Utsumi', null, 'sach');
+ la('Sách Con Không Bao Giờ Đi Lạc Tái bản 2022', null, 'sach');
+ la('Sổ tay ghi chép A5 lò xo', null, 'hoc');
+ la('Bút gel mực đen 0.5mm hộp 12 cây', null, 'hoc');
+ la('Mô hình robot biến đổi thành xe', null, 'khac');
+});
+
+test('nhãn chỉ khi tên ghi rõ', () => {
+ assert.deepEqual(nhanHang('Pin sạc dự phòng Aukey 10000mAh PD 18W Type-C', 'sac'), ['10000mAh', 'pin-du-phong', 'typec']);
+ assert.deepEqual(nhanHang('Pin dự phòng 20.000 mAh', 'sac'), ['20000mAh', 'pin-du-phong']);
+ assert.deepEqual(nhanHang('Tai nghe Bluetooth có mic đàm thoại', 'tai'), ['tai-nghe', 'mic']);
+ assert.deepEqual(nhanHang('Áo thun nam cổ tròn', 'mac'), ['nam']);
+ assert.deepEqual(nhanHang('Áo thun cổ tròn nam nữ', 'mac'), ['unisex']);
+ assert.deepEqual(nhanHang('Gạo ST25 Việt Nam', 'an'), []);
+ assert.deepEqual(nhanHang('Áo dài truyền thống Việt Nam', 'mac'), []);
+ assert.deepEqual(nhanHang('Bếp từ đơn Sunhouse', 'bep'), ['bep-tu']);
+ assert.deepEqual(nhanHang('Sách luyện thi TOEIC 750', 'sach'), ['toeic']);
+});
+
+test('ganLoai: không ghi loai khac, không ghi nhan rỗng (M2, giữ cỡ gói); không đổi trường cũ', () => {
+ const a = ganLoai({name: 'Mô hình robot', category: 'Gia dụng', priceVnd: 1});
+ assert.equal('loai' in a, false); assert.equal('nhan' in a, false); assert.equal(a.category, 'Gia dụng');
+ const b = ganLoai({title: 'Cáp sạc Type-C 1m', priceVnd: 1});
+ assert.equal(b.loai, 'sac'); assert.deepEqual(b.nhan, ['cap', 'typec']);
+ const c = ganLoai({title: 'Cốc giữ nhiệt'}); assert.equal(c.loai, 'bep'); assert.deepEqual(c.nhan, ['giu-nhiet']);
+ for (const k of ['tai', 'sac', 'tui', 'mac', 'bep', 'an', 'da', 'sach', 'hoc', 'may', 'khac']) assert.ok(LOAI[k], k);
+});
+
+test('export-studio-bundle gắn loại cho liveDealsMulti và kệ deals', () => {
+ const src = fs.readFileSync(new URL('../scripts/export-studio-bundle.mjs', import.meta.url), 'utf8');
+ assert.match(src, /import \{ganLoai\} from '\.\.\/lib\/loai-hang\.mjs'/);
+ assert.match(src, /for \(const row of liveDealsMulti\) ganLoai\(row\);/);
+ assert.match(src, /for \(const it of shelfById\.values\(\)\) ganLoai\(it\);/);
+});

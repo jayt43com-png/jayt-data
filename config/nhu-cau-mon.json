@@ -1,0 +1,7 @@
+{
+ "schema": "jayt-nhu-cau-mon-v1",
+ "ghi_chu": "Món khách cần nhưng deal-tiki quét tới chậm (20 trang mỗi lượt trong chu kỳ 900 trang). Thêm nhu cầu = thêm một dòng ở nhu_cau, không sửa mã. suat = số chỗ riêng trên kệ, cộng thêm, không lấy chỗ món khác (tối đa 30).",
+ "nhu_cau": [
+  {"id": "toeic-duoi-150k", "ten": "Sách luyện thi TOEIC", "san": "tiki.vn", "bat_buoc": ["sach"], "mot_trong": ["toeic"], "loai_tru": [], "gia_toi_da_vnd": 150000, "suat": 24}
+ ]
+}
