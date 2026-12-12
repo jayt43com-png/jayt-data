@@ -109,7 +109,7 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
     if (tepAnh) { await mkdir(dirname(tepAnh), {recursive: true}); await writeFile(tepAnh, JSON.stringify({...a.kho, _tach: nho})); }
     out = k.chon;
     const t = k.t; tamMoi = t.tam; tamDu = t.du_phong;
-    for (const m of [...tamMoi, ...tamDu].flatMap((x) => x.mon)) { delete m.kin; const r = m.chinh && duoc.get(m.id); m.anh_tach = r ? duongAnhMon(r.ten) : null; m.tach = r ? {rong: r.rong, cao: r.cao, kb: r.kb} : null; }
+    for (const m of [...tamMoi, ...tamDu].flatMap((x) => x.mon)) { delete m.kin; const r = m.chinh && duoc.get(m.id); m.anh_tach = r ? duongAnhMon(r.ten) : null; m.anh_trong = m.anh_tach; /* M7 5462470e đọc anh_trong */ m.tach = r ? {rong: r.rong, cao: r.cao, kb: r.kb} : null; }
     const b = chonBanner(uv, {hist, histKey, doCua, cam: monTrangChu(out), now, truoc: !lamLai && truoc?.ngay === out.ngay && truoc.banner_ba_mon?.v === 2 ? truoc.banner_ba_mon.bo : null});
     out.banner_ba_mon = {v: 2, bo: b.bo, du_phong: b.du_phong}; out.banner_mon = b.banner_mon;
     out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
