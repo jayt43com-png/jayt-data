@@ -60,7 +60,11 @@ test('alias /go: chi ghi khi link moi hoac doi; khoa rieng khong phai deals:shop
 
 test('noi day: workflow chay job tren GitHub Actions co cron va cache con tro', async () => {
  const wf = await readFile(new URL('../.github/workflows/san-live-shop-items.yml', import.meta.url), 'utf8');
- assert.match(wf, /cron:/); assert.match(wf, /group: jayt-vong-du-lieu-cloud\s+cancel-in-progress: false/); assert.match(wf, /node scripts\/shopee-live-shop-items-job\.mjs/); assert.match(wf, /state\/live-shop-items/);
+ assert.match(wf, /cron:/);
+ // Khong chung nhom concurrency voi vong may (luot moi se huy luot vong may dang cho); tu bo luot khi vong may chay/cho.
+ assert.doesNotMatch(wf, /group: jayt-vong-du-lieu-cloud/);
+ assert.match(wf, /gh run list --workflow vong-du-lieu-cloud\.yml/);
+ assert.equal((wf.match(/steps\.busy\.outputs\.skip != 'true'/g) || []).length, 4); assert.match(wf, /node scripts\/shopee-live-shop-items-job\.mjs/); assert.match(wf, /state\/live-shop-items/);
  const allow = JSON.parse(await readFile(new URL('../config/workflow-allow.json', import.meta.url), 'utf8'));
  assert.match(JSON.stringify(allow), /san-live-shop-items\.yml/);
 });

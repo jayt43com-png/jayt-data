@@ -13,9 +13,11 @@ on:
         default: false
 permissions:
   contents: read
-# 12/12 TDH: chung nhom voi vong may de khong cung quet AccessTrade (lan dau an 429 khi chay cung vong may); xep hang, khong huy.
+  actions: read
+# 12/12 TDH: khong quet AccessTrade cung luc voi vong may (lan dau an 429). KHONG dung chung nhom concurrency voi vong may:
+# GitHub chi giu 1 luot cho moi nhom, luot moi se HUY luot vong may dang cho. Thay vao do: tu bo luot khi vong may dang chay/cho.
 concurrency:
-  group: jayt-vong-du-lieu-cloud
+  group: san-live-shop-items
   cancel-in-progress: false
 jobs:
   quet:
@@ -30,8 +32,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Bo luot neu vong may dang chay hoac dang cho (tranh 429 AccessTrade lam vong may khong ghi duoc goi)
+        id: busy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          n=0
+          for s in in_progress queued waiting pending requested; do
+            c=$(gh run list --workflow vong-du-lieu-cloud.yml --status "$s" --json databaseId --jq 'length' 2>/dev/null || echo 1)
+            n=$((n + c))
+          done
+          echo "vong_busy=$n"; [ "$n" -gt 0 ] && echo "skip=true" >> "$GITHUB_OUTPUT" || echo "skip=false" >> "$GITHUB_OUTPUT"
       - run: node --test tests/shopee-live-shop-items.test.mjs
+        if: steps.busy.outputs.skip != 'true'
       - name: Khoi phuc con tro + kho mon
+        if: steps.busy.outputs.skip != 'true'
         uses: actions/cache/restore@v4
         with:
           path: state/live-shop-items
@@ -39,11 +55,12 @@ jobs:
           restore-keys: live-shop-items-
       - name: Quet mon cua gian co lich live
         id: job
+        if: steps.busy.outputs.skip != 'true'
         run: |
           set -o pipefail
           node scripts/shopee-live-shop-items-job.mjs ${{ inputs.dry_run && '--dry-run' || '' }} | tee job.log
       - name: Luu con tro + kho mon
-        if: always()
+        if: always() && steps.busy.outputs.skip != 'true'
         uses: actions/cache/save@v4
         with:
           path: state/live-shop-items
