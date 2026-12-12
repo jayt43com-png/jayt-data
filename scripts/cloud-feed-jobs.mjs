@@ -756,6 +756,8 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     if (feed.purpose !== 'price-observation') feed = {...feed, records: gates.acceptedRecords};
     staged[job] = {records: [], links: gates.snapshotLinks};
     await save(join(root, 'results', job + '-gates.json'), gates);
+    // 12/12 M1 (TĐH luật 19): giữ bộ mã tốt gần nhất. Lượt sau hỏng giữa chừng (502 trang N) thì shopee-code-deals dùng bản này (đánh dấu stale kèm giờ), không về 0.
+    if (job === 'coupon-shopee' && Array.isArray(gates?.acceptedRecords) && gates.acceptedRecords.length) await save(join(root, 'results', job + '-gates.lastgood.json'), {...gates, savedAt: new Date().toISOString()});
     if (job === 'coupon-shopee') { coupons.push(...feed.records); staged[job].records = feed.records; }
     else if (job === 'price-job') {
      const base = await snapshotInputs({tolerateSourceErrors: true});

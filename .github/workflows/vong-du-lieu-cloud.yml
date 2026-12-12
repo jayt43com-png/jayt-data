@@ -202,6 +202,29 @@ jobs:
           # 10/12 M1: gắn giờ từng dòng + lưu đủ log (v2/runs, tải về được) để đo phần nào kéo dài
           timeout 4500 node scripts/cloud-feed-jobs.mjs --live --local --dry-publish 2>&1 | while IFS= read -r l; do printf '%s %s\n' "$(date -u +%H:%M:%S)" "$l"; done | tee "$V/runs/build-candidate.log" | tail -n 60
           c=${PIPESTATUS[0]}; echo "candidate cloud-feed-jobs exit=$c"; exit $c
+      # 12/12 M1 (TĐH luật 19): coupon-shopee hỏng 3 lượt liền (502) mà không ai được báo. Job P0 hỏng >= 2 lượt liền -> Issue nhãn nguon-p0; lành lại thì tự đóng.
+      - name: P0 source alert (consecutiveFailures >= 2)
+        id: p0alert
+        if: always() && steps.cand.outcome != 'skipped'
+        working-directory: v2/jayt-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/cloud-job-alert.mjs state/cloud/status.json || true
+      - name: P0 source alert Issue
+        if: always() && steps.p0alert.outcome == 'success' && steps.p0alert.outputs.known == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh label create nguon-p0 --color B60205 --description "Nguon vong may hong >= 2 luot lien (M1)" --force >/dev/null 2>&1 || true
+          num=$(gh issue list --label nguon-p0 --state open --json number --jq '.[0].number' || true)
+          if [ "${{ steps.p0alert.outputs.alert }}" = "true" ]; then
+            if [ -n "$num" ]; then gh issue comment "$num" --body-file "${{ steps.p0alert.outputs.body_file }}"; else gh issue create --title "P0: nguon vong may hong >= 2 luot lien" --label nguon-p0 --body-file "${{ steps.p0alert.outputs.body_file }}"; fi
+            echo "::warning::P0 nguon vong may hong >= 2 luot lien (Issue nguon-p0)"
+          elif [ -n "$num" ]; then
+            gh issue close "$num" --comment "Cac job P0 da lanh lai luc run ${{ github.run_id }}."
+          fi
       - name: Data never-worse gate (compare candidate vs current D1)
         id: gate
         if: (steps.budget.outputs.run_live == 'true' || (github.event_name == 'workflow_dispatch' && inputs.dry_run_candidate)) && steps.cand.outcome == 'success'

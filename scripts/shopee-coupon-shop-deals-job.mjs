@@ -15,6 +15,7 @@ const LIMIT = 50;
 const DAY_MS = 864e5;
 export const PATHS = Object.freeze({
  gates: 'state/cloud/results/coupon-shopee-gates.json',
+ lastgood: 'state/cloud/results/coupon-shopee-gates.lastgood.json',
  candidates: 'state/out/shopee-history-candidates.json',
  state: 'state/cloud/shopee-coupon-shop-scan.json'
 });
@@ -42,6 +43,18 @@ export function bestShopCode(codes, salePrice, now = Date.now()) {
   if (!best || save > best.save_vnd) best = {code, voucher_id: c.id ?? null, save_vnd: save, min_spend: min, expires_at: c.expires_at};
  }
  return best;
+}
+
+// 12/12 M1 (TĐH luật 19): lượt coupon-shopee hỏng (502 trang 30/138) để gates rỗng -> NO_SHOP_CODES -> kệ Shopee 100 -> 0.
+// Gates lượt này không có mã shop thì dùng bộ mã tốt gần nhất (coupon-shopee-gates.lastgood.json), chỉ mã còn hạn, tuổi <= 48 giờ, đánh dấu stale.
+export const LASTGOOD_MAX_MS = 48 * 3600000;
+export function pickGates(gates, lastgood, now = Date.now()) {
+ if (codesByShop(gates).size) return {gates, stale: null};
+ const saved = Date.parse(lastgood?.savedAt);
+ if (!Number.isFinite(saved) || now - saved > LASTGOOD_MAX_MS) return {gates, stale: null};
+ const live = (Array.isArray(lastgood.acceptedRecords) ? lastgood.acceptedRecords : []).filter(c => !c?.expires_at || Date.parse(c.expires_at) > now);
+ if (!codesByShop({acceptedRecords: live}).size) return {gates, stale: null};
+ return {gates: {...lastgood, acceptedRecords: live}, stale: {since: lastgood.savedAt, codes: live.length}};
 }
 
 export function codesByShop(gates) {
@@ -173,11 +186,13 @@ async function writeAtomic(path, body) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const token = String(process.env.ACCESSTRADE_API_TOKEN || '').trim();
  if (!token) { console.log('SHOPEE_CODE_DEALS ' + JSON.stringify({status: 'NO_TOKEN'})); process.exit(1); }
+ const picked = pickGates(await readJson(PATHS.gates), await readJson(PATHS.lastgood));
+ if (picked.stale) console.log('SHOPEE_CODE_DEALS_STALE_CODES ' + JSON.stringify(picked.stale));
  const r = await runShopeeCouponShopDeals({
-  token, gates: await readJson(PATHS.gates),
+  token, gates: picked.gates,
   readState: () => readJson(PATHS.state), writeState: s => writeAtomic(PATHS.state, s),
   readPrev: () => readJson(PATHS.candidates), write: b => writeAtomic(PATHS.candidates, b)
  });
- console.log('SHOPEE_CODE_DEALS ' + JSON.stringify(r));
+ console.log('SHOPEE_CODE_DEALS ' + JSON.stringify(picked.stale ? {...r, codes_stale: true, codes_stale_since: picked.stale.since} : r));
  process.exit(r.status === 'HELD' || r.stop === 'ERROR' && !r.added ? 1 : 0);
 }
