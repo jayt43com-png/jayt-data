@@ -61,3 +61,8 @@ test('ảnh trang thật chưa trả được thì bỏ trường poster, mỗi 
  assert.deepEqual(await dropUnservedPosters(data, {fetchImpl}), {served: 1, dropped: 1}); assert.equal(calls, 2);
  assert.deepEqual(data.cinemas[0].days[0].movies.map(m => !!m.poster), [true, false, true, false]);
 });
+test('dropUnservedPosters mặc định hỏi nhánh anh-phim, không hỏi jayt43.com (trang chặn máy GitHub)', async () => {
+ const hoi = [], data = {cinemas: [{days: [{movies: [{title: 'A', poster: {src: '/img/0123456789.webp'}}]}]}]};
+ await dropUnservedPosters(data, {fetchImpl: async u => { hoi.push(String(u)); return new Response('x', {status: 200, headers: {'content-type': 'image/webp'}}); }});
+ assert.deepEqual(hoi, ['https://raw.githubusercontent.com/jayt43com-png/jayt-data/anh-phim/img/0123456789.webp']); assert.ok(data.cinemas[0].days[0].movies[0].poster);
+});
