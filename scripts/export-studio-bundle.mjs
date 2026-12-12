@@ -46,6 +46,7 @@ import {danangContext, recommendationOrder} from '../lib/danang-context-trigger.
 import {normalizeAtDeepLiveRecords, pickWithBookShare, prioritizeLivePlatformEntries} from '../lib/at-scan-live-pool.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle, stripUnknownZeroMinSpendText} from '../lib/deal-title-hygiene.mjs';
 import {ganLoai} from '../lib/loai-hang.mjs';
+import {khopReasonSnapshot} from '../lib/khop-reason.mjs';
 import {classifyItemCategory, typeKeyOf} from '../lib/item-category.mjs';
 export {classifyItemCategory, typeKeyOf};
 import {selectAffordableDeals} from '../lib/deal-price-band.mjs';
@@ -6695,6 +6696,7 @@ export async function exportStudioBundle({
   // 12/12 M1 (TĐH D1, HOC_TGDD mục 3): gắn loại hàng thật + nhãn câu hỏi cho món live và kệ deals; loai khac và nhan rỗng không ghi (M2).
   for (const row of liveDealsMulti) ganLoai(row);
   for (const it of shelfById.values()) ganLoai(it);
+  khopReasonSnapshot(snapshot); // 12/12 M1: reason lấy số từ saving_vnd cuối cùng
   // 29/11 (Chu tich: deal hot / cuc hot moi ngay) + 02/12 B6 (ghep-ma-mon & deal-evidence):
   // attach verified discountEvidence, social proof (units_sold/rating_value/rating_count), and item coupons (best_coupon + price_after_coupon + coupons_applicable[<=3]).
   const lzById = new Map(validLazada.map(e => [String(e.rec.id), e.rec]));
