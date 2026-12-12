@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {parseMetizShowtimes} from '../lib/metiz-showtimes.mjs';
 import {movieShowtimesBlock} from '../lib/movie-showtimes-block.mjs';
-import {posterHost, toPoster, fold, runMoviePosterJob} from '../scripts/movie-poster-job.mjs';
+import {posterHost, toPoster, fold, runMoviePosterJob, posterByTitle, dropUnservedPosters} from '../scripts/movie-poster-job.mjs';
 
 const html = poster => `<div>${poster ? `<a href="#"><img src="${poster}" alt=""></a>` : ''}</div><h4 class="mb-10">PHIM MỘT (P)</h4>
 <button onclick="x?f=2D" class="ticket-btn showtime-slot"><div class="t">20:00</div><div class="r">Phòng 1</div></button>`;
@@ -47,4 +47,17 @@ test('khối snapshot: giữ poster hợp lệ, bỏ poster sai đường dẫn 
  const good = {src: '/img/2222222222.webp', width: 400, height: 600, credit: 'Metiz Cinemas'};
  assert.deepEqual(movieShowtimesBlock(day(good), NOW)[0].days[0].movies[0].poster, good);
  for (const bad of [{...good, src: 'https://x.vn/p.webp'}, {...good, src: '/img/../a.webp'}, {...good, credit: ''}, null]) assert.equal('poster' in movieShowtimesBlock(day(bad), NOW)[0].days[0].movies[0], false);
+});
+
+test('rạp không đăng ảnh dùng ảnh cùng phim của rạp khác; tên mơ hồ thì không gán', () => {
+ const map = new Map([['me min', 'u1'], ['phi vu bong tuyet vang', 'u2'], ['con mat thu ba', 'u3']]);
+ assert.equal(posterByTitle(map, 'MẸ MÌN: GIAO KÈO VỚI QUỶ'), 'u1'); assert.equal(posterByTitle(map, 'CON MẮT THỨ BA (PD)'), 'u3');
+ assert.equal(posterByTitle(map, 'ĐƠN HÀNG MA ÁM (LT)'), undefined);
+ assert.equal(posterByTitle(new Map([['avatar lua', 'a'], ['avatar nuoc', 'b']]), 'AVATAR'), undefined);
+});
+test('ảnh trang thật chưa trả được thì bỏ trường poster, mỗi ảnh hỏi một lần', async () => {
+ const data = {cinemas: [{days: [{movies: [{poster: {src: '/img/aaaaaaaaaa.webp'}}, {poster: {src: '/img/bbbbbbbbbb.webp'}}, {poster: {src: '/img/aaaaaaaaaa.webp'}}, {}]}]}]};
+ let calls = 0; const fetchImpl = async url => { calls++; const ok = /aaaa/.test(url); return {status: ok ? 200 : 404, headers: {get: () => ok ? 'image/webp' : 'text/html'}}; };
+ assert.deepEqual(await dropUnservedPosters(data, {fetchImpl}), {served: 1, dropped: 1}); assert.equal(calls, 2);
+ assert.deepEqual(data.cinemas[0].days[0].movies.map(m => !!m.poster), [true, false, true, false]);
 });
