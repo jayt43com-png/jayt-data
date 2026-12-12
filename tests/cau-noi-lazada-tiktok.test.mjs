@@ -108,3 +108,9 @@ test('TikTok: mon cu hon 3 gio khong tim lai duoc thi them mon moi bu, mon cu va
  assert.deepEqual(await dung(40, 5), [40, TIKTOK_TARGET + 40]);
  assert.deepEqual(await dung(40, 2), [0, TIKTOK_TARGET]);
 });
+
+test('ke hoach TikTok: tim lai mon dang bay truoc tu khoa, tong khong qua 120 luot goi', () => {
+ const k = keHoachTiktok({now: NOW, dangBay: Array.from({length: 150}, (_, i) => ({name: 'Binh giu nhiet so ' + i, observed_at: gio(5)}))});
+ assert.deepEqual([...new Set(k.map(q => q.loai))], ['ban_chay', 'tim_lai', 'tu_khoa']);
+ assert.ok(k.reduce((a, q) => a + q.trang, 0) <= 120);
+});

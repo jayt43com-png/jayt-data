@@ -36,7 +36,7 @@ jobs:
         run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs --san lazada $DRY | tee -a "$GITHUB_STEP_SUMMARY"
 
   tiktok:
-    # 12/12 M1 (B7): AccessTrade v2 chi chiu mot may goi mot luc. Luot 48960661063 bi 429 vi trung gio tiktok-deep-deals-cloud.
+    # 12/12 M1 (B7): han muc AccessTrade chung cho moi may cung khoa; luot 48960661063 bi 429 khi tiktok-deep-deals-cloud dang goi, luot 48966496514 bi 429 du khong trung gio.
     # Cung nhom thi xep hang, khong goi chong.
     concurrency:
       group: accesstrade-tiktok-v2

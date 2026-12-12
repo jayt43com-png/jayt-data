@@ -43,11 +43,11 @@ export function tiktokDeals(products, now = Date.now()) {
 }
 
 /** Kế hoạch đọc TikTok mỗi lượt: bán chạy, 6 từ khóa xoay vòng theo nửa giờ, rồi tìm lại từng món đang bày (cũ nhất trước) theo tên. */
-export function keHoachTiktok({dangBay = [], now = Date.now(), soTim = 110} = {}) {
+export function keHoachTiktok({dangBay = [], now = Date.now(), soTim = 70} = {}) {
  const luot = Math.floor(now / 1800000), tuKhoa = Array.from({length: 6}, (_, i) => DEFAULT_KEYWORDS[(luot * 6 + i) % DEFAULT_KEYWORDS.length]);
  const tim = dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, soTim)
   .map(x => String(x.name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 6).join(' ')).filter(x => x.length >= 6);
- return [{loai: 'ban_chay', tk: '', trang: 20}, ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4})), ...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1}))];
+ return [{loai: 'ban_chay', tk: '', trang: 20}, ...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1})), ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4}))]; // 12/12: han muc AccessTrade chung cho moi may, 429 giua chung thi mon dang bay da duoc doc truoc
 }
 /** Đọc feed TikTok v2. 403/429 hoặc lỗi mạng: dừng cả lượt, giữ phần đã đọc (không thử lại, không vòng qua). */
 export async function docTiktok({token, keHoach, pauseMs = 1300, fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms))}) {
