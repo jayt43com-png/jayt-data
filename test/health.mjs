@@ -8,12 +8,14 @@ const START = Date.parse('2026-11-01T10:00:00Z');
 const HOME = 'https://jayt43.com/';
 const COMMERCE = HOME + 'studio-api/studio/commerce';
 const commerceSnapshot = (count = 105) => ({schema:'jayt-studio-commerce-snapshot-v1',
- catalog:{items:Array.from({length:count}, (_, i) => ({id:'synthetic-item-' + i}))}});
+ catalog:{items:Array.from({length:count}, (_, i) => ({id:'synthetic-item-' + i, platform:['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'][i % 5]}))}});
+const withoutPlatforms = (...names) => { const body = commerceSnapshot(200); body.liveDeals = body.catalog.items.filter(item => !names.includes(item.platform)); body.catalog = {items:[]}; return body; };
 
 export async function testHealth() {
  const sqlite = new DatabaseSync(':memory:');
  sqlite.exec(await readFile(new URL('../schema.sql', import.meta.url), 'utf8'));
  sqlite.exec(await readFile(new URL('../schema.health.sql', import.meta.url), 'utf8'));
+ sqlite.exec('CREATE TABLE IF NOT EXISTS site_snapshot_current (id INTEGER PRIMARY KEY, generated_at TEXT NOT NULL, payload TEXT NOT NULL)');
  const db = {
   prepare(sql) {
    const statement = sqlite.prepare(sql);
@@ -38,8 +40,9 @@ export async function testHealth() {
  const sent = [], calls = [];
  const state = () => sqlite.prepare('SELECT * FROM health_state').get();
  const restoreData = () => {
-  sqlite.exec('DELETE FROM data_runs; DELETE FROM deal_feed;');
+  sqlite.exec('DELETE FROM data_runs; DELETE FROM deal_feed; DELETE FROM site_snapshot_current;');
   const stamp = new Date(clock).toISOString();
+  sqlite.prepare('INSERT INTO site_snapshot_current (id, generated_at, payload) VALUES (1, ?, ?)').run(stamp, '{}');
   sqlite.prepare('INSERT INTO data_runs (started_at, finished_at, status, records) VALUES (?, ?, ?, ?)').run(stamp, stamp, 'PUBLISHED', 1);
   sqlite.prepare(`INSERT INTO deal_feed (domain, product_id, name, price_vnd, listing_price_vnd,
    affiliate_url, source_updated_at, observed_at, run_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
@@ -187,6 +190,25 @@ export async function testHealth() {
   assert.equal(code(await run(), 'deal_feed'), 'HEALTH_DEAL_FEED_STALE');
   reset(); sqlite.exec('DELETE FROM deal_feed');
   assert.equal(code(await run(), 'deal_feed'), 'HEALTH_DEAL_FEED_MISSING');
+
+  // 12/12 M1 (TĐH): gói khách đọc cũ quá 3 giờ, hoặc một sàn bằng 0, là LỖI. Ca thật 12/12: gói 14,6 giờ, Lazada + TikTok = 0 mà báo tốt.
+  reset(); sqlite.prepare('UPDATE site_snapshot_current SET generated_at = ?').run(old(3 * 3600000));
+  assert.equal((await run()).status, 'OK', 'Exactly 3 hours is allowed');
+  clock++;
+  assert.equal(code(await run(), 'snapshot'), 'HEALTH_SNAPSHOT_STALE');
+  reset(); sqlite.exec('DELETE FROM site_snapshot_current');
+  assert.equal(code(await run(), 'snapshot'), 'HEALTH_SNAPSHOT_MISSING');
+  reset(); commerceBody = withoutPlatforms('Lazada', 'TikTok');
+  sqlite.prepare('UPDATE site_snapshot_current SET generated_at = ?').run(old(14.6 * 3600000));
+  const incident = await run();
+  assert.equal(incident.status, 'ALERT');
+  assert.equal(code(incident, 'commerce'), undefined, 'tong so mon van du 100');
+  assert.equal(code(incident, 'platforms'), 'HEALTH_PLATFORM_ZERO'); assert.equal(code(incident, 'snapshot'), 'HEALTH_SNAPSHOT_STALE');
+  assert.ok(sent.at(-1).includes('0 món: Lazada, TikTok')); assert.ok(sent.at(-1).includes('cũ 14.6 giờ'));
+  reset(); commerceBody = withoutPlatforms();
+  assert.equal((await run()).status, 'OK', 'du 5 san o liveDeals');
+  reset(); commerceStatus = 500;
+  assert.equal(code(await run(), 'platforms'), 'HEALTH_PLATFORM_UNKNOWN', 'khong doc duoc thi khong bao on');
 
   // Retry an unacknowledged transition next cron, then stay quiet after ack.
   for (const mode of ['http', 'api', 'transport', 'missing-secret']) {

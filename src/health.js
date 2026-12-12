@@ -5,6 +5,9 @@ const TIMEOUT_MS = 10000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const RUN_MAX_AGE = 14 * 3600000;
 const DEAL_MAX_AGE = 3 * 86400000;
+// 12/12 M1 (TĐH): gói khách đọc cũ > 3 giờ hoặc một sàn 0 món là LỖI (trước đó báo tốt khi gói cũ 14 giờ, Lazada + TikTok = 0).
+const SNAPSHOT_MAX_AGE = 3 * 3600000;
+const PLATFORMS = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'];
 const iso = time => new Date(time).toISOString();
 
 function requireHealth(condition, code) {
@@ -65,6 +68,7 @@ function fresh(value, now, maxAge) {
 }
 
 async function inspect(env, fetchImpl, now) {
+ let perPlatform = null;
  const commerceOnce = () => request(COMMERCE, {method:'GET', headers:{Accept:'application/json'}}, fetchImpl, async (response, signal) => {
     requireHealth(/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') || ''), 'HEALTH_CONTENT_TYPE');
     const snapshot = JSON.parse(await readBody(response, signal));
@@ -73,10 +77,26 @@ async function inspect(env, fetchImpl, now) {
     // Ngưỡng giữ nguyên 100 món, đếm món khách thấy = catalog.items + liveDeals.
     const items = snapshot.catalog?.items, live = snapshot.liveDeals;
     requireHealth(Array.isArray(items) || Array.isArray(live), 'HEALTH_COMMERCE_SHAPE');
+    perPlatform = Object.fromEntries(PLATFORMS.map(name => [name, 0]));
+    for (const deal of [...(Array.isArray(items) ? items : []), ...(Array.isArray(live) ? live : [])]) {
+     const name = PLATFORMS.find(item => item.toLowerCase() === String(deal?.platform ?? '').toLowerCase());
+     if (name) perPlatform[name]++;
+    }
     const total = (Array.isArray(items) ? items.length : 0) + (Array.isArray(live) ? live.length : 0);
     if (total < 100) throw Object.assign(Error('HEALTH_COMMERCE_TOO_FEW'), {observed:{items:total, catalog:Array.isArray(items) ? items.length : null, liveDeals:Array.isArray(live) ? live.length : null, colo:String(response.headers.get('cf-ray') || '').split('-')[1] || null, asOf:typeof snapshot.asOf === 'string' ? snapshot.asOf.slice(0, 24) : null, hidden:Number(snapshot.report?.freshness?.deals?.hidden) || 0}}); // 11/12 M3: ghi so that khi thieu
     return {items:total};
  });
+ let commerceRun;
+ // Một lần đọc dùng chung cho hai phép kiểm; thử lại khi thiếu món hoặc có sàn 0 món (trạm xa), tối đa 3 lần cách 3 giây.
+ const commerce = () => commerceRun ??= (async () => {
+  for (let lan = 0; ; lan++) {
+   try {
+    const result = await commerceOnce();
+    if (lan >= 2 || PLATFORMS.every(name => perPlatform[name] > 0)) return result;
+   } catch (e) { if (e?.message !== 'HEALTH_COMMERCE_TOO_FEW' || lan >= 2) throw e; }
+   await new Promise(r => setTimeout(r, 3000));
+  }
+ })();
  const checks = [
   ['home', 'Trang chủ', async () => {
    await request(HOME, {method:'GET', headers:{Accept:'text/html'}}, fetchImpl, async (response, signal) => {
@@ -86,7 +106,21 @@ async function inspect(env, fetchImpl, now) {
   }],
   ['commerce', 'Danh sách món', async () => {
    // 11/12 M3: trạm Cloudflare xa (PRG) có lúc chỉ nhận 24 món trong khi trạm khác 800 -> thử lại tối đa 3 lần cách 3 giây; ngưỡng 100 giữ nguyên.
-   for (let lan = 0; ; lan++) { try { return await commerceOnce(); } catch (e) { if (e?.message !== 'HEALTH_COMMERCE_TOO_FEW' || lan >= 2) throw e; await new Promise(r => setTimeout(r, 3000)); } }
+   return commerce();
+  }],
+  ['platforms', 'Đủ 5 sàn', async () => {
+   await commerce().catch(() => {});
+   requireHealth(perPlatform, 'HEALTH_PLATFORM_UNKNOWN');
+   const zero = PLATFORMS.filter(name => !perPlatform[name]);
+   if (zero.length) throw Object.assign(Error('HEALTH_PLATFORM_ZERO'), {observed:{per_platform:perPlatform, note:'0 món: ' + zero.join(', ')}});
+   return {per_platform:perPlatform};
+  }],
+  ['snapshot', 'Gói khách đọc', async () => {
+   const row = await env.JAYT_DATA_DB.prepare('SELECT generated_at FROM site_snapshot_current WHERE id = 1').first();
+   requireHealth(row, 'HEALTH_SNAPSHOT_MISSING');
+   const age = now() - Date.parse(row.generated_at);
+   if (!fresh(row.generated_at, now(), SNAPSHOT_MAX_AGE)) throw Object.assign(Error('HEALTH_SNAPSHOT_STALE'), {observed:{generated_at:String(row.generated_at).slice(0, 24), note:Number.isFinite(age) ? 'cũ ' + (age / 3600000).toFixed(1) + ' giờ' : 'giờ không đọc được'}});
+   return {generated_at:row.generated_at};
   }],
   ['data_runs', 'Lượt dữ liệu', async () => {
    // 11/12 M3: một lượt HELD (AccessTrade treo) không làm mất mã đang hiện - khách vẫn thấy bản PUBLISHED gần nhất.
@@ -110,7 +144,7 @@ async function inspect(env, fetchImpl, now) {
   const [id, label] = checks[index];
   if (result.status === 'fulfilled') return {id, label, ok:true, ...result.value};
   const message = result.reason?.message || '';
-  const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:SCHEMA|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
+  const code = /^(?:HEALTH_(?:TIMEOUT|HTTP|TOO_LARGE|BODY_MISSING|CONTENT_TYPE|COMMERCE_(?:SCHEMA|SHAPE|TOO_FEW)|DATA_RUN_(?:MISSING|NOT_PUBLISHED|STALE)|DEAL_FEED_(?:MISSING|STALE)|SNAPSHOT_(?:MISSING|STALE)|PLATFORM_(?:ZERO|UNKNOWN)))$/.test(message) ? message : 'HEALTH_CHECK_FAILED';
   return {id, label, ok:false, code, ...(result.reason?.observed || {})};
  });
 }
@@ -122,7 +156,7 @@ async function notify(env, checks, checkedAt, fetchImpl) {
   const failures = checks.filter(check => !check.ok);
   const text = [failures.length ? 'JayT: CẢNH BÁO' : 'JayT: ĐÃ HỒI PHỤC',
    HOME, 'Giờ kiểm: ' + checkedAt,
-   ...checks.map(check => check.label + ': ' + (check.ok ? 'ổn' : check.code))].join('\n');
+   ...checks.map(check => check.label + ': ' + (check.ok ? 'ổn' : check.code + (check.note ? ' (' + check.note + ')' : '')))].join('\n');
   await request('https://api.telegram.org/bot' + token + '/sendMessage', {
    method:'POST', headers:{'Content-Type':'application/json'},
    body:JSON.stringify({chat_id:chat, text, disable_web_page_preview:true})
