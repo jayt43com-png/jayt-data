@@ -23,7 +23,7 @@ permissions:
 jobs:
   chon:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 14
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
@@ -50,6 +50,7 @@ jobs:
           restore-keys: bang-ron-v1-
       - name: Anh bang ron (DS3, khoa anh:bang-ron cho kv-deals-refresh)
         continue-on-error: true
+        timeout-minutes: 6 # tu dung nhan anh moi sau 240 giay; khong bao gio chan buoc chon mon
         env:
           TEP_BANG_RON: .cache/bang-ron.json
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
