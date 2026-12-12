@@ -45,6 +45,19 @@ export function bestShopCode(codes, salePrice, now = Date.now()) {
  return best;
 }
 
+// 12/12 M1: vì sao một món qua url_ok mà không có mã (log funnel.miss): lý do "gần nhất" trên cả danh sách mã của shop.
+export function shopCodeMiss(codes, salePrice, now = Date.now()) {
+ const list = (Array.isArray(codes) ? codes : []).filter(c => String(c?.code || '').trim());
+ if (!list.length) return 'no_code';
+ const notFs = list.filter(c => !/^FSV-/i.test(String(c.code).trim()));
+ if (!notFs.length) return 'freeship_only';
+ const live = notFs.filter(c => Date.parse(c?.expires_at) > now + DAY_MS);
+ if (!live.length) return 'expires_lt_1d';
+ const spendOk = live.filter(c => int(c?.minimum_spend) <= salePrice);
+ if (!spendOk.length) return 'min_spend_gt_price';
+ return 'no_saving';
+}
+
 // 12/12 M1 (TĐH luật 19): lượt coupon-shopee hỏng (502 trang 30/138) để gates rỗng -> NO_SHOP_CODES -> kệ Shopee 100 -> 0.
 // Gates lượt này không có mã shop thì dùng bộ mã tốt gần nhất (coupon-shopee-gates.lastgood.json), chỉ mã còn hạn, tuổi <= 48 giờ, đánh dấu stale.
 export const LASTGOOD_MAX_MS = 48 * 3600000;
@@ -103,7 +116,7 @@ export function selectCouponShopDeals(rows, byShop, {now = Date.now(), minRate =
   const itemId = ids.item;
   if (seen.has(itemId)) continue;
   const best = bestShopCode(list, sale, now);
-  if (!best) continue;
+  if (!best) { const why = shopCodeMiss(list, sale, now); funnel.miss = funnel.miss || {}; funnel.miss[why] = (funnel.miss[why] || 0) + 1; continue; }
   funnel.code_ok++;
   seen.add(itemId);
   const productUrl = `https://shopee.vn/product/${sid}/${itemId}`;

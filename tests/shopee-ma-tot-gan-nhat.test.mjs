@@ -58,3 +58,17 @@ test('noi day: vong may goi cloud-job-alert va mo Issue nguon-p0; build luu last
  const cf = await readFile(new URL('../scripts/cloud-feed-jobs.mjs', import.meta.url), 'utf8');
  assert.match(cf, /coupon-shopee-gates\.lastgood|'-gates\.lastgood\.json'/);
 });
+
+test('shopCodeMiss: noi ro vi sao mon qua url_ok ma khong co ma (log funnel.miss)', async () => {
+ const {shopCodeMiss, selectCouponShopDeals} = await import('../scripts/shopee-coupon-shop-deals-job.mjs');
+ const now = Date.parse('2026-12-12T04:00:00Z'), far = '2026-12-20T00:00:00Z', soon = '2026-12-12T20:00:00Z';
+ assert.equal(shopCodeMiss([], 100000, now), 'no_code');
+ assert.equal(shopCodeMiss([{code: 'FSV-1', expires_at: far}], 100000, now), 'freeship_only');
+ assert.equal(shopCodeMiss([{code: 'A', expires_at: soon, discount_value: 5000}], 100000, now), 'expires_lt_1d');
+ assert.equal(shopCodeMiss([{code: 'A', expires_at: far, minimum_spend: 500000, discount_value: 5000}], 100000, now), 'min_spend_gt_price');
+ assert.equal(shopCodeMiss([{code: 'A', expires_at: far, minimum_spend: 0, discount_value: 0}], 100000, now), 'no_saving');
+ const funnel = {};
+ const rows = [{url: 'https://shopee.vn/product/7/9', price: 200000, discount: 100000}];
+ assert.equal(selectCouponShopDeals(rows, new Map([['7', [{code: 'A', expires_at: far, minimum_spend: 500000, discount_value: 5000}]]]), {now, funnel}).length, 0);
+ assert.deepEqual(funnel.miss, {min_spend_gt_price: 1});
+});
