@@ -145,6 +145,8 @@ jobs:
           # 10/12 M1: coupon-shopee chạy trong bước Build (runCloudJobs, có bộ đệm trang); chạy thêm ở đây là lặp, từng ăn hết 25 phút (exit 124)
           job deal-cellphones node scripts/deal-feed-job.mjs --domain cellphones.com.vn --start-page "$cps" $mode
           job deal-tiki node scripts/deal-feed-job.mjs --domain tiki.vn --start-page "$tks" $mode
+          # 12/12 M1 (TDH): mon dung nhu cau khach (config/nhu-cau-mon.json) lay tu nhanh at-scan do may tren may quet; suat rieng tren ke, khong ghi D1.
+          job nhu-cau-mon node scripts/nhu-cau-mon-job.mjs $mode
           if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs

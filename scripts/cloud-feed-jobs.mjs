@@ -234,7 +234,11 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
 export async function appendHistoryCandidates(catalog, {now = Date.now(), directory = 'state/out', lazadaDirectory = join(directory, '..', 'inbox', 'lazada-affiliate')} = {}) {
  const shopeeHistory = dedupeHistoryCandidates([...((await optional(join(directory, 'shopee-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiktok-history-candidates.json')))?.records ?? []), ...((await optional(join(directory, 'tiki-history-candidates.json')))?.records ?? [])]);
  const lazadaPortal = await loadLazadaPortalCandidates({now, directory: lazadaDirectory});
- const combined = [...shopeeHistory, ...lazadaPortal];
+ // 12/12 M1 (TĐH): món đúng nhu cầu (scripts/nhu-cau-mon-job.mjs). Chỉ thêm; món Tiki đã có trong catalog thì giữ dòng sẵn có.
+ const tikiCo = new Set(catalog.records.filter(r => r?.platform === 'tiki').map(r => String(r.product_id)));
+ const nhuCau = ((await optional(join(directory, 'nhu-cau-history-candidates.json')))?.records ?? []).filter(r => r?.fixtureOnly === false && !tikiCo.has(String(r.product_id)) &&
+  now - Date.parse(r.observed_at) <= 24 * 3600000);
+ const combined = [...shopeeHistory, ...nhuCau, ...lazadaPortal];
  if (combined.length) {
   const known = new Set(catalog.records.map(record => record.id));
   catalog.records = [...catalog.records, ...combined.filter(record => {
