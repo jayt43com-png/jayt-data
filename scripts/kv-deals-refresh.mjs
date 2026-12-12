@@ -18,7 +18,7 @@ export function sanCu(rows, now = Date.now(), maxHours = MAX_OBSERVED_AGE_HOURS)
 }
 // 13/12 M1 (TĐH, cổng khách thấy: deal cũ nhất 12,1 giờ, trần 6 giờ): món quan sát quá TUOI_KHACH giờ thì bỏ khỏi khóa khách đọc,
 // nhưng sàn còn dưới SAN_TOI_THIEU món tươi thì giữ món cũ mới nhất cho đủ (luật 22, 19g). Món chỉ rời khóa, vẫn ở live_deals_multi để vòng sau đọc lại.
-export const TUOI_KHACH = 6;
+export const TUOI_KHACH = 5; // khóa làm mới mỗi 30 phút: lọc ở 5 giờ để món cũ nhất luôn dưới 6 giờ giữa hai lượt
 export function locTuoi(rows, now = Date.now(), gio = TUOI_KHACH, toiThieu = 100) {
  const cat = now - gio * 3600000, theo = new Map();
  for (const r of rows) { if (!theo.has(r.platform)) theo.set(r.platform, []); theo.get(r.platform).push(r); }
