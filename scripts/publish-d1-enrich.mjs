@@ -6,16 +6,22 @@
 import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
-import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals} from '../lib/d1-enrich-from-bundle.mjs';
+import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
-import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
+import {assertSnapshotWrite, snapshotStats} from '../lib/snapshot-write-gate.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
 import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
+async function docGoiDangChay() {
+ const {d1Client} = await import('./price-feed-job.mjs');
+ const databaseId = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
+ const q = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+ return ((await q('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
+}
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
@@ -44,6 +50,15 @@ async function main() {
  const r = enrichSnapshotFromBundle(snap, bundle.snapshot ?? bundle, {now: nowMs});
  const couponDeals = appendCouponDeals(snap, bundle.snapshot ?? bundle, {now: nowMs, liveDealsMulti: bundle.liveDealsMulti});
  r.items += couponDeals.added;
+ // 12/12 M2: chỉ ở lượt gắn TRƯỚC khi ghi (--out): sàn hụt so với gói đang chạy thì bù bằng món vừa kiểm. Đọc 1 dòng D1; đọc lỗi thì bỏ qua, cổng ghi vẫn giữ.
+ let buSan = null;
+ if (outFile) {
+  try {
+   const cf = args.indexOf('--current-file');
+   const cur = cf > 0 ? await readFile(args[cf + 1], 'utf8') : await docGoiDangChay();
+   if (cur) { buSan = fillShortPlatforms(snap, snapshotStats(JSON.parse(cur)).deals, bundle.liveDealsMulti); r.items += buSan.added; }
+  } catch (e) { buSan = {error: String(e?.code || e?.name || 'ERR')}; }
+ }
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
  const heroAlign = alignSsrHeroWithD1(snap, bundle.snapshot ?? bundle, {now: nowMs});
  if (heroAlign.aligned) r.items++;
@@ -88,7 +103,7 @@ async function main() {
  if (couponDeals.ids) delete couponDeals.ids;
  const couponBy = {};
  for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
- const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt};
+ const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt, buSan};
  if (outFile) {
   if (Buffer.byteLength(text) > MAX_PAYLOAD || snapshotTooLarge(text)) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
   await writeFile(outFile + '.tmp', text); await rename(outFile + '.tmp', outFile);
