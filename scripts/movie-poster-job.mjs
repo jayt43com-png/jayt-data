@@ -34,8 +34,10 @@ export function posterByTitle(map, title) {
  const hits = new Set([...map].filter(([name]) => name.length >= 6 && (name.startsWith(key + ' ') || key.startsWith(name + ' '))).map(([, url]) => url));
  return hits.size === 1 ? [...hits][0] : undefined;
 }
-// 12/12 M5: chi dua anh vao snapshot khi trang that tra duoc tep (Worker doc nhanh anh-phim). Chua tra duoc thi bo truong poster, khach khong thay anh vo.
-export async function dropUnservedPosters(data, {site = 'https://jayt43.com', fetchImpl = globalThis.fetch} = {}) {
+// 12/12 M5: chi dua anh vao snapshot khi tep DA CO tren nhanh anh-phim (noi Worker doc). Chua co thi bo truong poster.
+// Khong hoi jayt43.com: trang tra 403 cho may GitHub nen truoc day moi poster deu bi bo (do 12/12: 0/18 phim co anh).
+export const NHANH_ANH = 'https://raw.githubusercontent.com/jayt43com-png/jayt-data/anh-phim';
+export async function dropUnservedPosters(data, {site = NHANH_ANH, fetchImpl = globalThis.fetch} = {}) {
  const ok = new Map(), stats = {served: 0, dropped: 0};
  for (const cinema of data?.cinemas ?? []) for (const day of cinema.days ?? []) for (const movie of day.movies ?? []) {
   const src = movie.poster?.src; if (!src) continue;

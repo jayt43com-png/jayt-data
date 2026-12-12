@@ -1,6 +1,6 @@
 // 12/12 M5: dua anh vong du lieu da dung (state/cloud/images/danang) len nhanh anh-phim, va do /img nao goi khach dang doc ma chua co tep.
 //  --tu <thu muc> --vao <thu muc>: chep tep <10 hex>.webp hop le (RIFF/WEBP, <= 60 KB), khong xoa tep da co
-//  --do <thu muc>: doc goi dang chay, in anh thieu theo khoi; thieu thi canh bao, khong lam do
+//  --do <thu muc> --goi <tep>: doc goi vong du lieu vua dung, in anh chua co tren nhanh theo khoi; thieu thi canh bao, khong lam do
 import {copyFile, mkdir, readFile, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -39,10 +39,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  const a = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : ''; };
  if (a('--tu')) { const k = await gomAnh(a('--tu'), a('--vao')); console.log('ANH_QUAN thay=' + k.thay + ' moi=' + k.moi + ' loai=' + k.loai); }
  if (a('--do')) {
-  const site = 'https://jayt43.com', r = await fetch(site + '/studio-api/snapshot').catch(() => null);
-  if (!r?.ok) { console.log('::warning::ANH_KHACH khong doc duoc goi: ' + (r?.status || 'loi mang')); process.exit(0); }
-  const goi = await r.json(), co = new Set(await readdir(a('--do')));
-  const thieu = await anhThieu(goi, co, async f => { const x = await fetch(site + '/img/' + f, {method: 'HEAD'}).catch(() => null); return !!x?.ok && /image/.test(x.headers.get('content-type') || ''); });
+  const goi = await readFile(a('--goi'), 'utf8').then(JSON.parse).catch(() => null);
+  if (!goi) { console.log('::warning::ANH_KHACH khong doc duoc goi ' + a('--goi')); process.exit(0); }
+  const co = new Set(await readdir(a('--do')));
+  const thieu = await anhThieu(goi, co, async () => false);
   console.log('ANH_KHACH tong=' + anhTrongGoi(goi).size + ' thieu=' + thieu.length);
   for (const t of thieu) console.log('::warning::ANH_KHACH thieu ' + t.khoi + ' /img/' + t.f);
  }
