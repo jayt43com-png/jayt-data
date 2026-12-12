@@ -6,7 +6,7 @@
 import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
-import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms} from '../lib/d1-enrich-from-bundle.mjs';
+import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
 import {packPayload} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite, snapshotStats} from '../lib/snapshot-write-gate.mjs';
@@ -142,12 +142,12 @@ async function main() {
  let text = JSON.stringify(payload);
  // 11/12 TĐH: cắt chi tiết rồi vẫn vượt 3 MiB thì KHÔNG chặn cả gói: hoãn phần deal-có-mã vừa thêm (không bỏ món đang có), log deferred, mở Issue goi-day.
  if (snapshotTooLarge(text) && couponDeals.ids?.length) {
-  const drop = new Set(couponDeals.ids), shelf = (snap.shelves || []).find(s => s?.id === 'deals');
-  if (shelf) shelf.items = shelf.items.filter(x => !drop.has(x?.id));
+  const shelf = (snap.shelves || []).find(s => s?.id === 'deals');
   couponDeals.bytesWith = Buffer.byteLength(text); couponDeals.fitWith = fit.steps;
-  couponDeals.deferred = couponDeals.ids.length; couponDeals.added = 0; delete couponDeals.ids;
+  const h = hoanDealCoMa(shelf, couponDeals.ids, goiCu || {}, () => !snapshotTooLarge(JSON.stringify(payload)));
+  couponDeals.deferred = h.hoan; couponDeals.giuChoMoc = h.can; couponDeals.added = h.giu; delete couponDeals.ids;
   fit = fitSnapshotBudget(payload); text = JSON.stringify(payload);
-  if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm; gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
+  if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm (giữ ${couponDeals.added} cho đủ mốc); gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
  }
  if (couponDeals.ids) delete couponDeals.ids;
  const couponBy = {};
