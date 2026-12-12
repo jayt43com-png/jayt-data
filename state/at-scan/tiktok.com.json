@@ -1,30 +1,57 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-12T23:00:57.007Z",
+ "at": "2026-12-12T23:22:19.416Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 374,
- "pages": 374,
- "rows": 7271,
- "total": 3128,
+ "last_page": 532,
+ "pages": 532,
+ "rows": 10222,
+ "total": 4640,
  "errors": 0,
- "deep30": 104,
- "deep50": 43,
+ "deep30": 76,
+ "deep50": 30,
  "diagnostics": {
-  "v2_unique_valid": 3128,
-  "v2_single_price_observations": 3128,
-  "v2_sales_equals_original_count": 6074,
+  "keyword_group": 0,
+  "v2_unique_valid": 4640,
+  "v2_query_rows_expected": 10229,
+  "v2_query_rows_fetched": 10222,
+  "v2_queries_complete": 41,
+  "v2_queries_truncated": 2,
+  "v2_truncated_detail": [
+   {
+    "kw": "túi xách",
+    "rows": 280,
+    "total": 296,
+    "pages": 15,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "đồng hồ",
+    "rows": 180,
+    "total": 231,
+    "pages": 10,
+    "ly_do": "trang_rong"
+   }
+  ],
+  "v2_api_errors": 0,
+  "v2_query_page_limit_reached": 0,
+  "v2_query_call_limit_reached": 0,
+  "v2_single_price_observations": 4640,
+  "v2_sales_equals_original_count": 8448,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 3,
+  "history_deep30": 0,
+  "history_peak_deep30_unused": 0,
+  "history_days_products": 29269,
+  "history_days_ready_7": 0,
   "candidates_deep30": 0,
   "community_deep30": 0,
-  "pdp_fetched": 250,
-  "pdp_ok": 231,
+  "pdp_fetched": 0,
+  "pdp_ok": 0,
   "pdp_blocked": 0,
-  "pdp_failed": 19,
-  "pdp_cache_hits": 0,
-  "pdp_deep30": 102,
+  "pdp_failed": 0,
+  "pdp_cache_hits": 187,
+  "pdp_deep30": 76,
   "pdp_cache_size": 231,
   "pdp_stopped": null
  },
@@ -41,22 +68,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734283555213510165%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Mrhuangshengyushangmao",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1732073478004049150",
-   "name": "Y19 Tai nghe ngủ nhỏ nhất [3 Quà tặng] 1 Nhãn dán hoạt hình+1 Bao tay chơi game+1 Dây buộc, Âm thanh stereo chuẩn HiFi, Siêu nhẹ và siêu mỏng, Thiết kế ẩn khi đeo, Chống nước iPX5, Giảm ồn ENC, Màn hì",
-   "price_original": 656000,
-   "price_vnd": 118000,
-   "pct": 82,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/639d5e47b395422aa8395fc85901cf17~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732073478004049150?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732073478004049150%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "KY Tech",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -71,7 +83,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730725666286700798%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "KY Tech",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -86,7 +98,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738920682290054535%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Miniaaaaka Storee",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -101,7 +113,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734217600006522110%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "KY Tech",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -116,7 +128,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737268100846486693%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "DMP Tech",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -131,7 +143,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738689527991010885%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "MEVIDA",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -146,37 +158,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738995569402086888%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Dynel",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1736674425131402596",
-   "name": "[VINHBANHBO X LIVE] Giá đỡ điện thoại máy tính bảng thế hệ mới thiết kế độc đáo chú mèo/chó các sticker đi kèm 2026",
-   "price_original": 196000,
-   "price_vnd": 49000,
-   "pct": 75,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/bdafa7a8cd224c9ca5febf919284b328~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736674425131402596?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736674425131402596%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Speed.VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1734278377008891809",
-   "name": "[DEAL MỞ BÁN] Giày Thể Thao Unisex Chạy Bộ Và Đi Bộ Với Đế Nhẹ Và Êm Chân Kappa Built For Speed 37288MW",
-   "price_original": 2029000,
-   "price_vnd": 588470,
-   "pct": 71,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5f12cf3c4bfe4271a129ebf6e9f85d94~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734278377008891809?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734278377008891809%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Hoàng Phúc International",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -191,7 +173,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730504471455041720%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "THE SAEM VietNam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -206,7 +188,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737049955291072286%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "HLLPS",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -216,12 +198,12 @@
    "price_original": 60000,
    "price_vnd": 18058,
    "pct": 70,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2a520f2080f74758ac72f15b97cafff2~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2a520f2080f74758ac72f15b97cafff2~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738738859356816694?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738738859356816694%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "makeup-shop",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -231,27 +213,12 @@
    "price_original": 300000,
    "price_vnd": 93000,
    "pct": 69,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5eb436ca2f5a4d16a21694122703b44c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5eb436ca2f5a4d16a21694122703b44c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736124208046704610?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736124208046704610%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "MTN COSMETICS",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737174630351144933",
-   "name": "Dép lê nữ quai ngang nơ bản lớn mũi vuông mẫu mới 2026 Dép đi biển mùa hè đế bệt êm chân chống trượt thời trang tiện lợi dạo phố du lịch đi học công sở giày dép nữ mát mẻ thoáng khí dễ thương không đa",
-   "price_original": 130000,
-   "price_vnd": 41600,
-   "pct": 68,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/41d03bbc3ddd4c5f85785b5b74bc685a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737174630351144933?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737174630351144933%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Ru-Qi",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -266,22 +233,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730085598002907492%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "TOBEU SKINCARE VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1732192180019562632",
-   "name": "[COMBO vitamin C D & Canxi] Viên Nhai Bổ Sung Vitamin Wonderplus (60 viên/hộp) - Giúp Làn Da Rạng Rỡ - Tăng Cường Đề Kháng - Giúp Xương Chăc Khỏe",
-   "price_original": 269000,
-   "price_vnd": 94000,
-   "pct": 65,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/b5e567164f944bfaaa651c54d94adb2b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732192180019562632?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732192180019562632%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "WONDERPLUSVN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -296,22 +248,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732764282272449960%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Nấmm Decor",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1730112996109290457",
-   "name": "Sữa Rửa Mặt Sâm Đỏ Hàn Quốc ( Tuýp 130ml )– Làm Sạch Sâu, Dưỡng Da Mềm Mịn Skincare Nữ - M98",
-   "price_original": 253000,
-   "price_vnd": 96030,
-   "pct": 62,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/b1c39cf89f734d02a6434a4653e224aa~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1730112996109290457?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730112996109290457%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Vân Korea Chuyên Sỉ 1",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -326,7 +263,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732109826925037438%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "POP PURE Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -341,7 +278,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739026518874031117%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Dewbright Shop",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -351,27 +288,12 @@
    "price_original": 198000,
    "price_vnd": 79000,
    "pct": 60,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5d905aa73bf14ec6b8b30e42b2544039~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/5d905aa73bf14ec6b8b30e42b2544039~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1735995599852832509?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735995599852832509%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "TT79.Store",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1734467682069677060",
-   "name": "【Thêm lợi khuẩn probiotic】Băng vệ sinh Tutubaby có khả năng chống rò rỉ 360°, phù hợp cho cả ngày lẫn đêm【nâng cấp】Băng vệ sinh dạng quần Tutubaby (18 miếng), thoáng khí, phù hợp sử dụng ngày và đêm d",
-   "price_original": 180000,
-   "price_vnd": 71999,
-   "pct": 60,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2fbb114e204742f3990084ad450415a7~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734467682069677060?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734467682069677060%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Tutubaby VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -386,7 +308,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730301812041680958%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hoài Vân Beauty Shop",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -401,7 +323,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732678987329275577%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "ZIBbeauty",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -411,57 +333,12 @@
    "price_original": 300000,
    "price_vnd": 129000,
    "pct": 57,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1fe325a1c8fc471da6c61e516638c609~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1fe325a1c8fc471da6c61e516638c609~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738665534989108345?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738665534989108345%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "naapyikyik",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1735789901657311051",
-   "name": "（nên tăng 1 size ）MBA Dép sandal nữ đế dày họa tiết chấm bi Kitty hoạt hình, màu đen/trắng/hồng, chống trượt, dùng ngoài trời",
-   "price_original": 140000,
-   "price_vnd": 59999,
-   "pct": 57,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/b5eabedb136d4e8c8cf1cb83468c7ffe~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1735789901657311051?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735789901657311051%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "MBA.SHOP",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737161287150437935",
-   "name": "【hottrend】dép nữ quai ngang nơ bướm, dép lê nữ thời trang Hàn Quốc hottrend 2026, dép bệt nữ ulzzang điệu đà tiểu thư, đế mềm êm chân dễ thương, đi chơi hẹn hò đi làm, 3 màu đen nâu kem,êm chân,dễ dàn",
-   "price_original": 128000,
-   "price_vnd": 55000,
-   "pct": 57,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ad242a2f08dd4fbeb35b487335dd0a37~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737161287150437935?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737161287150437935%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "ShunShun",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1734998307131131033",
-   "name": "Cushion LCHEAR Astaxanthin Dưỡng Ẩm Kiềm Dầu Chống Nước Chống Mồ Hôi Che Khuyết Điểm Trang Điểm Tự Nhiên Như Lót Da Thiên Nhiên 10g",
-   "price_original": 450000,
-   "price_vnd": 198000,
-   "pct": 56,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/01b03ef60b15479d98ad0b301cfeca6b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734998307131131033?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734998307131131033%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "LCHEAR.VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -476,7 +353,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734251664287762402%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "MTN COSMETICS",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -491,7 +368,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738884015683962656%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Bách Hóa Hàng Tiêu Dùng",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -506,7 +383,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734144596033177201%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "ROCKSWEET-VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -516,27 +393,12 @@
    "price_original": 318000,
    "price_vnd": 155998,
    "pct": 51,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1831e2c9aee14edcac23733600c1b0cb~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1831e2c9aee14edcac23733600c1b0cb~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1735238621323364183?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735238621323364183%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "RTT TECH",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737095333246371237",
-   "name": "COMBO Sữa chống nắng vô cơ sen Hậu Giang - Tone up Pink Cocoon 50ml - Nâng tông tự nhiên, bảo vệ cho da rất nhạy cảm + Bigsize Nước tẩy trang bí đao 500ml",
-   "price_original": 746000,
-   "price_vnd": 373229,
-   "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/deff5fdb4d9e426a8e277b210c1a12f2~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737095333246371237?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737095333246371237%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Cocoon Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -551,22 +413,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738922183002064572%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Nuvellora Beauty",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1729608505242716648",
-   "name": "[TOP SALES] Smart Classic Polo – Áo Polo nam TORANO trơn basic, cổ bẻ, logo in ngực, nhiều màu, thoáng mát TP038 Menswear - Polo Shirt cao cấp Có Cổ Lưng Cao Trắng",
-   "price_original": 398000,
-   "price_vnd": 199000,
-   "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/df9122812e8843d79641b0f47087f8f0~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1729608505242716648?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729608505242716648%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "TORANO MENSWEAR",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -581,7 +428,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735959620342350983%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Romano Việt Nam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -596,7 +443,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738953027686139552%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Soren09871",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -611,7 +458,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738947116937872616%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Novan047",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -626,7 +473,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738692933515511090%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Nysa Beauty Store",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -636,12 +483,12 @@
    "price_original": 139000,
    "price_vnd": 69300,
    "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4f8adf0134f04c46983d975156867b56~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4f8adf0134f04c46983d975156867b56~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1732282506754230898?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732282506754230898%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "QING YU",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -651,27 +498,12 @@
    "price_original": 98000,
    "price_vnd": 49000,
    "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8469ad5f6e724bc3aaec2149340c06fc~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8469ad5f6e724bc3aaec2149340c06fc~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738732940169873177?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738732940169873177%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hàng Tiêu Dùng Gia Ngân",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1735565799778584110",
-   "name": "Kem Dưỡng Da Tay Hương Nước Hoa Cao Cấp Set 3 Tuýp 30g, Mua 1 Tặng 2, Dưỡng Ẩm Mềm Mịn, Thấm Nhanh Không Bết Rít｜Mua thêm đủ đơn Freeship,D50",
-   "price_original": 80000,
-   "price_vnd": 39999,
-   "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/30f9078fd3f54822a515758359abfa2f~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1735565799778584110?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735565799778584110%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "LumineeBeauty VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -681,12 +513,12 @@
    "price_original": 861000,
    "price_vnd": 439070,
    "pct": 49,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/86677d6576674bae8af25a037e63b7e6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/86677d6576674bae8af25a037e63b7e6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1729991247454833061?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991247454833061%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Cocoon Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -701,7 +533,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732565966714275237%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Cocoon Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -716,7 +548,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734447205779801509%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Cocoon Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -726,12 +558,12 @@
    "price_original": 208000,
    "price_vnd": 108182,
    "pct": 48,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0a8c85d71e4245feb0b178113680692a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0a8c85d71e4245feb0b178113680692a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736201160599111446?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736201160599111446%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "LUCENBASE COSMETIC.VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -746,7 +578,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729980145783376619%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Torriden VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -756,12 +588,12 @@
    "price_original": 776000,
    "price_vnd": 419150,
    "pct": 46,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/9fc89112df7e471abd1e0c2d804ed733~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/9fc89112df7e471abd1e0c2d804ed733~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1729991242348661157?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729991242348661157%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Cocoon Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -776,7 +608,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730420715090315523%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "P&G Beauty Việt Nam - eMesa",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -791,7 +623,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731808118936601622%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Wesser.vn",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -806,37 +638,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731682667239279447%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "RTT TECH",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1729978333305539359",
-   "name": "MẬT TÁO ĐỎ TÂM AN 250ml - Tự nhiên - Táo đỏ, kỷ tử",
-   "price_original": 256000,
-   "price_vnd": 141075,
-   "pct": 45,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/73361ff8ad22423fb031063ce7eefae6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1729978333305539359?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729978333305539359%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Thuần Chay Việt Nam",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1736601049031083695",
-   "name": "1 hũ Muối Đỏ - Xanh - Tiêu",
-   "price_original": 50000,
-   "price_vnd": 27500,
-   "pct": 45,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1071ea5a22284d4682f8a7cb474c8ed4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736601049031083695?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736601049031083695%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Muối Chấm Thuý Vy",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -846,12 +648,12 @@
    "price_original": 598000,
    "price_vnd": 335000,
    "pct": 44,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8b06d55422794e25b8a6972ac31692e3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8b06d55422794e25b8a6972ac31692e3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1732973586824333104?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732973586824333104%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "PRAMY STORE",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -861,12 +663,12 @@
    "price_original": 169000,
    "price_vnd": 94503,
    "pct": 44,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/dfb37a957294487f9447c59147b2c610~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/dfb37a957294487f9447c59147b2c610~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1731880805624416494?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731880805624416494%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Mộc An Hạ",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -881,37 +683,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731152186346735875%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "P&G Beauty Việt Nam - eMesa",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1734439469305857941",
-   "name": "[Độc Quyền TikTok Shop][Lens khóa trục] Kính áp tròng Kilala hiệu ứng highlight, dùng 6 tháng, DIA 14.2–14.5 mm, màu xanh dương, nâu, hồng, đen, độ cận 0–7, phong cách tự nhiên, ánh nhìn long lanh, ph",
-   "price_original": 298000,
-   "price_vnd": 170100,
-   "pct": 43,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/aa07cb898c414101a274d046c060141b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734439469305857941?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734439469305857941%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Kilala Lens Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737479146959570778",
-   "name": "STOMPION Dép quai ngang nữ STOMPION nơ, đế bằng mềm, đi ngoài đa dụng cho chuyến du lịch, 3 màu, size 36-41.",
-   "price_original": 88000,
-   "price_vnd": 49900,
-   "pct": 43,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/58f1df0f63914fd7a281ea83c9d273a8~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737479146959570778?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737479146959570778%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Raonae",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -926,7 +698,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732310349289260767%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Cỏ Mềm",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -941,7 +713,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738453211099595973%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -956,22 +728,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736238576703407301%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1735979670702753206",
-   "name": "[SALE SẬP SÀN 12.12] HASK Hair Oil 18ml Chính Hãng | Serum Dưỡng Tóc Argan, Coconut, Keratin – Phục Hồi Hư Tổn, Giảm Xơ Rối, Suôn Mượt",
-   "price_original": 254000,
-   "price_vnd": 150000,
-   "pct": 41,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0a9496d9100d4371aef058bed16e2759~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1735979670702753206?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735979670702753206%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "HASK HAIR",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -986,7 +743,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738638164714882555%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "PK99 Zone",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1001,7 +758,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736919632840721515%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Royal London",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1016,7 +773,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738709580956271854%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "NIVELLE BEAUTY",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1026,12 +783,12 @@
    "price_original": 47000,
    "price_vnd": 28200,
    "pct": 40,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a4e9c3db91ea4a8da64a2e907bd33f44~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a4e9c3db91ea4a8da64a2e907bd33f44~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1738998875206682037?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738998875206682037%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "wang zhi jie",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1041,12 +798,12 @@
    "price_original": 1279000,
    "price_vnd": 780200,
    "pct": 39,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/764a752109ad4ec386f7b685c83bfa7b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/764a752109ad4ec386f7b685c83bfa7b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1730826410521561281?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730826410521561281%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SKIN1004 Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1061,7 +818,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729604306045012161%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SKIN1004 Vietnam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1071,12 +828,12 @@
    "price_original": 998000,
    "price_vnd": 609000,
    "pct": 39,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/43cd853a6a774472bc61eb3dfcb3d3f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/43cd853a6a774472bc61eb3dfcb3d3f9~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1736786766928381125?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736786766928381125%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1086,27 +843,12 @@
    "price_original": 663000,
    "price_vnd": 404442,
    "pct": 39,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/32f152a82f364c44ae770d16f9144e33~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/32f152a82f364c44ae770d16f9144e33~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1731184248068933598?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731184248068933598%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Real Barrier",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1732921440483379119",
-   "name": "Tẩy Tế Bào Chết Da Đầu Chiết Xuất Nông Sản Việt Gừng, Bưởi, Chanh 300gr | Làm Sạch, Nuôi Dưỡng Da Đầu, Tự Hào Hàng Việt",
-   "price_original": 130000,
-   "price_vnd": 79000,
-   "pct": 39,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/4ee2775b35314893bb926e58c43fc9b1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732921440483379119?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732921440483379119%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "BFO VIỆT NAM",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1121,52 +863,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729696394834119640%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Sắc Ngọc Khang",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1733787051384669727",
-   "name": "[ BON PARIS ] Nước Hoa Nam Thơm Lâu – Chính Hãng MCARE",
-   "price_original": 209000,
-   "price_vnd": 129360,
-   "pct": 38,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ce4336e39474425fa1747189811f03ae~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1733787051384669727?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733787051384669727%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Hương Mcare",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1733692739861055385",
-   "name": "Combo 3 Bộ Bodysuit Sơ Sinh, Body Chip Vải Thun Tăm Lụa Mềm 0-12 tháng",
-   "price_original": 160000,
-   "price_vnd": 99000,
-   "pct": 38,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/fa7f5ae7660e4971810ab7cd6e9f1ca6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1733692739861055385?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733692739861055385%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Shinbaby Shop",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737238423498426239",
-   "name": "Miếng dán kính hình cá Koi vàng và hoa sen cho nhà bếp và phòng tắm, miếng dán tĩnh điện cho cửa nhà vệ sinh, trang trí tân gia.",
-   "price_original": 58000,
-   "price_vnd": 36099,
-   "pct": 38,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8bd0210709da4482873000f0cde970d4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737238423498426239?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737238423498426239%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Homli Art",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1181,7 +878,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738453283683206341%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1196,7 +893,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729614943258315511%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hasaki Vietnam Official",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1206,27 +903,12 @@
    "price_original": 407000,
    "price_vnd": 256650,
    "pct": 37,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/77de922f55844e5ab120cf3c05521eb4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/77de922f55844e5ab120cf3c05521eb4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1729799873318718064?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729799873318718064%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Neutrogena Việt Nam",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1734837351761545189",
-   "name": "[MUA 2 GIẢM 50%] Xịt Thơm Body Mist Hương Nước Hoa Pinktwo 105ml – Lưu Hương Lâu, An Toàn Cho Da – Xịt Thơm Cơ Thể & Quần Áo – Không Cồn, Không Khô Da – 3 Mùi Hương Black Opens / Wildness / Water For ",
-   "price_original": 189000,
-   "price_vnd": 119000,
-   "pct": 37,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/775d2b91ca5c4de186d2905b4fb0d01d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1734837351761545189?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734837351761545189%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "PINKTWO-VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1241,7 +923,22 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729622970679396577%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Rhys Man",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
+   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
+  },
+  {
+   "domain": "tiktok.com",
+   "product_id": "1734837351761545189",
+   "name": "[MUA 2 GIẢM 50%] Xịt Thơm Body Mist Hương Nước Hoa Pinktwo 105ml – Lưu Hương Lâu, An Toàn Cho Da – Xịt Thơm Cơ Thể & Quần Áo – Không Cồn, Không Khô Da – 3 Mùi Hương Black Opens / Wildness / Water For ",
+   "price_original": 189000,
+   "price_vnd": 119000,
+   "pct": 37,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/775d2b91ca5c4de186d2905b4fb0d01d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1734837351761545189?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734837351761545189%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "PINKTWO-VN",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1256,7 +953,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729872377583405449%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Là Da Beauty",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1271,7 +968,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731583500171576517%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1286,22 +983,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738196738795997167%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "MUSECOS VIỆT NAM",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737169873567974953",
-   "name": "[CHE TÊN] Serum Besos Boudoir (20ml) - Hỗ trợ giải quyết mùi cơ thể, ngăn tuyến mồ hôi, hôi nách, hôi chân",
-   "price_original": 199000,
-   "price_vnd": 127050,
-   "pct": 36,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/364051c2b5854b1baf4191b35fe7d9ae~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737169873567974953?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737169873567974953%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "LAM RETAIL",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1316,23 +998,8 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738579985501029515%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "VeliaCosmetics",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1738957577389835613",
-   "name": "Túi Đeo Vai Nữ Vải Dù Phong Cách Hàn Quốc, Túi Đeo Chéo Nữ Dáng Bầu Nhiều Ngăn Có Dây Rút Thời Trang (Túi chéo dù lạnh pretty )",
-   "price_original": 49500,
-   "price_vnd": 32175,
-   "pct": 35,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e4d0317d4669462da2e7e71bac64ee42~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738957577389835613?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738957577389835613%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "KARAZA bag",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "HISTORICAL_SELF_OBSERVED"
   },
   {
    "domain": "tiktok.com",
@@ -1346,22 +1013,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729756126645291205%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1732523418691602032",
-   "name": "Combo Sữa rửa mặt Neutrogena Deep Clean Facial 150ml & Kem dưỡng Neutrogena Water Gel 50g",
-   "price_original": 550000,
-   "price_vnd": 362790,
-   "pct": 34,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a685af9422884727a7c0de026d2e37f5~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732523418691602032?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732523418691602032%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Neutrogena Việt Nam",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1376,7 +1028,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733712064083691255%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hasaki Vietnam Official",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1391,7 +1043,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731224649785182377%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Anessa Official Store",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1406,7 +1058,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729940752343402693%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1421,7 +1073,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731025095048202437%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1436,7 +1088,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730524986551732983%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hasaki Vietnam Official",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1446,12 +1098,12 @@
    "price_original": 217000,
    "price_vnd": 145125,
    "pct": 33,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/95ce757e36214be4ad17e56d6d82e0c6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/95ce757e36214be4ad17e56d6d82e0c6~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1730362682443926225?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730362682443926225%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Acne-Aid & Betadine",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1466,7 +1118,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731937669148214949%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "RETOLAB",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1481,52 +1133,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729623758302775493%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SammiShop Offical",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1733048317058320117",
-   "name": "PHILOVE Jelly Glow Lip – Son Bóng Dưỡng Có Màu, Tinh Chất Dưỡng Ẩm, Hiệu Ứng Gương Nước, Môi Căng Mọng, 4ml",
-   "price_original": 129000,
-   "price_vnd": 87570,
-   "pct": 32,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0665873e9a1c4db89fa3bc5e8136f32c~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1733048317058320117?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733048317058320117%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Philove VN",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1738711100351088362",
-   "name": "Đồng hồ điện tử LED đơn giản, thời trang, thể thao, dành cho nam và nữ, dây đeo silicone đen, phong cách thường ngày, Reloj Hombre",
-   "price_original": 55952,
-   "price_vnd": 38048,
-   "pct": 32,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/20ba3b4e692a4da6a03c587798b03838~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738711100351088362?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738711100351088362%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "sp444",
-   "update_time": "2026-12-12T23:00:57.007Z",
-   "evidence_basis": "HISTORICAL_SELF_OBSERVED"
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1731373310929701310",
-   "name": "Nước hoa unisex Armaf ODYSSEY LIMONI FRESH EDITION EDP 60ml [DL]",
-   "price_original": 1333000,
-   "price_vnd": 920000,
-   "pct": 31,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/bad2067c6c14404a8678fdf11dec2ff8~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1731373310929701310?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731373310929701310%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "ARMAFVIETNAM",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1541,7 +1148,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1730811615793481832%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "KAO VIETNAM",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1556,7 +1163,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737405044458882409%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "HERALUX VIỆT NAM",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1566,12 +1173,12 @@
    "price_original": 464000,
    "price_vnd": 325000,
    "pct": 30,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c614fd525a9b45e1b0df1a72f0bad3cb~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c614fd525a9b45e1b0df1a72f0bad3cb~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
    "url": "https://shop.tiktok.com/view/product/1732237462652422903?region=VN&local=en",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732237462652422903%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "Hasaki Vietnam Official",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   },
   {
@@ -1586,7 +1193,7 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729668634719062922%3Fregion%3DVN%26local%3Den",
    "cate": null,
    "shop_name": "SEIMY STORE OFFCIAL",
-   "update_time": "2026-12-12T23:00:57.007Z",
+   "update_time": "2026-12-12T23:22:19.416Z",
    "evidence_basis": "TIKTOK_PDP_DECLARED_SALE"
   }
  ]
