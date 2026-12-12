@@ -5,6 +5,11 @@ name: M1 Cau noi Lazada + TikTok vao D1 (khong cho vong may)
 on:
   schedule:
     - cron: '12,42 * * * *'
+  # 12/12 M1 (TDH P0 Lazada dung 4,2 gio): cron GitHub bo luot va luot 14:02 chay truoc khi catalog 14:02:53 day len,
+  # nen chay them ngay sau moi luot quet Lazada thanh cong (workflow_run doc main moi nhat, da co catalog vua day).
+  workflow_run:
+    workflows: ['Lazada public catalog cloud']
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -18,6 +23,7 @@ permissions:
   contents: read
 jobs:
   noi:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     env:
