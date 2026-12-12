@@ -14,6 +14,7 @@ import {parseSpecs} from '../lib/spec-parser.mjs';
 import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {feedPriceEvidence} from '../lib/feed-price-evidence.mjs';
+import {suaDau} from '../lib/sua-dau.mjs';
 import {appendFeedPriceHistory} from '../lib/feed-price-history.mjs';
 
 export const ORIGIN = 'https://api.accesstrade.vn';
@@ -45,12 +46,12 @@ function plain(v) { return String(v ?? '').replace(/<[^>]*>/g, ' ').replace(/[<>
 function decodeFeedText(value) {
  const entities = {amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'"};
  // A single replace never decodes the output again (e.g. &amp;amp; -> &amp;).
- return String(value ?? '').replace(/&(amp|lt|gt|quot|#\d+|#x[0-9a-f]+);/gi, (entity, code) => {
+ return suaDau(String(value ?? '').replace(/&(amp|lt|gt|quot|#\d+|#x[0-9a-f]+);/gi, (entity, code) => {
   const key = code.toLowerCase();
   if (Object.hasOwn(entities, key)) return entities[key];
   const point = key.startsWith('#x') ? parseInt(key.slice(2), 16) : Number(key.slice(1));
   return point > 0 && point <= 0x10ffff && !(point >= 0xd800 && point <= 0xdfff) ? String.fromCodePoint(point) : entity;
- });
+ })); // 12/12 M1: ten roi dau thanh sua ngay luc nhan nguon, truoc cong ten cam (lib/sua-dau.mjs)
 }
 const ALL_CATEGORY_DOMAINS = ['tiki.vn', 'concung.com', 'klook.com'];
 const EXCLUDED_NAME_TERMS = ['thuốc', 'thực phẩm chức năng', 'thuốc lá', 'rượu', '18+', 'vay', 'bảo hiểm'];

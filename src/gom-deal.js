@@ -1,5 +1,6 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
 import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {suaDau} from '../lib/sua-dau.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
 // Chay trong Worker jayt-data (da giu khoa AccessTrade) qua cua noi bo GomDeal, jayt-kiem-nhanh goi. Khong them cron.
 // Chua co Lazada (nguon nay ghi ngay cap nhat 2021) va TikTok (nguon khac): vong may nha van lo.
@@ -28,7 +29,7 @@ export function toDeal(r, site, now) {
  // Shopee: price = gia ban, discount = % san khai (khong co gia goc that nen khong ghi gia goc). San khac: price = gia goc, discount = gia ban.
  const sale = shopee ? a : b, list = shopee ? null : a, pct = shopee ? b : Math.floor((a - b) * 100 / a);
  if (!Number.isSafeInteger(sale) || sale < 20000 || sale > 5000000 || (list !== null && !Number.isSafeInteger(list)) || !Number.isInteger(pct) || pct < 30 || pct > 59) return null;
- const name = String(r.name || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 200), url = String(r.url || ''), pid = String(r.product_id || '').trim();
+ const name = suaDau(String(r.name || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 200)), url = String(r.url || ''), pid = String(r.product_id || '').trim();
  const img = String(r.image || '').replace(/^https:\/\/cf\.shopee\.vn\/file\//, 'https://down-vn.img.susercontent.com/file/');
  if (name.length < 8 || /[<>]|https?:/i.test(name) || BAN.test(name) || /[\s<>"]/.test(url) || !site.dest.test(url) || !site.img.test(img) || !/^[\w.-]{3,60}$/.test(pid)) return null;
  const upd = feedTime(r.update_time);
@@ -53,7 +54,7 @@ export async function merge(d, old, iso) {
   return {...out, ...price};
  }
  const aff = withCampaign(`https://go.isclix.com/deep_link/${PUB}?url=${encodeURIComponent(d.sourceUrl)}`), shop = /shopee\.vn\/product\/(\d+)\//.exec(d.sourceUrl);
- return {id: d.ids[0], domain: d.domain, platform: d.platform, merchant: d.platform, name: d.name, category: d.category, ...price, deal_tier: 'B', affiliateUrl: aff, goPath: '/go/snapshot-' + await sha24(aff), sourceUrl: d.sourceUrl, image: d.image, ...seen, ...(shop ? {shop_id: shop[1]} : {}), nguon: 'gom-deal', route: {aff_link: aff, destination_url: d.sourceUrl}};
+ return {id: d.ids[0], domain: d.domain, platform: d.platform, merchant: d.platform, name: suaDau(d.name), category: d.category, ...price, deal_tier: 'B', affiliateUrl: aff, goPath: '/go/snapshot-' + await sha24(aff), sourceUrl: d.sourceUrl, image: d.image, ...seen, ...(shop ? {shop_id: shop[1]} : {}), nguon: 'gom-deal', route: {aff_link: aff, destination_url: d.sourceUrl}};
 }
 
 export async function run({db, token, now = Date.now(), write = true, fetchImpl = fetch}) {
