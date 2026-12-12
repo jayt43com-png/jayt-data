@@ -145,11 +145,11 @@ export async function publishRows(query, rows, publishedAt) {
 export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok', Tiki: 'tiki', CellphoneS: 'cellphones'};
 // 13/12 M1: tran dong D1 la 2.000.000 byte; Lazada 407 mon cham 1,01 MB va dung ghi tu 16:07 (khach thay deal cu). Noi tran len 1,5 MB, chua toi gioi han D1; vuot 1 MB thi bao trong log.
 export const KV_MAX_BYTES = 1500 * 1000, KV_BAO_BYTES = 1000 * 1000;
-export async function publishKvDeals(query, rows, publishedAt, skip = new Set()) {
+export async function publishKvDeals(query, rows, publishedAt, skip = new Set(), {tuoiGop = 24} = {}) {
   const out = {};
   // 13/12 M1 DS3: ảnh băng rôn do do-anh-bang-ron.mjs đo (khóa anh:bang-ron) -> imageKind='banner', /mua đặt ảnh một món lên trước. Lỗi đọc thì bỏ qua.
   let bangRon = new Set(); try { bangRon = new Set(JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', [KHOA_BANG_RON])).results?.[0]?.payload || '{}').bam || []); } catch {}
-  const nowMs = Date.parse(publishedAt), fresh = x => nowMs - Date.parse(x?.observed_at || x?.observedAt || 0) <= 86400000;
+  const nowMs = Date.parse(publishedAt), fresh = x => nowMs - Date.parse(x?.observed_at || x?.observedAt || 0) <= tuoiGop * 3600000; // món cũ hơn tuoiGop không được gộp lại
   for (const [platform, slug] of Object.entries(KV_PLATFORM)) {
     if (skip.has(platform)) { out[slug] = {status: 'HELD'}; continue; }
     const items = [];

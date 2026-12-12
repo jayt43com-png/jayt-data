@@ -16,6 +16,19 @@ export function sanCu(rows, now = Date.now(), maxHours = MAX_OBSERVED_AGE_HOURS)
  const cu = Object.entries(moi).filter(([, at]) => !at || now - Date.parse(at) > maxHours * 3600000).map(([san, at]) => ({san, moi_nhat: at, gio: at ? Math.round((now - Date.parse(at)) / 360000) / 10 : null}));
  return {moi, cu};
 }
+// 13/12 M1 (TĐH, cổng khách thấy: deal cũ nhất 12,1 giờ, trần 6 giờ): món quan sát quá TUOI_KHACH giờ thì bỏ khỏi khóa khách đọc,
+// nhưng sàn còn dưới SAN_TOI_THIEU món tươi thì giữ món cũ mới nhất cho đủ (luật 22, 19g). Món chỉ rời khóa, vẫn ở live_deals_multi để vòng sau đọc lại.
+export const TUOI_KHACH = 6;
+export function locTuoi(rows, now = Date.now(), gio = TUOI_KHACH, toiThieu = 100) {
+ const cat = now - gio * 3600000, theo = new Map();
+ for (const r of rows) { if (!theo.has(r.platform)) theo.set(r.platform, []); theo.get(r.platform).push(r); }
+ const ra = [], bo = {};
+ for (const [p, ds] of theo) {
+  const moi = ds.filter(r => Date.parse(r.observed_at) >= cat), cu = ds.filter(r => Date.parse(r.observed_at) < cat).sort((a, b) => String(b.observed_at).localeCompare(String(a.observed_at)));
+  const giu = cu.slice(0, Math.max(0, toiThieu - moi.length)); ra.push(...moi, ...giu); if (cu.length - giu.length) bo[p] = cu.length - giu.length;
+ }
+ return {rows: ra, bo};
+}
 export const SAN_TOI_THIEU = 100, SAN_GIU = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'];
 // Món bù: còn hiện (không hiddenReason), mới nhất trước, tối đa `thieu` món.
 export function buLaiCu(rows, thieu) {
@@ -39,10 +52,12 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  // 12/12 M1: món ghi từ trước còn tên rơi dấu thanh thì sửa ngay ở khóa khách đọc.
  /* 12/12 M1 (M6: Worker chuyển nguyên trường, kệ deals thiếu loai/nhan): gắn loại hàng + nhãn ngay ở bước ghi deals:<sàn>. */
   for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name), q = ganLoai({...p, name: ten}); if (ten !== p.name || q.loai !== p.loai || JSON.stringify(q.nhan) !== JSON.stringify(p.nhan)) r.payload = JSON.stringify(q); }
- const out = await publishKvDeals(query, visible, new Date(now).toISOString());
+ const tuoi = locTuoi(visible, now, TUOI_KHACH, SAN_TOI_THIEU);
+ visible.splice(0, visible.length, ...tuoi.rows);
+ const out = await publishKvDeals(query, visible, new Date(now).toISOString(), new Set(), {tuoiGop: TUOI_KHACH});
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
- return {rows: rows.length, visible: visible.length, byPlatform, quanSat: sanCu(visible, now), kv: out};
+ return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, byPlatform, quanSat: sanCu(visible, now), kv: out};
 }
 
 async function d1() {
