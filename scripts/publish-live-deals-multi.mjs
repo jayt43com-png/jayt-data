@@ -143,7 +143,8 @@ export async function publishRows(query, rows, publishedAt) {
 // 11/12 M1 (Chủ tịch duyệt bảng jayt_kv, TĐH tạo): mỗi lượt ghi deals:<sàn> = toàn bộ deal còn sống của sàn, để Worker đọc theo sàn (nới gốc trần 800 dòng / cắt gói lite).
 // Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
 export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok', Tiki: 'tiki', CellphoneS: 'cellphones'};
-export const KV_MAX_BYTES = 1000 * 1000;
+// 13/12 M1: tran dong D1 la 2.000.000 byte; Lazada 407 mon cham 1,01 MB va dung ghi tu 16:07 (khach thay deal cu). Noi tran len 1,5 MB, chua toi gioi han D1; vuot 1 MB thi bao trong log.
+export const KV_MAX_BYTES = 1500 * 1000, KV_BAO_BYTES = 1000 * 1000;
 export async function publishKvDeals(query, rows, publishedAt, skip = new Set()) {
   const out = {};
   // 13/12 M1 DS3: ảnh băng rôn do do-anh-bang-ron.mjs đo (khóa anh:bang-ron) -> imageKind='banner', /mua đặt ảnh một món lên trước. Lỗi đọc thì bỏ qua.
@@ -177,6 +178,7 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set())
     if (bytes > KV_MAX_BYTES) { out[slug] = {status: 'TOO_LARGE_KEPT_OLD', count: items.length, bytes, before: old.length}; continue; }
     await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
       [key, payload, publishedAt, 'publish-live-deals-multi', new Date().toISOString()]);
+    if (bytes > KV_BAO_BYTES) console.log(`::warning::KV_DEALS_GAN_TRAN ${slug} ${bytes} byte (tran ${KV_MAX_BYTES})`);
     out[slug] = {status: 'WRITTEN', before: old.length, after: items.length, merged, bytes, compact, bang_ron: items.filter(x => x.imageKind === 'banner').length, nhan_moi: nhanBangRon};
   }
   return out;
