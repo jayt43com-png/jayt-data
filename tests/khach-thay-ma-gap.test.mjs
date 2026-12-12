@@ -5,7 +5,7 @@ import {cham, chonDemMa, docDongMa, moDongMa, SAN} from '../scripts/khach-thay.m
 
 // Trang giả theo đúng DOM /ma mới: mỗi sàn một section.jt-mg__nhom > button.jt-mg__hang[data-jt-ma-plat] + lưới vé.
 // Mở một dòng thì dòng khác đóng (vé biến khỏi DOM); mỗi dòng hiện 12 vé, nút "Xem N mã" hiện thêm 30 vé mỗi lần.
-function trangGap(soTheoSan, {buoc = 12, them = 30} = {}) {
+function trangGap(soTheoSan, {buoc = 12, them = 30, tren = {}} = {}) {
   const san = Object.keys(soTheoSan), hien = Object.fromEntries(san.map(p => [p, 0]));
   let dangMo = null;
   const mo = p => { dangMo = p; hien[p] = Math.max(hien[p], Math.min(buoc, soTheoSan[p])); };
@@ -28,7 +28,10 @@ function trangGap(soTheoSan, {buoc = 12, them = 30} = {}) {
   });
   return {
     querySelector(sel) { const m = sel.match(/data-jt-ma-plat="([^"]+)"/); return m && soTheoSan[m[1]] != null ? nut(m[1]) : null; },
-    querySelectorAll() { return san.map(nut); }
+    querySelectorAll(sel) {
+      const m = sel.match(/luoi--top.*data-plat="([^"]+)"/);
+      return m ? Array.from({length: tren[m[1]] || 0}, () => ({})) : san.map(nut);
+    }
   };
 }
 
@@ -78,4 +81,11 @@ test('bản thử còn sót khối chip cũ ẩn ghi "Shopee (2)": có dòng g�
   assert.equal(c.nguon, 'dòng /ma');
   assert.deepEqual(c.by, {Shopee: 153, TikTok: 10, Lazada: 35, Tiki: 26, CellphoneS: 25});
   assert.deepEqual(c.nhan, {Shopee: 153, TikTok: 11, Lazada: 37, Tiki: 26, CellphoneS: 25});
+});
+test('vé đã hiện ở khối "3 mã nên dùng" vẫn tính cho sàn (TikTok 10 trong dòng + 1 ở trên = 11 như dòng ghi)', async () => {
+  // trang thật: dòng bỏ vé đã ở khối trên, nên dòng TikTok ghi 11 mã nhưng chỉ có 10 vé trong dòng
+  const doc = trangGap({tiktok: 10, lazada: 35}, {tren: {tiktok: 1, lazada: 2}});
+  const dong = await moDongMa(doc);
+  assert.deepEqual(dong.map(r => [r.san, r.trongDong, r.tren, r.ve]), [['tiktok', 10, 1, 11], ['lazada', 35, 2, 37]]);
+  assert.deepEqual(chonDemMa([], dong).by, {TikTok: 11, Lazada: 37});
 });

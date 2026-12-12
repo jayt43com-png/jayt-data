@@ -81,7 +81,9 @@ export async function moDongMa(doc) {
       if (ve(p) <= truoc) break;
     }
     const m = String(q(p).innerText || '').match(/(\d+)\s*mã/);
-    rows.push({san: p, nhan: m ? +m[1] : null, ve: ve(p), mo: q(p).getAttribute('aria-expanded') === 'true'});
+    // vé của sàn đã hiện ở khối "3 mã nên dùng" phía trên bị dòng bỏ ra (router-views.js con = all.filter(!topIds)); khách vẫn thấy nên cộng vào
+    const tren = d.querySelectorAll('.jt-mg__luoi--top article.jt-mg__ve[data-plat="' + p + '"]').length;
+    rows.push({san: p, nhan: m ? +m[1] : null, ve: ve(p) + tren, trongDong: ve(p), tren, mo: q(p).getAttribute('aria-expanded') === 'true'});
   }
   return rows;
 }
