@@ -9,9 +9,10 @@
   "nhom": [
     {"id": "sach", "chu": "SÁCH HAY", "mau": "lam", "loai": ["sach"]},
     {"id": "bep", "chu": "ĐỒ BẾP", "mau": "cam", "loai": ["bep"]},
-    {"id": "hoc", "chu": "ĐỒ HỌC", "mau": "xanh", "loai": ["hoc"]},
-    {"id": "mac", "chu": "ĐỒ MẶC", "mau": "lam", "loai": ["mac", "tui"]},
-    {"id": "may", "chu": "ĐỒ CÔNG NGHỆ", "mau": "cam", "loai": ["tai", "sac", "may"], "du_phong": true},
+    {"id": "hoc", "chu": "ĐỒ ĐI HỌC", "mau": "xanh", "loai": ["hoc"]},
+    {"id": "mac", "chu": "ĐỒ MẶC", "mau": "lam", "loai": ["mac"]},
+    {"id": "tui", "chu": "TÚI ĐẸP", "mau": "cam", "loai": ["tui"]},
+    {"id": "may", "chu": "ĐỒ ĐIỆN TỬ", "mau": "cam", "loai": ["tai", "sac", "may"], "du_phong": true},
     {"id": "da", "chu": "CHĂM DA", "mau": "xanh", "loai": ["da"], "du_phong": true}
   ]
 }

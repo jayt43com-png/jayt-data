@@ -71,3 +71,7 @@ test('bo do: cu qua 3 gio, duoi 3 tam, gia lech ke, mon mat khoi ke, chuong trin
   assert.match(xetBanner(p, kho.map((x) => x.id === kho[0].id ? {...x, priceVnd: 1} : x), NOW).join(), /giá lệch kệ/);
   assert.match(xetBanner(p, kho.slice(1), NOW).join(), /không còn trên kệ/); assert.equal(xetBanner(null, [], NOW).length, 1);
 });
+test('chu toi da 14 ky tu; tui khong nam trong do mac', () => {
+  for (const x of [...bang.chuong_trinh, ...bang.nhom]) assert.ok(x.chu.normalize('NFC').length <= 14, x.chu);
+  assert.deepEqual(bang.nhom.find((n) => n.loai.includes('tui')).chu, 'TÚI ĐẸP'); assert.deepEqual(bang.nhom.find((n) => n.id === 'mac').loai, ['mac']);
+});
