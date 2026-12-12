@@ -28,7 +28,7 @@ test('du ca 5 san: ghi 5 khoa, giu gio moi', async () => {
 
 test('mot san hut 1 mon: chi san do giu ban cu, 4 san kia van moi', async () => {
  const d = d1(cu5()), r = await ghiKeDeal(snap({cellphones: 4}), {query: d.query, now});
- assert.deepEqual(r.cellphones, {vi: 'GIU_CU', truoc: 5, moi: 4, hut: 1});
+ assert.deepEqual(r.cellphones, {vi: 'GIU_CU', truoc: 5, moi: 4, hut: 1, tuoiGio: 3});
  assert.equal(d.doc('cellphones').generatedAt, gio(3));
  assert.deepEqual(d.ghi.sort(), SAN.filter(p => p !== 'cellphones').map(p => KE_DEAL_KEYS[p]).sort());
 });
@@ -86,4 +86,11 @@ test('mon khong co duong mua khong len ke; link ghi truoc, ke ghi sau', async ()
  const d = d1(cu5()), thu = [];
  const r = await ghiKeDeal(snap({}), {query: async (s, p) => { if (/^INSERT/.test(s)) thu.push('ke'); return d.query(s, p); }, now, ghiLink: async ds => { thu.push('link'); return new Set(ds.map(x => x.goPath).filter(g => g !== '/go/snapshot-tiki0')); }});
  assert.equal(thu[0], 'link'); assert.equal(r.tiki.vi, 'GIU_CU'); assert.equal(r.shopee.vi, 'DU');
+});
+
+test('bo do: san phai giu ban cu qua 6 gio thi bao do', async () => {
+ const {keCu, tomKe} = await import('../scripts/publish-d1-enrich.mjs');
+ const r = {ke: {tiki: {vi: 'GIU_CU', truoc: 5, moi: 4, hut: 1, tuoiGio: 7.2}, shopee: {vi: 'DU', truoc: 5, moi: 6}}, d1: {doc: 9, ghi: 1}};
+ assert.equal(keCu(r), 'tiki 7.2 gio');
+ assert.equal(tomKe(r), 'tiki GIU_CU 5>4 hut 1 | shopee DU 5>6 | d1 doc 9 ghi 1');
 });

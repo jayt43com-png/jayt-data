@@ -42,6 +42,8 @@ export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(
  return {ke: ra, d1, boIds: Object.keys(bo).length, boLuc};
 }
 export const tomKe = r => Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.goHong ? ' go ' + x.goHong : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi}`;
+export const KE_CU_GIO = 6;
+export const keCu = r => Object.entries(r.ke).filter(([, x]) => x.tuoiGio > KE_CU_GIO).map(([p, x]) => `${p} ${x.tuoiGio} gio`).join(', ');
 async function main() {
  const args = process.argv.slice(2), file = args[0], dry = args.includes('--dry-run');
  const fi = args.indexOf('--d1-file'), d1File = fi > 0 ? args[fi + 1] : null;
@@ -111,7 +113,7 @@ async function main() {
  // 12/12 M2: thiếu mốc gói đang chạy thì không ghi khóa (không có gì để so "không ít hơn").
  if (outFile && goiCu && !args.includes('--current-file') && !dry) {
   // Vòng mây chỉ giữ 600 ký tự cuối của log nên dòng KE_DEAL in gọn, in sau cùng.
-  let dong; try { dong = tomKe(await ghiKeTheoSan(payload, bundle, {goiCu, now: nowMs})); } catch (e) { dong = 'loi ' + String(e?.code || e?.message || e).slice(0, 120); }
+  let dong; try { const kq = await ghiKeTheoSan(payload, bundle, {goiCu, now: nowMs}), cu = keCu(kq); dong = tomKe(kq) + (cu ? '\n::error::KE_DEAL_CU_HON_6_GIO ' + cu : ''); } catch (e) { dong = 'loi ' + String(e?.code || e?.message || e).slice(0, 120); }
   process.once('exit', () => console.log('KE_DEAL ' + dong));
  }
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
