@@ -6,6 +6,7 @@
   "at-full-scan.yml": {"chu": "M1", "push_paths": ["state/at-scan"]},
   "kv-deals-refresh.yml": {"chu": "M1"},
   "cau-noi-lazada-tiktok.yml": {"chu": "M1"},
+  "chon-mon-trang-chu.yml": {"chu": "M1"},
   "demand-report.yml": {"chu": "M1"},
   "lazada-catalog-cloud.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/lazada-catalog-cloud.json"]},
   "lazada-deep-deals.yml": {"chu": "M1", "push_paths": ["state/inbox/lazada/deals-*.json", "state/price-history"]},

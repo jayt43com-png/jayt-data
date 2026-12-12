@@ -1,0 +1,36 @@
+name: M1 Bo chon trang chu (mon lon 4 muc tien, 5 mon, hom qua so hom nay)
+# 12/12 M1 (TRANG_CHU_GO_LIVE_3.md muc 7 viec 3): doc deals:<san> + deal_history, ghi jayt_kv 'trang-chu:chon'.
+# Chot bo luc 06:00 gio VN; trong ngay chi thay mon het nguon, het dieu kien hoac tang gia. Chay sau kv-deals-refresh (:22, :52).
+# Doc D1: 6 dong jayt_kv + vai nghin dong deal_history qua chi muc / luot x 48 (tran 3,5 trieu/ngay). Ghi 1 dong.
+on:
+  schedule:
+    - cron: '27,57 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi do, khong ghi D1'
+        type: boolean
+        default: false
+concurrency:
+  group: chon-mon-trang-chu
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  chon:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/chon-mon-trang-chu.test.mjs
+      - name: Chon mon trang chu
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/chon-mon-trang-chu.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
