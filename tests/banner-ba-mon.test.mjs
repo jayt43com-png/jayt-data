@@ -59,6 +59,12 @@ test('bo ba: mon chinh co gia JayT ghi, ba loai khac nhau, uu tien khac san, kho
   assert.equal(r.du_phong.length, 0); // không đủ món chính thật thì không bịa bộ dự phòng
 });
 
+test('mon du lam chinh de danh cho bo du phong, khong dung lam phu khi con mon khac', () => {
+  const a = mk('tai', 'CellphoneS', {priceVnd: 90000}), b = mk('sach', 'Tiki'), c = mk('bep', 'Lazada'), d = mk('tui', 'Lazada'), e = mk('da', 'CellphoneS'), f = mk('may', 'CellphoneS');
+  const r = chonBanner([a, b, c, d, e, f], {hist: ls(a, b), histKey, doCua: () => dep, now: NOW});
+  assert.equal(r.bo.chinh.id, a.id); assert.equal(r.du_phong.length, 1); assert.equal(r.du_phong[0].chinh.id, b.id);
+});
+
 test('khong co mon chinh co gia JayT ghi: khong ra bo nao', () => {
   assert.equal(chonBanner([mk('tai', 'Lazada'), mk('bep', 'Tiki'), mk('tui', 'CellphoneS')], {hist: new Map(), histKey, doCua: () => dep, now: NOW}).bo, null);
 });
