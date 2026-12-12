@@ -23,7 +23,7 @@ concurrency:
 jobs:
   khach-thay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '24'
       - name: Unit test
-        run: node --test tests/khach-thay.test.mjs tests/khach-thay-ma-gap.test.mjs
+        run: node --test tests/khach-thay.test.mjs tests/khach-thay-ma-gap.test.mjs tests/ca-mua.test.mjs
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright

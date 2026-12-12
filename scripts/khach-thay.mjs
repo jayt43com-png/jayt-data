@@ -8,6 +8,7 @@ import {writeFile, readFile, mkdir} from 'node:fs/promises';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
+import {chayCaMua} from './ca-mua.mjs';
 
 export const SAN = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'];
 export const CHUAN = {deal: 100, ma: 10, rotToiDa: 0.10, tuoiGoiGio: 3, livePhut: 20};
@@ -120,6 +121,12 @@ export function cham(m, prev, now = Date.now()) {
   const goWaf = (m.go || []).filter(g => g.waf);
   if (goWaf.length) throw Object.assign(Error('BO_DO_HONG: tường lửa chặn máy đo ở /go ' + goWaf.map(g => g.san).join(', ')), {boDoHong: {roi: 'waf-go'}});
   const goHong = (m.go || []).filter(g => g.status !== 302);
+  // ba ca lỗi M7 tìm 12/12 (scripts/ca-mua.mjs); dòng boQua = bản này chưa có trang, ghi rõ chứ không coi là đạt thật
+  if (m.caMua) for (const [ten, ca] of [['gio-con-nut-mua', 'gio'], ['nut-mua-ra-nut', 'nut'], ['khong-class-dinh', 'dinh']]) {
+    const l = Object.entries(m.caMua).flatMap(([w, r]) => r.filter(x => x.ca === ca || x.ca === 'chay').map(x => ({...x, w})));
+    const x = l.filter(y => !y.ok), bo = [...new Set(l.filter(y => y.boQua).map(y => y.chiTiet))];
+    add(ten, l.length > 0 && !x.length, (x.length ? x.map(y => y.w + 'px ' + y.chiTiet).join('; ') : l.length ? 'đạt ' + (l.length - l.filter(y => y.boQua).length) + ' phép đo' : 'không có kết quả') + (bo.length ? ' | ' + bo.join('; ') : ''));
+  }
   add('go-302', (m.go || []).length > 0 && !goHong.length, (m.go || []).map(g => g.san + ':' + g.status).join(', ') || 'không có /go mẫu');
   add('quan-da-nang', m.quan > 0 && !(prev?.quan > 0 && m.quan < prev.quan * (1 - CHUAN.rotToiDa)), 'số quán: ' + m.quan + (prev?.quan != null ? ' (trước ' + prev.quan + ')' : ''));
   const liveCu = (m.live || []).filter(l => l.tuoiPhut == null || l.tuoiPhut > CHUAN.livePhut);
@@ -216,6 +223,18 @@ async function chay() {
     await page.waitForTimeout(6000);
     const nutChu = await page.locator('[data-jt-copy]').count();
     so.nutChepMa = nutMa + nutChu; so.nutChepMaTheoTrang = {'/ma': nutMa, '/': nutChu};
+    // 12/12 M3 (TĐH, luật 19): ba ca lỗi M7 tìm (giỏ mất nút mua, nút mất kiểu/khuất, class dính) ở 375 và 1280x720. Chặn /go và mọi lệnh ghi: không tạo lượt bấm giả.
+    so.caMua = {};
+    for (const [w, h] of [[375, 812], [1280, 720]]) {
+      const cx = await browser.newContext({viewport: {width: w, height: h}, locale: 'vi-VN', isMobile: w < 700, hasTouch: w < 700});
+      await cx.route('**/*', r => !/^(GET|HEAD)$/.test(r.request().method()) || /^\/go\//.test(new URL(r.request().url()).pathname) || r.request().resourceType() === 'image' ? r.abort() : r.continue());
+      const pg = await cx.newPage();
+      try {
+        so.caMua[w] = await chayCaMua({ev: s => pg.evaluate(s).catch(e => ({__err: String(e).slice(0, 150)})),
+          load: async u => { await pg.goto('about:blank'); await pg.goto(BASE + u, {waitUntil: 'load', timeout: 90000}); await pg.waitForTimeout(1000); }});
+      } catch (e) { so.caMua[w] = [{ca: 'chay', ok: false, chiTiet: 'máy dừng giữa chừng: ' + String(e?.message || e).slice(0, 150)}]; }
+      await cx.close();
+    }
   } finally { await browser.close(); }
 
   let prev = null; try { prev = JSON.parse(await readFile('state/cloud-deploy/khach-thay-truoc.json', 'utf8')).so || null; } catch {}
