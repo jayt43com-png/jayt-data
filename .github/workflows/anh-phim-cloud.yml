@@ -6,9 +6,6 @@ on:
   schedule:
     - cron: '35 22,4,10 * * *'
   workflow_dispatch:
-  push:
-    branches: [m5/dn-phim-san]
-    paths: ['.github/workflows/anh-phim-cloud.yml', 'scripts/movie-poster-job.mjs']
 permissions:
   contents: write
 concurrency:
