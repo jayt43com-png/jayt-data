@@ -323,7 +323,7 @@ jobs:
         run: node scripts/verify-snapshot-contract.mjs --snapshot state/cloud/site-snapshot.json
       - name: Keep logs, state and outbox for every run
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: feed-jobs-${{ github.run_id }}-${{ github.run_attempt }}
           path: |

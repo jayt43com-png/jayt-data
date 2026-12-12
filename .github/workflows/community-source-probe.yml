@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: '24'
       - run: node scripts/community-source-probe.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: community-source-probe-${{ github.run_id }}

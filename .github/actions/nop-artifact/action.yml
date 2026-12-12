@@ -1,0 +1,21 @@
+name: Quet khoa roi moi nop artifact
+description: 12/12 M1 (TDH) - kho cong khai nen moi artifact phai qua scripts/quet-khoa.mjs truoc; co khoa thi dung, chi in ten tep.
+inputs:
+  name: {description: Ten artifact, required: true}
+  path: {description: Duong dan nhu upload-artifact, required: true}
+  if-no-files-found: {description: warn / error / ignore, default: warn}
+  retention-days: {description: So ngay giu (0 = mac dinh cua kho), default: '0'}
+runs:
+  using: composite
+  steps:
+    - name: Quet khoa
+      shell: bash
+      env:
+        NOP_PATHS: ${{ inputs.path }}
+      run: node "$GITHUB_ACTION_PATH/../../../scripts/quet-khoa.mjs"
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.name }}
+        path: ${{ inputs.path }}
+        if-no-files-found: ${{ inputs.if-no-files-found }}
+        retention-days: ${{ inputs.retention-days }}

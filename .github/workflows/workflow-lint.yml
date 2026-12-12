@@ -4,9 +4,9 @@ name: Kiem YAML moi workflow (actionlint)
 # Them buoc tu tim workflow hong o main: workflow co ten hien thanh duong dan tep (GitHub khong doc duoc YAML).
 on:
   push:
-    paths: ['.github/workflows/**']
+    paths: ['.github/workflows/**', '.github/actions/**', 'config/khoa-may.json', 'scripts/lint-workflows.mjs', 'scripts/quet-khoa.mjs']
   pull_request:
-    paths: ['.github/workflows/**']
+    paths: ['.github/workflows/**', '.github/actions/**', 'config/khoa-may.json', 'scripts/lint-workflows.mjs', 'scripts/quet-khoa.mjs']
   schedule:
     - cron: '5 */6 * * *'
   workflow_dispatch:
@@ -19,6 +19,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: May da khoa khong doi lang le, moi artifact/release qua cong quet khoa
+        run: node scripts/lint-workflows.mjs --kho
+      - name: Test cong quet khoa, khoa may, so goi (co ca bi ngat SIGTERM, chi Linux kiem duoc)
+        run: node --test tests/chan-lo-khoa.test.mjs tests/khoa-may.test.mjs tests/so-goi-cu-moi.test.mjs
       - name: actionlint (chi loi cu phap/bieu thuc; bo qua goi y shellcheck)
         run: |
           bash <(curl -fsSL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7

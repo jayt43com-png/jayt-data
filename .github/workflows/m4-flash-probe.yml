@@ -30,7 +30,7 @@ jobs:
           PW_ROOT: /home/runner/.cache/jayt-playwright
           PROBE_DIR: probe
         run: node scripts/m4-flash-browser-probe.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: m4-flash-probe
           path: probe/

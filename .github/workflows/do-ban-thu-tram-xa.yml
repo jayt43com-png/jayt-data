@@ -96,7 +96,7 @@ jobs:
           if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);
           const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,prodMua:prod,maThu,maProd,prodMaOk,anSan,tongNut,loi,canh,prodLoi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
           fs.writeFileSync('state/cloud-deploy/tram-xa.json',JSON.stringify(r,null,1)); console.log(JSON.stringify(r)); if(loi.length){console.log('KHONG DAT: '+loi.join('; '));process.exit(1);} console.log('DAT');"
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: do-tram-xa

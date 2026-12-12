@@ -53,7 +53,7 @@ jobs:
           elif [ -n "$num" ]; then
             gh issue close "$num" --comment "click_daily co dong moi lai luc run ${{ github.run_id }}."
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: affiliate-audit-${{ github.run_id }}

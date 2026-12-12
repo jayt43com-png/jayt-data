@@ -774,7 +774,7 @@ test('workflow keeps cloud jobs on Ubuntu, dispatch, hourly cron, optional Gemin
   ['ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'ACCESSTRADE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY',
    'LAZAFFILIATE_EXPORT_TOKEN', 'LAZAFFILIATE_EXPORT_URL', 'SHOPEE_AFFILIATE_EXPORT_TOKEN', 'SHOPEE_AFFILIATE_EXPORT_URL', 'SHOPEE_OPENAPI_STATUS_URL']);
  assert.match(yaml, /actions\/cache\/restore@v4/); assert.match(yaml, /actions\/cache\/save@v4/);
- assert.match(yaml, /actions\/upload-artifact@v4/);
+ assert.match(yaml, /\.\/(?:v2\/jayt-data\/)?\.github\/actions\/nop-artifact/);
  assert.ok(!yaml.includes('npm install') && !yaml.includes('git push'));
  assert.match(yaml, /--snapshot state\/cloud\/site-snapshot\.json --routes state\/cloud\/snapshot-routes\.json/);
  assert.ok(!yaml.includes('build-snapshot.mjs --input state/cloud/snapshot-input.json'));

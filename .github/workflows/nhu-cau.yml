@@ -53,7 +53,7 @@ jobs:
           body="$body
           $RUN_URL"
           if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label nhu-cau --title "Bo dem bam /go khong ghi (nhu cau khach)" --body "$body"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: nhu-cau

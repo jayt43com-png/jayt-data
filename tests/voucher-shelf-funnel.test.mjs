@@ -36,7 +36,7 @@ test('automatic feed workflow runs the funnel after collection and retains its r
  assert.ok(collect >= 0 && funnel > collect);
  const step = workflow.slice(workflow.lastIndexOf('      - name:', funnel), funnel);
  assert.match(step, /if: env\.FIXTURES != 'true' && steps\.collect\.outcome == 'success'/);
- assert.match(workflow.slice(workflow.indexOf('uses: actions/upload-artifact@v4')), /state\/out\/voucher-shelf-funnel\.json/);
+ assert.match(workflow.slice(workflow.indexOf('uses: ./.github/actions/nop-artifact')), /state\/out\/voucher-shelf-funnel\.json/);
 });
 
 test('snapshot presence counts missing checked_at separately from actual exclusions and duplicates', () => {

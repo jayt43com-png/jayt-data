@@ -51,7 +51,7 @@ jobs:
           elif [ -n "$num" ]; then
             gh issue close "$num" --comment "Het canh bao luc run ${{ github.run_id }}."
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: at-doi-soat-${{ github.run_id }}

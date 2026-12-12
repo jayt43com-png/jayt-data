@@ -1,0 +1,12 @@
+{
+ "schema": "jayt-khoa-may-v1",
+ "_ghi_chu": "Máy đã khóa theo SO_KHOA_MAY_TREN_MAY.md (TĐH giữ). ma = mã blob git của tệp. Chỉ TĐH mở khóa: thêm vào mo_khoa {tep, ma_moi, ly_do, nguoi_duyet, ngay}; scripts/lint-workflows.mjs đỏ khi tệp đổi mà không có dòng khớp. cho_quet_khoa = máy khóa trước khi có cổng quét, chờ TĐH mở khóa để thêm.",
+ "khoa": [
+  {"may": "kv-ma-refresh", "viec": "mã 5 sàn", "tep": ".github/workflows/kv-ma-refresh.yml", "ma": "ae11cfd17b9b4346b646d9f001b58708b1b16ccd", "commit": "58f63e8b", "ngay": "2026-12-12"},
+  {"may": "pdp-enrich", "viec": "dữ liệu trang chi tiết", "tep": ".github/workflows/pdp-enrich.yml", "ma": "bcf20beb3a0c5a7ed0b9213397929fd4862e10c8", "commit": "a6794f25", "ngay": "2026-12-12"},
+  {"may": "flash-multi", "viec": "flash sale", "tep": ".github/workflows/flash-multi.yml", "ma": "6db8ad64de3f43cae55ee04b3c2438dffa1235d9", "commit": "991d62a1", "ngay": "2026-12-12"},
+  {"may": "bao-cao-sang", "viec": "báo cáo sáng", "tep": ".github/workflows/bao-cao-sang.yml", "ma": "7bec0e2110c076ee74d6c07d1acf068a9b208409", "commit": "c37a96fa", "ngay": "2026-12-12"}
+ ],
+ "mo_khoa": [],
+ "cho_quet_khoa": ["pdp-enrich.yml", "bao-cao-sang.yml"]
+}

@@ -74,7 +74,7 @@ jobs:
           "
 
       - name: Upload scan artifact
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: community-cloud-scan
           path: |

@@ -53,7 +53,7 @@ jobs:
       - name: Tom tat
         if: always()
         run: grep -E 'GRABFOOD|PUBLISHED|GIU_BAN_CU|trang mon' /tmp/gf.log | tee -a "$GITHUB_STEP_SUMMARY" || true
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: grabfood-dn

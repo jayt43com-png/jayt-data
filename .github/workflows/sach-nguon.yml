@@ -33,7 +33,7 @@ jobs:
           [ -n "$at" ] && echo "::add-mask::$at"
           # Lượt đo riêng không kiểm redirect link theo dõi (vòng dữ liệu mây kiểm khi dựng kệ).
           SACH_KHONG_KIEM_LINK=1 ACCESSTRADE_API_TOKEN="$at" node scripts/sach-nguon.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: sach-so-gia

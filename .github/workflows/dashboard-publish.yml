@@ -79,7 +79,7 @@ jobs:
             echo "::error::Cloudflare Pages deploy failed. For authentication code 9106, replace secret CLOUDFLARE_API_TOKEN and verify it grants Cloudflare Pages Edit on CLOUDFLARE_ACCOUNT_ID."
             exit 1
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: ops-dashboard-${{ github.run_id }}

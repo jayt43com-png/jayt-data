@@ -72,7 +72,7 @@ jobs:
         run: |
           npx --yes wrangler@${WRANGLER_VERSION} deploy --dry-run --outdir state/cloud-deploy/bundle-data --config wrangler.toml
           npx --yes wrangler@${WRANGLER_VERSION} deploy --dry-run --outdir state/cloud-deploy/bundle-health --config wrangler.health.toml
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: deploy-verify-${{ github.run_id }}
@@ -144,7 +144,7 @@ jobs:
       - name: Roll back data Worker after failed post-deploy gate
         if: failure() && steps.deploy_data.outcome == 'success'
         run: npx --yes wrangler@${WRANGLER_VERSION} rollback --config wrangler.toml --message "Post-deploy gate failed" --yes
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: deploy-result-${{ github.run_id }}

@@ -87,7 +87,7 @@ jobs:
 
       - name: Luu artifact ket qua cham phien
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: san-live-m3-m4-out
           if-no-files-found: ignore

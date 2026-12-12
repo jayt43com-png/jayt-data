@@ -70,7 +70,7 @@ jobs:
           const accounts = JSON.parse(fs.readFileSync('state/autonomy-source/accounts.json'));
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'accounts=' + JSON.stringify(accounts) + '\nhasAccounts=' + Boolean(accounts.length) + '\n');
           NODE
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: autonomy-source
           path: state/autonomy-source/
@@ -115,7 +115,7 @@ jobs:
             printf '%s' "$CODEX_API_KEY" | codex login --with-api-key
           fi
           node scripts/produce-autonomy-inputs.cjs --quota --out state/quota/account.json
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: autonomy-quota-${{ matrix.id }}
           path: state/quota/account.json
@@ -149,7 +149,7 @@ jobs:
           path: state/autonomy-quota
       - name: Produce machine inputs for this tick (never substitute fixtures)
         run: node scripts/produce-autonomy-inputs.cjs --issues state/autonomy-source/issues.json --accounts state/autonomy-source/accounts.json --quotas state/autonomy-quota --out state/autonomy
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: autonomy-inputs
           path: state/autonomy/
@@ -200,7 +200,7 @@ jobs:
             state/codex-dispatch/claims.json
             state/codex-dispatch/claims.json.previous
           key: codex-claims-${{ github.run_id }}-${{ github.run_attempt }}-reserved
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always() && steps.dispatch.outputs.hasAssignments == 'true'
         with:
           name: codex-dispatch-plan
@@ -284,7 +284,7 @@ jobs:
           mkdir -p state/task
           git ls-files --others --exclude-standard -z -- . ':!state' | xargs -0 -r git add --intent-to-add --
           git diff --binary > state/task/change.patch
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: codex-task-${{ matrix.itemId }}

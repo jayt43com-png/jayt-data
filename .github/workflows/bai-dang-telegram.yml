@@ -68,7 +68,7 @@ jobs:
           gh label create bai-dang --color D93F0B --description "May dang Telegram bo bai hoac loi" 2>/dev/null || true
           n=$(gh issue list --label bai-dang --state open --json number --jq '.[0].number')
           if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --label bai-dang --title "May dang Telegram: bo bai / loi" --body "$body"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: bai-dang

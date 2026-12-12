@@ -48,7 +48,7 @@ jobs:
           PROBE_Q: ${{ inputs.q }}
           PROBE_POOL: ${{ inputs.pool }}
         run: node scripts/shopee-ma-shop-probe.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: shopee-ma-shop-probe

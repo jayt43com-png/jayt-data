@@ -130,7 +130,7 @@ jobs:
 
       - name: Luu artifact bao cao va lich live
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: m1-live-lazmall-tiktok-report
           path: state/out/lazmall-tiktok-live-*.json

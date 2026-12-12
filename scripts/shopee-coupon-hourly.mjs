@@ -2,8 +2,8 @@
 // Chạy ĐÚNG phần coupon-shopee của cloud-feed-jobs (runCouponJob + publicationGate) rồi ghi
 // state/cloud/results/coupon-shopee-gates.json; export + publish-ma-kv --only shopee dùng tệp này.
 // D1: chỉ đọc nhỏ có LIMIT của coupon-job; mọi câu GHI bị chặn (createDryPublishQuery) - bảng mã do vòng mây ghi.
-import {mkdtemp, writeFile, rm, mkdir, readFile} from 'node:fs/promises';
-import {tmpdir} from 'node:os';
+import {writeFile, mkdir, readFile} from 'node:fs/promises';
+import {privateDirectory} from '../lib/thu-muc-rieng.mjs';
 import {join} from 'node:path';
 import {runCouponJob} from './coupon-job.mjs';
 import {publicationGate, redirectHttp, createDryPublishQuery} from './cloud-feed-jobs.mjs';
@@ -17,7 +17,7 @@ const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
 const cloudEnv = {...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN};
 let blockedWrites = 0;
 const query = createDryPublishQuery(d1Client(cloudEnv), {dryPublish: true, onBlocked: () => { blockedWrites++; }});
-const priv = await mkdtemp(join(tmpdir(), 'jayt-shc-'));
+const {dir: priv, cleanup: dropPriv} = await privateDirectory('jayt-shc-');
 const t0 = Date.now();
 let gatesOut = null;
 try {
@@ -63,5 +63,5 @@ try {
  console.log('SHOPEE_COUPON_HOURLY ' + JSON.stringify({status: 'ERROR', why: String(e?.code || e?.message || e).slice(0, 120), secs: Math.round((Date.now() - t0) / 1000)}));
  process.exitCode = 1;
 } finally {
- await rm(priv, {recursive: true, force: true});
+ await dropPriv();
 }

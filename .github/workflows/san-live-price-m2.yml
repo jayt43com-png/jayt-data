@@ -94,7 +94,7 @@ jobs:
 
       - name: Upload M2 diagnostic report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: live-price-m2-report-${{ github.run_id }}
           path: state/out/live-price-run-report.json

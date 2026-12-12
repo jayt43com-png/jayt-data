@@ -34,7 +34,7 @@ jobs:
           path: state/out/wallet-offers.json
           key: jayt-wallet-offers-${{ github.run_id }}-${{ github.run_attempt }}
       # Server input only; snapshot/affiliate publication belongs to the next item.
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: wallet-offers
           path: state/out/wallet-offers.json

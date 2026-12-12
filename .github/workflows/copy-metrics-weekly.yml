@@ -34,7 +34,7 @@ jobs:
         with:
           path: state/copy-metrics.json
           key: jayt-copy-metrics-${{ github.run_id }}-${{ github.run_attempt }}
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: copy-metrics
           path: state/copy-metrics.json

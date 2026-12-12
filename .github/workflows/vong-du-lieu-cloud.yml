@@ -107,6 +107,14 @@ jobs:
           else
             echo "::warning::no state-seed release; first run starts from the committed state"
           fi
+      # 12/12 M1 (TDH, lo khoa): don bang lenh, KHONG them dong '!' vao path cua actions/cache - doi path la doi phien ban cache,
+      # vong may, kv-ma-refresh va coupon-shopee-hourly se mat trang thai dang luu.
+      - name: Don thu muc tam co khoa (con sot tu cache cu)
+        run: |
+          n=$(find "$J/state" "$V/state" -depth -type d -name '.tmp-cloud-private-*' 2>/dev/null | wc -l)
+          find "$J/state" "$V/state" -depth -type d -name '.tmp-cloud-private-*' -exec rm -rf {} + 2>/dev/null || true
+          find "$J/state" "$V/state" -type f -name 'collector.env' -delete 2>/dev/null || true
+          echo "don thu muc tam co khoa: $n"
       - name: D1 budget guard (kill switch + daily rows)
         id: budget
         env:
@@ -270,6 +278,23 @@ jobs:
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
         run: node scripts/snapshot-probe.mjs --save "$RUNNER_TEMP/snapshot-before.json"
+      # 12/12 M1 (TDH, so khoa may): D1 chi co 1 dong, ghi la mat ban cu -> cat ban cu thanh artifact rieng 14 ngay (qua cong quet khoa).
+      - name: Dem goi cu theo 5 san
+        id: goicu
+        if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
+        working-directory: v2/jayt-data
+        continue-on-error: true
+        run: node scripts/so-goi-cu-moi.mjs --truoc "$RUNNER_TEMP/snapshot-before.json" --dem "$RUNNER_TEMP/dem-truoc.json"
+      - name: Cat goi cu (artifact rieng, 14 ngay)
+        id: catcu
+        if: steps.goicu.outcome == 'success'
+        continue-on-error: true
+        uses: ./v2/jayt-data/.github/actions/nop-artifact
+        with:
+          name: ${{ steps.goicu.outputs.ten }}
+          path: ${{ runner.temp }}/snapshot-before.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
@@ -336,6 +361,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
         run: node scripts/snapshot-probe.mjs --check "$RUNNER_TEMP/snapshot-before.json"
+      - name: So goi cu va moi theo 5 san (bao cao luot)
+        if: always() && steps.snap.outcome == 'success' && steps.goicu.outcome == 'success'
+        working-directory: v2/jayt-data
+        continue-on-error: true
+        env:
+          CAT_CU: ${{ steps.catcu.outcome }}
+        run: |
+          [ "$CAT_CU" = success ] || echo "::warning::khong cat duoc goi cu thanh artifact"
+          node scripts/snapshot-probe.mjs --save "$RUNNER_TEMP/snapshot-after.json"
+          node scripts/so-goi-cu-moi.mjs --truoc "$RUNNER_TEMP/snapshot-before.json" --dem "$RUNNER_TEMP/dem-truoc.json" --sau "$RUNNER_TEMP/snapshot-after.json" --out state/cloud/so-goi-cu-moi.json
       - name: Record cloud D1 write flag (state/cloud/vong-cloud-last.json)
         if: always() && steps.gate.outputs.allow_publish == 'true' && steps.snap.outcome == 'success' && !cancelled()
         working-directory: v2/jayt-data
@@ -366,6 +401,13 @@ jobs:
           git -C "$tmp" add state/cloud/vong-cloud-last.json
           git -C "$tmp" commit -q -m "vong-cloud-last $(date -u +%FT%TZ)" || true
           git -C "$tmp" -c "$hdr" push origin cloud-state || echo "::warning::khong day duoc state/cloud/vong-cloud-last.json len nhanh cloud-state"
+      - name: Don thu muc tam co khoa (truoc khi luu cache)
+        if: always()
+        run: |
+          n=$(find "$J/state" "$V/state" -depth -type d -name '.tmp-cloud-private-*' 2>/dev/null | wc -l)
+          find "$J/state" "$V/state" -depth -type d -name '.tmp-cloud-private-*' -exec rm -rf {} + 2>/dev/null || true
+          find "$J/state" "$V/state" -type f -name 'collector.env' -delete 2>/dev/null || true
+          echo "don thu muc tam co khoa: $n"
       - name: Save loop state
         if: always()
         uses: actions/cache/save@v4
@@ -380,7 +422,7 @@ jobs:
           key: jayt-vdl-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Keep run evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./v2/jayt-data/.github/actions/nop-artifact
         with:
           name: vong-du-lieu-${{ github.run_id }}
           path: |
@@ -390,6 +432,7 @@ jobs:
             v2/jayt-data/state/cloud/results/
             v2/jayt-data/state/cloud/vong-cloud-last.json
             v2/jayt-data/state/cloud/vong-cloud-gate-report.json
+            v2/jayt-data/state/cloud/so-goi-cu-moi.json
             v2/jayt-data/state/cloud/inbox-freshness.json
             v2/jayt-data/state/cloud/live-deal-verify.json
             v2/jayt-data/state/cloud/tiki-product-coupons.json

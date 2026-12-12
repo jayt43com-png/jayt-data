@@ -47,7 +47,7 @@ jobs:
           args="state/cloud/deal-heat-recheck.json"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.dry_run }}" = "true" ]; then args="$args --dry-run"; fi
           node scripts/deal-heat-recheck.mjs $args | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: deal-heat-recheck-${{ github.run_id }}

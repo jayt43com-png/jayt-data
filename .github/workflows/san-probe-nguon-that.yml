@@ -70,7 +70,7 @@ jobs:
 
       - name: Lưu báo cáo dò nguồn
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: san-probe-f2-m1-report
           path: state/san-probe-f2-m1-report.json

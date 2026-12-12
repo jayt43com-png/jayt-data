@@ -54,7 +54,7 @@ jobs:
             --scan-dir state/at-scan \
             --candidates state/out/tiktok-history-candidates.json \
             --community state/out/community-cloud.json
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: at-deep-probe-${{ github.run_id }}

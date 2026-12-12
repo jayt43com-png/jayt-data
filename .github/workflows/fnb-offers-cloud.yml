@@ -89,7 +89,7 @@ jobs:
           [ "$rc" = "0" ] || [ "$rc" = "3" ]
 
       - name: Lưu artifact kết quả quét
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: fnb-offers-cloud
           path: state/out/fnb-offers-cloud.json
@@ -98,7 +98,7 @@ jobs:
       # 11/12 M5: HTML trang dau tung nguon (trang cong khai) de sua bo doc ma khong doc tu IP nha
       - name: Luu HTML nguon
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: fnb-dump
           path: /tmp/fnb-dump

@@ -314,7 +314,7 @@ test('báo cáo sức khỏe: workflow chạy sau khi xuất snapshot -> cập n
  const steps = workflow.split(/(?=^      - name:)/m);
  const collect = steps.findIndex(step => step.includes('id: collect'));
  const run = steps.findIndex(step => step.includes('run: node scripts/deal-source-funnel.mjs'));
- const upload = steps.findIndex(step => step.includes('uses: actions/upload-artifact@v4'));
+ const upload = steps.findIndex(step => step.includes('uses: ./.github/actions/nop-artifact'));
  assert.ok(collect >= 0 && collect < run && run < upload);
  assert.match(steps[run], /if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'/);
  assert.match(steps[upload], /^            state\/cloud\/$/m);

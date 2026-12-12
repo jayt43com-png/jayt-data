@@ -261,7 +261,7 @@ test('tự động: workflow gọi execute mỗi 12 giờ và đọc cùng tệp
  const workflow = await readFile(new URL('../.github/workflows/wallet-offers.yml', import.meta.url), 'utf8');
  assert.match(workflow, /cron: '25 \*\/12 \* \* \*'/);
  assert.match(workflow, /run: node scripts\/wallet-offers-job.mjs --execute/);
- assert.match(workflow, /actions\/upload-artifact@v4[\s\S]*path: state\/out\/wallet-offers.json/);
+ assert.match(workflow, /\.\/(?:v2\/jayt-data\/)?\.github\/actions\/nop-artifact[\s\S]*path: state\/out\/wallet-offers.json/);
  const cli = spawnSync(process.execPath, ['scripts/wallet-offers-job.mjs', '--dry-run'], {encoding: 'utf8'});
  assert.equal(cli.status, 0); assert.deepEqual(JSON.parse(cli.stdout), {status: 'DRY_RUN', writes: 0});
  const invalid = spawnSync(process.execPath, ['scripts/wallet-offers-job.mjs', '--unknown'], {encoding: 'utf8'});

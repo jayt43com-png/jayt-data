@@ -1,4 +1,5 @@
-import {readFile, readdir, writeFile, appendFile, mkdir, mkdtemp, rm, rename} from 'node:fs/promises';
+import {readFile, readdir, writeFile, appendFile, mkdir, rm, rename} from 'node:fs/promises';
+import {privateDirectory, sweepLegacyPrivate} from '../lib/thu-muc-rieng.mjs';
 import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
@@ -652,7 +653,9 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
  const transport = peakTransport(fetchImpl, {budgetMs: lightMode ? 44000 : local ? 40 * 60000 : 5 * 60000,
   timeoutMs: lightMode ? 4000 : 30000, maxWaitMs: lightMode || !local ? undefined : LOCAL_MAX_WAIT_MS, cooldowns: await optional(join(root, 'partner-cooldowns.json')) ?? {}});
  fetchImpl = transport.fetch;
- const privateDir = await mkdtemp(resolve(root, '.tmp-cloud-private-'));
+ // 12/12 (TĐH, lộ khóa): tệp khóa nằm ngoài state, xóa cả khi bị ngắt; dọn luôn thư mục sót của bản cũ.
+ await sweepLegacyPrivate(root);
+ const {dir: privateDir, cleanup: dropPrivate} = await privateDirectory('jayt-cloud-private-');
  let cloudPhase = 'setup';
  try {
   const envFile = join(privateDir, 'collector.env');
@@ -1105,7 +1108,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   await save(join(root, 'status.json'), cloudResult);
   return cloudResult;
  } catch (error) { error.cloudPhase = cloudPhase; throw error; }
- finally { await rm(privateDir, {recursive: true, force: true}); }
+ finally { await dropPrivate(); }
 }
 
 // Not a top-level await: build-snapshot -> image-auto-harvester imports this module, so awaiting the run during module

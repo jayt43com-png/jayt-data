@@ -83,7 +83,7 @@ jobs:
           node-version: '24'
       - name: Purchase gate, smoke, rollback and one-line Telegram
         run: node scripts/pages-rollback.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: pages-rollback-${{ github.run_id }}

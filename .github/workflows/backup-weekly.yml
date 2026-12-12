@@ -61,6 +61,9 @@ jobs:
           tar -tzf backup/repo.tar.gz > /dev/null
           gzip -9 backup/d1.sql
           (cd backup && sha256sum d1.sql.gz repo.tar.gz > SHA256SUMS)
+      - name: Quet khoa truoc khi tao release
+        if: env.FIXTURES != 'true'
+        run: node scripts/quet-khoa.mjs backup/d1.sql.gz backup/repo.tar.gz backup/SHA256SUMS backup/restore-check.json
       - name: Publish to a private release and prune to 8
         if: env.FIXTURES != 'true'
         run: |
@@ -70,7 +73,7 @@ jobs:
           gh release list --limit 200 --json tagName,createdAt \
             | node --input-type=module -e "import {pickDeletions} from './scripts/backup-tools.mjs'; let s=''; for await (const c of process.stdin) s+=c; console.log(pickDeletions(JSON.parse(s),8).join('\n'))" \
             | while read -r old; do if [ -n "$old" ]; then gh release delete "$old" --cleanup-tag --yes; fi; done
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always() && env.FIXTURES != 'true'
         with:
           name: backup-check-${{ github.run_id }}

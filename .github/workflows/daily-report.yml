@@ -45,7 +45,7 @@ jobs:
         env:
           ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
         run: node scripts/daily-report.mjs --live state/daily-report.json
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: daily-report-${{ github.run_id }}

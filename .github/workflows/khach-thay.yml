@@ -59,7 +59,7 @@ jobs:
         with:
           path: state/cloud-deploy/khach-thay-truoc.json
           key: khach-thay-${{ github.run_id }}
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: khach-thay

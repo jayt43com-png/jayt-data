@@ -17,7 +17,7 @@ test('scheduled feed creates the voucher expiry artifact from actual coupon outp
  assert.match(steps[index], /if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'/);
  const upload = steps.find(step => step.includes('name: Keep logs, state and outbox for every run'));
  assert.match(upload, /if: always\(\)/);
- assert.match(upload, /uses: actions\/upload-artifact@v4/);
+ assert.match(upload, /uses: \.\/(?:v2\/jayt-data\/)?\.github\/actions\/nop-artifact/);
  assert.match(upload, /^            state\/out\/voucher-expiry-histogram.json$/m);
 
  const directory = await mkdtemp(join(tmpdir(), 'voucher-expiry-wiring-'));

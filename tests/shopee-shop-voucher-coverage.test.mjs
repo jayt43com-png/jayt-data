@@ -43,7 +43,7 @@ function scheduledCommand(workflow) {
  assert.match(steps[report], /^        if: env.FIXTURES != 'true' && steps.collect.outcome == 'success'$/m);
  const upload = steps.find(step => step.includes('name: Keep logs, state and outbox for every run'));
  assert.match(upload, /if: always\(\)/);
- assert.match(upload, /uses: actions\/upload-artifact@v4/);
+ assert.match(upload, /uses: \.\/(?:v2\/jayt-data\/)?\.github\/actions\/nop-artifact/);
  assert.match(upload, /^            state\/out\/shopee-shop-voucher-coverage.json$/m);
  const command = steps[report].match(/run: node (.+)/)[1].trim().split(/\s+/);
  assert.deepEqual(command, ['scripts/shopee-shop-voucher-coverage.mjs']);

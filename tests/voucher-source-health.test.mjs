@@ -120,7 +120,7 @@ test('nối dây: kỳ feed gọi báo cáo trước snapshot -> artifact, lịc
  assert.match(code, /if \(!capture\.acquisition\?\.partial && !capture\.merchant && !capture\.merchant_id && !normalized\.sourceErrors\.length\)/);
  const workflow = await readFile(new URL('../.github/workflows/feed-jobs.yml', import.meta.url), 'utf8');
  assert.match(workflow, /cron:/); assert.match(workflow, /node scripts\/cloud-feed-jobs.mjs --live/);
- assert.match(workflow, /actions\/upload-artifact@v4/); assert.match(workflow, /state\/cloud\//);
+ assert.match(workflow, /\.\/(?:v2\/jayt-data\/)?\.github\/actions\/nop-artifact/); assert.match(workflow, /state\/cloud\//);
 });
 
 test('job: nhiều lượt cùng ngày và qua ngày -> JSON ngày, cảnh báo, hồi phục, không ghi D1', async () => {

@@ -63,7 +63,7 @@ test('dashboard preflight names missing, empty and whitespace variables without 
 test('dashboard binds current Cloudflare secrets at preflight and deploy and runs on schedule and deploy', async () => {
  const workflow = await readFile('.github/workflows/dashboard-publish.yml', 'utf8');
  const jobEnv = workflow.slice(workflow.indexOf('    env:'), workflow.indexOf('    steps:'));
- const deploy = workflow.slice(workflow.indexOf('      - name: Publish to Cloudflare'), workflow.indexOf('      - uses: actions/upload-artifact'));
+ const deploy = workflow.slice(workflow.indexOf('      - name: Publish to Cloudflare'), workflow.indexOf('      - uses: ./.github/actions/nop-artifact'));
  for (const name of ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID']) {
   for (const block of [jobEnv, deploy]) assert.ok(block.includes(name + ': ${{ secrets.' + name + ' }}'));
  }

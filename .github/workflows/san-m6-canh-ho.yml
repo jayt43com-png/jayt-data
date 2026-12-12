@@ -59,7 +59,7 @@ jobs:
 
       - name: Luu bao cao luot chay (khong PII)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: ./.github/actions/nop-artifact
         with:
           name: san-m6-hits
           path: state/out/san-m6-hits.json

@@ -36,7 +36,7 @@ jobs:
         run: |
           node --test tests/shopee-live-schedule.test.mjs
           node scripts/shopee-live-schedule-job.mjs --out=state/san/shopee-live-schedule.json
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: san-do-nguon-${{ github.run_id }}

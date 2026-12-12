@@ -39,7 +39,7 @@ jobs:
         run: node --test tests/m2-shop-ma-deals.test.mjs
       - name: Shop ma deals
         run: node scripts/shopee-shop-ma-deals.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: shopee-shop-ma-deals

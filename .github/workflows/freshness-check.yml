@@ -37,7 +37,7 @@ jobs:
         run: node scripts/check-env-manifest.mjs freshness-check
       - name: Snapshot is fresh (read-only D1 SELECT)
         run: node scripts/freshness-check.mjs --live
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         if: always()
         with:
           name: freshness-${{ github.run_id }}

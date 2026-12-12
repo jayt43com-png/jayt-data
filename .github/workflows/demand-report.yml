@@ -40,7 +40,7 @@ jobs:
             gh label create nhu-cau-nhom --color FBCA04 2>/dev/null || true
             gh issue create --title "nhu-cau-nhom: chua du 8 nhom chinh" --label nhu-cau-nhom --body-file demand-table.md || true
           fi
-      - uses: actions/upload-artifact@v4
+      - uses: ./.github/actions/nop-artifact
         with:
           name: demand-report
           path: demand-report.json
