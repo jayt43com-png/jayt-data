@@ -5,6 +5,7 @@ import {pathToFileURL} from 'node:url';
 import {detectUsedCondition} from '../lib/deal-title-hygiene.mjs';
 import {pickWithBookShare, pickWithCategoryShare} from '../lib/at-scan-live-pool.mjs';
 import {loadDemandConfig, compileGroups, pickDemandExtra, demandGroupOf, priceOf} from '../lib/demand-groups.mjs';
+import {suaDau} from '../lib/sua-dau.mjs';
 const DEMAND = loadDemandConfig(), DEMAND_GROUPS = compileGroups(DEMAND.groups);
 
 export const SCHEMA_IN = 'jayt-at-scan-v1';
@@ -224,7 +225,7 @@ export function normalizeScanRow(row, config, {
  const productId = normalizeProductId(row.product_id);
  if (!productId) return reject('PRODUCT_ID_REQUIRED');
 
- const title = cleanText(row.name ?? row.title);
+ const title = suaDau(cleanText(row.name ?? row.title)); // 12/12 M1: ten roi dau thanh
  if (!title || /[<>]/.test(title)) return reject('TITLE_INVALID');
  if (EXCLUDED_TITLE_RE.test(title)) return reject('EXCLUDED_PRODUCT');
  // 08/12: hang cu so voi gia may moi la giam gia khong that va chiem het 200 cho cua hang moi.

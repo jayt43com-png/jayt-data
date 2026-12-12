@@ -13,6 +13,8 @@ import {statSync} from 'node:fs';
 import {dirname, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {selectDeals, selectorInput} from './deal-selector.mjs';
+import {docNhuCau, dungNhuCau} from '../lib/nhu-cau-mon.mjs';
+import nhuCauMon from '../config/nhu-cau-mon.json' with {type: 'json'};
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
@@ -841,7 +843,23 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const budgetDeals = [[50000, 12], [100000, 20], ...(requireImages ? [[500000, 60], [undefined, deepTopN]] : [])].flatMap(([maxPriceVnd, topN]) =>
    selectDeals(tierCatalog, {now, allowFixtures, maxPriceVnd, topN, weather: input.danangWeather,
     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking);
-  const deals = new Map([...selected.ranking, ...budgetDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
+  // 12/12 M1 (TĐH): suất riêng cho món đúng nhu cầu (config/nhu-cau-mon.json): cộng thêm sau các tầng giá, không lấy chỗ món khác (luật 22).
+  const nguonNhuCau = selectorInput(tierCatalog);
+  const nhuCauDeals = docNhuCau(nhuCauMon).flatMap(n => {
+   let records = nguonNhuCau.records.filter(row => platformKey(row) === n.platform && dungNhuCau(row, n));
+   const chon = [];
+   // Một nhu cầu toàn món cùng loại, mà selectDeals chỉ cho 2 món cùng loại mỗi bảng ngắn: chọn nhiều lượt tới đủ suất, cổng kiểm giữ nguyên.
+   while (records.length && chon.length < n.suat) {
+    const luot = selectDeals({...nguonNhuCau, records}, {now, allowFixtures, topN: n.suat - chon.length, weather: input.danangWeather,
+     savedItemIds: input.savedItemIds, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []}).ranking;
+    if (!luot.length) break;
+    chon.push(...luot);
+    const da = new Set(luot.map(deal => String(deal.id)));
+    records = records.filter(row => !da.has(String(row.id)));
+   }
+   return chon;
+  });
+  const deals = new Map([...selected.ranking, ...budgetDeals, ...nhuCauDeals].map(deal => [deal.platform + ':' + deal.id, deal]));
   for (const deal of deals.values()) {
    const raw = original.find(row => String(row.id) === String(deal.id) && platformKey(row) === deal.platform &&
     time(row.observed_at ?? row.observedAt) === time(deal.observedAt));
