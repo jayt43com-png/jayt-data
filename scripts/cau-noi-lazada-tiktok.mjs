@@ -8,6 +8,7 @@
 import {readFile} from 'node:fs/promises';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {merge} from '../src/gom-deal.js';
+import {classifyItemCategory} from '../lib/item-category.mjs';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
@@ -16,6 +17,8 @@ export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150,
 const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
 const LAZADA_IMG = /^https:\/\/(?:[a-z0-9-]+\.)*(?:slatic\.net|lazcdn\.com|alicdn\.com|lazada\.vn)\//;
 const BAN = /thực phẩm chức năng|viên uống|thuốc|giảm cân|sinh lý|kích dục|bao cao su|người lớn|18\+|rượu|vape|cá cược|bảo hiểm|(?:^|\s)(?:cũ|test|demo|trưng bày)(?:\s|$)/iu;
+
+const nhom = name => classifyItemCategory(name)?.category || null;
 
 /** Món Lazada đã đọc trên trang công khai -> dạng chung, kèm giờ đọc thật. */
 export function lazadaDeals(records, now = Date.now()) {
@@ -26,7 +29,7 @@ export function lazadaDeals(records, now = Date.now()) {
   const pct = Math.round((r.listing_price_vnd - r.price_vnd) * 100 / r.listing_price_vnd);
   if (pct < 30 || pct > 90) return [];
   const iso = new Date(at).toISOString(), id = String(r.product_id);
-  return [{ids: ['lazada:' + id], platform: 'Lazada', domain: 'lazada.vn', name, category: null, priceVnd: r.price_vnd, listingPriceVnd: r.listing_price_vnd, discountRate: pct,
+  return [{ids: ['lazada:' + id], platform: 'Lazada', domain: 'lazada.vn', name, category: nhom(name), priceVnd: r.price_vnd, listingPriceVnd: r.listing_price_vnd, discountRate: pct,
    sourceUrl: `https://www.lazada.vn/products/pdp-i${id}.html`, image: r.image, sourceUpdatedAt: iso, docLuc: iso, extra: {...(r.rating ? {rating_value: r.rating, ratingAvg: r.rating} : {}), ...(r.review_count ? {rating_count: r.review_count, reviewCount: r.review_count} : {})}}];
  });
 }
@@ -35,7 +38,7 @@ export function lazadaDeals(records, now = Date.now()) {
 export function tiktokDeals(products, now = Date.now()) {
  const iso = new Date(now).toISOString();
  return tiktokWatchRecords(products, {now, limit: 1000, perShop: 1000}).records.filter(r => !isExcludedJunkSku(r) && !isChildrenBook(r.name)).map(r => ({
-  ids: ['tiktokshop:tiktok.com:' + r.id.split(':').pop()], platform: 'TikTok', domain: 'tiktok.com', name: r.name.slice(0, 200), category: null, priceVnd: r.listingPrice, listingPriceVnd: null, discountRate: null,
+  ids: ['tiktokshop:tiktok.com:' + r.id.split(':').pop()], platform: 'TikTok', domain: 'tiktok.com', name: r.name.slice(0, 200), category: nhom(r.name), priceVnd: r.listingPrice, listingPriceVnd: null, discountRate: null,
   sourceUrl: r.product_url, image: r.image, sourceUpdatedAt: iso, docLuc: iso, shop: r.shop_name, ban: r.units_sold, extra: {units_sold: r.units_sold, soldCount: r.units_sold}}));
 }
 
