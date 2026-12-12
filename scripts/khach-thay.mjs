@@ -84,7 +84,9 @@ export async function moDongMa(doc) {
     const m = String(q(p).innerText || '').match(/(\d+)\s*mã/);
     // vé của sàn đã hiện ở khối "3 mã nên dùng" phía trên bị dòng bỏ ra (router-views.js con = all.filter(!topIds)); khách vẫn thấy nên cộng vào
     const tren = d.querySelectorAll('.jt-mg__luoi--top article.jt-mg__ve[data-plat="' + p + '"]').length;
-    rows.push({san: p, nhan: m ? +m[1] : null, ve: ve(p) + tren, trongDong: ve(p), tren, mo: q(p).getAttribute('aria-expanded') === 'true'});
+    // nút chép mã đếm khi dòng đang mở: mở dòng kế thì dòng này đóng, đếm một lần ở cuối sẽ thiếu
+    const chep = q(p).closest('section').querySelectorAll('[data-jt-copy]').length;
+    rows.push({san: p, nhan: m ? +m[1] : null, ve: ve(p) + tren, trongDong: ve(p), tren, chep, mo: q(p).getAttribute('aria-expanded') === 'true'});
   }
   return rows;
 }
@@ -102,6 +104,7 @@ export function chonDemMa(chips, dong) {
   if (c.tong != null) return {by: c.by, tong: c.tong, nhan: null, nguon: 'chip /ma'};
   return {by: {}, tong: null, nhan: null, nguon: 'không đọc được'};
 }
+export const CACH_DEM_NUT = 'sau-khi-mo-dong';
 export const DOC_DUOC_MA = new Set(['chip /ma', 'dòng /ma']);
 
 // m: số đo lượt này; prev: số đo lượt trước (hoặc null). Trả danh sách điều kiện.
@@ -114,7 +117,8 @@ export function cham(m, prev, now = Date.now()) {
   add('deal-khong-rot-10', !rot.length, rot.length ? 'rớt >10%: ' + rot.map(s => s + ' ' + prev.deal[s] + '→' + (m.deal[s] || 0)).join(', ') : 'so lượt trước: ổn');
   const thieuMa = SAN.filter(s => (m.ma[s] || 0) < CHUAN.ma);
   add('ma-moi-san-10', DOC_DUOC_MA.has(m.maNguon) && !thieuMa.length, !DOC_DUOC_MA.has(m.maNguon) ? 'không đọc được số mã /ma' : thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : JSON.stringify(m.ma));
-  add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa != null ? ' (trước ' + prev.nutChepMa + ')' : ''));
+  const cungCach = (m.nutCach || null) === (prev?.nutCach || null); // chỉ so với mốc đếm cùng cách; ngưỡng 50% giữ nguyên
+  add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(cungCach && prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa == null ? '' : cungCach ? ' (trước ' + prev.nutChepMa + ')' : ' (mốc ' + prev.nutChepMa + ' đếm cách cũ, không so)'));
   const tuoi = m.goiLuc ? (now - Date.parse(m.goiLuc)) / 3600000 : null;
   add('tuoi-goi-3-gio', tuoi != null && tuoi <= CHUAN.tuoiGoiGio, tuoi == null ? 'không có generatedAt' : 'gói ' + tuoi.toFixed(1) + ' giờ');
   // 11/12 M3: 403 không có dấu Worker (X-Frame-Options) là tường lửa Cloudflare chặn máy, không phải /go hỏng -> bộ đo hỏng, không tính là khách hụt.
@@ -215,14 +219,17 @@ async function chay() {
       chips = await page.$$eval('[role=tablist][aria-label="Chọn sàn xem mã"] [role=tab]', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(e => e.innerText));
     } catch {}
     await page.waitForTimeout(2500);
-    nutMa = await page.locator('[data-jt-copy]').count(); // đếm trước khi mở dòng, giữ cùng nghĩa với các lượt trước
+    // 12/12 TĐH: đếm nút khách bấm tới được = nút đang hiện ngoài các dòng gập + nút trong từng dòng sau khi mở hết.
+    const NUT_HIEN = () => [...document.querySelectorAll('[data-jt-copy]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('section.jt-mg__nhom'); }).length;
+    nutMa = await page.evaluate(NUT_HIEN);
     try { dong = await page.evaluate(moDongMa); } catch {}
+    nutMa += dong.reduce((a, r) => a + (r.chep || 0), 0);
     const c = chonDemMa(chips, dong);
     so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.nguon; so.maNhan = c.nhan; so.maDong = dong;
     await page.goto(BASE + '/', {waitUntil: 'load', timeout: 90000});
     await page.waitForTimeout(6000);
-    const nutChu = await page.locator('[data-jt-copy]').count();
-    so.nutChepMa = nutMa + nutChu; so.nutChepMaTheoTrang = {'/ma': nutMa, '/': nutChu};
+    const nutChu = await page.evaluate(NUT_HIEN);
+    so.nutCach = CACH_DEM_NUT; so.nutChepMa = nutMa + nutChu; so.nutChepMaTheoTrang = {'/ma': nutMa, '/': nutChu};
     // 12/12 M3 (TĐH, luật 19): ba ca lỗi M7 tìm (giỏ mất nút mua, nút mất kiểu/khuất, class dính) ở 375 và 1280x720. Chặn /go và mọi lệnh ghi: không tạo lượt bấm giả.
     so.caMua = {};
     for (const [w, h] of [[375, 812], [1280, 720]]) {

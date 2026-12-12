@@ -12,6 +12,7 @@ function trangGap(soTheoSan, {buoc = 12, them = 30, tren = {}} = {}) {
   const section = p => ({
     querySelectorAll(sel) {
       const n = dangMo === p ? hien[p] : 0;
+      if (sel === '[data-jt-copy]') return Array.from({length: n}, () => ({}));
       if (sel === 'article.jt-mg__ve') return Array.from({length: n}, () => ({}));
       if (sel === 'button') {
         const con = soTheoSan[p] - n;
@@ -88,4 +89,17 @@ test('vé đã hiện ở khối "3 mã nên dùng" vẫn tính cho sàn (TikTok
   const dong = await moDongMa(doc);
   assert.deepEqual(dong.map(r => [r.san, r.trongDong, r.tren, r.ve]), [['tiktok', 10, 1, 11], ['lazada', 35, 2, 37]]);
   assert.deepEqual(chonDemMa([], dong).by, {TikTok: 11, Lazada: 37});
+});
+
+test('nút chép mã đếm khi từng dòng đang mở, không mất nút của dòng đã đóng', async () => {
+  const dong = await moDongMa(trangGap({shopee: 153, tiki: 26}));
+  assert.deepEqual(dong.map(r => r.chep), [153, 26]);
+});
+test('nút chép mã: chỉ so với mốc đếm cùng cách, ngưỡng 50% giữ nguyên', () => {
+  const m = (n, cach) => ({deal: {}, ma: {}, go: [], live: [], goiLuc: new Date().toISOString(), nutChepMa: n, nutCach: cach});
+  const ok = (a, b) => cham(a, b).find(x => x.ten === 'nut-chep-ma-va-mua').ok;
+  assert.equal(ok(m(11, 'sau-khi-mo-dong'), m(40)), true);
+  assert.equal(ok(m(19, 'sau-khi-mo-dong'), m(40, 'sau-khi-mo-dong')), false);
+  assert.equal(ok(m(20, 'sau-khi-mo-dong'), m(40, 'sau-khi-mo-dong')), true);
+  assert.equal(ok(m(0, 'sau-khi-mo-dong'), m(40)), false);
 });
