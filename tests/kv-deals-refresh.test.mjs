@@ -47,3 +47,16 @@ test('refreshKvDeals luat 19g: bo gia qua 24 gio nhung moi san giu toi thieu 100
   assert.ok(ids('deals:tiktok').includes('k0') && !ids('deals:tiktok').includes('k100'));
   assert.ok(!ids('deals:tiki').some((id) => id.startsWith('to')));
 });
+test('refreshKvDeals 12/12 M1: gan loai + nhan vao payload deals:<san>; mon khac khong ghi loai', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE live_deals_multi (id TEXT, platform TEXT, payload TEXT, observed_at TEXT); CREATE TABLE jayt_kv (key TEXT PRIMARY KEY, payload TEXT, generated_at TEXT, source TEXT, updated_at TEXT)');
+  const q = async (sql, p = []) => /^\s*SELECT/i.test(sql) ? {results: db.prepare(sql).all(...p)} : (db.prepare(sql).run(...p), {results: []});
+  const now = Date.parse('2026-12-12T09:00:00Z'), ins = db.prepare('INSERT INTO live_deals_multi VALUES (?, ?, ?, ?)');
+  ins.run('a', 'Tiki', JSON.stringify({id: 'a', name: 'Sạc dự phòng 10000mAh Type-C'}), '2026-12-12T08:30:00Z');
+  ins.run('b', 'Tiki', JSON.stringify({id: 'b', name: 'Món lạ không rõ loại xyz'}), '2026-12-12T08:30:00Z');
+  await refreshKvDeals(q, {now});
+  const items = JSON.stringify(db.prepare("SELECT payload FROM jayt_kv WHERE key = 'deals:tiki'").get());
+  assert.match(items, /\\"loai\\":\\"sac\\"/);
+  assert.match(items, /10000mAh/);
+  assert.equal((items.match(/\\"loai\\"/g) || []).length, 1);
+});

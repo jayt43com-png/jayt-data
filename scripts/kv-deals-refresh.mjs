@@ -5,6 +5,7 @@
 import {readFile} from 'node:fs/promises';
 import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
+import {ganLoai} from '../lib/loai-hang.mjs';
 
 export const FRESH_HOURS = 24;
 // 12/12 M1 (TĐH): khóa ghi đều nên generated_at trông mới dù quan sát đã đứng 14 giờ (Lazada, TikTok 11/12). Đo theo observed_at thật.
@@ -36,7 +37,8 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
   visible.push(...buLaiCu(cu, thieu));
  }
  // 12/12 M1: món ghi từ trước còn tên rơi dấu thanh thì sửa ngay ở khóa khách đọc.
- for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name); if (ten !== p.name) r.payload = JSON.stringify({...p, name: ten}); }
+ /* 12/12 M1 (M6: Worker chuyển nguyên trường, kệ deals thiếu loai/nhan): gắn loại hàng + nhãn ngay ở bước ghi deals:<sàn>. */
+  for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name), q = ganLoai({...p, name: ten}); if (ten !== p.name || q.loai !== p.loai || JSON.stringify(q.nhan) !== JSON.stringify(p.nhan)) r.payload = JSON.stringify(q); }
  const out = await publishKvDeals(query, visible, new Date(now).toISOString());
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
