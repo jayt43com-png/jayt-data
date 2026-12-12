@@ -45,3 +45,8 @@ test('M7 12/12: tom_tat co "cho hoa don tu X"; khong ra so thi de trong', async 
  assert.equal(tomTat('Highlands Coffee', 'Giảm 30K', '2026-12-30', 'Giảm 30K cho hoá đơn từ 135K', ''), 'Highlands Coffee bớt 30.000đ cho hóa đơn từ 135.000đ, hạn 30/12');
  assert.equal(tomTat("Domino's Pizza", 'Combo 118.000đ', '2026-12-31', 'Deal Đôi', ''), '');
 });
+
+test('12/12: ưu đãi Highlands qua Zalo giữ đủ, không cắt còn 3', () => {
+ const ds = [1, 2, 3, 4, 5, 6, 7, 8].map(n => hl({id: 'hl-' + n}));
+ assert.equal(dnUuDaiChuoi({items: ds}, now).length, 8);
+});
