@@ -46,6 +46,12 @@ jobs:
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
         run: node scripts/bao-cao-sang-do.mjs
+      # 12/12 M1: bo do banner trang chu - khoa cu > 3 gio, duoi 3 tam, gia lech ke -> Issue banner-trang-chu. Khong them lich.
+      - name: Bo do banner trang chu
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+        run: node scripts/banner-trang-chu-do.mjs --issue
       # 09/12 Hai mục săn, Bước 1: tích giá Shopee, Lazada, TikTok vào deal_history (chỉ khi giá đổi
       # hoặc dòng cuối cũ quá 20 giờ). Cùng lượt chạy, không thêm lịch, không thêm bảng. Đỏ khi 0 món hoặc ghi lỗi.
       - name: San tich gia (deal_history Shopee, Lazada, TikTok)

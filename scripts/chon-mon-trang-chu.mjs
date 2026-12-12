@@ -7,6 +7,8 @@ import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {chonTrangChu, duDieuKien, histKey, KHOA_KV} from '../lib/chon-mon-trang-chu.mjs';
 import {chonBanner, doAnh, giaCu} from '../lib/banner-ba-mon.mjs';
+import {dungTam, KHOA_BANNER, nenGhi, ngayVN} from '../lib/banner-tam.mjs';
+import {loaiHang} from '../lib/loai-hang.mjs';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
 export async function docLichSu(query, items, now = Date.now()) {
@@ -48,13 +50,28 @@ export async function doNhieuAnh(urls, kho = {}, {fetchImpl = fetch, toiDa = 200
   return {kho: moi, tai, loi};
 }
 
+const GHI_KV = 'INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at';
+const tatTam = (m) => `${m.san}${m.chinh ? '*' : ''} ${m.ten} ${m.gia}<-${m.cu} ${m.can_cu.loai}`;
+// Lượt bấm /go 14 ngày theo loại hàng (click_daily, item_id = đuôi link /go). Lỗi đọc thì coi như chưa có số.
+export async function docBam(query, items, now) {
+  const bam = new Map();
+  try {
+    const loai = new Map(items.map((x) => [String(x.goPath || '').split('/').pop(), x.loai || loaiHang(x.name, x.category, x.kind)]));
+    for (const r of (await query('SELECT item_id, SUM(clicks) AS clicks FROM click_daily WHERE day >= ? GROUP BY item_id', [ngayVN(now - 14 * 86400e3)])).results || []) {
+      const l = loai.get(r.item_id); if (l) bam.set(l, (bam.get(l) || 0) + Number(r.clicks));
+    }
+  } catch {}
+  return bam;
+}
+
 export async function chay(query, {dry = false, now = Date.now(), lamLai = false, tepAnh = null, fetchImpl} = {}) {
-  const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_KV])).results || [];
-  let truoc = null;
+  const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key IN (?, ?)", [KHOA_KV, KHOA_BANNER])).results || [];
+  let truoc = null, tamTruoc = null;
   const items = [], san = {};
   for (const r of rows) {
     let p; try { p = JSON.parse(r.payload); } catch { continue; }
     if (r.key === KHOA_KV) { truoc = p; continue; }
+    if (r.key === KHOA_BANNER) { tamTruoc = p; continue; }
     const list = Array.isArray(p?.items) ? p.items : [];
     san[r.key.slice(6)] = list.length;
     items.push(...list);
@@ -63,6 +80,7 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
   const hist = await docLichSu(query, items.filter((x) => duDieuKien(x, now)), now);
   const out = chonTrangChu(items, hist, truoc, now, {lamLai});
   // Banner mẫu 3: hỏng phần này không được làm hỏng bộ chọn trang chủ.
+  let tamMoi = null;
   try {
     const uv = items.filter((x) => duDieuKien(x, now)), coGia = uv.filter((x) => giaCu(x, hist.get(histKey(x.domain, x.id)), now));
     let kho = {}; if (tepAnh) try { kho = JSON.parse(await readFile(tepAnh, 'utf8')); } catch {}
@@ -72,13 +90,17 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
     const b = chonBanner(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], cam, now, truoc: !lamLai && truoc?.ngay === out.ngay && truoc.banner_ba_mon?.v === 2 ? truoc.banner_ba_mon.bo : null});
     out.banner_ba_mon = {v: 2, bo: b.bo, du_phong: b.du_phong}; out.banner_mon = b.banner_mon;
     out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
+    const bang = JSON.parse(await readFile(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8'));
+    const t = dungTam(uv, {hist, histKey, doCua: (x) => a.kho[khoaAnh(x.image)], bang, bam: await docBam(query, items, now), cam, now, truoc: lamLai ? null : tamTruoc});
+    tamMoi = t.tam; out.do.tam_do = {...t.do, ghi: nenGhi(tamMoi, tamTruoc, now)};
   } catch (e) { out.banner_ba_mon = {v: 2, bo: null, du_phong: [], loi: String(e.message).slice(0, 80)}; out.banner_mon = []; }
   const tat = (m) => `${m.san}/${m.loai} ${m.ten} ${m.gia}<-${m.giaCu} (${m.gia_cu_can_cu})`;
   const tom = {banner: [out.banner_ba_mon.bo, ...out.banner_ba_mon.du_phong].filter(Boolean).map((b) => [b.chinh, ...b.phu].map(tat)), ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),
     nam_mon: out.nam_mon.map((m) => `${m.nhu_cau}:${m.platform} ${m.priceVnd}`), hom_qua: out.hom_qua?.mon?.map((m) => `${m.trang_thai} ${m.gia_hom_qua}->${m.gia_hom_nay}`) ?? null, thieu: out.thieu};
+  tom.tam = (tamMoi || []).map((t) => `${t.chu}: ${t.mon.map(tatTam).join(' | ')}`);
   if (!dry) {
-    await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
-      [KHOA_KV, JSON.stringify(out), out.generatedAt, 'chon-mon-trang-chu (M1)', out.generatedAt]);
+    if (out.do.tam_do?.ghi && tamMoi?.length) await query(GHI_KV, [KHOA_BANNER, JSON.stringify({v: 1, ngay: ngayVN(now), generatedAt: new Date(now).toISOString(), tam: tamMoi}), new Date(now).toISOString(), 'chon-mon-trang-chu (M1)', new Date(now).toISOString()]);
+    await query(GHI_KV, [KHOA_KV, JSON.stringify(out), out.generatedAt, 'chon-mon-trang-chu (M1)', out.generatedAt]);
   }
   return {ok: true, ghi: !dry, ...tom};
 }

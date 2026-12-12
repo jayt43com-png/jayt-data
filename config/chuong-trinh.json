@@ -1,0 +1,17 @@
+{
+  "ghi_chu": "Bảng chương trình banner trang chủ (M1 đọc, chữ do M7 giữ). Thêm chương trình = thêm một dòng. tu/den là ngày Việt Nam, tính cả hai đầu. Dòng không có ngày là chữ ngoài mùa, để cuối. nhom: thứ tự tấm nhóm hàng khi chưa có số bấm.",
+  "chuong_trinh": [
+    {"id": "12-12", "chu": "12.12", "mau": "xanh", "tu": "2026-12-10", "den": "2026-12-14"},
+    {"id": "noel", "chu": "NOEL", "mau": "noel", "tu": "2026-12-15", "den": "2026-12-25"},
+    {"id": "tet", "chu": "TẾT", "mau": "tet", "tu": "2027-01-16", "den": "2027-02-05"},
+    {"id": "hom-nay", "chu": "HÔM NAY", "mau": "xanh"}
+  ],
+  "nhom": [
+    {"id": "sach", "chu": "SÁCH HAY", "mau": "lam", "loai": ["sach"]},
+    {"id": "bep", "chu": "ĐỒ BẾP", "mau": "cam", "loai": ["bep"]},
+    {"id": "hoc", "chu": "ĐỒ HỌC", "mau": "xanh", "loai": ["hoc"]},
+    {"id": "mac", "chu": "ĐỒ MẶC", "mau": "lam", "loai": ["mac", "tui"]},
+    {"id": "may", "chu": "ĐỒ CÔNG NGHỆ", "mau": "cam", "loai": ["tai", "sac", "may"], "du_phong": true},
+    {"id": "da", "chu": "CHĂM DA", "mau": "xanh", "loai": ["da"], "du_phong": true}
+  ]
+}
