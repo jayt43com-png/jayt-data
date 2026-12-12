@@ -66,3 +66,12 @@ test('menuShelfRows: a warned cafe needs an OSM match; a matched place uses the 
  const rows = menuShelfRows({food: [], cafeResearch: [cafe], cafeArgon: []}, [{id: 'osm-node-1', name: 'Nam House', address: 'Kiệt 15 Lê Hồng Phong', category: 'cafe'}], now);
  assert.equal(rows.length, 1); assert.equal(rows[0].row.venueId, 'osm-node-1');
 });
+
+test('quan ca phe: mon goi y can nguon rieng, chi giu ten, khong gia', () => {
+ const now = Date.parse('2026-12-12T12:00:00Z');
+ const row = {id: 'dn-cf-x', name: 'Nam House Cafe', address_approx: 'Số 15/1 Lê Hồng Phong', price_range_per_cup: '22.000đ - 42.000đ', attributes: [], source_url: 'https://mia.vn/a', verified_hours: '07:00 - 22:00',
+  verification_status: 'DA_XAC_MINH', verified_at: '2026-12-10T00:00:00Z', expires_at: '2027-01-09T00:00:00Z', signature_dishes: [{name: 'Cà phê trứng', price_vnd: 27000}]};
+ const dishes = extra => menuShelfRows({cafeArgon: [{...row, ...extra}]}, [], now)[0].row.dishes;
+ assert.equal(dishes({}), undefined);
+ assert.deepEqual(dishes({signature_dishes_source_url: 'https://mia.vn/b'}), [{name: 'Cà phê trứng', price_vnd: null}]);
+});
