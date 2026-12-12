@@ -16,7 +16,34 @@ test('refreshKvDeals: ghi deals:<san> tu live_deals_multi con tuoi, bo mon da an
   const r = await refreshKvDeals(q, {now});
   assert.equal(r.kv.tiki.after, 30);
   assert.equal(r.kv.cellphones.after, 12);
-  assert.equal(r.kv.lazada.status, 'NO_ROWS');
+  // Luật 19g (12/12 U3): sàn dưới 100 món tươi giữ món cũ mới nhất thay vì về 0.
+  assert.equal(r.kv.lazada.after, 1);
   const row = db.prepare("SELECT generated_at FROM jayt_kv WHERE key = 'deals:tiki'").get();
   assert.equal(row.generated_at, '2026-12-11T09:00:00.000Z');
+});
+
+test('refreshKvDeals luat 19g: bo gia qua 24 gio nhung moi san giu toi thieu 100 mon moi nhat', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE live_deals_multi (id TEXT, platform TEXT, payload TEXT, observed_at TEXT); CREATE TABLE jayt_kv (key TEXT PRIMARY KEY, payload TEXT, generated_at TEXT, source TEXT, updated_at TEXT)');
+  const q = async (sql, p = []) => /^\s*SELECT/i.test(sql) ? {results: db.prepare(sql).all(...p)} : (db.prepare(sql).run(...p), {results: []});
+  const now = Date.parse('2026-12-12T09:00:00Z'), ins = db.prepare('INSERT INTO live_deals_multi VALUES (?, ?, ?, ?)');
+  const iso = (h) => new Date(now - h * 3600e3).toISOString();
+  // Lazada: 30 món tươi + 150 món cũ (25..174 giờ) -> giữ 30 tươi + 70 cũ mới nhất = 100.
+  for (let i = 0; i < 30; i++) ins.run('lf' + i, 'Lazada', JSON.stringify({id: 'lf' + i}), iso(2));
+  for (let i = 0; i < 150; i++) ins.run('lo' + i, 'Lazada', JSON.stringify({id: 'lo' + i}), iso(25 + i));
+  ins.run('lh', 'Lazada', JSON.stringify({id: 'lh', hiddenReason: 'het-hang'}), iso(24.5));
+  // TikTok: chỉ có món cũ -> 100 món mới nhất, không về 0.
+  for (let i = 0; i < 120; i++) ins.run('k' + i, 'TikTok', JSON.stringify({id: 'k' + i}), iso(30 + i));
+  // Tiki: 120 món tươi -> không lấy món cũ nào.
+  for (let i = 0; i < 120; i++) ins.run('t' + i, 'Tiki', JSON.stringify({id: 't' + i}), iso(1));
+  for (let i = 0; i < 5; i++) ins.run('to' + i, 'Tiki', JSON.stringify({id: 'to' + i}), iso(48));
+  const r = await refreshKvDeals(q, {now});
+  assert.equal(r.kv.lazada.after, 100);
+  assert.equal(r.kv.tiktok.after, 100);
+  assert.equal(r.kv.tiki.after, 120);
+  const ids = (k) => JSON.parse(db.prepare('SELECT payload FROM jayt_kv WHERE key = ?').get(k).payload).items.map((x) => x.id);
+  const laz = ids('deals:lazada');
+  assert.ok(laz.includes('lo0') && laz.includes('lo69') && !laz.includes('lo70') && !laz.includes('lh'));
+  assert.ok(ids('deals:tiktok').includes('k0') && !ids('deals:tiktok').includes('k100'));
+  assert.ok(!ids('deals:tiki').some((id) => id.startsWith('to')));
 });

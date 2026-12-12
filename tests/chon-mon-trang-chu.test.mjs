@@ -21,6 +21,17 @@ test('dieu kien: anh that, link JayT, gia doc trong 6 gio, giam da kiem >= 15%, 
     {stock_left: 0}, {priceVnd: 500001}, {priceVnd: 9999}]) assert.equal(duDieuKien(mk(bad), NOW), false, JSON.stringify(bad));
 });
 
+test('chinh ta: ten sai dau hoac dinh chu bi loai, ten dung va chu viet tat giu nguyen', async () => {
+  const {chuSaiChinhTa} = await import('../lib/chinh-ta-viet.mjs');
+  for (const ten of ['Thơt tre tư nhiên Sunhouse', 'rang xay sạch 1 cưc', 'quần short măc đi chơi', 'làm sạchPhụ Kiện', 'Đèn BậtTắt']) assert.ok(chuSaiChinhTa(ten).length, ten);
+  for (const ten of ['Thớt tre tự nhiên Sunhouse KS-CH3020B', 'Sách Chí Phèo', 'Hộp cơm giữ nhiệt', 'Cáp sạc nhanh USB-C', 'Túi đeo chéo ĐHT', 'Robot cat toy', 'Bánh tráng trộn Đà Nẵng']) assert.deepEqual(chuSaiChinhTa(ten), [], ten);
+  const sai = mk({name: 'Thơt tre tư nhiên Sunhouse', category: 'Gia dụng', priceVnd: 92000}), dung = mk({name: 'Thớt tre tự nhiên Sunhouse', category: 'Gia dụng', priceVnd: 92000});
+  assert.equal(duDieuKien(sai, NOW), false);
+  assert.equal(duDieuKien(dung, NOW), true);
+  const r = chonTrangChu([sai], hist(sai), null, NOW);
+  assert.equal(r.mon_lon[100000], null);
+});
+
 test('mon lon: bat buoc co can cu lich su JayT, dung muc tien', () => {
   const coLs = mk({priceVnd: 90000}), khongLs = mk({priceVnd: 95000, discountRate: 70});
   const r = chonTrangChu([coLs, khongLs], hist(coLs), null, NOW);

@@ -14,10 +14,26 @@ export function sanCu(rows, now = Date.now(), maxHours = MAX_OBSERVED_AGE_HOURS)
  const cu = Object.entries(moi).filter(([, at]) => !at || now - Date.parse(at) > maxHours * 3600000).map(([san, at]) => ({san, moi_nhat: at, gio: at ? Math.round((now - Date.parse(at)) / 360000) / 10 : null}));
  return {moi, cu};
 }
+export const SAN_TOI_THIEU = 100, SAN_GIU = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'];
+// Món bù: còn hiện (không hiddenReason), mới nhất trước, tối đa `thieu` món.
+export function buLaiCu(rows, thieu) {
+ return (rows || []).filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } })
+  .sort((a, b) => String(b.observed_at).localeCompare(String(a.observed_at))).slice(0, Math.max(0, thieu));
+}
 export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
  const rows = (await query('SELECT platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
  const visible = rows.filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } });
+ // 12/12 M1 (TĐH U3, luật 19g): bỏ giá quá 24 giờ nhưng mỗi sàn giữ tối thiểu SAN_TOI_THIEU món mới nhất. Sàn thiếu thì bù món
+ // cũ hơn, mới nhất trước (đọc theo sàn, LIMIT đúng số thiếu). Trước đây sàn bị chặn quá 24 giờ là khóa về 0.
+ const dem = {};
+ for (const r of visible) dem[r.platform] = (dem[r.platform] || 0) + 1;
+ for (const platform of SAN_GIU) {
+  const thieu = SAN_TOI_THIEU - (dem[platform] || 0);
+  if (thieu <= 0) continue;
+  const cu = (await query(`SELECT platform, payload, observed_at FROM live_deals_multi WHERE platform = ? AND observed_at <= ? ORDER BY observed_at DESC LIMIT ${thieu * 2}`, [platform, since])).results || [];
+  visible.push(...buLaiCu(cu, thieu));
+ }
  const out = await publishKvDeals(query, visible, new Date(now).toISOString());
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
