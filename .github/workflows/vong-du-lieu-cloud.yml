@@ -236,6 +236,7 @@ jobs:
           node scripts/vong-cloud-gate.mjs compare \
             --candidate state/cloud/site-snapshot-d1-payload.json \
             --max-drop-pct 50 \
+            --carry-blocked \
             --report state/cloud/vong-cloud-gate-report.json
       - name: Dry-run D1 envelope validation (0 writes)
         if: steps.budget.outputs.run_live != 'true' && github.event_name == 'workflow_dispatch' && inputs.dry_run_candidate && steps.cand.outcome == 'success'

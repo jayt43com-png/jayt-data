@@ -108,6 +108,44 @@ export function countVisibleDealsByPlatform(input) {
   throw new Error('Khong tim thay danh sach deal hoac bang dem theo san trong snapshot');
 }
 
+// Trả về MẢNG deal (tham chiếu) mà countVisibleDealsByPlatform đếm; null nếu gói chỉ có bảng đếm.
+export function dealListRef(input) {
+  if (!input || typeof input !== 'object') return null;
+  if (Array.isArray(input)) return input;
+  if ('payload' in input && Object.keys(input).length === 1) return dealListRef(input.payload);
+  const boxes = [input, input.data, input.snapshot, input.home].filter((b) => b && typeof b === 'object' && !Array.isArray(b));
+  for (const box of boxes) for (const k of DEAL_ARRAY_KEYS) if (Array.isArray(box[k])) return box[k];
+  for (const box of boxes) {
+    const sh = Array.isArray(box.shelves) ? box.shelves.find((s) => s && s.id === 'deals' && Array.isArray(s.items)) : null;
+    if (sh) return sh.items;
+  }
+  return null;
+}
+
+// 12/12 M1 (TĐH P0, luật 22 "một sàn hỏng không chặn cả gói"): sàn bị cổng chặn thì mang kệ của chính sàn đó từ gói D1 đang chạy
+// sang ứng viên (giữ bản tốt, đánh dấu carried_from), kèm route /go của món; các sàn khác ghi bản mới. Cổng giữ nguyên ngưỡng.
+export function carryBlockedPlatforms(candidate, current, blocked) {
+  const cand = dealListRef(candidate), cur = dealListRef(current);
+  if (!cand || !cur || !blocked?.length) return {carried: {}, routes: 0};
+  const want = new Set(blocked), have = new Set(cand.map((d) => String(d?.id ?? '')));
+  const from = current?.snapshot?.generatedAt ?? current?.generatedAt ?? null;
+  const carried = {}, goPaths = new Set();
+  for (const d of cur) {
+    if (!isVisibleDeal(d) || d.added_by === 'd1-enrich' || Array.isArray(d.coupon_ids)) continue;
+    const p = extractPlatform(d);
+    if (!want.has(p) || have.has(String(d.id ?? ''))) continue;
+    cand.push({...d, carried_from: from, carried_reason: 'NEVER_WORSE_CARRY'});
+    have.add(String(d.id ?? '')); carried[p] = (carried[p] || 0) + 1;
+    if (d.goPath) goPaths.add(d.goPath);
+  }
+  let routes = 0;
+  if (Array.isArray(candidate?.routes) && Array.isArray(current?.routes)) {
+    const known = new Set(candidate.routes.map((r) => r?.goPath));
+    for (const r of current.routes) if (goPaths.has(r?.goPath) && !known.has(r.goPath)) { candidate.routes.push(r); known.add(r.goPath); routes++; }
+  }
+  return {carried, routes, from};
+}
+
 export function comparePlatformCounts(currentCounts, candidateCounts, maxDropRatio = DEFAULT_MAX_DROP_RATIO) {
   if (!currentCounts || typeof currentCounts !== 'object' || Array.isArray(currentCounts)) throw new Error('Bang dem D1 hien tai khong hop le');
   if (!candidateCounts || typeof candidateCounts !== 'object' || Array.isArray(candidateCounts)) throw new Error('Bang dem ban ung vien khong hop le');
@@ -343,7 +381,20 @@ export function main(argv = process.argv.slice(2)) {
     const currentSnap = opts.current ? JSON.parse(fs.readFileSync(opts.current, 'utf8')) : readD1Snapshot({ db: opts.db, sql: opts.sql });
     const maxDropPct = opts['max-drop-pct'] !== undefined ? Number(opts['max-drop-pct']) : 50;
     if (!Number.isFinite(maxDropPct) || maxDropPct < 0 || maxDropPct > 100) throw new Error(`Gia tri --max-drop-pct khong hop le: ${opts['max-drop-pct']}`);
-    const report = comparePlatformCounts(countVisibleDealsByPlatform(currentSnap), countVisibleDealsByPlatform(candidateSnap), maxDropPct / 100);
+    let report = comparePlatformCounts(countVisibleDealsByPlatform(currentSnap), countVisibleDealsByPlatform(candidateSnap), maxDropPct / 100);
+    if (opts['carry-blocked'] && !report.allow_publish) {
+      const firstBlocked = report.blocked_platforms;
+      const carry = carryBlockedPlatforms(candidateSnap, currentSnap, firstBlocked);
+      const again = comparePlatformCounts(countVisibleDealsByPlatform(currentSnap), countVisibleDealsByPlatform(candidateSnap), maxDropPct / 100);
+      const text = JSON.stringify(candidateSnap), maxBytes = Number(opts['carry-max-bytes'] || 3.6 * 1024 * 1024);
+      if (again.allow_publish && Buffer.byteLength(text) <= maxBytes) {
+        fs.writeFileSync(candidatePath + '.tmp', text); fs.renameSync(candidatePath + '.tmp', candidatePath);
+        report = {...again, carried_platforms: firstBlocked, carry};
+        process.stderr.write(`NEVER_WORSE_CARRY ${JSON.stringify({blocked: firstBlocked, ...carry, bytes: Buffer.byteLength(text)})}\n`);
+      } else {
+        report = {...report, carry_failed: again.allow_publish ? 'OVER_MAX_BYTES' : 'STILL_BLOCKED', carry};
+      }
+    }
     writeJson(opts.report, report);
     writeGh('GITHUB_OUTPUT', `allow_publish=${report.allow_publish}\ndecision=${report.decision}\nblocked_platforms=${report.blocked_platforms.join(',')}\n`);
     writeGh('GITHUB_STEP_SUMMARY', `${formatSummaryMarkdown(report)}\n`);
