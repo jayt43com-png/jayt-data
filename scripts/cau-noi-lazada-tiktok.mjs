@@ -70,9 +70,11 @@ export async function docTiktok({token, keHoach, pauseMs = 1300, fetchImpl = fet
  return {rows: [...byId.values()], goi, dong, dung: dung || 'xong'};
 }
 /** Chọn dòng cần ghi: món đang bày được đọc lại thì làm mới đúng giờ đọc; món mới chỉ thêm khi sàn còn dưới mức đích. */
-export async function chon(deals, olds, {now = Date.now(), target, perShop = 2}) {
+export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, tuoiMs = MAX_AGE_MS}) {
  const dong = [], so = {doc: deals.length, lamMoi: 0, them: 0, giaDoi: 0, daMoiHon: 0, dangAn: 0};
- const conSong = [...olds.values()].filter(o => now - Date.parse(o.observed_at) <= MAX_AGE_MS).length;
+ // Đếm món còn tươi sau lượt này (đang tươi, hoặc vừa đọc lại). Món cũ không tìm lại được thì vẫn bày tới 24 giờ, nhưng có món mới bù vào.
+ const docLai = new Set(deals.flatMap(d => d.ids));
+ const conSong = [...olds].filter(([id, o]) => { const t = now - Date.parse(o.observed_at); return !o.d?.hiddenReason && (t <= tuoiMs || (t <= MAX_AGE_MS && docLai.has(id))); }).length;
  let room = Math.max(0, target - conSong); const shops = new Map();
  for (const d of [...deals].sort((a, b) => (b.discountRate || 0) - (a.discountRate || 0) || (b.ban || 0) - (a.ban || 0))) {
   const hit = d.ids.map(i => olds.get(i)).find(Boolean), old = hit?.d, song = hit && now - Date.parse(hit.observed_at) <= MAX_AGE_MS;
@@ -93,12 +95,12 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2})
 
 export async function chay({query, lazada, tiktok, now = Date.now(), write = true}) {
  const out = {};
- for (const [platform, deals, target] of [['Lazada', lazada, LAZADA_TARGET], ['TikTok', tiktok, TIKTOK_TARGET]]) {
+ for (const [platform, deals, target, tuoiMs] of [['Lazada', lazada, LAZADA_TARGET, MAX_AGE_MS], ['TikTok', tiktok, TIKTOK_TARGET, 3 * 3600000]]) {
   if (!deals) continue; // lượt này không chạy sàn đó
   const cu = (await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = ?', [platform])).results || [];
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
   const moiNhat = list => list.map(x => x.observed_at).filter(Boolean).sort().at(-1) || null;
-  const {dong, so} = await chon(deals, olds, {now, target});
+  const {dong, so} = await chon(deals, olds, {now, target, tuoiMs});
   if (write) for (let i = 0; i < dong.length; i += 18) {
    const part = dong.slice(i, i + 18), iso = new Date(now).toISOString();
    // Chốt ở SQL: dòng mà máy khác vừa ghi mới hơn thì giữ, không lùi giờ.

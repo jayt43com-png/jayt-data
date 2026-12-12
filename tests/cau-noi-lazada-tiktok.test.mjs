@@ -53,7 +53,7 @@ test('mon moi: du link JayT co chien dich, goPath, nguon gom-deal (vong may khon
 test('mon may kiem vua an khong hien lai; them toi muc dich thi dung, mon dang bay van duoc lam moi', async () => {
  const m = mo();
  m.them('tiktokshop:tiktok.com:1730000000001', 'TikTok', 400, {priceVnd: 1, hiddenReason: 'het-hang', hiddenAt: gio(3)});
- for (let i = 100; i < 249; i++) m.them('tiktokshop:tiktok.com:' + (1730000000000 + i), 'TikTok', 15, {priceVnd: 120000});
+ for (let i = 100; i < 249; i++) m.them('tiktokshop:tiktok.com:' + (1730000000000 + i), 'TikTok', 2, {priceVnd: 120000});
  const r = await chay({query: m.query, lazada: [], tiktok: tiktokDeals([tt(1), tt(2), tt(3), tt(100)], NOW), now: NOW});
  assert.deepEqual([r.TikTok.dangAn, r.TikTok.them, r.TikTok.lamMoi], [1, 1, 1]); assert.equal(r.TikTok.sau, gio(0));
 });
@@ -95,4 +95,16 @@ test('B7: hai may goi AccessTrade TikTok v2 theo lich phai cung mot hang doi; --
  assert.deepEqual(sanCanChay(['--san', 'lazada']), {lazada: true, tiktok: false});
  assert.deepEqual(sanCanChay([]), {lazada: true, tiktok: true});
  assert.throws(() => sanCanChay(['--san', 'shopee']));
+});
+
+test('TikTok: mon cu hon 3 gio khong tim lai duoc thi them mon moi bu, mon cu van giu toi 24 gio; du 150 mon tuoi thi khong them', async () => {
+ const {TIKTOK_TARGET} = await import('../scripts/cau-noi-lazada-tiktok.mjs');
+ const dung = async (soCu, gioCu) => {
+  const m = mo(); for (let i = 1; i <= TIKTOK_TARGET; i++) m.them('tiktokshop:tiktok.com:' + (1730000000000 + i), 'TikTok', i <= soCu ? gioCu : 1, {name: 'Bình ' + i, priceVnd: 120000});
+  const moi = Array.from({length: 60}, (_, i) => tt(1000 + i));
+  const r = await chay({query: m.query, lazada: null, tiktok: tiktokDeals(moi, NOW), now: NOW});
+  return [r.TikTok.them, m.db.prepare('SELECT COUNT(*) n FROM live_deals_multi').get().n];
+ };
+ assert.deepEqual(await dung(40, 5), [40, TIKTOK_TARGET + 40]);
+ assert.deepEqual(await dung(40, 2), [0, TIKTOK_TARGET]);
 });
