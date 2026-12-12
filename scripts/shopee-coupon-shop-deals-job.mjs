@@ -45,6 +45,20 @@ export function bestShopCode(codes, salePrice, now = Date.now()) {
  return best;
 }
 
+// 12/12 TĐH luật 19 (gốc 9e4af96e): hợp đồng trường datafeed Shopee — price = giá bán (đồng, >= 1.000), discount = % (0–100).
+// Trung vị giá bán < 1.000đ hoặc % ngoài 0–100 ở quá nửa dòng = đọc sai trường: job HELD, không ghi ứng viên.
+export const MIN_MEDIAN_SALE_VND = 1000;
+export function datafeedContract(rows) {
+ const list = (Array.isArray(rows) ? rows : []).filter(x => x && typeof x === 'object');
+ if (!list.length) return {ok: true, rows: 0};
+ const prices = list.map(x => int(x.price)).filter(v => v > 0).sort((a, b) => a - b);
+ const median = prices.length ? prices[prices.length >> 1] : 0;
+ const pctBad = list.filter(x => { const d = Number(x.discount); return !(Number.isFinite(d) && d >= 0 && d <= 100); }).length;
+ const why = median < MIN_MEDIAN_SALE_VND ? 'MEDIAN_SALE_LT_1000' : pctBad * 2 > list.length ? 'DISCOUNT_NOT_PERCENT' : null;
+ return {ok: !why, why, rows: list.length, median_sale_vnd: median, discount_not_pct: pctBad,
+  samples: list.slice(0, 3).map(x => ({product_id: x.product_id ?? null, url: x.url ?? null, price: x.price, discount: x.discount, name: String(x.name || '').slice(0, 60)}))};
+}
+
 // 12/12 M1: vì sao một món qua url_ok mà không có mã (log funnel.miss): lý do "gần nhất" trên cả danh sách mã của shop.
 export function shopCodeMiss(codes, salePrice, now = Date.now()) {
  const list = (Array.isArray(codes) ? codes : []).filter(c => String(c?.code || '').trim());
@@ -178,13 +192,18 @@ export async function runShopeeCouponShopDeals({token, fetchImpl = fetch, pauseM
  }
  const nextPage = lapDone ? 1 : p;
  const funnel = {};
+ const contract = datafeedContract(rows);
+ if (!contract.ok) {
+  if (writeState) await writeState({next_page: nextPage, total, updated_at: new Date(now()).toISOString(), last_lap_done_at: state.last_lap_done_at ?? null});
+  return {job: 'shopee-coupon-shop-deals', status: 'HELD', why: 'DATAFEED_CONTRACT_' + contract.why, contract, added: 0, pages, scanned: rows.length};
+ }
  const picked = selectCouponShopDeals(rows, byShop, {now: now(), funnel});
  const prev = readPrev ? await readPrev() : null;
  const prevCount = Array.isArray(prev?.records) ? prev.records.length : 0;
  const merged = mergeCandidates(prev, picked);
  if (picked.length && write) await write(merged);
  if (writeState) await writeState({next_page: nextPage, total, updated_at: new Date(now()).toISOString(), last_lap_done_at: lapDone ? new Date(now()).toISOString() : (state.last_lap_done_at ?? null)});
- return {job: 'shopee-coupon-shop-deals', status: picked.length ? 'OK' : 'NO_NEW', start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: rows.length, code_shops: byShop.size, row_shops: new Set(rows.map(r => String(r?.shop_id || shopItemFromRow(r)?.shop || ''))).size, funnel, added: picked.length, shops_added: new Set(picked.map(r => r.shop_id)).size, candidates_before: prevCount, candidates_after: merged.records.length, errors, stop, secs: Math.round((now() - t0) / 1000)};
+ return {job: 'shopee-coupon-shop-deals', status: picked.length ? 'OK' : 'NO_NEW', start_page: startPage, pages, next_page: nextPage, lap_done: lapDone, total, total_pages: total ? Math.ceil(total / LIMIT) : null, scanned: rows.length, code_shops: byShop.size, row_shops: new Set(rows.map(r => String(r?.shop_id || shopItemFromRow(r)?.shop || ''))).size, funnel, added: picked.length, shops_added: new Set(picked.map(r => r.shop_id)).size, median_sale_vnd: contract.median_sale_vnd, samples: contract.samples, candidates_before: prevCount, candidates_after: merged.records.length, errors, stop, secs: Math.round((now() - t0) / 1000)};
 }
 
 async function readJson(path) {

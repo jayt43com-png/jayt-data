@@ -72,3 +72,25 @@ test('shopCodeMiss: noi ro vi sao mon qua url_ok ma khong co ma (log funnel.miss
  assert.equal(selectCouponShopDeals(rows, new Map([['7', [{code: 'A', expires_at: far, minimum_spend: 500000, discount_value: 5000}]]]), {now, funnel}).length, 0);
  assert.deepEqual(funnel.miss, {min_spend_gt_price: 1});
 });
+
+test('hop dong datafeed Shopee (luat 19, goc 9e4af96e): price = gia ban >= 1.000d, discount = % 0-100; sai thi HELD, khong ghi', async () => {
+ const {datafeedContract, runShopeeCouponShopDeals, MIN_MEDIAN_SALE_VND} = await import('../scripts/shopee-coupon-shop-deals-job.mjs');
+ assert.equal(MIN_MEDIAN_SALE_VND, 1000);
+ // Dang dung (nhu datafeed that va src/gom-deal.js): price la gia ban, discount la %.
+ const good = [{url: 'https://shopee.vn/product/7/1', price: 129000, discount: 45}, {url: 'https://shopee.vn/product/7/2', price: 59000, discount: 30}, {url: 'https://shopee.vn/product/7/3', price: 350000, discount: 0}];
+ const g = datafeedContract(good);
+ assert.equal(g.ok, true); assert.equal(g.median_sale_vnd, 129000); assert.equal(g.samples.length, 3);
+ // Am: doc nham (gia ban ra vai chuc dong) -> chan.
+ assert.equal(datafeedContract([{price: 45}, {price: 30}, {price: 129000}]).why, 'MEDIAN_SALE_LT_1000');
+ // Am: discount la tien chu khong phai % -> chan.
+ assert.equal(datafeedContract([{price: 150000, discount: 120000}, {price: 80000, discount: 80000}, {price: 99000, discount: 20}]).why, 'DISCOUNT_NOT_PERCENT');
+ // Bien: trung vi dung 1.000d van qua.
+ assert.equal(datafeedContract([{price: 1000, discount: 10}]).ok, true);
+ // Job: hop dong hong -> HELD, khong goi write.
+ let wrote = false;
+ const r = await runShopeeCouponShopDeals({token: 't', pauseMs: 0, now: () => Date.parse('2026-12-12T04:00:00Z'),
+  gates: {acceptedRecords: [{code: 'A', shop_id: '7', expires_at: '2026-12-20T00:00:00Z', discount_value: 5000}]},
+  fetchImpl: async () => ({ok: true, json: async () => ({total: 2, data: [{url: 'https://shopee.vn/product/7/1', price: 45, discount: 30}, {url: 'https://shopee.vn/product/7/2', price: 50, discount: 40}]})}),
+  readState: async () => ({}), writeState: async () => {}, readPrev: async () => null, write: async () => { wrote = true; }});
+ assert.equal(r.status, 'HELD'); assert.equal(r.why, 'DATAFEED_CONTRACT_MEDIAN_SALE_LT_1000'); assert.equal(wrote, false);
+});
