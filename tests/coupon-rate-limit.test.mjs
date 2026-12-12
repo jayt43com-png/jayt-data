@@ -55,5 +55,6 @@ test('a non-rate-limit failure keeps the old behaviour (no rate-limit waits)', a
  resetRetryLedger();
  const waits = [];
  await assert.rejects(() => fetchCouponPages('t', opts({fetchImpl: async () => new Response('x', {status: 500})}, {waitImpl: async ms => { waits.push(ms); }, rateLimitWaits: [15000]})), error => error.message !== 'API_RATE_LIMITED');
- assert.deepEqual(waits, []);
+ // 12/12 M1: 5xx nay duoc thu lai co gian cach 2/4/8 s (loi tam thoi cua cong AT); cho rate-limit (15 s) van khong dung.
+ assert.deepEqual(waits.filter(ms => ms === 15000), []); assert.deepEqual(waits, [2000, 4000, 8000]);
 });

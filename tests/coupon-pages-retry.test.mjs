@@ -47,3 +47,24 @@ test('a page that keeps aborting stops after four attempts', async () => {
   fetchImpl: async () => { hits++; throw Object.assign(new Error('x'), {name: 'AbortError'}); }}), error => error.name === 'AbortError');
  assert.equal(hits, 4);
 });
+// 12/12 M1 (TĐH P0, lượt 48918485403): HTTP 502 ở trang 30/138 từng làm cả lượt coupon-shopee HELD -> kệ deal Shopee 100 -> 0.
+const status = code => new Response('{"message":"bad gateway"}', {status: code, headers: {'content-type': 'application/json'}});
+test('duong: trang tra 502 hai lan roi 200 thi duoc thu lai co gian cach va lay du trang', async () => {
+ let bad = 0; const pauses = [];
+ const {fetchImpl: ok} = provider();
+ const out = await fetchCouponPages('t', {merchantId: '1', now, wave: 1, waitImpl: async ms => { pauses.push(ms); }, progress: {},
+  fetchImpl: async (url, init) => { const p = Number(new URL(url).searchParams.get('page')); if (p === 2 && bad < 2) { bad++; return status(502); } return ok(url, init); }});
+ assert.equal(out.stop, 'SHORT_PAGE'); assert.deepEqual(out.pages.map(x => x.page), [1, 2, 3, 4]);
+ assert.equal(bad, 2); assert.deepEqual(pauses.filter(ms => ms >= 2000).slice(0, 2), [2000, 4000]);
+});
+
+test('am: 502 mai thi dung sau 4 lan, giu http_status 502; 403 khong thu lai', async () => {
+ let hits = 0;
+ await assert.rejects(() => fetchCouponPages('t', {merchantId: '1', now, wave: 1, waitImpl: async () => {}, progress: {}, fetchImpl: async () => { hits++; return status(502); }}),
+  error => error.message === 'API_HTTP_OR_CONTENT_TYPE' && error.http_status === 502);
+ assert.equal(hits, 4);
+ let forb = 0;
+ await assert.rejects(() => fetchCouponPages('t', {merchantId: '1', now, wave: 1, waitImpl: async () => {}, progress: {}, fetchImpl: async () => { forb++; return status(403); }}),
+  error => error.message === 'COUPON_SOURCE_FORBIDDEN_403');
+ assert.equal(forb, 1);
+});

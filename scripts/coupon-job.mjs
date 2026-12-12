@@ -178,6 +178,11 @@ export async function fetchCouponPages(token, {merchantId, fetchImpl, now, waitI
     if (error?.message === 'API_HTTP_OR_CONTENT_TYPE' && Number.isInteger(lastHttpStatus) && lastHttpStatus !== 200) {
      error.http_status = lastHttpStatus;
     }
+    // 12/12 M1 (TĐH P0): một HTTP 502 ở trang 30/138 làm cả lượt coupon-shopee HELD (0 mã) -> shopee-code-deals NO_SHOP_CODES -> kệ deal Shopee 100 -> 0.
+    // Lỗi 5xx của cổng AccessTrade là tạm thời: thử lại cùng trang có giãn cách (2 s, 4 s, 8 s). 403/429 giữ nguyên cách cũ (dừng / chờ có hạn).
+    if (error?.message === 'API_HTTP_OR_CONTENT_TYPE' && [500, 502, 503, 504].includes(lastHttpStatus) && attempt < 4) {
+     await waitImpl(2000 * 2 ** (attempt - 1)); continue;
+    }
     if (error?.message === 'API_RATE_LIMITED') {
      if (limited >= rateLimitWaits.length) { progress.stop = 'RATE_LIMITED_PARTIAL'; progress.rate_limited_at_page = progress.page; progress.pages_cached = pageCache?.size?.() ?? null; throw error; }
      await waitImpl(rateLimitWaits[limited++]); attempt--; continue;
