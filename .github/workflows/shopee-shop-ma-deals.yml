@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: '5 * * * *'
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi do, khong ghi D1'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -38,7 +43,9 @@ jobs:
       - name: Test
         run: node --test tests/m2-shop-ma-deals.test.mjs
       - name: Shop ma deals
-        run: node scripts/shopee-shop-ma-deals.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/shopee-shop-ma-deals.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/nop-artifact
         if: always()
         with:

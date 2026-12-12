@@ -3,7 +3,7 @@
 // Ngân sách D1: mỗi lượt (mỗi giờ) đọc 16 dòng + ghi 16 dòng = 384 đọc + 384 ghi/ngày. Không đụng khóa của chủ khác.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import path from 'node:path';
-import {toChunks, fromChunks} from '../lib/tiktok-price-days.mjs';
+import {toChunks, fromChunks, gopDealTrungVi, DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
 const TOKEN = process.env.CLOUDFLARE_API_TOKEN || '';
 const ACCOUNT = process.env.CLOUDFLARE_ACCOUNT_ID || '46331f2df6de023e2675cbec3663ead1';
@@ -34,4 +34,13 @@ if (mode === 'pull') {
       [c.key, c.payload, st.updated_at || now, 'tiktok-deep-deals-cloud (M4)', now]);
   }
   console.log('TIKTOK_PRICE_KV push', JSON.stringify({keys: ch.length, products: Object.keys(st.items || {}).length, max_bytes: Math.max(...ch.map((c) => c.payload.length))}));
-} else { console.log('dung: pull|push <file>'); process.exit(2); }
+} else if (mode === 'deal') {
+  const scan = JSON.parse((await readFile(file, 'utf8')).replace(/^\uFEFF/, ''));
+  const [r] = await q('SELECT payload FROM jayt_kv WHERE key = ?', [DEAL_KEY]);
+  let cu = null; try { cu = JSON.parse(r.payload); } catch {}
+  const goc = process.argv[4] && !process.argv[4].startsWith('--') ? JSON.parse(await readFile(process.argv[4], 'utf8')) : null;
+  const st = gopDealTrungVi(cu, {...scan, da_doc: (goc?.products || []).map((x) => String(x.id))}), now = new Date().toISOString();
+  if (!process.argv.includes('--dry-run')) await q('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
+    [DEAL_KEY, JSON.stringify(st), now, 'tiktok-deep-deals-cloud (M1)', now]);
+  console.log('TIKTOK_PRICE_KV deal', JSON.stringify({mon: Object.keys(st.items).length, truoc: Object.keys(cu?.items || {}).length}));
+} else { console.log('dung: pull|push|deal <file>'); process.exit(2); }

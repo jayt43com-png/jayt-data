@@ -34,6 +34,22 @@ export const DEFAULT_KEYWORDS = Object.freeze([
   'bàn chải điện', 'kem dưỡng', 'tẩy trang', 'mặt nạ', 'đồ chơi', 'tã', 'khăn', 'ốp lưng',
 ]);
 
+// 12/12 M1 (B3): mỗi lượt chỉ cần đọc giá một món một lần trong ngày, nên 12 lượt/ngày cùng 41 từ khóa là đọc lại cùng ~4.300 món.
+// Xoay 3 nhóm từ khóa (cùng số lượt gọi): sổ giá theo dõi gấp ~3 số món, mỗi nhóm vẫn được đọc nhiều lượt mỗi ngày. Ưu tiên đồ sinh viên, dân văn phòng.
+export const KEYWORD_GROUPS = Object.freeze([DEFAULT_KEYWORDS, Object.freeze([
+  'áo sơ mi', 'áo polo', 'áo hoodie', 'áo len', 'áo khoác gió', 'quần tây', 'quần short', 'quần ống rộng', 'chân váy', 'đầm công sở',
+  'đồ bộ', 'đồ ngủ', 'tất vớ', 'thắt lưng', 'mũ nón', 'giày sneaker', 'giày cao gót', 'dép quai ngang', 'túi tote', 'túi đeo chéo',
+  'balo laptop', 'bình nước', 'hộp cơm', 'ly giữ nhiệt', 'đèn bàn', 'đèn ngủ', 'quạt mini', 'kệ sách', 'kệ để đồ', 'hộp đựng đồ',
+  'móc treo', 'ga giường', 'gối ngủ', 'chăn', 'rèm cửa', 'thảm', 'gương', 'sổ tay', 'bút bi', 'giấy note',
+]), Object.freeze([
+  'cáp sạc', 'củ sạc', 'giá đỡ điện thoại', 'giá đỡ laptop', 'tai nghe bluetooth', 'kính cường lực', 'đồng hồ thông minh', 'lót chuột', 'usb', 'đèn led',
+  'nước tẩy trang', 'sữa tắm', 'dầu xả', 'kem đánh răng', 'bàn chải', 'phấn phủ', 'cushion', 'mascara', 'son tint', 'xịt khoáng', 'toner', 'tẩy tế bào chết',
+  'lăn khử mùi', 'dưỡng tóc', 'nước giặt', 'nước xả vải', 'nước rửa chén', 'khăn giấy', 'nồi', 'chảo', 'ấm siêu tốc', 'máy xay', 'dao kéo nhà bếp', 'hộp đựng thực phẩm',
+  'cà phê hòa tan', 'mì', 'bánh', 'hạt dinh dưỡng', 'trái cây sấy', 'áo mưa',
+])]);
+// Nhóm kế tiếp theo lượt trước đã lưu (lịch GitHub hay trễ, tính theo giờ sẽ bỏ sót nhóm).
+export const nhomKeTiep = (scanTruoc) => { const g = scanTruoc?.diagnostics?.keyword_group; return Number.isInteger(g) ? (g + 1) % KEYWORD_GROUPS.length : 0; };
+
 export const DEFAULT_SORT_FIELDS = Object.freeze([
   'BEST_SELLERS',
   'RECOMMENDED',
@@ -538,9 +554,11 @@ export async function runTikTokDeepDealsCloud({
   pdpPauseMs = pauseMs > 0 ? 1000 : 0,
   pdpDeadlineMs = 9 * 60_000,
   daysFile = null,
+  keywordGroup = null,
+  rawFile = null,
 } = {}) {
   const observedAt = new Date(now).toISOString();
-  const seenProducts = new Map();
+  const seenProducts = new Map(), rawProducts = [];
   const observations = [];
   const declaredDeals = [];
   let apiCalls = 0, apiErrors = 0, rowsSeen = 0, salesEqualsOriginalCount = 0;
@@ -576,6 +594,7 @@ export async function runTikTokDeepDealsCloud({
           const pid = parsed.deal?.product_id ?? parsed.observation?.product_id;
           if (!pid || seenProducts.has(pid)) continue;
           seenProducts.set(pid, true);
+          if (rawFile) rawProducts.push(prod);
           if (parsed.deal) declaredDeals.push(parsed.deal);
           if (parsed.observation) observations.push(parsed.observation);
         }
@@ -643,6 +662,7 @@ export async function runTikTokDeepDealsCloud({
     deep30: items.length,
     deep50: items.filter(i => i.pct >= 50).length,
     diagnostics: {
+      keyword_group: keywordGroup,
       v2_unique_valid: seenProducts.size,
       v2_query_rows_expected: queryRowsExpected,
       v2_query_rows_fetched: queryRowsFetched,
@@ -671,6 +691,9 @@ export async function runTikTokDeepDealsCloud({
     await mkdir(path.dirname(outScanFile), {recursive: true});
     await writeFile(outScanFile, JSON.stringify(scan, null, 1) + '\n', 'utf8');
   }
+
+  // 12/12 M1 (B7): dòng gốc của lượt quét để cầu nối làm mới 150 món đang bày mà không gọi thêm nguồn. Tệp tạm trong lượt chạy, không đẩy lên nhánh.
+  if (rawFile) { await mkdir(path.dirname(rawFile), {recursive: true}); await writeFile(rawFile, JSON.stringify({at: observedAt, products: rawProducts}) + '\n', 'utf8'); }
 
   const mergedHistory = mergePriceHistoryEntries(existingHistory, observations, {now});
   if (outHistoryFile && mergedHistory.length > 0) {
@@ -713,7 +736,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const pdpMaxRaw = argVal('--pdp-max', process.env.TIKTOK_PDP_MAX ?? '');
   const pdpMax = pdpMaxRaw === '' || pdpMaxRaw === null ? 250 : Math.max(0, Number(pdpMaxRaw) || 0);
 
+  const keywordGroup = nhomKeTiep(await readJsonOptional(outScanFile));
+
   const res = await runTikTokDeepDealsCloud({
+    keywords: KEYWORD_GROUPS[keywordGroup],
+    keywordGroup,
+    rawFile: argVal('--raw', null),
     token: process.env.ACCESSTRADE_API_TOKEN || '',
     maxApiCalls,
     maxPagesPerQuery,
