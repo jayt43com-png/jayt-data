@@ -6,7 +6,7 @@
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {AT_DATAFEED_API, shopItemFromRow} from './shopee-coupon-shop-deals-job.mjs';
+import {AT_DATAFEED_API, shopItemFromRow, datafeedContract} from './shopee-coupon-shop-deals-job.mjs';
 
 export const KEY = 'live-shop-items:shopee';
 export const LIVE_NOW_URL = 'https://jayt-san-live.jaytran1009.workers.dev/now';
@@ -25,13 +25,14 @@ export function pickShopItems(rows, shops, nowIso) {
   const ids = shopItemFromRow(x);
   const sid = String(x?.shop_id ?? '').trim() || ids?.shop || '';
   if (!want.has(sid) || !ids || ids.shop !== sid) continue;
-  const list = int(x?.price), sale = int(x?.discount) || list;
-  if (!(sale > 0 && list >= sale)) continue;
+  // 12/12 (gốc 9e4af96e, luật 19): datafeed Shopee: price = giá bán, discount = % sàn khai. Không tự dựng giá gốc từ %.
+  const sale = int(x?.price), d = Number(x?.discount);
+  if (!(sale >= 1000) || !(Number.isFinite(d) && d >= 0 && d < 100)) continue;
   const image = String(x?.image || ''), aff = String(x?.aff_link || '');
   if (!/^https:\/\//.test(image) || !/^https:\/\//.test(aff) || !String(x?.name || '').trim()) continue;
-  const rate = list > sale ? Math.round((list - sale) * 100 / list) : 0;
+  const rate = Math.round(d);
   const url = `https://shopee.vn/product/${sid}/${ids.item}`;
-  out.push({id: 'shopee:' + ids.item, shop_id: sid, name: String(x.name).trim().slice(0, 160), image, priceVnd: sale, listingPrice: list,
+  out.push({id: 'shopee:' + ids.item, shop_id: sid, name: String(x.name).trim().slice(0, 160), image, priceVnd: sale, listingPrice: null, sale_pct_declared: rate,
    discountRate: rate, goPath: `/go/at-shopee-${ids.item}`, product_url: url, observed_at: nowIso, platform: 'shopee',
    source: 'accesstrade-datafeed', route: {aff_link: aff, url}});
  }
@@ -102,6 +103,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const state = (await readJson(STATE)) || {};
  const s = await scan({token, startPage: Number.isSafeInteger(state.next_page) && state.next_page > 0 ? state.next_page : 1, capMs: Number(process.env.LIVE_SHOP_CAP_MS || 480000)});
  const nowMs = Date.now(), nowIso = new Date(nowMs).toISOString();
+ const contract = datafeedContract(s.rows);
+ if (!contract.ok) { log({status: 'HELD', why: 'DATAFEED_CONTRACT_' + contract.why, contract}); process.exit(1); }
+ // Số gian datafeed phủ, cộng dồn qua cả vòng 252 trang (đặt lại khi xong vòng).
+ const lapShops = new Set(state.lap_shops || []);
+ for (const r of s.rows) { const sid = String(r?.shop_id || shopItemFromRow(r)?.shop || ''); if (sid) lapShops.add(sid); }
  const fresh = pickShopItems(s.rows, shops, nowIso);
  const store = mergeStore(state, fresh, shops, nowMs);
  // Đếm món ĐANG GIẢM (giá gốc > giá bán): Worker chỉ hiện món có % giảm thật dưới nhãn "Món của gian này đang giảm".
@@ -110,7 +116,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const report = {status: s.stop === 'BLOCKED' ? 'BLOCKED' : 'OK', start_page: state.next_page || 1, pages: s.pages, next_page: s.next_page, total: s.total,
   total_pages: s.total ? Math.ceil(s.total / LIMIT) : null, lap_done: s.lap_done, stop: s.stop, http_status: s.http_status, scanned: s.rows.length,
   watched_shops: shops.length, shops_with_items: store.shops, items: store.items.length, fresh: fresh.length,
-  live_sessions_ge3: liveShops.filter(id => (perShop[id] || 0) >= 3).length, live_shops: liveShops.length, per_shop: perShop};
+  live_sessions_ge3: liveShops.filter(id => (perShop[id] || 0) >= 3).length, live_shops: liveShops.length, per_shop: perShop,
+  feed_shops_lap: lapShops.size, watched_in_feed: shops.filter(id => lapShops.has(id)).length, median_sale_vnd: contract.median_sale_vnd};
  let aliased = state.aliased || {};
  if (!DRY && store.items.length) {
   const {d1Client} = await import('./price-feed-job.mjs');
@@ -125,7 +132,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
    [KEY, JSON.stringify({schema: 'jayt-live-shop-items-v1', generatedAt: nowIso, shops: perShop, items: store.items}), nowIso, 'shopee-live-shop-items-job', nowIso]);
   aliased = a.aliased; report.published = true; report.alias_writes = a.rows.length;
  }
- await writeAtomic(STATE, {next_page: s.next_page, total: s.total, updated_at: nowIso, items: store.items, aliased});
+ await writeAtomic(STATE, {next_page: s.next_page, total: s.total, updated_at: nowIso, items: store.items, aliased, lap_shops: s.lap_done ? [] : [...lapShops]});
  log(report);
  process.exit(s.stop === 'BLOCKED' || (!s.pages && !store.items.length) ? 1 : 0);
 }
