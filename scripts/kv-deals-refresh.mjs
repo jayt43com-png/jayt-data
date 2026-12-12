@@ -6,6 +6,35 @@ import {readFile} from 'node:fs/promises';
 import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 import {ganLoai} from '../lib/loai-hang.mjs';
+import {sqlQuote} from './publish-snapshot-d1.mjs';
+import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
+
+// 13/12 M1 (TĐH P0 giá gốc TikTok thật): sổ giá JayT tự ghi. Bộ ghi M2 (ghiLichSu trong vòng mây) chưa chạy lần nào vì vòng bị
+// giữ ngân sách D1 bỏ bước ghi (HOURLY_ALLOWANCE): 0 dòng domain tiktok.com. Ghi ở đây, MỖI GIỜ một lần (lượt phút >= 45),
+// đúng khuôn M2 (domain tiktok.com, product_id = đoạn cuối id, run_id 'm2-ls:') để readHistory/ganLichSu đọc được.
+// Mỗi món đọc 1 dòng chỉ mục (dòng cuối); chỉ ghi khi giá đổi hoặc dòng cuối cũ hơn 20 giờ (biết món còn được thấy).
+export const SAN_SO_GIA = new Set(['TikTok']), SO_GIA_NHIP_GIO = 20;
+export function soGiaSql(rows, {observedAt, runId = RUN_LICH_SU + observedAt, heartbeatHours = SO_GIA_NHIP_GIO} = {}) {
+ const cutoff = new Date(Date.parse(observedAt) - heartbeatHours * 3600e3).toISOString(), out = [], seen = new Set();
+ for (const r of rows) {
+  if (!SAN_SO_GIA.has(r.platform)) continue;
+  let p; try { p = JSON.parse(r.payload); } catch { continue; }
+  const gia = Number(p.priceVnd), pid = String(p.id || '').split(':').pop(), dom = String(p.domain || '');
+  if (!(Number.isSafeInteger(gia) && gia > 0) || !pid || !dom || seen.has(dom + pid)) continue;
+  seen.add(dom + pid);
+  const rate = Number.isFinite(Number(p.discountRate)) && p.discountRate !== '' && p.discountRate != null ? Math.round(Number(p.discountRate)) : null;
+  out.push(`INSERT INTO deal_history (domain, product_id, price_vnd, discount_rate, observed_at, run_id) SELECT ${sqlQuote(dom)}, ${sqlQuote(pid)}, ${gia}, ${rate === null ? 'NULL' : rate}, ${sqlQuote(observedAt)}, ${sqlQuote(runId)} WHERE NOT EXISTS (SELECT 1 FROM (SELECT price_vnd, observed_at FROM deal_history WHERE domain = ${sqlQuote(dom)} AND product_id = ${sqlQuote(pid)} ORDER BY id DESC LIMIT 1) last WHERE last.price_vnd = ${gia} AND last.observed_at > ${sqlQuote(cutoff)})`);
+ }
+ return out;
+}
+export async function ghiSoGia(query, rows, now = Date.now()) {
+ const observedAt = new Date(now).toISOString(), cau = soGiaSql(rows, {observedAt});
+ // d1Client nhận một câu mỗi lần gọi: gửi 8 câu song song.
+ let ghi = 0, loi = 0, i = 0;
+ const tho = async () => { while (i < cau.length) { const s = cau[i++]; try { const res = await query(s); ghi += Number(res?.meta?.changes ?? 0); } catch { loi++; } } };
+ await Promise.all([...Array(8)].map(tho));
+ return {mon: cau.length, ghi, loi};
+}
 
 export const FRESH_HOURS = 24;
 // 12/12 M1 (TĐH): khóa ghi đều nên generated_at trông mới dù quan sát đã đứng 14 giờ (Lazada, TikTok 11/12). Đo theo observed_at thật.
@@ -57,7 +86,9 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  const out = await publishKvDeals(query, visible, new Date(now).toISOString(), new Set(), {tuoiGop: TUOI_KHACH});
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
- return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, byPlatform, quanSat: sanCu(visible, now), kv: out};
+ let soGia = null;
+ if (new Date(now).getUTCMinutes() >= 45 || process.env.JAYT_SO_GIA === '1') { try { soGia = await ghiSoGia(query, visible, now); } catch (e) { soGia = {loi: String(e?.message || e).slice(0, 160)}; } }
+ return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, byPlatform, quanSat: sanCu(visible, now), kv: out};
 }
 
 async function d1() {
