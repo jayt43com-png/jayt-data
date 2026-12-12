@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {chuongTrinh, lichChuongTrinh, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
+import {chuongTrinh, lichChuongTrinh, xepMau, dungTam, loaiTam, lyDoAnhTam, nenGhi, xetBanner, NHIP_MS} from '../lib/banner-tam.mjs';
+import {rutTen} from '../lib/ten-gon.mjs';
 import {doAnh} from '../lib/banner-ba-mon.mjs';
 
 const bang = JSON.parse(readFileSync(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8'));
@@ -74,4 +75,20 @@ test('bo do: cu qua 3 gio, duoi 3 tam, gia lech ke, mon mat khoi ke, chuong trin
 test('chu toi da 14 ky tu; tui khong nam trong do mac', () => {
   for (const x of [...bang.chuong_trinh, ...bang.nhom]) assert.ok(x.chu.normalize('NFC').length <= 14, x.chu);
   assert.deepEqual(bang.nhom.find((n) => n.loai.includes('tui')).chu, 'TÚI ĐẸP'); assert.deepEqual(bang.nhom.find((n) => n.id === 'mac').loai, ['mac']);
+});
+test('ten gon dung o cho tron nghia (ten that 12/12)', () => {
+  for (const [a, b] of [['Sách Tôi Ổn - Bạn Ổn', 'Tôi Ổn, Bạn Ổn'], ['Sách Perfect English Vocabulary Tất Tần Tật Về Từ Vựng Tiếng Anh Gen Z', 'Perfect English Vocabulary'],
+    ['Túi Đeo Chéo Hông Thời Trang Túi đeo bụng Chất liệu Vải Dệt Cao cấp Chống Nước.', 'Túi đeo chéo hông'], ['Bình nước giữ nhiệt mini 300ml inox 304, Chất liệu thép không rỉ', 'Bình nước giữ nhiệt mini'],
+    ['Chảo chiên trứng 4 ngăn phù hợp mọi loại bếp, Chảo tráng men', 'Chảo chiên trứng 4 ngăn'], ['BÌNH NƯỚC GIỮ NHIỆT MY WATER CUP 1000ML INOX 304 CAO CẤP', 'Bình nước giữ nhiệt My Water Cup'],
+    ['Loa Bluetooth Alpha Works AW-Ride', 'Loa Bluetooth Alpha Works AW-Ride'], ['Combo Đắc Nhân Tâm Quẳng Gánh Lo Đi &amp; Vui Sống Bìa Cứng - Bộ 2 Cuốn', 'Combo Đắc Nhân Tâm Quẳng Gánh Lo Đi']])
+    assert.deepEqual(rutTen(a), {ten: b, tron: true});
+  assert.equal(rutTen('Sách Công Chúa Ngủ Trong Rừng Thuật Giả Kim Trong Tâm Lý').tron, false);
+});
+test('khong hai tam lien nhau trung mau, ke ca vong ve dau, voi moi chuong trinh da ghi', () => {
+  const ct = (mau) => ({loai: 'chuong-trinh', mau}), g = (id, mau) => ({id, loai: 'nhom-hang', mau});
+  const dat = (tam) => { const c = tam.filter((t) => t.loai === 'chuong-trinh'), n = tam.filter((t) => t.loai !== 'chuong-trinh'); return c.every((x) => [x, ...n].every((t, i, a) => t.mau !== a[(i + 1) % a.length].mau)); };
+  const a = xepMau([ct('xanh'), ct('noel'), g('sach', 'lam'), g('bep', 'cam'), g('tui', 'lam')]); assert.deepEqual(a.map((t) => t.id), [undefined, undefined, 'sach', 'bep', 'tui']);
+  for (const m of [['lam', 'lam', 'cam'], ['xanh', 'lam', 'cam'], ['lam', 'cam', 'lam', 'lam'], ['lam', 'cam', 'xanh', 'lam', 'lam'], ['cam', 'cam', 'cam']]) {
+    const t = xepMau([ct('xanh'), ct('noel'), ...m.map((x, i) => g('g' + i, x))]); assert.ok(dat(t), m + ' -> ' + t.map((x) => x.mau)); assert.equal(t.length, m.length + 2);
+  }
 });
