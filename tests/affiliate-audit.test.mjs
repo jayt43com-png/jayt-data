@@ -43,3 +43,23 @@ test('dem-bam: bao chet khi click_daily khong co dong hom nay/hom qua (gio VN)',
   assert.equal((await clickFreshness(q('2026-12-09'), now)).ok, true);
   assert.equal((await clickFreshness(q('2026-12-10'), now)).ok, true);
 });
+
+test('dem-bam sau khi lọc robot: bấm thử jayt-qa quyết định sống hay chết; chưa có bản mới thì giữ luật cũ, không bấm thử', async () => {
+  const now = new Date('2026-12-20T05:00:00Z');
+  const chay = async ({day, coKhach = true, qaGhi = true, mua = 0}) => {
+    let qa = 3, lan = 0;
+    const q = async (sql, v) => {
+      if (/MAX\(day\)/.test(sql)) return {results: [{day}]};
+      if (/LIMIT 1/.test(sql)) return {results: coKhach ? [{key: 'khach:2026-12-14'}] : []};
+      if (v[0] === 'click-qa:2026-12-20') return {results: [{payload: JSON.stringify({'jayt-qa': qa})}]};
+      return {results: [{payload: JSON.stringify({mua})}]};
+    };
+    const r = await clickFreshness(q, now, async () => { lan++; if (qaGhi) qa++; });
+    return [r.ok, lan];
+  };
+  assert.deepEqual(await chay({day: '2026-12-10'}), [true, 1], 'vắng khách, bộ đếm vẫn sống');
+  assert.deepEqual(await chay({day: '2026-12-19', qaGhi: false}), [false, 1], 'bấm thử không ghi = chết');
+  assert.deepEqual(await chay({day: '2026-12-10', mua: 2}), [false, 1], 'có máy bấm mua mà click_daily trống = chết');
+  assert.deepEqual(await chay({day: '2026-12-10', coKhach: false}), [false, 0]);
+  assert.deepEqual(await chay({day: '2026-12-19', coKhach: false}), [true, 0]);
+});

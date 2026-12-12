@@ -13,11 +13,19 @@ export function xet(row, now) {
   return {loi: null};
 }
 
+// 12/12 M3: bộ đếm máy ghé đã từng chạy mà hôm qua không có dòng nào = bộ đếm chết (JayT không ngày nào 0 máy ghé).
+export function xetKhach(tu, coHomQua, homQua) {
+  return tu && tu <= homQua && !coHomQua ? {loi: `bộ đếm máy ghé không ghi ngày ${homQua} (khóa khach:${homQua} trống)`} : {loi: null};
+}
+
 async function main() {
   const {d1Client} = await import('./price-feed-job.mjs');
   const q = d1Client(process.env);
   const row = (await q("SELECT generated_at, payload FROM jayt_kv WHERE key = 'bao-cao-sang:moi-nhat'")).results?.[0] || null;
-  const {loi} = xet(row, Date.now());
+  const homQua = new Date(Date.now() + 7 * 3600e3 - 86400e3).toISOString().slice(0, 10);
+  const tu = (await q("SELECT min(key) AS k FROM jayt_kv WHERE key >= 'khach:2' AND key < 'khach:3'")).results?.[0]?.k?.slice(6) || null;
+  const co = !!(await q('SELECT key FROM jayt_kv WHERE key = ?', ['khach:' + homQua])).results?.length;
+  const loi = [xet(row, Date.now()).loi, xetKhach(tu, co, homQua).loi].filter(Boolean).join('; ') || null;
   console.log('BAO_CAO_SANG_DO', loi || 'OK');
   const gh = a => execFileSync('gh', a, {encoding: 'utf8'}).trim();
   try {
@@ -25,7 +33,7 @@ async function main() {
     const so = gh(['issue', 'list', '--label', 'bao-cao-sang', '--state', 'open', '--json', 'number', '--jq', '.[0].number']);
     if (!loi) { if (so) gh(['issue', 'close', so, '--comment', 'Báo cáo sáng chạy lại bình thường.']); return; }
     if (so) gh(['issue', 'comment', so, '--body', 'Vẫn lỗi: ' + loi]);
-    else gh(['issue', 'create', '--label', 'bao-cao-sang', '--title', 'Báo cáo sáng không tới Chủ tịch', '--body', 'LỖI: ' + loi + '\nChủ: M3. Máy: .github/workflows/bao-cao-sang.yml']);
+    else gh(['issue', 'create', '--label', 'bao-cao-sang', '--title', 'Báo cáo sáng hoặc bộ đếm máy ghé có lỗi', '--body', 'LỖI: ' + loi + '\nChủ: M3. Máy: .github/workflows/bao-cao-sang.yml']);
   } catch (e) { console.error('khong ghi duoc Issue', e.message); }
 }
 

@@ -98,15 +98,23 @@ export async function fixLiveDeals(query, liveRows, nowIso) {
   return fixed;
 }
 
-export async function clickFreshness(query, now = new Date()) {
+// 12/12 M3: từ go-live-3 robot không còn được cộng, nên ngày vắng khách click_daily có thể trống dù bộ đếm vẫn sống.
+// Khi khóa khach:<ngày> đã có (bản mới đang chạy): bấm thử một lần với tên jayt-qa, KHÔNG đi theo 302 nên không chạm link tiếp thị, rồi xem click-qa:<ngày> có tăng.
+export async function clickFreshness(query, now = new Date(), bamThu = null) {
   const vn = ms => new Date(ms + 7 * 3600000).toISOString().slice(0, 10);
   const r = await query('SELECT MAX(day) AS day FROM click_daily', []);
   const last = (r.results || [])[0]?.day || null;
   const yesterday = vn(now.getTime() - 86400000);
-  return {lastDay: last, ok: !!last && last >= yesterday, rule: 'click_daily phai co dong ngay ' + yesterday + ' tro ve sau'};
+  const cu = {lastDay: last, ok: !!last && last >= yesterday, rule: 'click_daily phai co dong ngay ' + yesterday + ' tro ve sau'};
+  const moi = bamThu && (await query("SELECT key FROM jayt_kv WHERE key >= 'khach:2' AND key < 'khach:3' LIMIT 1", [])).results?.length;
+  if (!moi) return cu;
+  const dem = async () => { const r = (await query('SELECT payload FROM jayt_kv WHERE key = ?', ['click-qa:' + vn(now.getTime())])).results?.[0]; try { return Number(JSON.parse(r.payload)['jayt-qa']) || 0; } catch { return 0; } };
+  const truoc = await dem(); await bamThu(); const qa = (await dem()) > truoc;
+  let mua = 0; try { mua = Number(JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', ['khach:' + yesterday])).results[0].payload).mua) || 0; } catch {}
+  return {lastDay: last, ok: qa && (cu.ok || mua === 0), rule: qa ? (mua ? mua + ' may bam mua hom qua thi ' + cu.rule : 'bam thu jayt-qa co ghi') : 'bam thu jayt-qa phai tang khoa click-qa'};
 }
 
-export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false} = {}) {
+export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false, bamThu = null} = {}) {
   const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
   const liveRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
   const snapRow = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1', [])).results || [])[0];
@@ -131,7 +139,8 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
   }
   const t = tally(entries);
   // 10/12 M3-A: dem luot bam /go chet tu 10/11 ma khong ai biet. click_daily theo ngay VN: hom nay hoac hom qua phai co dong.
-  const demBam = await clickFreshness(query, now);
+  const goThu = /\/go\/snapshot-[0-9a-f]{24}/.exec(snapRow?.payload || '')?.[0];
+  const demBam = await clickFreshness(query, now, bamThu && goThu ? () => bamThu(goThu) : null);
   return {generatedAt: now.toISOString(), ...t, demBam, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
 }
 
@@ -141,7 +150,8 @@ async function main() {
   const query = d1Client({...process.env, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
   const site = process.env.JAYT_SITE || 'https://jayt43.com';
   const fetchHtml = async (p) => { const r = await fetch(site + p, {headers: {'user-agent': 'jayt-affiliate-audit/1 (+M3-A)'}, redirect: 'follow'}); if (!r.ok) throw new Error('http ' + r.status); return r.text(); };
-  const r = await runAudit({query, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix')});
+  const bamThu = async (p) => { try { await fetch(site + p, {headers: {'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile jayt-qa'}, redirect: 'manual', signal: AbortSignal.timeout(20000)}); } catch {} await new Promise(x => setTimeout(x, 4000)); };
+  const r = await runAudit({query, bamThu, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix')});
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
   console.log(`dem-bam: click_daily cuoi ${r.demBam.lastDay} -> ${r.demBam.ok ? 'ok' : 'CHET (khong co dong moi trong 24 gio)'}`);

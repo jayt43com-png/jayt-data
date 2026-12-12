@@ -1,7 +1,7 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
-import {lapBaoCao, hut} from '../scripts/bao-cao-sang.mjs';
-import {xet} from '../scripts/bao-cao-sang-do.mjs';
+import {lapBaoCao, hut, dongKhach, dongMonTheoKhoi} from '../scripts/bao-cao-sang.mjs';
+import {xet, xetKhach} from '../scripts/bao-cao-sang-do.mjs';
 
 const now = Date.parse('2026-12-12T01:15:00Z');
 const so = {deal: {Shopee: 200, Lazada: 111, TikTok: 40, Tiki: 242, CellphoneS: 207}, dealSau30: {Shopee: 95, Lazada: 111, TikTok: 0, Tiki: 201, CellphoneS: 193}, ma: {Shopee: 148, Lazada: 12, TikTok: 7, Tiki: 22, CellphoneS: 18}, quan: 30};
@@ -38,7 +38,7 @@ test('đủ nguồn: ≤ 15 dòng, 4 mục, số đúng, không chữ cấm', ()
 
 test('thiếu nguồn: ghi "chưa có số", không bịa', () => {
   const t = lapBaoCao({now, khachThay: null, bam: null, kenh: null, nhom: null, tuoiDeal: null, tuoiMa: null, doDo: null});
-  assert.equal((t.match(/chưa có số/g) || []).length, 6);
+  assert.equal((t.match(/chưa có số/g) || []).length, 8);
 });
 
 test('0 lượt bấm: nói rõ bộ đếm chưa ghi', () => {
@@ -50,4 +50,29 @@ test('bộ dò: khóa cũ > 26 giờ hoặc không gửi được -> lỗi', () 
   assert.match(xet({generated_at: '2026-12-10T22:00:00Z', payload: '{"gui":{"ok":true}}'}, now).loi, /cũ 27 giờ/);
   assert.match(xet({generated_at: '2026-12-12T01:13:00Z', payload: '{"gui":{"ok":false,"loi":"chat not found"}}'}, now).loi, /chat not found/);
   assert.equal(xet({generated_at: '2026-12-12T01:13:00Z', payload: '{"gui":{"ok":true}}'}, now).loi, null);
+});
+
+const khach = {moi: 80, 'quay-lai': 30, lau: 10, mua: 14, tran_ghe: 0, tran_mua: 0};
+test('máy ghé: bốn số, ghi "máy" và "ước lượng", nói ngày bắt đầu lọc robot', () => {
+  const d = dongKhach(khach, '2026-12-14');
+  assert.match(d, /Máy ghé hôm qua \(ước lượng\): 120 — mới 80 · quay lại trong 7 ngày 30 · lâu mới ghé 10; máy có bấm mua 14; đếm và lọc robot từ 14\/12, không so với trước ngày đó/);
+  assert.doesNotMatch(d, /người|THIẾU/);
+});
+test('máy ghé: chạm trần thì báo thiếu số, từng phần riêng', () => {
+  assert.match(dongKhach({...khach, moi: 3960, tran_ghe: 1}, null), /: ít nhất 4000 — .*bấm mua 14 \(THIẾU SỐ: chạm trần đếm máy ghé\)/);
+  assert.match(dongKhach({...khach, mua: 1000, tran_mua: 1}, null), /: 120 — .*ít nhất 1000 \(THIẾU SỐ: chạm trần đếm bấm mua\)/);
+});
+test('máy ghé: không có dòng thì "chưa có số", không ghi 0', () => {
+  assert.match(dongKhach(null, null), /chưa có số \(bộ đếm chưa chạy\)/);
+  assert.match(dongKhach(null, '2026-12-14'), /chưa có số \(bộ đếm không ghi, đếm từ 14\/12\)/);
+});
+test('món bấm nhiều nhất theo khối: có tên món, bỏ lượt không gắn khối', () => {
+  const bam = [{kind: 'snap:deals', item_id: 'snapshot-a', clicks: 2}, {kind: 'snap:deals', item_id: 'snapshot-b', clicks: 5}, {kind: 'snap:pdp', item_id: 'snapshot-c', clicks: 1}, {kind: 'snap', item_id: 'snapshot-d', clicks: 9}];
+  assert.equal(dongMonTheoKhoi(bam, {'snapshot-b': 'Cáp sạc 1m'}), '   Món được bấm nhiều nhất theo khối: kệ deal: Cáp sạc 1m (5) · trang món: món đã rời kệ (1)');
+  assert.match(dongMonTheoKhoi([], {}), /chưa có số/);
+  assert.ok(lapBaoCao({...v, bam, khach, khachTu: '2026-12-01'}).split('\n').length <= 15);
+});
+test('bộ dò máy ghé: đã từng đếm mà hôm qua trống -> lỗi; chưa từng đếm hoặc mới bắt đầu hôm nay -> im', () => {
+  assert.match(xetKhach('2026-12-14', false, '2026-12-16').loi, /không ghi ngày 2026-12-16/);
+  for (const a of [['2026-12-14', true, '2026-12-16'], [null, false, '2026-12-16'], ['2026-12-17', false, '2026-12-16']]) assert.equal(xetKhach(...a).loi, null);
 });
