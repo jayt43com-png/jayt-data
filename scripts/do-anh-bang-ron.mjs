@@ -10,7 +10,7 @@ import {bamAnh, docTsv, KHOA_BANG_RON, laBangRon, laSach} from '../lib/anh-bang-
 
 const CDN = /^https:\/\/(?:salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|(?:[a-z0-9-]+\.)*slatic\.net|filebroker-cdn\.lazada\.vn|down-vn\.img\.susercontent\.com|p\d+-oec-[a-z]+\.ibyteimg\.com)\//;
 const GIAI = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert');
-const chay1 = (lenh, doi, buf = true) => new Promise((ok, loi) => execFile(lenh, doi, {encoding: buf ? 'buffer' : 'utf8', maxBuffer: 32 << 20, timeout: 40000, windowsHide: true}, (e, out) => e ? loi(Error(lenh + ' ' + String(e.code ?? e.signal))) : ok(out)));
+const chay1 = (lenh, doi, buf = true) => new Promise((ok, loi) => execFile(lenh, doi, {env: {...process.env, OMP_THREAD_LIMIT: '1'}, encoding: buf ? 'buffer' : 'utf8', maxBuffer: 32 << 20, timeout: 40000, windowsHide: true}, (e, out) => e ? loi(Error(lenh + ' ' + String(e.code ?? e.signal))) : ok(out)));
 const NHIP = 6 * 3600e3;
 
 export async function doMot(url, sach, {fetchImpl = fetch, ocr = true} = {}) {
@@ -21,15 +21,16 @@ export async function doMot(url, sach, {fetchImpl = fetch, ocr = true} = {}) {
     const f = join(dir, 'a'); await writeFile(f, Buffer.from(await r.arrayBuffer()));
     const data = await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '256x256!', '-depth', '8', 'rgba:-']);
     let doc = null;
-    if (ocr && !sach) { const png = join(dir, 'b.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '640x640>', png]); doc = docTsv(await chay1('tesseract', [png, 'stdout', '-l', 'vie+eng', '--psm', '11', 'tsv'], false)); }
+    if (ocr && !sach) { const png = join(dir, 'b.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '640x640>', png]); doc = docTsv(await chay1('tesseract', [png, 'stdout', '-l', 'eng', '--oem', '1', '--psm', '11', 'tsv'], false)); }
     return {b: laBangRon({width: 256, height: 256, data}, doc, {sach}), w: doc?.words ?? null};
   } finally { await rm(dir, {recursive: true, force: true}); }
 }
 
-export async function chay(query, {dry = false, tep = null, toiDa = 400, song = 6, giay = 240, now = Date.now(), fetchImpl, ocr = true} = {}) {
+export async function chay(query, {dry = false, tep = null, toiDa = 400, song = 4, giay = 240, now = Date.now(), fetchImpl, ocr = true} = {}) {
   const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANG_RON])).results || [];
-  let truoc = null; const mon = [];
-  for (const r of rows) { let p; try { p = JSON.parse(r.payload); } catch { continue; } if (r.key === KHOA_BANG_RON) truoc = p; else mon.push(...(p.items || [])); }
+  let truoc = null; const ke = [];
+  for (const r of rows) { let p; try { p = JSON.parse(r.payload); } catch { continue; } if (r.key === KHOA_BANG_RON) truoc = p; else ke.push(p.items || []); }
+  const mon = []; for (let i = 0; ke.some((k) => i < k.length); i++) for (const k of ke) if (k[i]) mon.push(k[i]);
   if (!mon.length) return {ok: false, ly_do: 'KHONG_CO_DEALS'};
   let kho = {}; if (tep) try { kho = JSON.parse(await readFile(tep, 'utf8')); } catch {}
   const anh = new Map(); for (const x of mon) if (CDN.test(String(x.image || '')) && !anh.has(x.image)) anh.set(x.image, laSach(x));
