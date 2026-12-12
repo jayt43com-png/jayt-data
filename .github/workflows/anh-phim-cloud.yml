@@ -1,0 +1,50 @@
+name: Anh phim Da Nang cloud
+# 12/12 M5 (TDH): anh phim chi nam trong bo dem cua vong du lieu nen khach khong thay. Job nay doc lich Metiz, Lotte, Starlight, tai anh rap dang cong khai,
+# cat 2:3, <= 20 KB, luu len nhanh anh-phim (img/<10 hex>.webp + movie-poster-ledger.json). Worker doc /img/<10 hex>.webp tu nhanh nay khi goi tinh chua co tep.
+# Nguon chan (403, 429) thi job anh tu bo qua phim do, giu anh cu; 0 anh thi do, khong ghi de nhanh cu.
+on:
+  schedule:
+    - cron: '35 22,4,10 * * *'
+  workflow_dispatch:
+  push:
+    branches: [m5/dn-phim-san]
+    paths: ['.github/workflows/anh-phim-cloud.yml', 'scripts/movie-poster-job.mjs']
+permissions:
+  contents: write
+concurrency:
+  group: anh-phim-cloud
+  cancel-in-progress: false
+jobs:
+  anh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: ImageMagick
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp >/dev/null
+      - name: Lay so anh cu
+        run: |
+          mkdir -p state/out state/cloud/images/danang /tmp/luu
+          if git fetch -q --depth=1 origin +refs/heads/anh-phim:refs/remotes/origin/anh-phim 2>/dev/null; then
+            git archive origin/anh-phim | tar -x -C /tmp/luu
+            cp /tmp/luu/movie-poster-ledger.json state/cloud/images/movie-poster-ledger.json
+            cp /tmp/luu/img/*.webp state/cloud/images/danang/ 2>/dev/null || true
+          fi
+      - name: Doc lich rap va tai anh
+        run: |
+          node scripts/movie-showtimes-job.mjs 2>&1 | tail -n 5 | cut -c1-600
+          node scripts/movie-poster-job.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+          node -e "const j=JSON.parse(require('fs').readFileSync('state/out/movie-showtimes.json','utf8'));const m=new Map();for(const c of j.cinemas)for(const d of c.days)for(const f of d.movies)m.set(c.name+' | '+f.title,f.poster?f.poster.src:'THIEU ANH');for(const [a,b] of m)console.log(b,a)"
+      - name: Luu len nhanh anh-phim
+        run: |
+          n=$(find state/cloud/images/danang -name '*.webp' | wc -l); echo "ANH_PHIM tep=$n" | tee -a "$GITHUB_STEP_SUMMARY"
+          test "$n" -gt 0
+          rm -rf /tmp/day && mkdir -p /tmp/day/img && cp state/cloud/images/danang/*.webp /tmp/day/img/ && cp state/cloud/images/movie-poster-ledger.json /tmp/day/
+          cd /tmp/day && git init -q -b anh-phim
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -q -m "data: anh phim $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" anh-phim
