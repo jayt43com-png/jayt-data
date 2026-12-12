@@ -1,131 +1,61 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-12T05:54:17.436Z",
+ "at": "2026-12-12T08:00:33.434Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 375,
- "pages": 375,
- "rows": 6961,
- "total": 3059,
- "errors": 14,
+ "last_page": 565,
+ "pages": 565,
+ "rows": 10885,
+ "total": 4287,
+ "errors": 3,
  "deep30": 0,
  "deep50": 0,
  "diagnostics": {
-  "v2_unique_valid": 3059,
-  "v2_query_rows_expected": 7699,
-  "v2_query_rows_fetched": 6961,
-  "v2_queries_complete": 29,
-  "v2_queries_truncated": 14,
+  "v2_unique_valid": 4287,
+  "v2_query_rows_expected": 11284,
+  "v2_query_rows_fetched": 10885,
+  "v2_queries_complete": 39,
+  "v2_queries_truncated": 4,
   "v2_truncated_detail": [
    {
-    "kw": "váy",
-    "rows": 20,
-    "total": 331,
-    "pages": 2,
-    "ly_do": "http_403"
+    "kw": "sạc dự phòng",
+    "rows": 220,
+    "total": 226,
+    "pages": 12,
+    "ly_do": "http_0"
    },
    {
-    "kw": "balo",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
+    "kw": "bàn phím",
+    "rows": 220,
+    "total": 279,
+    "pages": 12,
+    "ly_do": "http_0"
    },
    {
-    "kw": "ví",
-    "rows": 40,
-    "total": 276,
-    "pages": 3,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "kính mát",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "nồi cơm điện",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "máy sấy tóc",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "bàn chải điện",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "kem dưỡng",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "tẩy trang",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "mặt nạ",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "đồ chơi",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "tã",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
-   },
-   {
-    "kw": "khăn",
-    "rows": 20,
-    "total": 271,
-    "pages": 2,
-    "ly_do": "http_403"
+    "kw": "chuột",
+    "rows": 240,
+    "total": 567,
+    "pages": 13,
+    "ly_do": "http_0"
    },
    {
     "kw": "ốp lưng",
-    "rows": 0,
-    "total": null,
-    "pages": 1,
-    "ly_do": "http_403"
+    "rows": 260,
+    "total": 327,
+    "pages": 14,
+    "ly_do": "trang_rong"
    }
   ],
-  "v2_api_errors": 14,
+  "v2_api_errors": 3,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 3059,
-  "v2_sales_equals_original_count": 5790,
+  "v2_single_price_observations": 4287,
+  "v2_sales_equals_original_count": 8954,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
   "history_deep30": 0,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 19947,
+  "history_days_products": 20289,
   "history_days_ready_7": 0,
   "candidates_deep30": 0,
   "community_deep30": 0,
