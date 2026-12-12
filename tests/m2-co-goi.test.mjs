@@ -4,6 +4,7 @@ import {gzipSync} from 'node:zlib';
 import {packPayload, unpackPayload} from '../lib/payload-compact.mjs';
 import {doCoGoi} from '../lib/snapshot-size-budget.mjs';
 import {ghiLichSu} from '../scripts/publish-live-deals-multi.mjs';
+import {appendCouponDeals, conHan, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
 import {d1LyDo} from '../scripts/price-feed-job.mjs';
 
 const body = () => ({snapshot: {shelves: [{id: 'deals', items: [{id: 'a'}]}, {id: 'vouchers-tiki', items: []}]}, routes: [{goPath: '/go/a', redirect_report: {x: 'y'.repeat(200)}}, {goPath: '/go/b'}], input: {books: ['sách', 1]}});
@@ -30,4 +31,17 @@ test('lý do lỗi D1: chỉ mã và tên cột, không có giá trị', () => {
  assert.equal(d1LyDo([{message: 'FEED_OUT_OF_ORDER: SQLITE_CONSTRAINT'}]), 'FEED_OUT_OF_ORDER');
  assert.equal(d1LyDo([{message: 'UNIQUE constraint failed: prices.spid: SQLITE_CONSTRAINT'}]), 'UNIQUE constraint failed: prices.spid');
  assert.equal(d1LyDo([{message: 'bi mat abc'}]), null); assert.equal(d1LyDo(undefined), null);
+});
+
+test('món thêm vào gói phải qua được bộ lọc của Worker: giờ kiểm thật + hạn 24 giờ; không có giờ thật thì không bịa', () => {
+ const now = Date.parse('2026-12-12T16:00:00Z'), gio = '2026-12-12T15:00:00.000Z';
+ const mon = (id, extra) => ({id, platform: 'Lazada', name: 'Loa ' + id, domain: 'lazada.vn', priceVnd: 100000, price_after_coupon: 90000, image: 'https://x.vn/a.jpg', goPath: '/go/' + id, affiliateUrl: 'https://go.isclix.com/x', sourceUrl: 'https://www.lazada.vn/' + id, best_coupon: {expires_at: '2026-12-31T00:00:00Z'}, ...extra});
+ const snap = {shelves: [{id: 'deals', items: []}]};
+ appendCouponDeals(snap, {shelves: []}, {now, liveDealsMulti: [mon('a', {sourceUpdatedAt: gio}), mon('b', {observedAt: gio})]});
+ const [a, b] = snap.shelves[0].items;
+ assert.equal(a.title, 'Loa a'); assert.equal(a.source.checkedAt, gio); assert.equal(a.expiresAt, '2026-12-13T15:00:00.000Z'); assert.equal(conHan(a, now), true);
+ assert.equal('affiliateUrl' in a || 'name' in a || 'url' in a.source, false);
+ assert.equal(b.source, undefined); assert.equal(conHan(b, now), false);
+ const r = hoanDealCoMa(snap.shelves[0], ['b', 'a'], {}, () => snap.shelves[0].items.length <= 1, now);
+ assert.equal(r.giu, 1); assert.deepEqual(snap.shelves[0].items.map(x => x.id), ['a']);
 });
