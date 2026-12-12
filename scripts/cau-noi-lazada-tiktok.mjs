@@ -2,17 +2,18 @@
 // Gốc: Shopee/Tiki/CellphoneS có gom-deal (Cloudflare) ghi D1 mỗi 10 phút; Lazada/TikTok chỉ vào D1 qua vòng mây, nên vòng hỏng
 // từ 15:27Z 11/12 là hai sàn đứng giờ, trong khi các lượt quét vẫn xanh (chúng chỉ ghi nhánh at-scan / tệp trên main).
 // Nguồn: Lazada = state/inbox/lazada/lazada-catalog-cloud.json (máy quét trang công khai, có giờ đọc từng món);
-//        TikTok = AccessTrade /v1/tiktokshop_product_feeds đọc ngay trong lượt này.
+//        TikTok = AccessTrade /v2/tiktokshop_product_feeds đọc ngay trong lượt này (v1 chỉ ra 9 món hợp lệ / 1.200 dòng).
 // KHÔNG dùng kho AccessTrade Lazada (at-scan): 87.043/87.043 dòng có update_time 2021.
 // Luật ghi: observed_at = giờ món đó thật sự được đọc ở nguồn. Món không đọc lại thì không đụng. Không bao giờ lùi giờ. 403/429 thì dừng.
 import {readFile} from 'node:fs/promises';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {merge} from '../src/gom-deal.js';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
+import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
 
 export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300;
-const API = 'https://api.accesstrade.vn/v1/tiktokshop_product_feeds?limit=20';
+const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
 const LAZADA_IMG = /^https:\/\/(?:[a-z0-9-]+\.)*(?:slatic\.net|lazcdn\.com|alicdn\.com|lazada\.vn)\//;
 const BAN = /thực phẩm chức năng|viên uống|thuốc|giảm cân|sinh lý|kích dục|bao cao su|người lớn|18\+|rượu|vape|cá cược|bảo hiểm|(?:^|\s)(?:cũ|test|demo|trưng bày)(?:\s|$)/iu;
 
@@ -38,22 +39,33 @@ export function tiktokDeals(products, now = Date.now()) {
   sourceUrl: r.product_url, image: r.image, sourceUpdatedAt: iso, docLuc: iso, shop: r.shop_name, ban: r.units_sold, extra: {units_sold: r.units_sold, soldCount: r.units_sold}}));
 }
 
-/** Đọc feed TikTok theo con trỏ. 403/429 hoặc lỗi: dừng ngay, giữ phần đã đọc (không thử lại, không vòng qua). */
-export async function docTiktok({token, pages = 60, pauseMs = 1300, fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms))}) {
- const rows = []; let cursor = '', trang = 0, dung = '';
- while (trang < pages) {
-  let r; try { r = await fetchImpl(API + (cursor ? '&page_token=' + encodeURIComponent(cursor) : ''), {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(25000)}); } catch (e) { dung = String(e?.name || 'loi-mang'); break; }
-  if (r.status !== 200) { dung = 'http_' + r.status; break; }
-  const data = (await r.json().catch(() => null))?.data; const list = Array.isArray(data?.products) ? data.products : [];
-  if (!list.length) { dung = 'trang_rong'; break; }
-  rows.push(...list); trang++;
-  cursor = typeof data.next_page_token === 'string' ? data.next_page_token.trim() : '';
-  if (!cursor) { dung = 'het_trang'; break; }
-  await wait(pauseMs);
- }
- return {rows, trang, dung: dung || 'du_trang'};
+/** Kế hoạch đọc TikTok mỗi lượt: bán chạy, 6 từ khóa xoay vòng theo nửa giờ, rồi tìm lại từng món đang bày (cũ nhất trước) theo tên. */
+export function keHoachTiktok({dangBay = [], now = Date.now(), soTim = 45} = {}) {
+ const luot = Math.floor(now / 1800000), tuKhoa = Array.from({length: 6}, (_, i) => DEFAULT_KEYWORDS[(luot * 6 + i) % DEFAULT_KEYWORDS.length]);
+ const tim = dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, soTim)
+  .map(x => String(x.name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 6).join(' ')).filter(x => x.length >= 6);
+ return [{loai: 'ban_chay', tk: '', trang: 20}, ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4})), ...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1}))];
 }
-
+/** Đọc feed TikTok v2. 403/429 hoặc lỗi mạng: dừng cả lượt, giữ phần đã đọc (không thử lại, không vòng qua). */
+export async function docTiktok({token, keHoach, pauseMs = 1300, fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms))}) {
+ const byId = new Map(); let goi = 0, dong = 0, dung = '';
+ for (const q of keHoach) {
+  let cursor = '';
+  for (let p = 0; p < q.trang; p++) {
+   const u = new URL(API); u.searchParams.set('sort_field', 'BEST_SELLERS'); u.searchParams.set('limit', '20');
+   if (q.tk) u.searchParams.set('title_keywords', q.tk); if (cursor) u.searchParams.set('page_token', cursor);
+   if (goi) await wait(pauseMs);
+   let r; goi++; try { r = await fetchImpl(u.href, {headers: {Authorization: 'token ' + token, Accept: 'application/json'}, signal: AbortSignal.timeout(25000)}); } catch (e) { dung = String(e?.name || 'loi-mang'); break; }
+   if (r.status !== 200) { dung = 'http_' + r.status; break; }
+   const data = (await r.json().catch(() => null))?.data, list = Array.isArray(data?.products) ? data.products : [];
+   dong += list.length; for (const x of list) if (x?.id && !byId.has(x.id)) byId.set(x.id, x);
+   cursor = typeof data?.next_page_token === 'string' ? data.next_page_token.trim() : '';
+   if (!list.length || !cursor) break;
+  }
+  if (dung) break;
+ }
+ return {rows: [...byId.values()], goi, dong, dung: dung || 'xong'};
+}
 /** Chọn dòng cần ghi: món đang bày được đọc lại thì làm mới đúng giờ đọc; món mới chỉ thêm khi sàn còn dưới mức đích. */
 export async function chon(deals, olds, {now = Date.now(), target, perShop = 2}) {
  const dong = [], so = {doc: deals.length, lamMoi: 0, them: 0, giaDoi: 0, daMoiHon: 0, dangAn: 0};
@@ -103,9 +115,9 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
  try {
   const lz = await loadLazadaPortalCandidates({now, directory: 'state/inbox/lazada-affiliate'});
   const token = process.env.ACCESSTRADE_API_TOKEN || '';
-  const tt = token ? await docTiktok({token, pages: Number(process.env.TIKTOK_PAGES || 60)}) : {rows: [], trang: 0, dung: 'thieu_khoa'};
+  const tt = token ? await docTiktok({token, keHoach: keHoachTiktok({now, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
   const res = await chay({query, lazada: lazadaDeals(lz, now), tiktok: tiktokDeals(tt.rows, Date.now()), now: Date.now(), write});
-  console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_trang: tt.trang, tiktok_dung: tt.dung}, ...res}));
+  console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
   if (!tt.rows.length) { console.log('::error::TikTok doc 0 dong: ' + tt.dung); process.exitCode = 2; }
  } catch (e) { console.error('cau-noi FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
 }

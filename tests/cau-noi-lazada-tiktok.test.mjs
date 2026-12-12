@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
-import {lazadaDeals, tiktokDeals, docTiktok, chay} from '../scripts/cau-noi-lazada-tiktok.mjs';
+import {lazadaDeals, tiktokDeals, docTiktok, keHoachTiktok, chay} from '../scripts/cau-noi-lazada-tiktok.mjs';
 import {sanCu} from '../scripts/kv-deals-refresh.mjs';
 
 const NOW = Date.parse('2026-12-12T06:30:00Z'), gio = h => new Date(NOW - h * 3600000).toISOString();
@@ -57,12 +57,18 @@ test('mon may kiem vua an khong hien lai; them toi muc dich thi dung, mon dang b
  assert.deepEqual([r.TikTok.dangAn, r.TikTok.them, r.TikTok.lamMoi], [1, 1, 1]); assert.equal(r.TikTok.sau, gio(0));
 });
 
-test('doc feed TikTok: 403 thi dung ngay, giu phan da doc, khong thu lai', async () => {
- let n = 0; const fetchImpl = async () => { n++; return n < 3 ? {status: 200, json: async () => ({data: {products: [tt(n)], next_page_token: 'x' + n}})} : {status: 403}; };
- const r = await docTiktok({token: 'gia', fetchImpl, wait: async () => {}});
- assert.deepEqual([r.rows.length, r.trang, r.dung, n], [2, 2, 'http_403', 3]);
+test('doc feed TikTok: 403 thi dung ca luot ngay, giu phan da doc, khong thu lai; trung ma chi lay mot', async () => {
+ let n = 0; const fetchImpl = async () => { n++; return n < 3 ? {status: 200, json: async () => ({data: {products: [tt(n), tt(1)], next_page_token: 'x' + n}})} : {status: 403}; };
+ const r = await docTiktok({token: 'gia', keHoach: [{tk: '', trang: 9}, {tk: 'balo', trang: 2}], fetchImpl, wait: async () => {}});
+ assert.deepEqual([r.rows.length, r.goi, r.dung, n], [2, 3, 'http_403', 3]);
 });
 
+test('ke hoach TikTok: tim lai mon dang bay cu nhat truoc, mon vua doc thi khong tim; tu khoa xoay vong', () => {
+ const k = keHoachTiktok({now: NOW, dangBay: [{observed_at: gio(0.5), name: 'Món vừa đọc xong rồi'}, {observed_at: gio(5), name: 'Sữa tắm (535ml) - Beskin dưỡng da'}, {observed_at: gio(15), name: 'Bình giữ nhiệt inox 500ml loại tốt'}]});
+ assert.deepEqual(k.filter(x => x.loai === 'tim_lai').map(x => x.tk), ['Bình giữ nhiệt inox 500ml loại', 'Sữa tắm 535ml Beskin dưỡng da']);
+ const tk = h => keHoachTiktok({now: NOW + h * 3600000}).filter(x => x.loai === 'tu_khoa').map(x => x.tk).join();
+ assert.notEqual(tk(0), tk(1));
+});
 test('kv-deals-refresh: ca that 12/12 - Lazada, TikTok dung 15 gio thi bao loi, ba san con lai khong', () => {
  const rows = [['Shopee', 1], ['Tiki', 3], ['CellphoneS', 2], ['CellphoneS', 20], ['Lazada', 15], ['TikTok', 15]].map(([platform, h]) => ({platform, observed_at: gio(h)}));
  const r = sanCu(rows, NOW);
