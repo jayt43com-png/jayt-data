@@ -10,8 +10,6 @@ on:
   workflow_run:
     workflows: ["JayT vong du lieu cloud"]
     types: [completed]
-  push:
-    branches: [m5/anh-quan-len-nhanh]
 permissions:
   contents: write
 concurrency:
