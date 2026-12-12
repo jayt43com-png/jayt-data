@@ -58,9 +58,9 @@ test('cat vien trang: khung cat om sat hang; bia sach cham mep tren duoi duoc, m
   const s = to(15, 84, 0, 99); assert.equal(s.cham, 'LD'); assert.equal(lyDoAnhTam(s, 'sach'), null); assert.ok(lyDoAnhTam(s, 'bep'));
   assert.ok(lyDoAnhTam(to(0, 99, 0, 99), 'sach')); // ảnh đầy khung: không biết đâu là nền
 });
-test('khong ghi khi khong doi; doi thi ghi; qua 2 gio ghi nhip', () => {
+test('khong ghi khi khong doi; doi thi ghi; qua 1 gio ghi nhip', () => {
   const tam = dung(kho).tam, cu = {tam, generatedAt: new Date(NOW).toISOString()};
-  assert.equal(nenGhi(tam, cu, NOW + 1800e3), null); assert.equal(nenGhi(tam, cu, NOW + NHIP_MS), 'nhip-2-gio');
+  assert.equal(nenGhi(tam, cu, NOW + 1800e3), null); assert.equal(nenGhi(tam, cu, NOW + NHIP_MS), 'nhip-1-gio');
   assert.equal(nenGhi(tam.slice(1), cu, NOW), 'doi-noi-dung'); assert.equal(nenGhi([], cu, NOW), 'giu-ban-cu');
 });
 test('bo do: cu qua 3 gio, duoi 3 tam, gia lech ke, mon mat khoi ke, chuong trinh het han', () => {
