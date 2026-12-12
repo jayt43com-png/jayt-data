@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chonMon, hetMua, SHOP_DUYET, chonDeuShop} from '../scripts/shopee-shop-ma-deals.mjs';
+import {chonMon, hetMua, SHOP_DUYET, chonDeuShop, KHOANG} from '../scripts/shopee-shop-ma-deals.mjs';
 
 const now = Date.parse('2026-12-12T03:00:00Z');
 const row = (o = {}) => ({shop_id: '199282415', product_id: '322_1234567', name: 'Bao Lì Xì Tết 2027 cao cấp hình Ông Thần Tài', price: 40000, discount: 45,
@@ -38,4 +38,13 @@ test('M1 chonDeuShop: mỗi shop tối đa 25 món, giảm sâu trước; Vũ Gi
   assert.deepEqual(dem, {43806869: 25, 45267870: 1});
   assert.equal(r[0].discountRate, 59);
   assert.deepEqual(chonDeuShop([...nhieu].reverse(), now).map(d => d.ids[0]), chonDeuShop(nhieu, now).map(d => d.ids[0]), 'lượt sau chọn lại đúng món cũ');
+});
+
+test('M1 khoảng 15-29%: shop ngoài nhóm giảm sâu được vào, ghi đúng % sàn khai; món sinh viên, văn phòng chọn trước; mỗi shop tối đa 8', () => {
+  const mon = (shop, i, o = {}) => row({shop_id: shop, product_id: '322_' + shop + i, url: 'https://shopee.vn/product/' + shop + '/' + (1000000 + i), name: 'Áo thun nam cổ tròn ' + i, discount: 30 + i % 30, ...o});
+  const [sau, vua] = KHOANG; assert.deepEqual([sau.tu, vua.tu], [30, 15]); assert.match(vua.q, /discount_from=15&discount_to=29/);
+  const ds = Array.from({length: 12}, (_, i) => mon('777', 100 + i, {discount: 20, name: 'Món trang trí nhà cửa ' + i})); ds.push(mon('777', 200, {discount: 16, name: 'Balo laptop chống sốc'}), mon('777', 201, {discount: 14}));
+  const r = chonDeuShop(ds, now, vua);
+  assert.equal(r.length, 8); assert.match(r[0].name, /Balo laptop/); assert.equal(r[0].discountRate, 16); assert.ok(r.every(d => d.discountRate >= 15));
+  assert.equal(chonDeuShop(ds, now, sau).length, 0, 'khoảng giảm sâu không hạ cổng');
 });

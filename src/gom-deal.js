@@ -23,11 +23,11 @@ export function parseFeed(text) {
  try { return JSON.parse(text); } catch { return JSON.parse(text.replace(/("(?:[^"\\]|\\.)*")|-?\b(?:NaN|Infinity)\b/g, (m, s) => s ?? 'null')); }
 }
 
-export function toDeal(r, site, now) {
+export function toDeal(r, site, now, {tu = 30} = {}) {
  const shopee = site.platform === 'Shopee', a = Number(r?.price), b = Number(r?.discount);
  // Shopee: price = gia ban, discount = % san khai (khong co gia goc that nen khong ghi gia goc). San khac: price = gia goc, discount = gia ban.
  const sale = shopee ? a : b, list = shopee ? null : a, pct = shopee ? b : Math.floor((a - b) * 100 / a);
- if (!Number.isSafeInteger(sale) || sale < 20000 || sale > 5000000 || (list !== null && !Number.isSafeInteger(list)) || !Number.isInteger(pct) || pct < 30 || pct > 59) return null;
+ if (!Number.isSafeInteger(sale) || sale < 20000 || sale > 5000000 || (list !== null && !Number.isSafeInteger(list)) || !Number.isInteger(pct) || pct < tu || pct > 59) return null;
  const name = String(r.name || '').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 200), url = String(r.url || ''), pid = String(r.product_id || '').trim();
  const img = String(r.image || '').replace(/^https:\/\/cf\.shopee\.vn\/file\//, 'https://down-vn.img.susercontent.com/file/');
  if (name.length < 8 || /[<>]|https?:/i.test(name) || BAN.test(name) || /[\s<>"]/.test(url) || !site.dest.test(url) || !site.img.test(img) || !/^[\w.-]{3,60}$/.test(pid)) return null;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {DatabaseSync} from 'node:sqlite';
-import {lazadaDeals, tiktokDeals, docTiktok, keHoachTiktok, chay, sanCanChay} from '../scripts/cau-noi-lazada-tiktok.mjs';
+import {lazadaDeals, tiktokDeals, docTiktok, keHoachTiktok, chay, sanCanChay, giamSoTrungVi, docTrungVi} from '../scripts/cau-noi-lazada-tiktok.mjs';
 import {readFileSync} from 'node:fs';
 import {sanCu} from '../scripts/kv-deals-refresh.mjs';
 
@@ -111,6 +111,41 @@ test('TikTok: mon cu hon 3 gio khong tim lai duoc thi them mon moi bu, mon cu va
 
 test('ke hoach TikTok: tim lai mon dang bay truoc tu khoa, tong khong qua 120 luot goi', () => {
  const k = keHoachTiktok({now: NOW, dangBay: Array.from({length: 150}, (_, i) => ({name: 'Binh giu nhiet so ' + i, observed_at: gio(5)}))});
- assert.deepEqual([...new Set(k.map(q => q.loai))], ['ban_chay', 'tim_lai', 'tu_khoa']);
+ assert.deepEqual([...new Set(k.map(q => q.loai))], ['tim_lai', 'ban_chay', 'tu_khoa']);
  assert.ok(k.reduce((a, q) => a + q.trang, 0) <= 120);
+});
+
+// 12/12 M1 B3: giá thường = trung vị >= 7 ngày giá JayT tự ghi. Nguồn TikTok không có giá gốc, cầu nối cũ xóa mọi mức giảm.
+const TV = {median_vnd: 200000, points: 8, from: '2026-12-04', to: '2026-12-11', price_vnd: 120000, name: 'Bình giữ nhiệt inox 1', at: new Date(NOW - 3600000).toISOString()};
+test('B3: giảm thật so giá thường thì có giá gốc, %, căn cứ; đổi giá lên thì gỡ sạch; không có căn cứ thì hạng C như cũ', async () => {
+ const m = mo(), id = 'tiktokshop:tiktok.com:1730000000001';
+ await chay({query: m.query, tiktok: tiktokDeals([tt(1), tt(2)], NOW - 3600000, {1730000000001: TV}), now: NOW});
+ const p = m.doc(id).p;
+ assert.deepEqual([p.priceVnd, p.listingPriceVnd, p.discountRate, p.discountEvidence.basis, p.listing_tier], [120000, 200000, 40, 'MEDIAN_30D_SELF_OBSERVED', undefined]);
+ assert.match(p.price_note, /8 ngày JayT theo dõi/); assert.doesNotMatch(p.price_note + p.discount_label, /giá gốc/i);
+ assert.equal(m.doc('tiktokshop:tiktok.com:1730000000002').p.discountRate, null);
+ await chay({query: m.query, tiktok: tiktokDeals([tt(1, 150000)], NOW, {1730000000001: TV}), now: NOW});
+ const q = m.doc(id).p; assert.deepEqual([q.priceVnd, q.listingPriceVnd, q.discountRate, q.listing_tier, q.discountEvidence, q.price_note, q.discount_label], [150000, 150000, null, 'C', undefined, undefined, undefined]);
+});
+test('B3: dưới 7 ngày giá, dưới 30%, số hỏng thì không phải deal', () => {
+ assert.equal(giamSoTrungVi(120000, TV), 40);
+ for (const [g, x] of [[120000, {...TV, points: 6}], [142000, TV], [0, TV], [120000, null], [120000, {...TV, median_vnd: 'x'}], [5000, TV]]) assert.equal(giamSoTrungVi(g, x), null);
+});
+test('B3: deal thật luôn được thêm dù đã đủ 150 món tươi; món thường thì không', async () => {
+ const m = mo(); for (let i = 100; i < 250; i++) m.them('tiktokshop:tiktok.com:' + i, 'TikTok', 1, {priceVnd: 50000});
+ const r = await chay({query: m.query, tiktok: tiktokDeals([tt(1), tt(2)], NOW, {1730000000001: TV}), now: NOW});
+ assert.deepEqual([r.TikTok.them, r.TikTok.giamThat], [1, 1]);
+});
+test('B3: khóa giá thường hỏng hoặc quá 24 giờ thì không có deal nào, không đoán', async () => {
+ const q = payload => async () => ({results: payload === undefined ? [] : [{payload}]});
+ assert.deepEqual(await docTrungVi(q(undefined), NOW), {}); assert.deepEqual(await docTrungVi(q('{'), NOW), {});
+ assert.deepEqual(Object.keys(await docTrungVi(q(JSON.stringify({items: {1: TV, 2: {...TV, at: gio(25)}}})), NOW)), ['1']);
+});
+test('B7: hết phần gọi thì dừng, không đợi tới 429', async () => {
+ let n = 0; const r = await docTiktok({token: 'x', toiDaGoi: 3, wait: async () => {}, keHoach: Array.from({length: 9}, (_, i) => ({loai: 'tim_lai', tk: 'k' + i, trang: 1})), fetchImpl: async () => { n++; return {status: 200, json: async () => ({data: {products: [{id: String(n)}]}})}; }});
+ assert.deepEqual([n, r.goi, r.dung, r.rows.length], [3, 3, 'du_phan', 3]);
+});
+test('B7: quét sâu chuyển dòng gốc cho cầu nối, không gọi thêm nguồn', () => {
+ const y = readFileSync('.github/workflows/tiktok-deep-deals-cloud.yml', 'utf8');
+ assert.match(y, /--raw state\/out\/tiktok-dong-goc\.json/); assert.match(y, /cau-noi-lazada-tiktok\.mjs --san tiktok --tep state\/out\/tiktok-dong-goc\.json/); assert.match(y, /tiktok-price-kv\.mjs deal /);
 });

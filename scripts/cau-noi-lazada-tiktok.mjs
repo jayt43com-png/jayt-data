@@ -12,6 +12,7 @@ import {classifyItemCategory} from '../lib/item-category.mjs';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
+import {DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
 export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300;
 const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
@@ -35,26 +36,38 @@ export function lazadaDeals(records, now = Date.now()) {
 }
 
 /** Món TikTok đang bán (giá niêm yết, không khai giảm): giữ đúng hạng C như vòng mây, không bịa giá gốc. */
-export function tiktokDeals(products, now = Date.now()) {
+// trungVi (12/12 M1, B3): {<mã món>: {median_vnd, points, from, to}} từ khóa tiktok-deal:trung-vi = giá thường 30 ngày JayT tự ghi (>= 7 ngày giá). Giá vừa đọc thấp hơn >= 30% thì là deal, căn cứ ghi rõ.
+export function giamSoTrungVi(gia, tv) {
+ if (!tv || !Number.isSafeInteger(tv.median_vnd) || !(tv.points >= 7) || !(gia > 0 && gia < tv.median_vnd)) return null;
+ const pct = Math.round((tv.median_vnd - gia) * 100 / tv.median_vnd);
+ return pct >= 30 && pct <= 90 ? pct : null;
+}
+export function tiktokDeals(products, now = Date.now(), trungVi = {}) {
  const iso = new Date(now).toISOString();
  return tiktokWatchRecords(products, {now, limit: 1000, perShop: 1000}).records.filter(r => !isExcludedJunkSku(r) && !isChildrenBook(r.name)).map(r => ({
   ids: ['tiktokshop:tiktok.com:' + r.id.split(':').pop()], platform: 'TikTok', domain: 'tiktok.com', name: r.name.slice(0, 200), category: nhom(r.name), priceVnd: r.listingPrice, listingPriceVnd: null, discountRate: null,
-  sourceUrl: r.product_url, image: r.image, sourceUpdatedAt: iso, docLuc: iso, shop: r.shop_name, ban: r.units_sold, extra: {units_sold: r.units_sold, soldCount: r.units_sold}}));
+  sourceUrl: r.product_url, image: r.image, sourceUpdatedAt: iso, docLuc: iso, shop: r.shop_name, ban: r.units_sold, extra: {units_sold: r.units_sold, soldCount: r.units_sold}})).map(d => {
+  const tv = trungVi[d.ids[0].split(':').pop()], pct = giamSoTrungVi(d.priceVnd, tv);
+  return pct ? {...d, discountRate: pct, trungVi: tv} : d;
+ });
 }
 
 /** Kế hoạch đọc TikTok mỗi lượt: bán chạy, 6 từ khóa xoay vòng theo nửa giờ, rồi tìm lại từng món đang bày (cũ nhất trước) theo tên. */
-export function keHoachTiktok({dangBay = [], now = Date.now(), soTim = 70} = {}) {
+export function keHoachTiktok({dangBay = [], trungVi = {}, now = Date.now(), soTim = 70} = {}) {
  const luot = Math.floor(now / 1800000), tuKhoa = Array.from({length: 6}, (_, i) => DEFAULT_KEYWORDS[(luot * 6 + i) % DEFAULT_KEYWORDS.length]);
- const tim = dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, soTim)
+ // Món giảm sâu so giá thường tìm trước (tối đa 40, sâu nhất trước), rồi món đang bày cũ nhất.
+ const sau = Object.values(trungVi).sort((a, b) => a.price_vnd / a.median_vnd - b.price_vnd / b.median_vnd).slice(0, 40).map(x => ({name: x.name}));
+ const tim = [...sau, ...dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, Math.max(30, soTim - sau.length))]
   .map(x => String(x.name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 6).join(' ')).filter(x => x.length >= 6);
- return [{loai: 'ban_chay', tk: '', trang: 20}, ...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1})), ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4}))]; // 12/12: han muc AccessTrade chung cho moi may, 429 giua chung thi mon dang bay da duoc doc truoc
+ return [...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1})), {loai: 'ban_chay', tk: '', trang: 20}, ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4}))]; // 12/12: han muc AccessTrade chung cho moi may, 429 giua chung thi mon dang bay da duoc doc truoc
 }
 /** Đọc feed TikTok v2. 403/429 hoặc lỗi mạng: dừng cả lượt, giữ phần đã đọc (không thử lại, không vòng qua). */
-export async function docTiktok({token, keHoach, pauseMs = 1300, fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms))}) {
+export async function docTiktok({token, keHoach, pauseMs = 1300, toiDaGoi = Infinity, fetchImpl = fetch, wait = ms => new Promise(r => setTimeout(r, ms))}) {
  const byId = new Map(); let goi = 0, dong = 0, dung = '';
  for (const q of keHoach) {
   let cursor = '';
   for (let p = 0; p < q.trang; p++) {
+   if (goi >= toiDaGoi) { dung = 'du_phan'; break; }
    const u = new URL(API); u.searchParams.set('sort_field', 'BEST_SELLERS'); u.searchParams.set('limit', '20');
    if (q.tk) u.searchParams.set('title_keywords', q.tk); if (cursor) u.searchParams.set('page_token', cursor);
    if (goi) await wait(pauseMs);
@@ -67,7 +80,7 @@ export async function docTiktok({token, keHoach, pauseMs = 1300, fetchImpl = fet
   }
   if (dung) break;
  }
- return {rows: [...byId.values()], goi, dong, dung: dung || 'xong'};
+ return {rows: [...byId.values()], goi, dong, dung: dung || 'xong'}; // du_phan: hết phần gọi của lượt này, lượt sau đọc tiếp món cũ nhất
 }
 /** Chọn dòng cần ghi: món đang bày được đọc lại thì làm mới đúng giờ đọc; món mới chỉ thêm khi sàn còn dưới mức đích. */
 export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, tuoiMs = MAX_AGE_MS}) {
@@ -81,12 +94,21 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
   if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < HIDE_MS) { so.dangAn++; continue; }
   if (song && Date.parse(hit.observed_at) >= Date.parse(d.docLuc)) { so.daMoiHon++; continue; }
   if (!song) {
-   if (d.shop) { const n = shops.get(d.shop) || 0; if (n >= perShop) continue; shops.set(d.shop, n + 1); }
-   if (room-- <= 0) continue;
+   // Deal giảm thật so giá thường luôn được thêm, ngoài 150 suất (luật 22: chỉ nới).
+   if (!d.trungVi) {
+    if (d.shop) { const n = shops.get(d.shop) || 0; if (n >= perShop) continue; shops.set(d.shop, n + 1); }
+    if (room-- <= 0) continue;
+   }
    so.them++;
   } else { so.lamMoi++; if (Number(old.priceVnd) !== d.priceVnd) so.giaDoi++; }
   const p = {...await merge(d, old, d.docLuc), ...d.extra};
-  if (d.platform === 'TikTok') { Object.assign(p, {listingPriceVnd: p.priceVnd, discountRate: null, listing_tier: 'C', unverifiedDiscount: false}); delete p.sale_pct_declared; delete p.deal_tier; delete p.discountEvidence; }
+  if (d.trungVi) {
+   const tv = d.trungVi;
+   Object.assign(p, {listingPriceVnd: tv.median_vnd, price_original: tv.median_vnd, discountRate: d.discountRate, unverifiedDiscount: false, price_scope: 'SELF_OBSERVED_MEDIAN_30D',
+    discount_label: `Thấp hơn giá thường ${d.discountRate}%`, price_note: `So giá thường ${tv.points} ngày JayT theo dõi (${tv.from} đến ${tv.to})`,
+    discountEvidence: {listingPrice: tv.median_vnd, salePrice: d.priceVnd, sourceUrl: d.sourceUrl, observedAt: d.docLuc, basis: 'MEDIAN_30D_SELF_OBSERVED', median_vnd: tv.median_vnd, points: tv.points, from: tv.from, to: tv.to}});
+   delete p.listing_tier; delete p.sale_pct_declared;
+  } else if (d.platform === 'TikTok') { Object.assign(p, {listingPriceVnd: p.priceVnd, discountRate: null, listing_tier: 'C', unverifiedDiscount: false}); for (const k of ['sale_pct_declared', 'deal_tier', 'discountEvidence', 'price_original', 'price_scope', 'discount_label', 'price_note']) delete p[k]; }
   else if (d.discountRate >= 60) p.unverifiedDiscount = true; // cùng luật vòng mây: sàn khai từ 60% thì không khoe là đã kiểm
   dong.push({id: p.id, platform: d.platform, observed_at: d.docLuc, payload: JSON.stringify(p)});
  }
@@ -110,7 +132,8 @@ export async function chay({query, lazada, tiktok, now = Date.now(), write = tru
   if (write && dong.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(now).toISOString()]);
   // Số món còn hạn 24 giờ ở D1: nguồn bị chặn thì đây là bản tốt đang giữ cho khách.
   const conHan = new Set([...cu, ...dong].filter(x => now - Date.parse(x.observed_at) <= MAX_AGE_MS).map(x => x.id)).size;
-  out[platform] = {...so, conHan, ghi: write ? dong.length : 0, truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
+  const sauGhi = new Map([...cu, ...dong].map(x => [x.id, x])), tre = ms => [...sauGhi.values()].filter(x => now - Date.parse(x.observed_at) <= ms).length;
+  out[platform] = {...so, conHan, trong3gio: tre(3 * 3600000), giamThat: dong.filter(x => x.payload.includes('MEDIAN_30D_SELF_OBSERVED')).length, ghi: write ? dong.length : 0, truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
  }
  return out;
 }
@@ -122,6 +145,14 @@ export function sanCanChay(argv) {
  return {lazada: san !== 'tiktok', tiktok: san !== 'lazada'};
 }
 
+/** Khóa giá thường (scripts/tiktok-price-kv.mjs deal). Lỗi hay trống thì coi như không có deal nào, không đoán. */
+export async function docTrungVi(query, now = Date.now()) {
+ try {
+  const r = (await query('SELECT payload FROM jayt_kv WHERE key = ?', [DEAL_KEY])).results?.[0], it = r ? JSON.parse(r.payload).items || {} : {};
+  return Object.fromEntries(Object.entries(it).filter(([, x]) => now - Date.parse(x.at) <= MAX_AGE_MS && giamSoTrungVi(x.price_vnd, x)));
+ } catch (e) { console.log('::warning::khong doc duoc ' + DEAL_KEY + ': ' + String(e?.message || e).slice(0, 80)); return {}; }
+}
+
 if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
  const write = !process.argv.includes('--dry-run'), now = Date.now();
  const {d1Client} = await import('./price-feed-job.mjs');
@@ -131,9 +162,14 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
   const can = sanCanChay(process.argv);
   const lz = can.lazada ? await loadLazadaPortalCandidates({now, directory: 'state/inbox/lazada-affiliate'}) : [];
   const token = process.env.ACCESSTRADE_API_TOKEN || '';
-  const tt = can.tiktok && token ? await docTiktok({token, keHoach: keHoachTiktok({now, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
-  const res = await chay({query, lazada: can.lazada ? lazadaDeals(lz, now) : null, tiktok: can.tiktok ? tiktokDeals(tt.rows, Date.now()) : null, now: Date.now(), write});
-  console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
+  const trungVi = can.tiktok ? await docTrungVi(query, now) : {};
+  // --tep (B7): dòng gốc của tiktok-deep-deals-cloud vừa quét xong, không gọi nguồn thêm lần nào; giờ đọc là giờ bắt đầu quét.
+  const tep = process.argv.includes('--tep') ? JSON.parse(await readFile(process.argv[process.argv.indexOf('--tep') + 1], 'utf8')) : null;
+  const luc = tep ? Date.parse(tep.at) : null;
+  if (tep && !(luc <= now && now - luc < 3600000)) throw new Error('tep quet cu hon 1 gio');
+  const tt = tep ? {rows: tep.products, goi: 0, dung: 'tep'} : can.tiktok && token ? await docTiktok({token, pauseMs: 2500, toiDaGoi: 80, keHoach: keHoachTiktok({now, trungVi, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
+  const res = await chay({query, lazada: can.lazada ? lazadaDeals(lz, now) : null, tiktok: can.tiktok ? tiktokDeals(tt.rows, luc ?? Date.now(), trungVi) : null, now: Date.now(), write});
+  console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_gia_thuong: Object.keys(trungVi).length, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
   if (can.tiktok && !tt.rows.length) { console.log('::error::TikTok doc 0 dong: ' + tt.dung + '; D1 giu ' + res.TikTok.conHan + ' mon con han 24 gio'); process.exitCode = 2; }
  } catch (e) { console.error('cau-noi FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
 }

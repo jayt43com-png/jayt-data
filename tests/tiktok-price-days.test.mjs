@@ -67,3 +67,19 @@ test('gieo từ lịch sử jsonl cũ (tiktok:<id>, price_vnd, observed_at)', ()
   const s = seedFromHistoryRows({v: 1, items: {}}, [{item_id: 'tiktok:1000006', price_vnd: 99000, observed_at: new Date(NOW - 2 * DAY).toISOString(), source_kind: 'ACCESSTRADE_TIKTOK_V2_PRICE_OBSERVED'}], NOW);
   assert.equal(Object.values(s.items['1000006'].d)[0], 99000);
 });
+
+// 12/12 M1 B3
+import {gopDealTrungVi} from '../lib/tiktok-price-days.mjs';
+import {KEYWORD_GROUPS, nhomKeTiep} from '../scripts/tiktok-deep-deals-cloud.mjs';
+test('gopDealTrungVi: chỉ nhận trung vị, giữ lượt trước tới 24 giờ, vừa đọc lại mà hết giảm thì gỡ', () => {
+  const now = Date.parse('2026-12-20T10:00:00Z'), at = h => new Date(now - h * 3600000).toISOString();
+  const x = (id, basis = 'MEDIAN_30D_SELF_OBSERVED', t = at(0)) => ({product_id: id, name: 'món ' + id, price_vnd: 60000, update_time: t, evidence_basis: basis, discount_evidence: {median_vnd: 100000, points: 8, from: '2026-12-12', to: '2026-12-19'}});
+  const cu = {items: {a: {at: at(5)}, b: {at: at(25)}, c: {at: at(5)}}};
+  const r = gopDealTrungVi(cu, {at: at(0), items: [x('1'), x('2', 'KHAC'), x('3', undefined, at(30))], da_doc: ['c', '1']}, now);
+  assert.deepEqual(Object.keys(r.items).sort(), ['1', 'a']); assert.equal(r.items['1'].median_vnd, 100000);
+  assert.deepEqual(gopDealTrungVi(null, null, now).items, {});
+});
+test('nhóm từ khóa xoay theo lượt trước, không trùng từ, cỡ bằng nhau để không tăng lượt gọi', () => {
+  assert.equal(nhomKeTiep(null), 0); assert.equal(nhomKeTiep({diagnostics: {keyword_group: 0}}), 1); assert.equal(nhomKeTiep({diagnostics: {keyword_group: KEYWORD_GROUPS.length - 1}}), 0);
+  const all = KEYWORD_GROUPS.flat(); assert.equal(new Set(all).size, all.length); for (const g of KEYWORD_GROUPS) assert.ok(g.length <= 41 && g.length >= 38, String(g.length));
+});
