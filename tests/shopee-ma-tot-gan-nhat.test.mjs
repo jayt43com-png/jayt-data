@@ -68,7 +68,7 @@ test('shopCodeMiss: noi ro vi sao mon qua url_ok ma khong co ma (log funnel.miss
  assert.equal(shopCodeMiss([{code: 'A', expires_at: far, minimum_spend: 500000, discount_value: 5000}], 100000, now), 'min_spend_gt_price');
  assert.equal(shopCodeMiss([{code: 'A', expires_at: far, minimum_spend: 0, discount_value: 0}], 100000, now), 'no_saving');
  const funnel = {};
- const rows = [{url: 'https://shopee.vn/product/7/9', price: 200000, discount: 100000}];
+ const rows = [{url: 'https://shopee.vn/product/7/9', price: 100000, discount: 50}]; // 9e4af96e: price = gia ban, discount = % san khai
  assert.equal(selectCouponShopDeals(rows, new Map([['7', [{code: 'A', expires_at: far, minimum_spend: 500000, discount_value: 5000}]]]), {now, funnel}).length, 0);
  assert.deepEqual(funnel.miss, {min_spend_gt_price: 1});
 });
