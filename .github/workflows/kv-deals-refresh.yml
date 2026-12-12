@@ -27,4 +27,4 @@ jobs:
       - name: Test hop dong
         run: node --test tests/kv-deals-refresh.test.mjs tests/publish-live-deals-multi.test.mjs
       - name: Ghi deals:<san>
-        run: node scripts/kv-deals-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; node scripts/kv-deals-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"

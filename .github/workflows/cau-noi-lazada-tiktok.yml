@@ -1,0 +1,37 @@
+name: M1 Cau noi Lazada + TikTok vao D1 (khong cho vong may)
+# 12/12 M1 (TDH P0): Lazada/TikTok chi vao live_deals_multi qua vong may; vong hong la dung gio ca hai san.
+# Moi 30 phut: Lazada tu catalog da quet tren main, TikTok doc feed AccessTrade. Chi ghi gio doc that; 403/429 thi dung.
+# Doc D1 ~800 dong/luot x 48 = ~40.000/ngay (tran 3,5 trieu). Chay truoc kv-deals-refresh (:22, :52).
+on:
+  schedule:
+    - cron: '12,42 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi do, khong ghi D1'
+        type: boolean
+        default: false
+concurrency:
+  group: cau-noi-lazada-tiktok
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  noi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/cau-noi-lazada-tiktok.test.mjs
+      - name: Noi Lazada, TikTok vao live_deals_multi
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"

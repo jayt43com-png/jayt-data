@@ -1,0 +1,71 @@
+// 12/12 M1 (TĐH P0): Lazada + TikTok vào D1 không chờ vòng mây; chỉ ghi giờ đọc thật.
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {DatabaseSync} from 'node:sqlite';
+import {lazadaDeals, tiktokDeals, docTiktok, chay} from '../scripts/cau-noi-lazada-tiktok.mjs';
+import {sanCu} from '../scripts/kv-deals-refresh.mjs';
+
+const NOW = Date.parse('2026-12-12T06:30:00Z'), gio = h => new Date(NOW - h * 3600000).toISOString();
+const lz = (id, h, price = 45000, extra = {}) => ({product_id: String(id), name: 'Áo thun nam cổ tròn ' + id, price_vnd: price, listing_price_vnd: 100000, image: 'https://filebroker-cdn.lazada.vn/kf/a.jpg', observed_at: gio(h), rating: 4.8, review_count: 60, ...extra});
+const tt = (id, price = 120000, extra = {}) => ({id: String(1730000000000 + id), title: 'Bình giữ nhiệt inox ' + id, detail_link: `https://shop.tiktok.com/view/product/${1730000000000 + id}?region=VN`, has_inventory: true, units_sold: 500 + id, original_price: {currency: 'VND', minimum_amount: String(price), maximum_amount: String(price)}, main_image_url: 'https://p16-oec-va.ibyteimg.com/a.jpeg', shop: {name: 'Shop ' + id}, ...extra});
+const mo = () => {
+ const db = new DatabaseSync(':memory:');
+ db.exec('CREATE TABLE live_deals_multi (id TEXT PRIMARY KEY, platform TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT NOT NULL)');
+ const query = async (sql, p = []) => /^\s*SELECT/i.test(sql) ? {results: db.prepare(sql).all(...p)} : (db.prepare(sql).run(...p), {results: []});
+ const them = (id, platform, h, payload) => db.prepare('INSERT INTO live_deals_multi VALUES (?, ?, ?, ?, ?)').run(id, platform, gio(h), JSON.stringify({id, platform, ...payload}), gio(h));
+ const doc = id => { const r = db.prepare('SELECT * FROM live_deals_multi WHERE id = ?').get(id); return r && {...r, p: JSON.parse(r.payload)}; };
+ return {db, query, them, doc};
+};
+
+test('mon doc lai: ghi dung gio DOC, khong phai gio chay; mon khong doc lai giu nguyen gio cu', async () => {
+ const m = mo();
+ m.them('lazada:1', 'Lazada', 15, {priceVnd: 45000, goPath: '/go/snapshot-a', best_coupon: {voucher_id: 'x'}});
+ m.them('lazada:2', 'Lazada', 15, {priceVnd: 50000, goPath: '/go/snapshot-b'});
+ const r = await chay({query: m.query, lazada: lazadaDeals([lz(1, 10)], NOW), tiktok: [], now: NOW});
+ assert.equal(m.doc('lazada:1').observed_at, gio(10)); assert.equal(m.doc('lazada:1').p.observedAt, gio(10));
+ assert.equal(m.doc('lazada:1').p.goPath, '/go/snapshot-a'); assert.deepEqual(m.doc('lazada:1').p.best_coupon, {voucher_id: 'x'}, 'gia khong doi thi giu ma');
+ assert.equal(m.doc('lazada:2').observed_at, gio(15)); assert.equal(m.doc('lazada:2').p.observedAt, undefined);
+ assert.deepEqual([r.Lazada.lamMoi, r.Lazada.them, r.Lazada.truoc, r.Lazada.sau], [1, 0, gio(15), gio(10)]);
+});
+
+test('khong lui gio: ban trong D1 moi hon thi giu; gia doi thi bo ma ghep va gia sau ma cu', async () => {
+ const m = mo();
+ m.them('lazada:1', 'Lazada', 2, {priceVnd: 45000});
+ m.them('lazada:3', 'Lazada', 12, {priceVnd: 60000, best_coupon: {voucher_id: 'x'}, price_after_coupon: 40000, goPath: '/go/snapshot-c'});
+ const r = await chay({query: m.query, lazada: lazadaDeals([lz(1, 10), lz(3, 9, 39000)], NOW), tiktok: [], now: NOW});
+ assert.equal(m.doc('lazada:1').observed_at, gio(2)); assert.equal(r.Lazada.daMoiHon, 1);
+ const c = m.doc('lazada:3').p; assert.equal(c.priceVnd, 39000); assert.equal(c.best_coupon, undefined); assert.equal(c.price_after_coupon, undefined); assert.equal(c.discountRate, 61); assert.equal(c.unverifiedDiscount, true);
+});
+
+test('mon moi: du link JayT co chien dich, goPath, nguon gom-deal (vong may khong an nham); qua 24 gio, het hang, gia khong giam thi bo', async () => {
+ const m = mo();
+ const deals = lazadaDeals([lz(7, 1), lz(8, 25), lz(9, 1, 90000), lz(10, 1, 45000, {image: 'https://la.example/a.jpg'}), lz(11, -1)], NOW);
+ assert.deepEqual(deals.map(d => d.ids[0]), ['lazada:7']);
+ await chay({query: m.query, lazada: deals, tiktok: tiktokDeals([tt(1), tt(2, 120000, {has_inventory: false})], NOW), now: NOW});
+ const a = m.doc('lazada:7').p;
+ assert.match(a.route.aff_link, /^https:\/\/go\.isclix\.com\/deep_link\/7056405346456083290\/5087153089503673507\?url=/); assert.match(a.goPath, /^\/go\/snapshot-[0-9a-f]{24}$/); assert.equal(a.nguon, 'gom-deal'); assert.equal(a.listingPriceVnd, 100000);
+ const b = m.doc('tiktokshop:tiktok.com:1730000000001').p;
+ assert.deepEqual([b.priceVnd, b.listingPriceVnd, b.discountRate, b.listing_tier, b.units_sold], [120000, 120000, null, 'C', 501]); assert.equal(b.discountEvidence, undefined, 'khong bia gia goc');
+ assert.match(b.route.aff_link, /\/6648523843406889655\?url=/); assert.equal(m.db.prepare('SELECT COUNT(*) AS n FROM live_deals_multi').get().n, 2);
+});
+
+test('mon may kiem vua an khong hien lai; them toi muc dich thi dung, mon dang bay van duoc lam moi', async () => {
+ const m = mo();
+ m.them('tiktokshop:tiktok.com:1730000000001', 'TikTok', 400, {priceVnd: 1, hiddenReason: 'het-hang', hiddenAt: gio(3)});
+ for (let i = 100; i < 249; i++) m.them('tiktokshop:tiktok.com:' + (1730000000000 + i), 'TikTok', 15, {priceVnd: 120000});
+ const r = await chay({query: m.query, lazada: [], tiktok: tiktokDeals([tt(1), tt(2), tt(3), tt(100)], NOW), now: NOW});
+ assert.deepEqual([r.TikTok.dangAn, r.TikTok.them, r.TikTok.lamMoi], [1, 1, 1]); assert.equal(r.TikTok.sau, gio(0));
+});
+
+test('doc feed TikTok: 403 thi dung ngay, giu phan da doc, khong thu lai', async () => {
+ let n = 0; const fetchImpl = async () => { n++; return n < 3 ? {status: 200, json: async () => ({data: {products: [tt(n)], next_page_token: 'x' + n}})} : {status: 403}; };
+ const r = await docTiktok({token: 'gia', fetchImpl, wait: async () => {}});
+ assert.deepEqual([r.rows.length, r.trang, r.dung, n], [2, 2, 'http_403', 3]);
+});
+
+test('kv-deals-refresh: ca that 12/12 - Lazada, TikTok dung 15 gio thi bao loi, ba san con lai khong', () => {
+ const rows = [['Shopee', 1], ['Tiki', 3], ['CellphoneS', 2], ['CellphoneS', 20], ['Lazada', 15], ['TikTok', 15]].map(([platform, h]) => ({platform, observed_at: gio(h)}));
+ const r = sanCu(rows, NOW);
+ assert.deepEqual(r.cu.map(x => [x.san, x.gio]), [['Lazada', 15], ['TikTok', 15]]); assert.equal(r.moi.CellphoneS, gio(2));
+ assert.deepEqual(sanCu(rows.filter(x => x.platform !== 'Shopee'), NOW).cu[0], {san: 'Shopee', moi_nhat: null, gio: null}, 'san khong con mon nao cung la loi');
+});

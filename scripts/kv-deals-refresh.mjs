@@ -3,9 +3,17 @@
 // sửa giá và ghi verifiedAt; vòng mây thêm món mới mỗi lượt. Job này chạy sau đó (:22, :52), dựng lại khóa từng sàn qua publishKvDeals
 // (cổng không ít hơn theo sàn, gộp món cũ còn tươi khi rơi > 10%, > 1 MB thì nén mã). Một sàn lỗi không chặn sàn khác.
 import {readFile} from 'node:fs/promises';
-import {publishKvDeals} from './publish-live-deals-multi.mjs';
+import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
 
 export const FRESH_HOURS = 24;
+// 12/12 M1 (TĐH): khóa ghi đều nên generated_at trông mới dù quan sát đã đứng 14 giờ (Lazada, TikTok 11/12). Đo theo observed_at thật.
+export const MAX_OBSERVED_AGE_HOURS = 3;
+export function sanCu(rows, now = Date.now(), maxHours = MAX_OBSERVED_AGE_HOURS) {
+ const moi = Object.fromEntries(Object.keys(KV_PLATFORM).map(p => [p, null]));
+ for (const r of rows) if (r.platform in moi && Date.parse(r.observed_at) <= now && (!moi[r.platform] || r.observed_at > moi[r.platform])) moi[r.platform] = r.observed_at;
+ const cu = Object.entries(moi).filter(([, at]) => !at || now - Date.parse(at) > maxHours * 3600000).map(([san, at]) => ({san, moi_nhat: at, gio: at ? Math.round((now - Date.parse(at)) / 360000) / 10 : null}));
+ return {moi, cu};
+}
 export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
  const rows = (await query('SELECT platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
@@ -13,7 +21,7 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  const out = await publishKvDeals(query, visible, new Date(now).toISOString());
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
- return {rows: rows.length, visible: visible.length, byPlatform, kv: out};
+ return {rows: rows.length, visible: visible.length, byPlatform, quanSat: sanCu(visible, now), kv: out};
 }
 
 async function d1() {
@@ -28,5 +36,7 @@ if (process.argv[1]?.endsWith('kv-deals-refresh.mjs')) {
   console.log('KV_DEALS_REFRESH ' + JSON.stringify(res));
   const bad = Object.entries(res.kv).filter(([, v]) => v.status !== 'WRITTEN' && v.status !== 'HELD');
   if (bad.length) console.log(`::warning::KV_DEALS_NOT_WRITTEN ${bad.map(([k, v]) => k + ':' + v.status).join(',')}`);
+  // Ghi xong mới báo: khách vẫn có dữ liệu, nhưng lượt phải đỏ khi nguồn một sàn đứng.
+  if (res.quanSat.cu.length) { console.log('::error::QUAN_SAT_CU_HON_3_GIO ' + res.quanSat.cu.map(x => x.san + ':' + (x.gio === null ? 'khong con mon nao' : x.gio + ' gio (' + x.moi_nhat + ')')).join(', ')); process.exitCode = 3; }
  } catch (e) { console.error('kv-deals-refresh FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
 }
