@@ -66,6 +66,8 @@ test('khong ghi khi khong doi; doi thi ghi; qua 1 gio ghi nhip', () => {
 });
 test('bo do: cu qua 3 gio, duoi 3 tam, gia lech ke, mon mat khoi ke, chuong trinh het han', () => {
   const p = {generatedAt: new Date(NOW).toISOString(), tam: dung(kho).tam};
+  assert.match(xetBanner(p, kho, NOW).join(), /thiếu ảnh tách nền/); // dungTam chưa gắn ảnh
+  for (const m of p.tam.flatMap((t) => t.mon)) if (m.chinh) m.anh_tach = '/anh-mon/0123456789.webp';
   assert.deepEqual(xetBanner(p, kho, NOW), []);
   assert.match(xetBanner(p, kho, NOW + 4 * 3600e3)[0], /cũ 4\.0 giờ/);
   assert.match(xetBanner({...p, tam: p.tam.slice(0, 3)}, kho, Date.parse('2026-12-15T00:00:00Z')).join(), /chỉ 2 tấm/);

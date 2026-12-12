@@ -9,6 +9,7 @@ import {chonTrangChu, duDieuKien, histKey, KHOA_KV} from '../lib/chon-mon-trang-
 import {chonBanner, doAnh, giaCu} from '../lib/banner-ba-mon.mjs';
 import {dungTam, khopHaiKhoa, monTrangChu, KHOA_BANNER, nenGhi, ngayVN} from '../lib/banner-tam.mjs';
 import {loaiHang} from '../lib/loai-hang.mjs';
+import {chonCoAnh, duongAnhMon, khoAnhGithub, tachMon, tenAnhMon} from '../lib/anh-mon.mjs';
 import {decodeImage, MAX_IMAGE_BYTES} from '../lib/image-raster.mjs';
 
 export async function docLichSu(query, items, now = Date.now()) {
@@ -51,7 +52,7 @@ export async function doNhieuAnh(urls, kho = {}, {fetchImpl = fetch, toiDa = 200
 }
 
 const GHI_KV = 'INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at';
-const tatTam = (m) => `${m.san}${m.chinh ? '*' : ''} ${m.ten} ${m.gia}<-${m.cu} ${m.can_cu.loai}`;
+const tatTam = (m) => `${m.san}${m.chinh ? '*' : ''} ${m.ten} ${m.gia}<-${m.cu} ${m.can_cu.loai}${m.anh_tach ? ` ${m.anh_tach} ${m.tach.rong}x${m.tach.cao} ${m.tach.kb}KB` : ''}`;
 // Lượt bấm /go 14 ngày theo loại hàng (click_daily, item_id = đuôi link /go). Lỗi đọc thì coi như chưa có số.
 export async function docBam(query, items, now) {
   const bam = new Map();
@@ -64,7 +65,7 @@ export async function docBam(query, items, now) {
   return bam;
 }
 
-export async function chay(query, {dry = false, now = Date.now(), lamLai = false, tepAnh = null, fetchImpl} = {}) {
+export async function chay(query, {dry = false, now = Date.now(), lamLai = false, tepAnh = null, fetchImpl, khoAnh = null} = {}) {
   const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key IN (?, ?)", [KHOA_KV, KHOA_BANNER])).results || [];
   let truoc = null, tamTruoc = null;
   const items = [], san = {};
@@ -85,17 +86,34 @@ export async function chay(query, {dry = false, now = Date.now(), lamLai = false
     const uv = items.filter((x) => duDieuKien(x, now)), coGia = uv.filter((x) => giaCu(x, hist.get(histKey(x.domain, x.id)), now));
     let kho = {}; if (tepAnh) try { kho = JSON.parse(await readFile(tepAnh, 'utf8')); } catch {}
     const a = await doNhieuAnh(coGia.map((x) => x.image), kho, {fetchImpl, toiDa: tepAnh || fetchImpl ? 200 : 0});
-    if (tepAnh) { await mkdir(dirname(tepAnh), {recursive: true}); await writeFile(tepAnh, JSON.stringify(a.kho)); }
     const bang = JSON.parse(await readFile(new URL('../config/chuong-trinh.json', import.meta.url), 'utf8')), bam = await docBam(query, items, now);
     const doCua = (x) => a.kho[khoaAnh(x.image)];
     // Hai khóa chọn trong cùng lượt: banner tránh món lớn và 5 món; hết món chính cho tấm chương trình thì món lớn nhường và chọn món khác.
-    const k = khopHaiKhoa(out, (cam) => dungTam(uv, {hist, histKey, doCua, bang, bam, cam, now, truoc: lamLai ? null : tamTruoc}), (tranh) => chonTrangChu(items, hist, truoc, now, {lamLai, tranh}));
+    const goc = out, dung = (hong) => khopHaiKhoa(goc, (cam) => dungTam(uv, {hist, histKey, doCua, bang, bam, cam, hong, now, truoc: lamLai ? null : tamTruoc}), (tranh) => chonTrangChu(items, hist, truoc, now, {lamLai, tranh}));
+    // Món chính phải có ảnh tách nền trên nhánh anh-mon, hỏng thì lấy món khác. GitHub hay CDN lỗi làm thiếu tấm thì giữ tấm, anh_tach null và bộ dò báo.
+    const nho = Object.fromEntries(Object.entries(kho._tach || {}).slice(-400)), anhMon = {tach: 0, gui: 0};
+    let k = dung(new Set()), duoc = new Map();
+    if (khoAnh) try {
+      const co = await khoAnh.co(), r = await chonCoAnh(dung, async (m) => {
+        const ten = tenAnhMon(m.anh); if (nho[ten]?.loi) return nho[ten]; if (nho[ten] && co.has(ten)) return {ten, ...nho[ten]};
+        try {
+          const a1 = await tachMon(m.anh, m.cat, {sach: m.loai === 'sach' && m.kin >= .93, bia: m.loai === 'sach', giai: GIAI_ANH, fetchImpl}); anhMon.tach++;
+          if (a1.loi) return (nho[ten] = {loi: a1.loi});
+          if (!co.has(ten)) { await khoAnh.luu(ten, a1.buf); anhMon.gui++; co.set(ten, a1.buf.length); }
+          nho[ten] = {kb: Math.round(co.get(ten) / 102.4) / 10, rong: a1.rong, cao: a1.cao}; return {ten, ...nho[ten]};
+        } catch (e) { return {loi: String(e.message).slice(0, 40)}; }
+      });
+      Object.assign(anhMon, {hong: r.ly, du: r.du}); duoc = r.duoc;
+      if (r.k.t.do.so_tam >= Math.min(3, k.t.do.so_tam)) k = r.k;
+    } catch (e) { anhMon.loi = String(e.message).slice(0, 80); }
+    if (tepAnh) { await mkdir(dirname(tepAnh), {recursive: true}); await writeFile(tepAnh, JSON.stringify({...a.kho, _tach: nho})); }
     out = k.chon;
     const t = k.t; tamMoi = t.tam; tamDu = t.du_phong;
+    for (const m of [...tamMoi, ...tamDu].flatMap((x) => x.mon)) { delete m.kin; const r = m.chinh && duoc.get(m.id); m.anh_tach = r ? duongAnhMon(r.ten) : null; m.tach = r ? {rong: r.rong, cao: r.cao, kb: r.kb} : null; }
     const b = chonBanner(uv, {hist, histKey, doCua, cam: monTrangChu(out), now, truoc: !lamLai && truoc?.ngay === out.ngay && truoc.banner_ba_mon?.v === 2 ? truoc.banner_ba_mon.bo : null});
     out.banner_ba_mon = {v: 2, bo: b.bo, du_phong: b.du_phong}; out.banner_mon = b.banner_mon;
     out.do.banner_do = {...b.do, anh_tai: a.tai, anh_loi: a.loi};
-    out.do.tam_do = {...t.do, nhuong: k.nhuong, ghi: nenGhi(tamMoi, tamTruoc, now, tamDu)};
+    out.do.tam_do = {...t.do, nhuong: k.nhuong, anh_mon: anhMon, ghi: nenGhi(tamMoi, tamTruoc, now, tamDu)};
   } catch (e) { out.banner_ba_mon = {v: 2, bo: null, du_phong: [], loi: String(e.message).slice(0, 80)}; out.banner_mon = []; }
   const tat = (m) => `${m.san}/${m.loai} ${m.ten} ${m.gia}<-${m.giaCu} (${m.gia_cu_can_cu})`;
   const tom = {banner: [out.banner_ba_mon.bo, ...out.banner_ba_mon.du_phong].filter(Boolean).map((b) => [b.chinh, ...b.phu].map(tat)), ngay: out.ngay, san, ...out.do, mon_lon: Object.fromEntries(Object.entries(out.mon_lon).map(([k, v]) => [k, v ? `${v.platform} ${v.priceVnd} -${v.discountRate}% ${v.can_cu?.loai}` : null])),
@@ -112,7 +130,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const {d1Client} = await import('./price-feed-job.mjs');
   const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: process.env.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f',
     CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
-  const r = await chay(query, {dry: process.argv.includes('--dry-run'), lamLai: process.argv.includes('--lam-lai'), tepAnh: process.env.TEP_DO_ANH || null});
+  const r = await chay(query, {dry: process.argv.includes('--dry-run'), lamLai: process.argv.includes('--lam-lai'), tepAnh: process.env.TEP_DO_ANH || null,
+    khoAnh: process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY ? khoAnhGithub({repo: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN}) : null});
   console.log('CHON_MON_TRANG_CHU ' + JSON.stringify(r, null, 1));
   if (!r.ok) { console.log('::error::CHON_MON_TRANG_CHU ' + r.ly_do); process.exit(2); }
   if (!r.banner.length) console.log('::warning::BANNER_BA_MON khong du bo, trang chu giu banner du phong');

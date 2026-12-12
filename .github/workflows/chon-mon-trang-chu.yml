@@ -19,7 +19,7 @@ concurrency:
   group: chon-mon-trang-chu
   cancel-in-progress: false
 permissions:
-  contents: read
+  contents: write # 13/12: chi de luu anh mon tach nen len nhanh anh-mon
 jobs:
   chon:
     runs-on: ubuntu-latest
@@ -41,10 +41,11 @@ jobs:
           key: banner-do-anh-v3-${{ github.run_id }}
           restore-keys: banner-do-anh-v3-
       - name: Test hop dong
-        run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs tests/banner-tam.test.mjs
+        run: node --test tests/chon-mon-trang-chu.test.mjs tests/banner-ba-mon.test.mjs tests/banner-tam.test.mjs tests/anh-mon.test.mjs
       - name: Chon mon trang chu
         env:
           TEP_DO_ANH: .cache/do-anh.json
+          GITHUB_TOKEN: ${{ github.token }}
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
           LAM_LAI: ${{ inputs.lam_lai && '--lam-lai' || '' }}
         run: set -o pipefail; node scripts/chon-mon-trang-chu.mjs $DRY $LAM_LAI | tee -a "$GITHUB_STEP_SUMMARY"
