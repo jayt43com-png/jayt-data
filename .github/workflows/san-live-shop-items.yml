@@ -1,0 +1,53 @@
+name: San live mon cua gian (Shopee AccessTrade theo shop)
+# 12/12 M1 (TDH go-live-3 P1): san live ghep mon 0/9 phien vi deals:shopee khong co mon cua cac gian dang live.
+# Lat HET datafeed Shopee AccessTrade (con tro trang qua nhieu luot), giu mon cua cac gian co lich live (Worker jayt-san-live /now),
+# ghi khoa rieng D1 jayt_kv 'live-shop-items:shopee' (khong de deals:shopee) + bang tra /go resolver_links. 403/429 thi dung.
+on:
+  schedule:
+    - cron: '20,50 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi do, khong ghi D1'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: san-live-shop-items
+  cancel-in-progress: false
+jobs:
+  quet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/shopee-live-shop-items.test.mjs
+      - name: Khoi phuc con tro + kho mon
+        uses: actions/cache/restore@v4
+        with:
+          path: state/live-shop-items
+          key: live-shop-items-${{ github.run_id }}
+          restore-keys: live-shop-items-
+      - name: Quet mon cua gian co lich live
+        id: job
+        run: |
+          set -o pipefail
+          node scripts/shopee-live-shop-items-job.mjs ${{ inputs.dry_run && '--dry-run' || '' }} | tee job.log
+      - name: Luu con tro + kho mon
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: state/live-shop-items
+          key: live-shop-items-${{ github.run_id }}
+      - name: Tom tat
+        if: always()
+        run: |
+          { echo '### San live mon cua gian'; echo '```'; grep LIVE_SHOP_ITEMS job.log | cut -c1-1500 || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

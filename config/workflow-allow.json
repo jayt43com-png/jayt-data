@@ -21,5 +21,6 @@
   "dao-keo-cloud.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "push_paths": ["dn-keo.json"]},
   "san-an-uong.yml": {"chu": "M5", "push_paths": ["data/san-an-uong/san-an-uong-now.json", "data/san-an-uong/san-an-uong-report.json", "data/san-an-uong/san-an-uong-go-map.json"]},
   "fnb-offers-cloud.yml": {"chu": "M5", "secrets": ["CF_FETCH_RELAY_URL", "CF_FETCH_RELAY_TOKEN"], "push_paths": ["state/out/fnb-offers-cloud.json"]},
-  "grabfood-dn.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "11/12 M5: ghi D1 jayt_kv uu-dai:grabfood-dn theo viec TDH giao (GIAO_VIEC_M_1112 muc M5 16:38)"}
+  "grabfood-dn.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "11/12 M5: ghi D1 jayt_kv uu-dai:grabfood-dn theo viec TDH giao (GIAO_VIEC_M_1112 muc M5 16:38)"},
+  "san-live-shop-items.yml": {"chu": "M1", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "12/12 M1: TDH go-live-3 P1, ghi D1 jayt_kv live-shop-items:shopee + resolver_links go:"}
 }
