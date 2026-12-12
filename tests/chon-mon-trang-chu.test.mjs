@@ -34,6 +34,30 @@ test('mon lon: bat buoc co can cu lich su JayT, dung muc tien', () => {
   assert.ok(Object.values(r.mon_lon).every((m) => !m || m.id !== khongLs.id));
 });
 
+test('mon lon: mon doi thuong thang sach khi ca hai co lich su; chi sach thi van chon sach', () => {
+  const sach = mk({priceVnd: 90000, discountRate: 59}), coc = mk({name: 'Cốc nước thủy tinh cầm tay', category: 'Gia dụng', priceVnd: 80000, discountRate: 40});
+  assert.equal(chonTrangChu([sach, coc], hist(sach, coc), null, NOW).mon_lon[100000].id, coc.id);
+  assert.equal(chonTrangChu([sach], hist(sach), null, NOW).mon_lon[100000].id, sach.id);
+});
+
+test('mon lon: co mon giam that theo lich su thi khong lay mon chi "khong tang"', () => {
+  const manh = mk({priceVnd: 90000, discountRate: 20}), yeu = mk({name: 'Cốc nước thủy tinh cầm tay', category: 'Gia dụng', priceVnd: 80000, discountRate: 60});
+  const h = hist(manh);
+  h.set(histKey(yeu.domain, yeu.id), [{price_vnd: 80000, observed_at: iso(NOW - 20 * D)}]);
+  const r = chonTrangChu([manh, yeu], h, null, NOW);
+  assert.equal(r.mon_lon[100000].id, manh.id);
+  assert.equal(chonTrangChu([yeu], h, null, NOW).mon_lon[100000].can_cu.loai, 'khong-tang-7n');
+});
+
+test('lam lai: bo bo da chot trong ngay, giu bo hom qua', () => {
+  const a = mk({priceVnd: 90000}), b = mk({name: 'Cốc nước thủy tinh cầm tay', category: 'Gia dụng', priceVnd: 80000});
+  const r1 = chonTrangChu([a], hist(a), {ngay: '2026-12-11', mon_lon: {}, nam_mon: [{nhu_cau: 'hoc', ...a}]}, NOW);
+  assert.equal(chonTrangChu([a, b], hist(a, b), r1, NOW + 3600e3).mon_lon[100000].id, a.id);
+  const r2 = chonTrangChu([a, b], hist(a, b), r1, NOW + 3600e3, {lamLai: true});
+  assert.equal(r2.mon_lon[100000].id, b.id);
+  assert.equal(r2.hom_qua.ngay, '2026-12-11');
+});
+
 test('trong ngay: giu mon da chot, chi thay khi tang gia hoac mat khoi nguon', () => {
   const a = mk({priceVnd: 90000}), b = mk({priceVnd: 85000});
   const r1 = chonTrangChu([a], hist(a), null, NOW);

@@ -11,6 +11,10 @@ on:
         description: 'Chi do, khong ghi D1'
         type: boolean
         default: false
+      lam_lai:
+        description: 'Chon lai bo hom nay (chi khi sua luat chon)'
+        type: boolean
+        default: false
 concurrency:
   group: chon-mon-trang-chu
   cancel-in-progress: false
@@ -33,4 +37,5 @@ jobs:
       - name: Chon mon trang chu
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: set -o pipefail; node scripts/chon-mon-trang-chu.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+          LAM_LAI: ${{ inputs.lam_lai && '--lam-lai' || '' }}
+        run: set -o pipefail; node scripts/chon-mon-trang-chu.mjs $DRY $LAM_LAI | tee -a "$GITHUB_STEP_SUMMARY"
