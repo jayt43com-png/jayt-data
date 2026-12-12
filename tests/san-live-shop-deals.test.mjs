@@ -52,6 +52,9 @@ test('tối đa 3 món, giảm sâu trước, nhãn đúng, chỉ phiên đang l
 test('món thiếu ảnh/giá/giảm/link /go hoặc cũ > 24 giờ thì bỏ; không có trường giá trong live', () => {
   assert.equal(shopDealItem(item(9, {image: ''}), NOW), null);
   assert.equal(shopDealItem(item(9, {salePrice: 0}), NOW), null);
+  // Dạng thật của deals:shopee: giá ở priceVnd, giờ ở observedAt, không có salePrice.
+  const real = shopDealItem({name: 'Bình nước', image: 'https://cf.shopee.vn/file/vn-x', priceVnd: 59000, discountRate: 0.35, goPath: '/go/snapshot-16809f91aa7144009caa8c42', observedAt: OBS}, NOW);
+  assert.equal(real.price, 59000); assert.equal(real.discount_pct, 35); assert.equal(real.observed_at, OBS);
   assert.equal(shopDealItem(item(9, {discountRate: 0}), NOW), null);
   assert.equal(shopDealItem(item(9, {goPath: 'https://evil.example/x'}), NOW), null);
   assert.equal(shopDealItem(item(9, {observed_at: new Date(NOW - 25 * 3600e3).toISOString()}), NOW), null);

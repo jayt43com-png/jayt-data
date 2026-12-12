@@ -171,7 +171,7 @@ const pct = (v) => { const n = num(v); return n === null || n <= 0 ? null : Math
 export function shopDealItem(x, now = Date.now()) {
   const name = String(x?.name || x?.title || '').trim();
   const image = String(x?.image || x?.image_url || x?.imageUrl || '');
-  const price = num(x?.salePrice ?? x?.price_vnd ?? x?.price);
+  const price = num(x?.priceVnd ?? x?.salePrice ?? x?.price_vnd ?? x?.price); // deals:shopee ghi priceVnd
   const d = pct(x?.discountRate ?? x?.discount_rate ?? x?.discount_pct);
   const go = String(x?.goPath || '');
   const at = Date.parse(x?.observed_at || x?.observedAt || '');
