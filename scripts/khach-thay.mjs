@@ -62,6 +62,45 @@ export function docChip(texts) {
   return {by, tong};
 }
 
+// 12/12 M3 (TĐH P0): /ma mới gập mã theo sàn. Mỗi sàn một dòng (button.jt-mg__hang[data-jt-ma-plat], chữ "Shopee 153 mã"),
+// mở một dòng thì dòng khác đóng, trong dòng có nút "Xem N mã" để hiện thêm. Máy cũ chỉ đọc chip sàn nên ra 2/2/2/1/1.
+// Hàm này chạy trong trang (page.evaluate): mở từng dòng, bấm hết "Xem N mã", đếm vé khách thấy (article.jt-mg__ve),
+// giữ số ghi trên dòng (nhan) để đối chiếu. Tham số doc chỉ để test; trong trang mặc định là document.
+export async function moDongMa(doc) {
+  const d = doc || document, cho = ms => new Promise(r => setTimeout(r, ms));
+  const q = p => d.querySelector('button.jt-mg__hang[data-jt-ma-plat="' + p + '"]');
+  const ve = p => { const s = q(p) && q(p).closest('section'); return s ? s.querySelectorAll('article.jt-mg__ve').length : 0; };
+  const rows = [];
+  for (const p of [...d.querySelectorAll('button.jt-mg__hang[data-jt-ma-plat]')].map(b => b.getAttribute('data-jt-ma-plat'))) {
+    if (q(p).getAttribute('aria-expanded') !== 'true') { q(p).click(); for (let i = 0; i < 30 && q(p).getAttribute('aria-expanded') !== 'true'; i++) await cho(100); }
+    for (let i = 0; i < 60; i++) {
+      const s = q(p).closest('section'), them = s && [...s.querySelectorAll('button')].find(x => /^Xem \d+ mã$/.test(String(x.innerText || '').trim()));
+      if (!them) break;
+      const truoc = ve(p); them.click();
+      for (let k = 0; k < 30 && ve(p) <= truoc; k++) await cho(100);
+      if (ve(p) <= truoc) break;
+    }
+    const m = String(q(p).innerText || '').match(/(\d+)\s*mã/);
+    rows.push({san: p, nhan: m ? +m[1] : null, ve: ve(p), mo: q(p).getAttribute('aria-expanded') === 'true'});
+  }
+  return rows;
+}
+export function docDongMa(rows) {
+  const by = {}, nhan = {};
+  for (const r of rows || []) { const s = sanChuan(r?.san); if (!s) continue; by[s] = (by[s] || 0) + (Number(r.ve) || 0); if (Number.isFinite(r.nhan)) nhan[s] = (nhan[s] || 0) + r.nhan; }
+  return {by, nhan, tong: Object.keys(by).length ? Object.values(by).reduce((a, b) => a + b, 0) : null};
+}
+// Trang có dòng gập theo sàn thì đếm vé sau khi mở (bản thử 6d6a7a99 còn sót khối chip cũ 0x0 px ghi "Shopee (2)": khách không thấy,
+// máy cũ đọc trúng nên ra 2/2/2/1/1). Không có dòng thì đọc chip /ma cũ (chỉ chip đang hiện). Không đọc được thì hụt, không coi 0 là đạt.
+export function chonDemMa(chips, dong) {
+  const d = docDongMa(dong);
+  if (d.tong != null) return {by: d.by, tong: d.tong, nhan: d.nhan, nguon: 'dòng /ma'};
+  const c = docChip(chips);
+  if (c.tong != null) return {by: c.by, tong: c.tong, nhan: null, nguon: 'chip /ma'};
+  return {by: {}, tong: null, nhan: null, nguon: 'không đọc được'};
+}
+export const DOC_DUOC_MA = new Set(['chip /ma', 'dòng /ma']);
+
 // m: số đo lượt này; prev: số đo lượt trước (hoặc null). Trả danh sách điều kiện.
 export function cham(m, prev, now = Date.now()) {
   const c = [];
@@ -71,7 +110,7 @@ export function cham(m, prev, now = Date.now()) {
   const rot = prev?.deal ? SAN.filter(s => prev.deal[s] > 0 && (m.deal[s] || 0) < prev.deal[s] * (1 - CHUAN.rotToiDa)) : [];
   add('deal-khong-rot-10', !rot.length, rot.length ? 'rớt >10%: ' + rot.map(s => s + ' ' + prev.deal[s] + '→' + (m.deal[s] || 0)).join(', ') : 'so lượt trước: ổn');
   const thieuMa = SAN.filter(s => (m.ma[s] || 0) < CHUAN.ma);
-  add('ma-moi-san-10', m.maNguon === 'chip /ma' && !thieuMa.length, m.maNguon !== 'chip /ma' ? 'không đọc được chip /ma' : thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : JSON.stringify(m.ma));
+  add('ma-moi-san-10', DOC_DUOC_MA.has(m.maNguon) && !thieuMa.length, !DOC_DUOC_MA.has(m.maNguon) ? 'không đọc được số mã /ma' : thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : JSON.stringify(m.ma));
   add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa != null ? ' (trước ' + prev.nutChepMa + ')' : ''));
   const tuoi = m.goiLuc ? (now - Date.parse(m.goiLuc)) / 3600000 : null;
   add('tuoi-goi-3-gio', tuoi != null && tuoi <= CHUAN.tuoiGoiGio, tuoi == null ? 'không có generatedAt' : 'gói ' + tuoi.toFixed(1) + ' giờ');
@@ -161,15 +200,16 @@ async function chay() {
     await ctx.route(/\.(png|jpe?g|webp|gif|avif|mp4)(\?|$)/i, r => r.abort());
     const page = await ctx.newPage();
     await page.goto(BASE + '/ma', {waitUntil: 'load', timeout: 90000});
-    let chips = [];
+    let chips = [], dong = [], nutMa = 0;
     try {
-      await page.waitForFunction(() => /\(\d+\)/.test((document.querySelector('[role=tablist][aria-label="Chọn sàn xem mã"]') || {}).innerText || ''), null, {timeout: 45000});
-      chips = await page.$eval('[role=tablist][aria-label="Chọn sàn xem mã"]', tl => [...tl.querySelectorAll('[role=tab]')].map(e => e.innerText));
+      await page.waitForFunction(() => !!document.querySelector('button.jt-mg__hang[data-jt-ma-plat]') || [...document.querySelectorAll('[role=tablist][aria-label="Chọn sàn xem mã"]')].some(e => e.getBoundingClientRect().width > 0 && /\(\d+\)/.test(e.innerText || '')), null, {timeout: 45000});
+      chips = await page.$$eval('[role=tablist][aria-label="Chọn sàn xem mã"] [role=tab]', els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(e => e.innerText));
     } catch {}
-    const c = docChip(chips);
-    so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.tong != null ? 'chip /ma' : 'không đọc được';
     await page.waitForTimeout(2500);
-    const nutMa = await page.locator('[data-jt-copy]').count();
+    nutMa = await page.locator('[data-jt-copy]').count(); // đếm trước khi mở dòng, giữ cùng nghĩa với các lượt trước
+    try { dong = await page.evaluate(moDongMa); } catch {}
+    const c = chonDemMa(chips, dong);
+    so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.nguon; so.maNhan = c.nhan; so.maDong = dong;
     await page.goto(BASE + '/', {waitUntil: 'load', timeout: 90000});
     await page.waitForTimeout(6000);
     const nutChu = await page.locator('[data-jt-copy]').count();

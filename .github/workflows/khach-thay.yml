@@ -36,7 +36,7 @@ jobs:
         with:
           node-version: '24'
       - name: Unit test
-        run: node --test tests/khach-thay.test.mjs
+        run: node --test tests/khach-thay.test.mjs tests/khach-thay-ma-gap.test.mjs
       - name: Install Playwright Chromium
         run: |
           npm install --no-save playwright
