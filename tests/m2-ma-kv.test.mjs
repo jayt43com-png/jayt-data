@@ -86,3 +86,18 @@ test('only: a workflow writes just its own keys (ma:shopee by coupon-shopee-hour
  assert.deepEqual(keys, ['ma:shopee']);
  assert.deepEqual(Object.keys(r.written), ['ma:shopee']);
 });
+
+// 12/12 M2 (TĐH, luật 22): ma:shopee trần lớn của job mã giờ không bị kệ trần 150 của vòng dữ liệu đè khi còn mới.
+test('a smaller-cap shelf does not overwrite a fresh larger-cap ma:shopee row', async () => {
+ const now = Date.parse('2026-12-12T19:00:00Z');
+ const prev = JSON.stringify({tran: 300, refreshedAt: '2026-12-12T17:34:00Z', items: [...Array(290)].map((_, i) => ({id: 'p' + i}))});
+ const mk = (tran, refreshedAt) => async (sql, params) => { if (/INSERT/.test(sql)) mk.calls.push(params[0]); return {results: /FROM jayt_kv/.test(sql) ? [{key: 'ma:shopee', payload: tran ? prev : prev.replace('"tran":300,', '').replace('17:34', refreshedAt)}] : []}; };
+ const small = {...bundle, snapshot: {shelves: bundle.snapshot.shelves.map(s => s.id === 'vouchers-shopee' ? {...s, tran: 150} : s)}};
+ mk.calls = []; let r = await publishMaKv(small, {query: mk(true), now, only: ['shopee']});
+ assert.equal(r.held['ma:shopee'], 'GIU_BAN_TRAN_LON'); assert.deepEqual(mk.calls, []);
+ mk.calls = []; r = await publishMaKv(small, {query: mk(true), now: now + 3 * 3600000, only: ['shopee']});
+ assert.deepEqual(mk.calls, ['ma:shopee'], 'older than 3 hours: written as usual');
+ const big = {...bundle, snapshot: {shelves: bundle.snapshot.shelves.map(s => s.id === 'vouchers-shopee' ? {...s, tran: 300} : s)}};
+ mk.calls = []; r = await publishMaKv(big, {query: mk(true), now, only: ['shopee']});
+ assert.deepEqual(mk.calls, ['ma:shopee'], 'same cap: normal rules');
+});

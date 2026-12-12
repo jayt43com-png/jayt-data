@@ -40,7 +40,7 @@ export function maPayloads(bundle, {d1Shelves = [], d1Routes = []} = {}) {
   const routes = [];
   const seenR = new Set();
   for (const r of routeList) if (paths.has(r?.goPath) && !seenR.has(r.goPath)) { seenR.add(r.goPath); routes.push(r); }
-  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? d1?.title ?? null, generatedAt, count: items.length, items, routes, missing_routes: paths.size - new Set(routes.map(r => r.goPath)).size};
+  out[key] = {schema: 'jayt-ma-kv-v1', shelf: shelfId, title: sh?.title ?? d1?.title ?? null, generatedAt, count: items.length, items, routes, missing_routes: paths.size - new Set(routes.map(r => r.goPath)).size, ...(Number(sh?.tran) > 0 ? {tran: Number(sh.tran)} : {})};
  }
  return out;
 }
@@ -67,8 +67,8 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  const payloads = maPayloads(bundle, {d1Shelves, d1Routes});
  const keys = Object.keys(payloads);
  const prevRows = (await query(`SELECT key, payload FROM jayt_kv WHERE key IN (${keys.map(() => '?').join(',')})`, keys)).results || [];
- const prevCount = {};
- for (const r of prevRows) { try { prevCount[r.key] = (JSON.parse(r.payload)?.items || []).length; } catch { prevCount[r.key] = 0; } }
+ const prevCount = {}, prevMeta = {};
+ for (const r of prevRows) { try { const pp = JSON.parse(r.payload); prevCount[r.key] = (pp?.items || []).length; prevMeta[r.key] = {tran: Number(pp?.tran) || 0, at: Date.parse(pp?.refreshedAt || '')}; } catch { prevCount[r.key] = 0; } }
  const written = {}, held = {};
  const nowIso = new Date(now).toISOString();
  for (const key of keys) {
@@ -83,6 +83,10 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   p.count = p.items.length;
   if (sources?.[plat]?.at) p.sourceAt = sources[plat].at;
   p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
+  // 12/12 M2 (TĐH, luật 22): ma:shopee do job mã giờ ghi với trần lớn (JAYT_SHOPEE_VOUCHERS_MAX); vòng dữ liệu xuất kệ trần 150 cho gói.
+  // Kệ trần nhỏ hơn, ít mã hơn thì không đè dòng trần lớn còn mới (< 3 giờ); quá 3 giờ thì ghi như thường.
+  const pm = prevMeta[key];
+  if (pm && pm.tran > (p.tran || 0) && (prevCount[key] || 0) > p.items.length && now - pm.at < 3 * 3600000) { held[key] = 'GIU_BAN_TRAN_LON'; continue; }
   const d = decideMaWrite(prevCount[key] || 0, p.items.length);
   if (!d.write) { held[key] = d.why; continue; }
   let body = JSON.stringify(p);

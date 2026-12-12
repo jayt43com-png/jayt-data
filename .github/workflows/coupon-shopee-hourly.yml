@@ -77,7 +77,7 @@ jobs:
           t0=$(date +%s); timeout 1900 node scripts/shopee-coupon-hourly.mjs 2>&1 | grep -E '^(SHOPEE_|COUPON_)' | cut -c1-900; c=${PIPESTATUS[0]}; echo "shopee-coupon exit=$c secs=$(( $(date +%s) - t0 ))"
           if [ $c -ne 0 ]; then echo "::error::LOI nguon ma shopee exit=$c (giu ban ma:shopee cu)"; exit 1; fi
           node -e 'const fs=require("fs");fs.writeFileSync(process.argv[1],JSON.stringify({shopee:{ok:true,at:new Date().toISOString()}}))' "$S"
-          node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
+          JAYT_SHOPEE_VOUCHERS_MAX=300 node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3; c=${PIPESTATUS[0]}; echo "export exit=$c"
           [ $c -ne 0 ] && { echo "::error::export loi, giu ma:shopee cu"; exit 1; }
           node scripts/publish-ma-kv.mjs "$V/bundle-out/data/site-snapshot-bundle.json" --sources "$S" --only shopee | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Luu so link da do (ke ca khi loi)

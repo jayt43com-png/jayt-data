@@ -4220,6 +4220,8 @@ export async function exportStudioBundle({
  if (optCoupons.length > 0) {
   const shVoucherShelf = ensureShelf('vouchers-shopee', 'Voucher Shopee');
   const seenVCodes = new Set(shVoucherShelf.items.map(x => String(x.code || '').toUpperCase()).filter(Boolean));
+  const seenVBody = new Set();
+  shVoucherShelf.tran = SHOPEE_VOUCHERS_MAX; // publish-ma-kv: không để kệ trần nhỏ đè khóa ma:shopee trần lớn còn mới
   const hubNumeric = [];
   for (const c of optCoupons) {
    const code = String(c?.code || '').trim();
@@ -4278,8 +4280,11 @@ export async function exportStudioBundle({
      freeshipHighlight: isFreeshipRow
     });
    }
-   if (!seenVCodes.has(code.toUpperCase()) && shVoucherShelf.items.length < SHOPEE_VOUCHERS_MAX) {
-    seenVCodes.add(code.toUpperCase());
+   // 12/12 M2 (TĐH, luật 22): hai mã cùng shop, cùng mức giảm, cùng đơn từ, cùng ngày hết hạn là MỘT ưu đãi với khách (/ma gộp lại:
+   // 150 mã thành 135 vé). Bỏ mã trùng nội dung trước khi chạm trần để trần chỉ chứa ưu đãi khác nhau.
+   const bodyKey = [String(c.shop_id || shopName || '').toLowerCase(), discVal, minSpend, String(expiresAt).slice(0, 10)].join('|');
+   if (!seenVCodes.has(code.toUpperCase()) && !seenVBody.has(bodyKey) && shVoucherShelf.items.length < SHOPEE_VOUCHERS_MAX) {
+    seenVCodes.add(code.toUpperCase()); seenVBody.add(bodyKey);
     const rawTitle = String(c.title || c.description || `Mã ${code}`);
     const rawDesc = String(c.description || c.title || `Mã ${code}`);
     const cleanTitle = minKnown ? rawTitle : stripUnknownZeroMinSpendText(rawTitle);
