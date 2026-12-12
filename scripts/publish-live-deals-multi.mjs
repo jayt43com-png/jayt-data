@@ -170,7 +170,7 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set())
     let payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, items});
     let bytes = Buffer.byteLength(payload), compact = false;
     // Quá 1 MB: không bỏ món nào; coupons_applicable (≈2,4 KB/món) đổi thành coupon_ids, chi tiết mã đọc ở khóa ma:<sàn> (M2). best_coupon giữ nguyên.
-    if (bytes > KV_MAX_BYTES) {
+    if (bytes > KV_BAO_BYTES) {
       for (const x of items) if (Array.isArray(x.coupons_applicable)) { x.coupon_ids = x.coupons_applicable.map(c => c?.voucher_id || c?.id || c?.code).filter(Boolean); delete x.coupons_applicable; }
       payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, compact: 'coupon_ids', items});
       bytes = Buffer.byteLength(payload); compact = true;
