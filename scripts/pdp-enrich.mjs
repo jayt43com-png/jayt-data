@@ -166,11 +166,11 @@ async function main() {
     if (items[it.id] && now - Date.parse(items[it.id].nguon.observed_at) < 20 * 3600e3) continue;
     let url = it.sourceUrl || nguonMua.get(it.id);
     if (!url && it.goPath) { try { const r = await get(it.goPath, {method: 'HEAD'}); url = nguonTuGo(r.headers.get('location')); } catch {} }
-    if (!url) { stats.khongNguon++; continue; }
+    if (!url) { { stats.khongNguon++; (stats.khongNguonMau ??= []).length < 20 && stats.khongNguonMau.push({id: it.id, san, ten: String(it.title || '').slice(0, 80), url: url || null}); } continue; }
     st.doc++;
     try {
       if (san === 'Tiki') {
-        const ids = tikiIds(url); if (!ids) { stats.khongNguon++; continue; }
+        const ids = tikiIds(url); if (!ids) { { stats.khongNguon++; (stats.khongNguonMau ??= []).length < 20 && stats.khongNguonMau.push({id: it.id, san, ten: String(it.title || '').slice(0, 80), url: url || null}); } continue; }
         const r = await fetch(`https://api.tiki.vn/product-detail/api/v1/products/${ids.pid}${ids.spid ? '?spid=' + ids.spid : ''}`, {headers: {'user-agent': UA, accept: 'application/json'}, signal: AbortSignal.timeout(20000)});
         if ([403, 429].includes(r.status) || !/json/i.test(r.headers.get('content-type') || '')) { st.chan = r.status || 'trang-chan'; continue; }
         if (r.status === 200) { const f = tikiFields(await r.json(), at); if (f) { items[it.id] = khongTeHon(cu[it.id], {...f, source_url: url}); st.ok++; } }
