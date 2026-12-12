@@ -294,7 +294,8 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    const start_page = apiStartPage(providerCount, now());
    const fetched = await fetchDealPages(token, {domain: 'tiki.vn', fetchImpl, now, maxPages: API_WINDOW_PAGES, startPage: start_page, paceMs: options.paceMs ?? 1100, extraWaits: [5000, 15000], sleep: ms => sleep(ms)});
    need(fetched.pages.length > 0, 'FEED_EMPTY');
-   received_at = iso(now()); lastModified = new Date(now()).toUTCString();
+   // 12/12 M2: observed_at la gio BAT DAU doc, khong phai gio tai xong: D1 bat observed_at <= requested_at <= received_at.
+   received_at = iso(now()); lastModified = new Date(requested_at).toUTCString();
    api = {source: 'ACCESSTRADE_API_V1', provider_count: providerCount, start_page, pages_read: fetched.pages.length, stop: fetched.stop,
     rows_read: fetched.pages.reduce((n, p) => n + p.rows.length, 0)};
    rowSource = apiFeedRows(fetched.pages, now());

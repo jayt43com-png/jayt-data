@@ -78,3 +78,16 @@ test('source csv keeps the old CSV path when asked explicitly', async () => {
  assert.equal(hit, 'http://datafeed.accesstrade.me/tiki.vn.csv');
  assert.equal(r.status, 'HELD');
 });
+
+// 12/12 M2: 37 luot lien D1 tu choi vi observed_at (gio tai xong) > requested_at. Chay voi dong ho CHAY va luoc do that.
+test('API window publishes through the real D1 schema while the clock moves', async () => {
+ const {DatabaseSync} = await import('node:sqlite'), {readFileSync} = await import('node:fs');
+ const d = new DatabaseSync(':memory:'); d.exec(readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+ const query = async (sql, params = []) => { const s = d.prepare(sql); return /^\s*SELECT/i.test(sql) ? {results: s.all(...params)} : (s.run(...params), {results: []}); };
+ const f = await fixture([row(1), row(2)]); let t = NOW + 345;
+ const r = await runFeedJob({spidsFile: f.spidsFile, envFile: f.envFile, paceMs: 0, execute: true, previousRows: 1, historyDir: await mkdtemp(join(tmpdir(), 'pf-h-'))}, {fetchImpl: f.fetchImpl, now: () => (t += 1500), env: {}, query});
+ assert.equal(r.status, 'PUBLISHED', JSON.stringify(r));
+ const run = d.prepare('SELECT requested_at, received_at, observed_at FROM price_feed_runs').get();
+ assert.ok(run.observed_at <= run.requested_at && run.requested_at < run.received_at);
+ assert.equal(d.prepare('SELECT COUNT(*) n FROM prices').get().n, 2);
+});
