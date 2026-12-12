@@ -34,6 +34,22 @@ export function chonMon(row, now, shops = SHOP_DUYET) {
   return {...d, shop_id: s, shop_name: shops[s], het_mua: het};
 }
 
+// 12/12 M1 (lỗi M3 ghi ở bảng go-live-3: 204 món Shopee chỉ từ 12 shop, 3 shop chiếm 160): cả feed giảm 30-59% chỉ có 19 shop và xếp theo shop,
+// gom-deal đọc 6 trang liền nhau nên rơi vào vài shop. Lượt này đã lật đủ trang, nên lấy luôn món các shop khác, đều tay, không thêm lượt gọi nào.
+// Chỉ THÊM, không rút món đang bày (luật 22). Món vừa đọc dưới LAM_MOI_MS thì không ghi lại để đỡ lượt ghi D1.
+export const SHOP_LOAI = {'125656249': 'Điện Tử Vũ Gia'}, MOI_SHOP = 25, LAM_MOI_MS = 3 * 3600000;
+export function chonDeuShop(rows, now, {moiShop = MOI_SHOP, tranGia = 500000} = {}) {
+  const theoShop = new Map(), thay = new Set();
+  for (const r of rows) {
+    const s = shopOf(r), d = s && !SHOP_DUYET[s] && !SHOP_LOAI[s] ? toDeal(r, SITES.shopee, now) : null;
+    if (!d || d.priceVnd > tranGia || thay.has(d.ids[0])) continue;
+    thay.add(d.ids[0]);
+    theoShop.set(s, [...(theoShop.get(s) || []), {...d, shop_id: s, shop_name: String(r.shop_name || '').slice(0, 80)}]);
+  }
+  // Giảm sâu trước, bằng nhau thì rẻ trước, rồi theo mã món để lượt sau chọn lại đúng món cũ.
+  return [...theoShop.values()].flatMap(ds => ds.sort((a, b) => b.discountRate - a.discountRate || a.priceVnd - b.priceVnd || (a.ids[0] < b.ids[0] ? -1 : 1)).slice(0, moiShop));
+}
+
 async function main() {
   const now = Date.now(), iso = new Date(now).toISOString();
   const db = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
@@ -44,7 +60,7 @@ async function main() {
   try { const r = (await query('SELECT payload FROM jayt_kv WHERE key = ?', [CURSOR_KEY])).results?.[0]; if (r) cur = {...cur, ...JSON.parse(r.payload)}; } catch {}
   const startPage = cur.page;
   let page = startPage, count = null, pages = 0, stop = 'PAGE_CAP', doc = 0;
-  const mon = new Map();
+  const mon = new Map(), dongDoc = [];
   for (let i = 0; i < 80; i++) {
     let x;
     try { x = await rawGet(`${ORIGIN}/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}${Q}`, token, fetch, () => Date.now(), {tries: 1}); }
@@ -53,12 +69,14 @@ async function main() {
     const e = envelope(body); pages++; doc += e.rows.length;
     if (Number.isSafeInteger(e.count)) count = e.count;
     for (const r of e.rows) { const d = chonMon(r, now); if (d) mon.set(d.ids[0], d); }
+    dongDoc.push(...e.rows);
     if (e.rows.length < 50 || (count != null && page * 50 >= count)) { stop = 'HET_TRANG'; break; }
     page++;
     await new Promise(r => setTimeout(r, pause));
   }
   const tongTrang = count != null ? Math.ceil(count / 50) : null;
-  const phuDu = stop === 'HET_TRANG';
+  const phuDu = stop === 'HET_TRANG', deu = chonDeuShop(dongDoc, now);
+  for (const d of deu) if (!mon.has(d.ids[0])) mon.set(d.ids[0], d);
   // Ghi món: đọc bản cũ theo id (giữ ẩn do máy kiểm, giữ mã đã ghép nếu giá không đổi), rồi upsert.
   const ids = [...mon.values()].flatMap(d => d.ids), olds = new Map();
   for (let k = 0; k < ids.length; k += 90) {
@@ -69,20 +87,26 @@ async function main() {
   for (const d of mon.values()) {
     const old = d.ids.map(i => olds.get(i)).find(Boolean);
     if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < 86400000) continue;
+    if (!SHOP_DUYET[d.shop_id]) {
+      if (old && now - Date.parse(old.observedAt) < LAM_MOI_MS) continue;
+      out.push({...await merge(d, old, iso), shop_id: d.shop_id});
+      continue;
+    }
     const m = await merge(d, old, iso);
     out.push({...m, shop_id: d.shop_id, het_mua: d.het_mua, nguon_phu: NGUON});
   }
-  for (let k = 0; k < out.length; k += 18) {
+  const thu = process.argv.includes('--dry-run');
+  if (!thu) for (let k = 0; k < out.length; k += 18) {
     const part = out.slice(k, k + 18);
     await query('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload',
       part.flatMap(d => [d.id, 'Shopee', iso, JSON.stringify(d), iso]));
   }
   // Hết mùa thì rút (luật 19i).
-  const rut = (await query(`DELETE FROM live_deals_multi WHERE platform = 'Shopee' AND payload LIKE '%"nguon_phu":"${NGUON}"%' AND json_extract(payload, '$.het_mua') < ?`, [iso])).meta?.changes ?? 0;
-  const next = phuDu ? {page: 1, vong: cur.vong + 1, mon_vong: 0, vong_truoc: {xong: iso, mon: cur.mon_vong + out.length}} : {...cur, page, mon_vong: cur.mon_vong + out.length};
-  await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at',
+  const rut = thu ? 0 : (await query(`DELETE FROM live_deals_multi WHERE platform = 'Shopee' AND payload LIKE '%"nguon_phu":"${NGUON}"%' AND json_extract(payload, '$.het_mua') < ?`, [iso])).meta?.changes ?? 0;
+  const next = phuDu ? {page: 1, vong: cur.vong + 1, mon_vong: 0, vong_truoc: {xong: iso, mon: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length}} : {...cur, page, mon_vong: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length};
+  if (!thu) await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at',
     [CURSOR_KEY, JSON.stringify(next), iso, 'shopee-shop-ma-deals', iso]);
-  const rep = {at: iso, shops: Object.values(SHOP_DUYET), trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length,
+  const rep = {at: iso, ...(thu ? {chay_thu: true} : {}), shops: Object.values(SHOP_DUYET), trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length, deu_shop: {shop: new Set(deu.map(d => d.shop_id)).size, chon: deu.length, ghi: out.filter(d => !d.nguon_phu || d.nguon_phu !== NGUON).length},
     mon_noel: out.filter(d => d.het_mua === HET_NOEL).length, rut_het_mua: rut};
   await mkdir('state/out', {recursive: true});
   await writeFile('state/out/shopee-shop-ma-deals.json', JSON.stringify(rep, null, 1));

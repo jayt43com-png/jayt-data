@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chonMon, hetMua, SHOP_DUYET} from '../scripts/shopee-shop-ma-deals.mjs';
+import {chonMon, hetMua, SHOP_DUYET, chonDeuShop} from '../scripts/shopee-shop-ma-deals.mjs';
 
 const now = Date.parse('2026-12-12T03:00:00Z');
 const row = (o = {}) => ({shop_id: '199282415', product_id: '322_1234567', name: 'Bao Lì Xì Tết 2027 cao cấp hình Ông Thần Tài', price: 40000, discount: 45,
@@ -28,4 +28,14 @@ test('món ghi het_mua và shop_name', () => {
   assert.equal(d.het_mua, '2027-02-11T16:59:59.000Z');
   assert.equal(d.shop_name, 'Lá Tre Shop 2018');
   assert.equal(d.priceVnd, 40000);
+});
+
+test('M1 chonDeuShop: mỗi shop tối đa 25 món, giảm sâu trước; Vũ Gia và Lá Tre (đường riêng) không vào; trên 500K, trùng mã, dưới 30% thì bỏ', () => {
+  const mon = (shop, i, o = {}) => row({shop_id: shop, product_id: '322_' + shop + i, url: 'https://shopee.vn/product/' + shop + '/' + (1000000 + i), name: 'Áo thun nam cổ tròn ' + i, discount: 30 + i % 30, ...o});
+  const nhieu = Array.from({length: 60}, (_, i) => mon('43806869', i));
+  const r = chonDeuShop([...nhieu, mon('45267870', 1), mon('45267870', 1), mon('45267870', 2, {price: 600000}), mon('45267870', 3, {discount: 20}), mon('125656249', 1), mon('199282415', 1)], now);
+  const dem = {}; for (const d of r) dem[d.shop_id] = (dem[d.shop_id] || 0) + 1;
+  assert.deepEqual(dem, {43806869: 25, 45267870: 1});
+  assert.equal(r[0].discountRate, 59);
+  assert.deepEqual(chonDeuShop([...nhieu].reverse(), now).map(d => d.ids[0]), chonDeuShop(nhieu, now).map(d => d.ids[0]), 'lượt sau chọn lại đúng món cũ');
 });
