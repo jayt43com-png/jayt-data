@@ -6,6 +6,10 @@ name: M1 Ghi deals:<san> moi 30 phut (jayt_kv)
 on:
   schedule:
     - cron: '22,52 * * * *'
+  # 13/12 TDH: vong may ghi lai rowid nen ke 800 mon lech (11:11Z CellphoneS 121 xuong 22, Tiki 152 xuong 87); xep lai ngay khi vong xong, ke ca vong do.
+  workflow_run:
+    workflows: ['JayT vong du lieu cloud']
+    types: [completed]
   workflow_dispatch:
 concurrency:
   group: kv-deals-refresh
