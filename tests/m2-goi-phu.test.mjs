@@ -26,9 +26,12 @@ test('tach roi ghep ra dung goi cu; Worker van thay resolver.generatedAt va rout
  assert.deepEqual(await docGoiDu(k.q, g), goi());
  assert.equal(tachPhu(g), null);
 });
-test('goi cu chua tach giu nguyen; thieu khoa phu thi van tra goi, khong nem loi', async () => {
+test('goi kieu cu giu nguyen; thieu khoa hoac lech gio thi dung, tru khi goi con packed', async () => {
  const g = goi(), k = kho(); assert.equal(await docGoiDu(k.q, g), g); assert.equal(k.log.length, 0);
- tachPhu(g); assert.equal(await docGoiDu(k.q, g), g);
+ const phu = tachPhu(g); await assert.rejects(docGoiDu(k.q, g), /GOI_PHU_THIEU/);
+ k.kv.set(g.phu, JSON.stringify({...phu, generatedAt: CU})); await assert.rejects(docGoiDu(k.q, g), /GOI_PHU_LECH_GIO/);
+ const con = {...g, packed: 'br:x'}; assert.equal(await docGoiDu(k.q, con), con);
+ await assert.rejects(ghiPhu(async () => ({results: []}), phu), /GOI_PHU_DOC_LAI_LECH/);
  assert.equal(await docGoiDu(k.q, null), null);
  assert.equal(tachPhu({resolver: {links: []}}), null); assert.equal(tachPhu({snapshot: {generatedAt: G}}), null);
  assert.equal(ghepPhu(g, null), g);
