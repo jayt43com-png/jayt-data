@@ -159,13 +159,22 @@ export async function checkOngoing(uids, fetchFn = fetch, now = Date.now()) {
 
 // 12/12 TĐH A2: ghép shop_id phiên (đang live + hôm nay) với món Shopee của chính gian đó trong deals:shopee (feed AccessTrade,
 // đã qua live-deal-verify). Nhãn "Món của gian này đang giảm": KHÔNG phải giá trong live, không tính giá sau mã.
-// Một câu D1 đọc 1 dòng jayt_kv; lọc trong D1 để Worker không phải parse cả khóa ~1 MB.
+// 13/12 M4 (TĐH, M2 đo): câu cũ dùng json_each trong D1 nên tính món × gian, khoảng 3.000 dòng mỗi lượt. Nay đọc đúng 1 dòng theo khóa, lọc trong Worker.
+// Không gian nào có mặt trong chuỗi thì không parse (đỡ CPU). Luật khớp giữ y câu cũ; tests/san-live-shop-deals.test.mjs so hai kết quả.
 export const SHOP_DEALS_LABEL = 'Món của gian này đang giảm', SHOP_DEALS_MAX = 3;
-export const SHOP_DEALS_SQL = `SELECT s.value AS shop, e.value AS item FROM jayt_kv k, json_each(k.payload, '$.items') e, json_each(?1) s
- WHERE k.key = 'deals:shopee' AND (
-  CAST(COALESCE(json_extract(e.value, '$.shop_id'), json_extract(e.value, '$.shopid'), json_extract(e.value, '$.shopId'), '') AS TEXT) = s.value
-  OR (COALESCE(json_extract(e.value, '$.product_url'), '') || ' ' || COALESCE(json_extract(e.value, '$.productUrl'), '') || ' ' || COALESCE(json_extract(e.value, '$.url'), '')
-   || ' ' || COALESCE(json_extract(e.value, '$.route.url'), '') || ' ' || COALESCE(json_extract(e.value, '$.route.aff_link'), '') || ' ' || COALESCE(json_extract(e.value, '$.affiliate_url'), '')) GLOB ('*[/.F%]' || s.value || '[/.F%]*'))`;
+export const SHOP_DEALS_SQL = "SELECT payload FROM jayt_kv WHERE key = 'deals:shopee'";
+const chu = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v === true ? '1' : v === false ? '0' : String(v));
+export function shopDealRows(payload, shops) {
+  const co = (shops || []).map(String).filter((s) => /^\d+$/.test(s) && String(payload || '').includes(s));
+  if (!co.length) return [];
+  const items = JSON.parse(payload)?.items, rows = [], res = co.map((s) => [s, new RegExp('[/.F%]' + s + '[/.F%]')]);
+  for (const item of items && typeof items === 'object' ? Object.values(items) : []) {
+    const id = chu(item?.shop_id ?? item?.shopid ?? item?.shopId);
+    const url = [item?.product_url, item?.productUrl, item?.url, item?.route?.url, item?.route?.aff_link, item?.affiliate_url].map(chu).join(' ');
+    for (const [shop, re] of res) if (id === shop || re.test(url)) rows.push({shop, item});
+  }
+  return rows;
+}
 
 const pct = (v) => { const n = num(v); return n === null || n <= 0 ? null : Math.round(n < 1 ? n * 100 : n); };
 export function shopDealItem(x, now = Date.now()) {
@@ -227,7 +236,7 @@ export async function refresh(env, now = Date.now()) {
     doc = buildSanLive({live, plan, ongoing, prev, check}, now);
     const shops = shopsForDeals(doc, now);
     if (shops.length) {
-      try { attachShopDeals(doc, (await db.prepare(SHOP_DEALS_SQL).bind(JSON.stringify(shops)).all()).results, now); }
+      try { attachShopDeals(doc, shopDealRows((await db.prepare(SHOP_DEALS_SQL).first())?.payload, shops), now); }
       catch (e) { doc.shop_deals_error = String(e.message || e).slice(0, 120); }
     }
   } catch (e) {
