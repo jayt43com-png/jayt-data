@@ -65,7 +65,7 @@ jobs:
           import fs from 'node:fs'; import { chromium } from 'playwright'; import { docMua, docMa } from './scripts/doc-mua.mjs';
           const B=new URL(process.env.BASE_IN).origin; const b=await chromium.launch(); const p=await b.newPage({viewport:{width:375,height:812}});
           const doc=o=>docMua(p,o);
-          const mua=await doc(B);
+          const mua=await doc(B); /* 13/12 TDH: so lan dau la so cham; lan 2 sau 20 giay chi ghi cot rieng (tram lanh, run 49072915058) */ await new Promise(r=>setTimeout(r,20000)); let mua2=null; try{mua2=await doc(B);}catch(e){mua2={tong:-1,san:{},loiDoc:[String(e&&e.message||e).slice(0,120)]};}
           // 11/12 TDH 22:15: TikTok (nguon chi ~40) chi can >= production cung luc, cung tram; production doc qua jayt43-web.pages.dev (jayt43.com chan IP GitHub).
           let prod=null, prodLoi=[]; try{prod=await doc('https://jayt43-web.pages.dev');}catch(e){prodLoi.push('mua '+String(e&&e.message||e).slice(0,160));}
           // run 48810337604: /mua production tren runner doc ra -1 -> so TikTok bang commerce production (cung nguon /mua doc).
@@ -95,7 +95,7 @@ jobs:
           loi.push(...(mua.loiDoc||[]));
           if(mua.tong!==tongNut) loi.push('tieu de '+mua.tong+' khac tong nut '+tongNut);
           if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);
-          const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,prodMua:prod,maThu,maProd,prodMaOk,anSan,tongNut,loi,canh,prodLoi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
+          const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,muaLan2:mua2&&{tong:mua2.tong,san:mua2.san,loiDoc:mua2.loiDoc},prodMua:prod,maThu,maProd,prodMaOk,anSan,tongNut,loi,canh,prodLoi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
           fs.writeFileSync('state/cloud-deploy/tram-xa.json',JSON.stringify(r,null,1)); console.log(JSON.stringify(r)); if(loi.length){console.log('KHONG DAT: '+loi.join('; '));process.exit(1);} console.log('DAT');"
       - name: Anh theo khoi 375 + 1280 (opc-qa/kiem-khach-thay.cjs --chi-anh, luat 5; FAIL ghi vao verdict, chi do khi bo do hong)
         if: ${{ !cancelled() }}

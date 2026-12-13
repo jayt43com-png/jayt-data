@@ -167,12 +167,13 @@ async function chay() {
   // 11/12 M3 (TĐH): máy chạy ở Mỹ nên đi qua trạm Cloudflare Mỹ/Âu. Trạm xa đọc D1 quá hạn, kệ rơi về bản dự phòng 24 món (Shopee/Lazada/TikTok = 0)
   // trong khi khách Việt Nam (trạm SIN/HKG/HAN/SGN) thấy ~800. Kệ rơi ở trạm xa thì đọc lại sau 150 giây (bộ đệm kệ <= 300 giây), tối đa 3 lần;
   // vẫn rơi thì ĐỎ "BO_DO_HONG" (không ghi số sai thành số khách thấy).
-  let ke, deals, colo = null;
+  let ke, deals, colo = null, lan1 = null;
   for (let lan = 1; ; lan++) {
     const r = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}});
     if (r.status !== 200) throw Error('/studio-api/studio/commerce/shelf/deals HTTP ' + r.status);
     colo = String(r.headers.get('cf-ray') || '').split('-')[1] || null;
     ke = await r.json(); deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+    if (lan === 1) lan1 = {deal: demTheoSan(deals), tram: colo};
     const roi = keRoi(ke, colo);
     if (!roi) break;
     console.log('ke roi lan ' + lan + ': ' + roi);
@@ -182,6 +183,9 @@ async function chay() {
   if (!deals.length) throw Error('kệ deal rỗng (bộ đo hoặc API hỏng)');
   const so = {deal: demTheoSan(deals), tram: colo, goiLuc: snap.generatedAt || null, keLuc: ke.asOf || null,
     quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
+  // 13/12 TĐH: số lần đầu vào là số khách đầu tiên thấy (trạm lạnh, run 49072915058). Lần 2 sau 20 giây chỉ ghi cột riêng, không thay số chấm.
+  so.dealLan1 = lan1?.deal || null; so.tramLan1 = lan1?.tram || null;
+  try { await new Promise(x => setTimeout(x, 20000)); const r2 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}}); so.tramLan2 = String(r2.headers.get('cf-ray') || '').split('-')[1] || null; so.dealLan2 = r2.status === 200 ? demTheoSan((await r2.json()).liveDeals) : null; } catch { so.dealLan2 = null; }
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
   // 12/12 M3 (TĐH, gốc M4 tìm): snapshot.liveSchedule chỉ là lịch (toàn UPCOMING) -> "live 0" sai. Số live khách thấy ở /san là
@@ -234,7 +238,7 @@ async function chay() {
     runUrl: process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : null};
   await mkdir('state/cloud-deploy', {recursive: true});
   await writeFile('state/cloud-deploy/khach-thay.json', JSON.stringify(r, null, 1));
-  console.log('khach-thay', r.verdict, JSON.stringify({deal: so.deal, ma: so.ma, nut: so.nutChepMa, goi: so.goiLuc, go: so.go.map(g => g.status), quan: so.quan, live: so.live.length, liveLich: so.liveLich, liveNguon: so.liveNguon}));
+  console.log('khach-thay', r.verdict, JSON.stringify({deal: so.deal, dealLan1: so.dealLan1, tramLan1: so.tramLan1, dealLan2: so.dealLan2, tramLan2: so.tramLan2, ma: so.ma, nut: so.nutChepMa, goi: so.goiLuc, go: so.go.map(g => g.status), quan: so.quan, live: so.live.length, liveLich: so.liveLich, liveNguon: so.liveNguon}));
   for (const x of checks) console.log((x.ok ? 'DAT ' : 'HUT ') + x.ten + ' :: ' + x.chiTiet);
   if (process.argv.includes('--issue')) await issue(r);
 }
