@@ -7,6 +7,8 @@
   {"may": "flash-multi", "viec": "flash sale", "tep": ".github/workflows/flash-multi.yml", "ma": "6db8ad64de3f43cae55ee04b3c2438dffa1235d9", "commit": "991d62a1", "ngay": "2026-12-12"},
   {"may": "bao-cao-sang", "viec": "báo cáo sáng", "tep": ".github/workflows/bao-cao-sang.yml", "ma": "7bec0e2110c076ee74d6c07d1acf068a9b208409", "commit": "c37a96fa", "ngay": "2026-12-12"}
  ],
- "mo_khoa": [],
+ "mo_khoa": [
+  {"tep": ".github/workflows/pdp-enrich.yml", "ma_moi": "8942e5b63f3db6cb42550cfb53df30d0be84f4ae", "ly_do": "qua cổng ngân sách D1, ngưỡng riêng 3,5 triệu dòng/ngày", "nguoi_duyet": "TĐH", "ngay": "2026-12-13"}
+ ],
  "cho_quet_khoa": ["pdp-enrich.yml", "bao-cao-sang.yml"]
 }
