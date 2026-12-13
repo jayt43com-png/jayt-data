@@ -7,6 +7,7 @@ import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 import {ganLoai} from '../lib/loai-hang.mjs';
 import {sqlQuote} from './publish-snapshot-d1.mjs';
+import {canBangKe} from '../lib/thu-tu-ke.mjs';
 import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 
 // 13/12 M1 (TĐH P0 giá gốc TikTok thật): sổ giá JayT tự ghi. Bộ ghi M2 (ghiLichSu trong vòng mây) chưa chạy lần nào vì vòng bị
@@ -66,10 +67,15 @@ export function buLaiCu(rows, thieu) {
 }
 export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
- const rows = (await query('SELECT platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
+ const rows = (await query('SELECT rowid AS rowid, platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
  const visible = rows.filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } });
  // 12/12 M1 (TĐH U3, luật 19g): bỏ giá quá 24 giờ nhưng mỗi sàn giữ tối thiểu SAN_TOI_THIEU món mới nhất. Sàn thiếu thì bù món
  // cũ hơn, mới nhất trước (đọc theo sàn, LIMIT đúng số thiếu). Trước đây sàn bị chặn quá 24 giờ là khóa về 0.
+ // 13/12 M1 (TĐH: kệ deal production 0 món Lazada): Worker cắt 800 dòng theo rowid. Dùng lại chính các dòng vừa đọc, không đọc thêm.
+ let thuTu = null;
+ try {
+  thuTu = await canBangKe(query, rows.map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch {} return {id: p.id, platform: r.platform, rowid: r.rowid, observed_at: r.observed_at, giam: p.discountRate}; }).filter(r => r.id), {now});
+ } catch (e) { thuTu = {loi: String(e?.message || e).slice(0, 160)}; }
  const dem = {};
  for (const r of visible) dem[r.platform] = (dem[r.platform] || 0) + 1;
  for (const platform of SAN_GIU) {
@@ -88,7 +94,7 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
  let soGia = null;
  if (new Date(now).getUTCMinutes() >= 45 || process.env.JAYT_SO_GIA === '1') { try { soGia = await ghiSoGia(query, visible, now); } catch (e) { soGia = {loi: String(e?.message || e).slice(0, 160)}; } }
- return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, byPlatform, quanSat: sanCu(visible, now), kv: out};
+ return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), kv: out};
 }
 
 async function d1() {
@@ -103,6 +109,8 @@ if (process.argv[1]?.endsWith('kv-deals-refresh.mjs')) {
   console.log('KV_DEALS_REFRESH ' + JSON.stringify(res));
   const bad = Object.entries(res.kv).filter(([, v]) => v.status !== 'WRITTEN' && v.status !== 'HELD');
   if (bad.length) console.log(`::warning::KV_DEALS_NOT_WRITTEN ${bad.map(([k, v]) => k + ':' + v.status).join(',')}`);
+  // Khóa deals đã ghi xong; thứ tự kệ lỗi thì lượt phải đỏ, không nuốt (sàn bị cắt sẽ về 0 mà không ai biết).
+  if (res.thu_tu_ke?.loi) { console.log('::error::THU_TU_KE_LOI ' + res.thu_tu_ke.loi); process.exitCode = 3; }
   // Ghi xong mới báo: khách vẫn có dữ liệu, nhưng lượt phải đỏ khi nguồn một sàn đứng.
   if (res.quanSat.cu.length) { console.log('::error::QUAN_SAT_CU_HON_3_GIO ' + res.quanSat.cu.map(x => x.san + ':' + (x.gio === null ? 'khong con mon nao' : x.gio + ' gio (' + x.moi_nhat + ')')).join(', ')); process.exitCode = 3; }
  } catch (e) { console.error('kv-deals-refresh FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
