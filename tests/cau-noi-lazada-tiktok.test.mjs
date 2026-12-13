@@ -149,3 +149,15 @@ test('B7: quét sâu chuyển dòng gốc cho cầu nối, không gọi thêm ng
  const y = readFileSync('.github/workflows/tiktok-deep-deals-cloud.yml', 'utf8');
  assert.match(y, /--raw state\/out\/tiktok-dong-goc\.json/); assert.match(y, /cau-noi-lazada-tiktok\.mjs --san tiktok --tep state\/out\/tiktok-dong-goc\.json/); assert.match(y, /tiktok-price-kv\.mjs deal /);
 });
+
+// 13/12 M1: món cầu nối ghi phải có khóa /go; bảng /go lỗi thì món vẫn ghi và kết quả mang lỗi.
+test('mon vua ghi co khoa go trong resolver_links; bang go loi thi bao, mon van ghi', async () => {
+  const tao = async (co) => { const m = mo(); if (co) await m.query('CREATE TABLE resolver_links (id TEXT PRIMARY KEY, expires_at TEXT NOT NULL, payload TEXT NOT NULL)'); return m; };
+  const m = await tao(true), r = await chay({query: m.query, lazada: lazadaDeals([lz(1, 10)], NOW), tiktok: tiktokDeals([tt(1)], NOW), now: NOW});
+  const mon = (await m.query('SELECT payload FROM live_deals_multi')).results.map((x) => JSON.parse(x.payload)).filter((p) => ['lazada:1', 'tiktokshop:tiktok.com:1'].includes(p.id) || p.route?.aff_link);
+  const khoa = new Map((await m.query('SELECT id, payload FROM resolver_links')).results.map((x) => [x.id, JSON.parse(x.payload)]));
+  assert.equal(r.Lazada.go, r.Lazada.ghi); assert.equal(r.TikTok.go, r.TikTok.ghi); assert.ok(r.Lazada.ghi + r.TikTok.ghi > 0); assert.equal(khoa.size, r.Lazada.ghi + r.TikTok.ghi);
+  for (const [id, p] of khoa) assert.equal(mon.find((x) => 'go:' + x.goPath === id).route.aff_link, p.route.aff_link);
+  const h = await tao(false), l = await chay({query: h.query, lazada: lazadaDeals([lz(1, 10)], NOW), tiktok: null, now: NOW});
+  assert.match(l.Lazada.goLoi, /resolver_links/); assert.ok((await h.query('SELECT id FROM live_deals_multi')).results.length > 0);
+});
