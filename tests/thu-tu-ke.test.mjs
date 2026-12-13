@@ -67,3 +67,19 @@ test('publishRows: vong ghi de xong thi ke da can truoc khi doi moc phien ban', 
   for (const p of ['CellphoneS', 'Tiki', 'Lazada', 'Shopee', 'TikTok']) assert.ok(luc[p] >= 100, p + ' ' + luc[p]);
   assert.equal(b.doc().length, 187 + 200 + 308 + 634 + 276);
 });
+// 13/12 TĐH: TikTok đủ số món nhưng món giảm >= 30% nằm sau 800 -> 0 món sâu trên kệ.
+test('mon giam sau cua san chua du 100 mon sau duoc dua len, moi san van >= 100', async () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE live_deals_multi (id TEXT PRIMARY KEY, platform TEXT NOT NULL, observed_at TEXT NOT NULL, payload TEXT NOT NULL, published_at TEXT NOT NULL)');
+  const ins = db.prepare('INSERT INTO live_deals_multi VALUES (?, ?, ?, ?, ?)'), o = gioTruoc(1);
+  for (let i = 0; i < 300; i++) ins.run('TikTok:n' + i, 'TikTok', o, JSON.stringify({discountRate: null}), 'v1');
+  for (let i = 0; i < 900; i++) ins.run('Shopee:' + i, 'Shopee', o, JSON.stringify({discountRate: i % 60}), 'v1');
+  for (let i = 0; i < 23; i++) ins.run('TikTok:s' + i, 'TikTok', o, JSON.stringify({discountRate: 40 + i}), 'v1');
+  ins.run('Shopee:cuoi', 'Shopee', o, '{}', 'v1');
+  const doc = () => db.prepare("SELECT rowid, id, platform, observed_at, json_extract(payload,'$.discountRate') giam FROM live_deals_multi").all();
+  const query = async (sql, ts = []) => /^\s*SELECT/i.test(sql) ? {results: db.prepare(sql).all(...ts)} : {meta: {changes: Number(db.prepare(sql).run(...ts).changes)}};
+  const r = await canBangKe(query, doc(), {now: NOW});
+  const ke = db.prepare('SELECT platform p, json_extract(payload,\'$.discountRate\') g FROM live_deals_multi ORDER BY rowid LIMIT 800').all();
+  assert.equal(ke.filter((x) => x.p === 'TikTok' && x.g >= 30).length, 23); assert.ok(ke.filter((x) => x.p === 'TikTok').length >= 100); assert.ok(ke.filter((x) => x.p === 'Shopee').length >= 100);
+  assert.equal(r.ghi, r.dua); assert.equal(db.prepare('SELECT id FROM live_deals_multi ORDER BY rowid DESC LIMIT 1').get().id, 'Shopee:cuoi');
+});
