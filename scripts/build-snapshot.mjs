@@ -17,6 +17,7 @@ import {docNhuCau, dungNhuCau} from '../lib/nhu-cau-mon.mjs';
 import nhuCauMon from '../config/nhu-cau-mon.json' with {type: 'json'};
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
+import {chonQuanOsm} from '../lib/dn-ke-hop-tui.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
@@ -973,11 +974,9 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   const projected = projectDanangVenues(input.danangOsm, {now}).venues.filter(venue => venue.hours);
   const category = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.category])), addressOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.address])), typeOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.type_label])), hoursOf = new Map(input.danangOsm.venues.map(venue => [venue.id, venue.hours]));
   const osmById = new Map(input.danangOsm.venues.map(venue => [venue.id, venue]));
-  const taken = {'danang-coffee': 0, 'danang-places': 0};
-  for (const venue of [...projected].sort((a, b) => Number(Boolean(b.hours.closesAt)) - Number(Boolean(a.hours.closesAt)) || a.id.localeCompare(b.id))) {
-   const target = category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places';
-   if (taken[target] >= 24) continue;
-   taken[target]++;
+  // 13/12 TĐH P0: chuỗi có giá chính hãng (Highlands) giữ chỗ mỗi kệ dù vòng chạy giờ nào (lib/dn-ke-hop-tui.mjs chonQuanOsm)
+  const chon = chonQuanOsm(projected, venue => category.get(venue.id) === 'cafe' ? 'danang-coffee' : 'danang-places');
+  for (const [target, venue] of [...chon['danang-coffee'].map(v => ['danang-coffee', v]), ...chon['danang-places'].map(v => ['danang-places', v])]) {
    add(target, {...venue.hours, osmVenue: osmById.get(venue.id), id: venue.id + ':hours', name: venue.name, isOpenNow: Boolean(venue.hours.closesAt), venueId: venue.id, address: addressOf.get(venue.id), place_type: typeOf.get(venue.id), open_label: venueOpenLabel(hoursOf.get(venue.id), now).label ?? undefined},
     {trusted: true, reason: 'Giờ mở cửa theo OpenStreetMap (cộng đồng), nên hỏi lại quán trước khi đi · © OpenStreetMap contributors'});
   }
