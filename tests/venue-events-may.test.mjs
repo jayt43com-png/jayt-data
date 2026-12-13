@@ -42,6 +42,11 @@ describe('sự kiện có ngày, thiếu ngày, tổng hợp, đã qua', () => {
   const out = extractEventFromPost(post({title: {rendered: 'Không Gian Trưng Bày CHANEL – Chào Đón Mùa Lễ Hội Đầy Sắc Màu Tại Lotte Duty Free – Cửa Hàng Sân Bay Quốc Tế Đà Nẵng'}, content: {rendered: '<p>Sự kiện diễn ra từ ngày 04/11/2026 đến ngày 30/12/2026.</p>'}}));
   assert.equal(out.reason, 'NOT_FOR_LOCALS');
  });
+ it('triển lãm, trưng bày ở bảo tàng không bị coi là quảng cáo (M2 13/12)', () => {
+  for (const t of ['Không gian trưng bày gốm Chăm tại Bảo tàng Đà Nẵng', 'Trưng bày bộ sưu tập tranh Đông Hồ tại Bảo tàng Mỹ thuật Đà Nẵng']) {
+   assert.ok(extractEventFromPost(post({title: {rendered: t}, content: {rendered: '<p>Triển lãm diễn ra từ ngày 20/12/2026 đến ngày 23/12/2026.</p>'}})).row, t);
+  }
+ });
  it('thiếu ảnh nổi bật thì lấy og:image của chính bài', () => {
   const og = 'https://danangfantasticity.com/wp-content/uploads/2026/12/kinofest-tuan-phim-duc-tai-da-nang-01.jpg';
   const r = eventsFromPosts([post({jetpack_featured_media_url: '', yoast_head_json: {og_image: [{url: og}]}})], {now: NOW});
