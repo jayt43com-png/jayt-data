@@ -8,7 +8,7 @@ import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
-import {packPayload} from '../lib/payload-compact.mjs';
+import {packPayload, boPhanKhongDoc} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite, snapshotStats} from '../lib/snapshot-write-gate.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
@@ -138,6 +138,7 @@ async function main() {
   process.once('exit', () => console.log('KE_DEAL ' + dong));
  }
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
+ boPhanKhongDoc(payload);
  let fit = fitSnapshotBudget(payload);
  let text = JSON.stringify(payload);
  // 11/12 TĐH: cắt chi tiết rồi vẫn vượt 3 MiB thì KHÔNG chặn cả gói: hoãn phần deal-có-mã vừa thêm (không bỏ món đang có), log deferred, mở Issue goi-day.
