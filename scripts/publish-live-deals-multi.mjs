@@ -10,6 +10,7 @@ import {d1Client} from './price-feed-job.mjs';
 import {extractLiveDealsRoutes} from '../lib/d1-fill-from-bundle.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {canBangKe, GIO_KE} from '../lib/thu-tu-ke.mjs';
 import {chiaShop, ganBangRon, KHOA_BANG_RON} from '../lib/anh-bang-ron.mjs';
 import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {ganSoSan} from '../lib/so-san.mjs';
@@ -135,10 +136,19 @@ export async function publishRows(query, rows, publishedAt) {
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
   await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX]);
+  // 13/12 M1: INSERT OR REPLACE cấp rowid mới nên kệ mất cân (vòng 49095066995: CellphoneS còn 22 món). Xếp lại TRƯỚC khi đổi mốc,
+  // vì Worker dựng bản đệm ngay khi mốc đổi; đợi kv-deals-refresh xếp thì khách xem kệ lệch tới lần đổi mốc sau.
+  let thuTu = null;
+  if (written) {
+    try {
+      const now = Date.parse(publishedAt), ds = (await query("SELECT rowid AS rowid, id, platform, observed_at, json_extract(payload, '$.discountRate') AS giam FROM live_deals_multi WHERE observed_at > ?", [new Date(now - GIO_KE * 3600000).toISOString()])).results || [];
+      thuTu = await canBangKe(query, ds, {now});
+    } catch (e) { thuTu = {loi: 'THU_TU_KE_LOI ' + String(e?.message || e).slice(0, 160)}; }
+  }
   // Doi moc phien ban SAU CUNG: Worker bo ban nho dem da luu giua luc dang ghi.
   if (written) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(Date.parse(publishedAt) + 1).toISOString()]);
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
-  return {written, skip, merge, curBy, hidden};
+  return {written, skip, merge, curBy, hidden, thuTu};
 }
 // 11/12 M1 (Chủ tịch duyệt bảng jayt_kv, TĐH tạo): mỗi lượt ghi deals:<sàn> = toàn bộ deal còn sống của sàn, để Worker đọc theo sàn (nới gốc trần 800 dòng / cắt gói lite).
 // Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
@@ -245,7 +255,7 @@ async function main() {
   try { const ss = ganSoSan(guarded.rows); guarded.rows = ss.rows; soSan = {gan: ss.gan, soNhom: ss.soNhom}; } catch (e) { console.error('so-san skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
-  const {written, skip, merge, curBy, hidden} = await publishRows(query, heat.rows, publishedAt);
+  const {written, skip, merge, curBy, hidden, thuTu} = await publishRows(query, heat.rows, publishedAt);
   let kv = {};
   try { kv = await publishKvDeals(query, heat.rows, publishedAt, skip); } catch (e) { kv = {error: String(e?.message || e).slice(0, 160)}; }
   console.log('KV_DEALS ' + JSON.stringify(kv));
@@ -257,7 +267,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, thu_tu_ke: thuTu, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });

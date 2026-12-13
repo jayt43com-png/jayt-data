@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {canBangKe, ghiThuTu, xepKe} from '../lib/thu-tu-ke.mjs';
 import {refreshKvDeals} from '../scripts/kv-deals-refresh.mjs';
+import {publishRows} from '../scripts/publish-live-deals-multi.mjs';
 
 const NOW = Date.parse('2026-12-13T10:00:00Z'), gioTruoc = (h) => new Date(NOW - h * 3600e3).toISOString();
 function bang(nhom) {
@@ -56,4 +57,13 @@ test('qua refreshKvDeals: Lazada len ke; UPDATE hong thi ket qua mang loi, khoa 
   const c = dung(), q = async (sql, ts) => { if (/^UPDATE live_deals_multi SET rowid/.test(sql)) throw Error('UNIQUE constraint failed'); return c.query(sql, ts); };
   const l = await refreshKvDeals(q, {now: NOW});
   assert.match(l.thu_tu_ke.loi, /UNIQUE/); assert.equal(l.kv.lazada.status, 'WRITTEN');
+});
+// 13/12: vòng ghi lại CellphoneS/Tiki/Lazada (rowid mới, xuống cuối) rồi đổi mốc; kệ phải cân xong TRƯỚC lúc đổi mốc.
+test('publishRows: vong ghi de xong thi ke da can truoc khi doi moc phien ban', async () => {
+  const b = bang([['CellphoneS', 187], ['Tiki', 200], ['Lazada', 308], ['Shopee', 634], ['TikTok', 276]]), iso = new Date(NOW).toISOString();
+  const moi = [['CellphoneS', 187], ['Tiki', 200], ['Lazada', 308]].flatMap(([p, n]) => [...Array(n)].map((_, i) => ({id: p + ':1:' + i, platform: p, observed_at: iso, payload: JSON.stringify({discountRate: i % 60})})));
+  let luc; const q = async (sql, ts) => { if (/^UPDATE live_deals_multi SET published_at/.test(sql)) luc = b.ke(); return b.query(sql, ts); };
+  await publishRows(q, moi, iso);
+  for (const p of ['CellphoneS', 'Tiki', 'Lazada', 'Shopee', 'TikTok']) assert.ok(luc[p] >= 100, p + ' ' + luc[p]);
+  assert.equal(b.doc().length, 187 + 200 + 308 + 634 + 276);
 });
