@@ -52,6 +52,12 @@ async function readSnapshotAgeHours(env, now) {
  } catch { return null; }
 }
 
+// 13/12 M2 (TĐH): lượt bị từ chối vẫn kết thúc xanh, nên bản tóm tắt phải nói rõ khách vẫn xem gói cũ.
+export function cauKhongGhi(d) {
+ if (!d || d.run_live) return null;
+ const ly = {DAILY_BUDGET: 'hết ngân sách', HOURLY_ALLOWANCE: 'vượt phần đọc theo giờ', ROWS_UNKNOWN: 'không đọc được số dòng D1', KILL_SWITCH_OFF: 'công tắc đang tắt'}[d.reason] || d.reason;
+ return `KHÔNG GHI GÓI: ${ly} (D1 hôm nay ${d.rows_today ?? '?'}/${d.budget ?? '?'} dòng${Number.isFinite(d.snapshot_age_h) ? ', gói khách thấy đã ' + d.snapshot_age_h.toFixed(1) + ' giờ' : ''})`;
+}
 export async function runGuard({env = process.env, fetchImpl = fetch, now = new Date(), write = text => process.stdout.write(text + '\n')} = {}) {
  const budget = Number(env.D1_DAILY_BUDGET) > 0 ? Number(env.D1_DAILY_BUDGET) : DEFAULTS.budget;
  const estimate = Number(env.D1_RUN_ESTIMATE) > 0 ? Number(env.D1_RUN_ESTIMATE) : DEFAULTS.estimate;
@@ -61,6 +67,8 @@ export async function runGuard({env = process.env, fetchImpl = fetch, now = new 
  const snapshotAgeHours = staleHours && Number.isFinite(rowsToday) ? await readSnapshotAgeHours(env, now) : null;
  const decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours(), snapshotAgeHours, staleHours}), rows_today: rowsToday, budget, estimate, snapshot_age_h: snapshotAgeHours};
  write('D1_BUDGET_GUARD ' + JSON.stringify(decision));
+ const bao = cauKhongGhi(decision);
+ if (bao) { write('::warning::' + bao); if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, '## ' + bao + '\n'); }
  if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `run_live=${decision.run_live}\nreason=${decision.reason}\n`);
  return decision;
 }
