@@ -41,8 +41,13 @@ test('quan chuoi co uu dai chua co gia nhan gia Foody da kiem', async () => {
  assert.equal(gia.length, 1);
  const s = snap(); ganKe(s, now, {giaChuoi: gia});
  const hl = s.shelves[0].items.find(i => i.title === 'Highlands Coffee');
- assert.equal(hl.price_range.min_vnd, 9000);
+ // 13/12: khoảng 'Giá' Foody là giá cả quán; Highlands dùng giá đồ uống chính hãng 29.000–59.000đ
+ assert.deepEqual([hl.price_range.min_vnd, hl.price_range.max_vnd, hl.gia_tu], [29000, 59000, 'chinh_hang']);
  assert.equal(s.shelves[0].items.find(i => i.title === 'Trình cà phê').price_range, undefined);
+ // món đã kẹt 9.000đ từ vòng trước được tính lại
+ hl.price_range = {min_vnd: 9000, max_vnd: 65000, unit: 'cup', source_url: 'https://foody.vn/hl'}; hl.gia_tu = 'cafe_28';
+ ganKe(s, now, {giaChuoi: gia});
+ assert.equal(s.shelves[0].items.find(i => i.title === 'Highlands Coffee').price_range.min_vnd, 29000);
 });
 
 test('chay lai khong nhan doi, tra 0 khi khong doi', () => {
