@@ -21,7 +21,15 @@ concurrency:
 permissions:
   contents: write # 13/12: chi de luu anh mon tach nen len nhanh anh-mon
 jobs:
+  # 13/12 M2 (TDH duyet c): ngay da doc D1 >= 4,3 trieu dong thi bo luot, o lon trang chu giu bo da chon; 00:00Z tu chay lai.
+  ngan-sach:
+    uses: ./.github/workflows/cong-d1-phu.yml
+    with:
+      tran: '4300000'
+    secrets: inherit
   chon:
+    needs: ngan-sach
+    if: ${{ !cancelled() && needs.ngan-sach.outputs.chay != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 14
     env:
