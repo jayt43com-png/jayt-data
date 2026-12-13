@@ -18,7 +18,25 @@ test('nhieu chu hoac it chu ma toan chu quang cao la bang ron; sach thi bo qua c
 });
 test('doc tsv: chi tinh chu do tin >= 60, co chu cai', () => {
   const h = 'level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext';
-  assert.deepEqual(docTsv([h, '5\t1\t1\t1\t1\t1\t0\t0\t1\t1\t91\tFREESHIP', '5\t1\t1\t1\t1\t2\t0\t0\t1\t1\t30\tSALE', '5\t1\t1\t1\t1\t3\t0\t0\t1\t1\t95\t--', '4\t1\t1\t1\t1\t0\t0\t0\t1\t1\t-1\t'].join('\n')), {words: 1, text: 'FREESHIP'});
+  assert.deepEqual(docTsv([h, '1\t1\t0\t0\t0\t0\t0\t0\t100\t50\t-1\t', '5\t1\t1\t1\t1\t1\t0\t0\t20\t10\t91\tFREESHIP', '5\t1\t1\t1\t1\t2\t0\t0\t1\t1\t30\tSALE', '5\t1\t1\t1\t1\t3\t0\t0\t1\t1\t95\t--', '4\t1\t1\t1\t1\t0\t0\t0\t1\t1\t-1\t'].join('\n')), {words: 1, text: 'FREESHIP', dt: 0.04, cao: 0.2});
+});
+// 13/12 TĐH: số chữ, diện tích chữ lấy từ lượt đo thật run 49050520916 (eng, 640px). Ảnh dùng nền trắng để màu mép không quyết định.
+test('duong: lau kinh chu doc, cap 20W bang chu, dau goi chu phu anh, bia sach co MEGA SALE', () => {
+  assert.equal(laBangRon(sach, {words: 3, text: 'aa ro im', dt: 0.009, xoay: {goc: -90, words: 7, dt: 0.038, text: 'BAM CHAT VAO KINH LAU SACH SE'}}), 'chu-doc');
+  assert.equal(laBangRon(sach, {words: 4, text: 'hoco For Apple Original', dt: 0.023}), 'chu-quang-cao');
+  assert.equal(laBangRon(sach, {words: 9, text: 'RY DAU GOl DAU HOA THORAKAO Nudi', dt: 0.047}), 'chu-phu-anh');
+  assert.equal(laBangRon(sach, {words: 9, text: '12 12 MEGA SALE VOUCHER 20K TIENG ANH', dt: 0.05}, {sach: true}), 'chu-quang-cao');
+});
+test('am: anh san pham nen trang sach, bia sach that khong gan co', () => {
+  assert.equal(laBangRon(sach, {words: 0, text: '', dt: 0}), null);
+  assert.equal(laBangRon(sach, {words: 11, text: 'Nuol phit ewe cho be ach ing One Big phi Bie', dt: 0.018}), null);
+  assert.equal(laBangRon(sach, {words: 9, text: 'im a aa BS Thi Theo con da san', dt: 0.025}), null);
+  assert.equal(laBangRon(sach, {words: 30, text: 'Semantic Error Loi Logic Tap 2'}, {sach: true}), null);
+});
+test('bien: logo hang nho khong gan co', () => {
+  assert.equal(laBangRon(sach, {words: 2, text: 'MENG aS', dt: 0.025}), null);
+  assert.equal(laBangRon(sach, {words: 3, text: 'HANG GIA GOC', dt: 0.004}), null);
+  assert.equal(laBangRon(sach, {words: 3, text: 'hoco Official', dt: 0.006}), null);
 });
 test('gan nhan theo bam anh, khong bo mon, khong go nhan cu', () => {
   const it = [{image: 'https://a/1.jpg'}, {image: 'https://a/2.jpg', imageKind: 'banner'}, {image: 'https://a/3.jpg'}];

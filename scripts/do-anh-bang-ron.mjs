@@ -23,26 +23,21 @@ export async function docAnh(url, {sach = false, fetchImpl = fetch, ocr = true, 
     const f = join(dir, 'a'); await writeFile(f, Buffer.from(await r.arrayBuffer()));
     const data = await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '256x256!', '-depth', '8', 'rgba:-']);
     let doc = null;
-    if (ocr && !sach) {
+    if (ocr) {
       const doc1 = async (goc) => { const png = join(dir, 'b' + goc + '.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', OCR_PX + 'x' + OCR_PX + (OCR_PX > 640 ? '' : '>'), ...(goc ? ['-rotate', String(goc)] : []), png]); return docTsv(await chay1('tesseract', [png, 'stdout', '-l', OCR_LANG, '--oem', '1', '--psm', '11', 'tsv'], false), {tin: OCR_TIN}); };
       doc = await doc1(0);
-      if (xoay) for (const goc of [90, -90]) { const d = await doc1(goc); if (d.words > (doc.xoay?.words || 0)) doc.xoay = {...d, goc}; }
+      // Chữ dọc (thường đọc từ dưới lên): chỉ xoay -90 khi chữ thẳng < 4, đỡ tốn thời gian ở ảnh đã đủ chữ.
+      if (xoay && !sach && doc.words < 4) { const d = await doc1(-90); if (d.words > doc.words) doc.xoay = {...d, goc: -90}; }
     }
     return {raster: {width: 256, height: 256, data}, ocr: doc};
   } finally { await rm(dir, {recursive: true, force: true}); }
 }
 
+// v = phiên bản quy tắc. Bản 1 (13/12 sáng) bỏ sót chữ dọc, bảng chữ nhỏ, bìa sách có băng rôn: ảnh v1 chưa gắn cờ được đo lại.
+export const PHIEN_BAN_DO = 2;
 export async function doMot(url, sach, {fetchImpl = fetch, ocr = true} = {}) {
-  const r = await fetchImpl(url.replace('/enlarge:1/', '/enlarge:0/'), {signal: AbortSignal.timeout(15000)});
-  if (!r.ok) throw Error('HTTP_' + r.status);
-  const dir = await mkdtemp(join(tmpdir(), 'bang-ron-'));
-  try {
-    const f = join(dir, 'a'); await writeFile(f, Buffer.from(await r.arrayBuffer()));
-    const data = await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '256x256!', '-depth', '8', 'rgba:-']);
-    let doc = null;
-    if (ocr && !sach) { const png = join(dir, 'b.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '640x640>', png]); doc = docTsv(await chay1('tesseract', [png, 'stdout', '-l', 'eng', '--oem', '1', '--psm', '11', 'tsv'], false)); }
-    return {b: laBangRon({width: 256, height: 256, data}, doc, {sach}), w: doc?.words ?? null};
-  } finally { await rm(dir, {recursive: true, force: true}); }
+  const d = await docAnh(url, {sach, fetchImpl, ocr});
+  return {b: laBangRon(d.raster, d.ocr, {sach}), w: d.ocr?.words ?? null, v: PHIEN_BAN_DO};
 }
 
 export async function chay(query, {dry = false, tep = null, toiDa = 400, song = 4, giay = 240, now = Date.now(), fetchImpl, ocr = true} = {}) {
@@ -53,7 +48,7 @@ export async function chay(query, {dry = false, tep = null, toiDa = 400, song = 
   if (!mon.length) return {ok: false, ly_do: 'KHONG_CO_DEALS'};
   let kho = {}; if (tep) try { kho = JSON.parse(await readFile(tep, 'utf8')); } catch {}
   const anh = new Map(); for (const x of mon) if (CDN.test(String(x.image || '')) && !anh.has(x.image)) anh.set(x.image, laSach(x));
-  const batDau = Date.now(), viec = [...anh].filter(([u]) => !kho[bamAnh(u)]).slice(0, toiDa); let moi = 0, loi = 0;
+  const batDau = Date.now(), viec = [...anh].filter(([u]) => { const d = kho[bamAnh(u)]; return !d || (d.v !== PHIEN_BAN_DO && !d.b); }).slice(0, toiDa); let moi = 0, loi = 0;
   await Promise.all(Array.from({length: song}, async () => { for (let v; Date.now() - batDau < giay * 1000 && (v = viec.shift());) try { kho[bamAnh(v[0])] = await doMot(v[0], v[1], {fetchImpl, ocr}); moi++; } catch { loi++; } }));
   const con = Object.fromEntries([...anh.keys()].map((u) => [bamAnh(u), kho[bamAnh(u)]]).filter(([, d]) => d));
   if (tep) { await mkdir(dirname(tep), {recursive: true}); await writeFile(tep, JSON.stringify(con)); }
