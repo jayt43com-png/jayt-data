@@ -6,8 +6,11 @@ import {readRowsToday} from './d1-budget-guard.mjs';
 // Job phụ (đo, quét, không ghi dữ liệu cho khách) nghỉ khi cả tài khoản đã đọc >= 4,5 triệu dòng trong ngày UTC, để phần còn lại cho khách.
 // Không đọc được số: vẫn chạy kèm cảnh báo, để một lần API thống kê lỗi không làm tắt hết bộ dò.
 export const TRAN_JOB_PHU = 4500000;
-// Ngưỡng riêng (D1_TRAN_PHU) chỉ được thấp hơn mức chung; giá trị sai hoặc cao hơn thì dùng mức chung.
-export const docTran = v => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < TRAN_JOB_PHU ? n : TRAN_JOB_PHU; };
+// 13/12 TĐH: dự báo 5,2–5,5 triệu nên mức chung hạ còn 4,0 triệu chỉ trong ngày UTC ghi ở đây; 00:00Z ngày sau tự về 4,5 triệu, không ai phải nhớ bật lại.
+export const HA_TAM = {'2026-12-13': 4000000};
+export const tranChung = (now = new Date()) => HA_TAM[new Date(now).toISOString().slice(0, 10)] ?? TRAN_JOB_PHU;
+// Ngưỡng riêng (D1_TRAN_PHU) phải dưới 4,5 triệu; giá trị sai hoặc cao hơn thì dùng mức chung của ngày.
+export const docTran = (v, now = new Date()) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < TRAN_JOB_PHU ? n : tranChung(now); };
 
 export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
  if (!Number.isFinite(rows) || rows < 0) return {chay: true, rows: null, tran, cau: '::warning::cong D1 job phu: khong doc duoc so dong D1 hom nay, van chay'};
@@ -17,7 +20,7 @@ export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
 
 export async function chayCong({env = process.env, fetchImpl = fetch, now = new Date(), write = text => console.log(text)} = {}) {
  const rows = await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now});
- const d = quyetDinh(rows === null ? NaN : rows, docTran(env.D1_TRAN_PHU));
+ const d = quyetDinh(rows === null ? NaN : rows, docTran(env.D1_TRAN_PHU, now));
  write('CONG_D1_PHU ' + JSON.stringify({chay: d.chay, rows_today: d.rows, tran: d.tran}));
  write(d.cau);
  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, d.cau.replace(/^::\w+::/, '') + '\n');
