@@ -105,3 +105,25 @@ test('Foody scores are removed from dnQuan and both shop shelves, old items incl
  assert.match(s, /Bàn rộng, giữ xe miễn phí/); assert.match(s, /"JAYT"/); assert.match(s, /foody\.vn\/da-nang\/a/);
  const it = {id: 'z', title: 'Z'}; assert.equal(boDiemFoody(it), it, 'item without Foody score is untouched');
 });
+
+// 13/12 TĐH P0 (vòng 49064731977 "quan co gia 31 < 32"): Highlands giữ chỗ ở mỗi kệ dù vòng chạy giờ nào
+test('chonQuanOsm: ban ngày nhiều quán mở hơn 24, chuỗi giá chính hãng vẫn giữ một chỗ mỗi kệ; đêm đóng cửa cũng giữ', async () => {
+ const {chonQuanOsm} = await import('../lib/dn-ke-hop-tui.mjs');
+ const mo = (id, name, open, cat = 'food') => ({id, name, cat, hours: open ? {closesAt: '2026-12-13T16:00:00Z'} : {}});
+ const ds = [];
+ for (let i = 0; i < 40; i++) ds.push(mo('osm-node-1' + String(i).padStart(3, '0'), 'Quán ' + i, true));
+ for (let i = 0; i < 30; i++) ds.push(mo('osm-node-2' + String(i).padStart(3, '0'), 'Cà phê ' + i, true, 'cafe'));
+ ds.push(mo('osm-node-5301723622', 'Highlands Coffee', true), mo('osm-node-9000', 'Highlands Coffee', true), mo('osm-node-12165826954', 'Highlands Coffee', true, 'cafe'));
+ const ke = v => v.cat === 'cafe' ? 'danang-coffee' : 'danang-places';
+ for (const open of [true, false]) {
+  const r = chonQuanOsm(ds.map(v => /Highlands/.test(v.name) ? {...v, hours: open ? v.hours : {}} : v), ke);
+  for (const k of ['danang-places', 'danang-coffee']) {
+   assert.equal(r[k].length, 24);
+   assert.equal(r[k].filter(v => /Highlands/.test(v.name)).length, 1, k + ' mở=' + open);
+   assert.equal(new Set(r[k].map(v => v.id)).size, 24);
+  }
+ }
+ // không có chuỗi: như cũ, đang mở trước rồi theo mã
+ const r = chonQuanOsm([mo('b', 'B', false), mo('c', 'C', true), mo('a', 'A', true)], ke, 2);
+ assert.deepEqual(r['danang-places'].map(v => v.id), ['a', 'c']);
+});
