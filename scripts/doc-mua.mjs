@@ -46,9 +46,16 @@ export async function docMua(page, origin) {
   await loc.click(); await page.locator('[data-jt-mua-plat]:visible').first().waitFor({timeout: 10000}).catch(() => {});
   const nhan = docNut((await page.evaluate(trongTrang)).nut), bam = [];
   for (const s of SAN.filter(k => k in nhan)) {
-    const n = page.locator('[data-jt-mua-plat="' + s.toLowerCase() + '"]:visible').first();
-    if (!await n.count()) { await loc.click().catch(() => {}); await page.waitForTimeout(700); }
+    // 13/12 (7bb9b59d): hộp Lọc có nút "Xem N món" (data-jt-mua-xem) mới áp lọc, và nút sàn có bản sao nằm dưới lớp phủ.
+    // Ưu tiên nút trong hộp; chọn lại từ đầu (Xóa lọc) rồi bấm Xem nếu có. Giao diện lọc tức thì vẫn chạy như cũ.
+    const chon = '[data-jt-mua-plat="' + s.toLowerCase() + '"]:visible';
+    if (!await page.locator('[data-jt-mua-tam] ' + chon).count() && !await page.locator(chon).count()) { await loc.click().catch(() => {}); await page.waitForTimeout(700); }
+    const trong = page.locator('[data-jt-mua-tam] ' + chon), n = (await trong.count()) ? trong.first() : page.locator(chon).first();
+    const xoa = page.locator('[data-jt-mua-tam] [data-jt-mua-reset]:visible').first();
+    if (await xoa.count()) { await xoa.click({timeout: 5000}).catch(() => {}); await page.waitForTimeout(300); }
     await n.click({timeout: 10000}).catch(() => {});
+    const xem = page.locator('[data-jt-mua-xem]:visible').first();
+    if (await xem.count()) { await page.waitForTimeout(300); await xem.click({timeout: 5000}).catch(() => {}); }
     let y; for (let i = 0; i < 20; i++) { await page.waitForTimeout(300); y = await page.evaluate(trongTrang); if (tieuDeDau(y).tong === nhan[s] && Object.keys(y.the).every(k => sanChuan(k) === s)) break; }
     bam.push({san: s, nhan: nhan[s], tieuDe: tieuDeDau(y).tong, the: y.the});
   }
