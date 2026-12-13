@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chonMon, hetMua, SHOP_DUYET, chonDeuShop, KHOANG} from '../scripts/shopee-shop-ma-deals.mjs';
+import {chonMon, hetMua, SHOP_DUYET, chonDeuShop, KHOANG, ghiKhoaGo} from '../scripts/shopee-shop-ma-deals.mjs';
 
 const now = Date.parse('2026-12-12T03:00:00Z');
 const row = (o = {}) => ({shop_id: '199282415', product_id: '322_1234567', name: 'Bao Lì Xì Tết 2027 cao cấp hình Ông Thần Tài', price: 40000, discount: 45,
@@ -47,4 +47,15 @@ test('M1 khoảng 15-29%: shop ngoài nhóm giảm sâu được vào, ghi đún
   const r = chonDeuShop(ds, now, vua);
   assert.equal(r.length, 8); assert.match(r[0].name, /Balo laptop/); assert.equal(r[0].discountRate, 16); assert.ok(r.every(d => d.discountRate >= 15));
   assert.equal(chonDeuShop(ds, now, sau).length, 0, 'khoảng giảm sâu không hạ cổng');
+});
+test('mỗi món ghi vào bảng deal có khóa go: trong resolver_links; thiếu link mua thì không ghi; không dọn khóa', async () => {
+  const goi = [], query = async (sql, p) => { goi.push([sql, p]); return {results: []}; };
+  const n = await ghiKhoaGo(query, [
+    {id: 'a', platform: 'Shopee', name: 'A', goPath: '/go/snapshot-a1', route: {aff_link: 'https://vd.test/a', destination_url: 'https://shopee.vn/a'}},
+    {id: 'b', platform: 'Shopee', name: 'B', goPath: '/go/snapshot-b1'}], '2026-12-13T10:00:00.000Z');
+  assert.equal(n, 1);
+  assert.equal(goi.length, 1);
+  assert.match(goi[0][0], /INSERT INTO resolver_links/);
+  assert.equal(goi[0][1][0], 'go:/go/snapshot-a1');
+  assert.equal(goi[0][1][1], '2026-12-20T10:00:00.000Z');
 });

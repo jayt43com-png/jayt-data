@@ -10,6 +10,7 @@ import {rawGet, readToken, ORIGIN} from './deal-feed-job.mjs';
 import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 import {toDeal, merge, SITES} from '../src/gom-deal.js';
+import {publishGoAliases} from './publish-live-deals-multi.mjs';
 
 // TĐH 12/12: chỉ Lá Tre (đồ Tết/quà rẻ). Vũ Gia (remote "thay thế tương thích") bị loại.
 export const SHOP_DUYET = {'199282415': 'Lá Tre Shop 2018'};
@@ -109,6 +110,7 @@ async function main() {
     await query('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload',
       part.flatMap(d => [d.id, 'Shopee', iso, JSON.stringify(d), iso]));
   }
+  if (!thu) await ghiKhoaGo(query, out, iso);
   // Hết mùa thì rút (luật 19i).
   const rut = thu ? 0 : (await query(`DELETE FROM live_deals_multi WHERE platform = 'Shopee' AND payload LIKE '%"nguon_phu":"${NGUON}"%' AND json_extract(payload, '$.het_mua') < ?`, [iso])).meta?.changes ?? 0;
   const next = phuDu ? {khoang: 0, page: 1, vong: cur.vong + 1, mon_vong: 0, vong_truoc: {xong: iso, mon: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length}} : {...cur, khoang: k, page, mon_vong: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length};
@@ -122,4 +124,7 @@ async function main() {
   // Luật 3: đọc 0 trang là lỗi. 429 giữa vòng không phải lỗi (lượt sau đọc tiếp) trừ khi không đọc được trang nào.
   if (pages === 0) process.exit(1);
 }
+// 13/12 M2 (M6 đo): món ghi vào live_deals_multi phải có khóa 'go:<goPath>' trong resolver_links, nếu không /go phải dò cả bảng.
+// Không dọn khóa hết hạn ở đây (don: false), vòng mây đã dọn.
+export const ghiKhoaGo = (query, mon, iso) => publishGoAliases(query, mon.map(d => ({payload: JSON.stringify(d)})), iso, {don: false});
 if (process.argv[1]?.endsWith('shopee-shop-ma-deals.mjs')) main().catch(e => { console.error('SHOP_MA_DEALS_FAIL', String(e?.message || e).slice(0, 160)); process.exit(1); });
