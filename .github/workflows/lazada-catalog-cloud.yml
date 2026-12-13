@@ -3,7 +3,8 @@ name: Lazada public catalog cloud
 on:
   # Bật schedule sau khi đo độ phủ và tần suất chặn của Lazada.
   schedule:
-    - cron: '41 */2 * * *'  # 10/12 M1: 12 luot/ngay (truoc 6; cong don 24 gio chi ~205 mon, dich >= 300), moi luot 9 truy van x 2 trang
+    # 13/12 M1: goi moi gio, buoc 'Can quet' bo qua khi ban doc gan nhat chua qua 100 phut; luot bi Lazada treo thi gio sau thu lai.
+    - cron: '41 * * * *'  # 10/12 M1: 12 luot/ngay (truoc 6; cong don 24 gio chi ~205 mon, dich >= 300), moi luot 9 truy van x 2 trang
   workflow_dispatch:
     inputs:
       min_pct:
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: lazada-catalog-cloud
@@ -30,15 +32,24 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Can quet
+        id: nhip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EP_QUET: ${{ github.event_name == 'workflow_dispatch' && '1' || '0' }}
+        run: node scripts/lazada-can-quet.mjs
       - name: Install Playwright Chromium
+        if: steps.nhip.outputs.can == 'true'
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
       - name: Run offline contract tests
-        run: node --test tests/lazada-catalog-cloud.test.mjs
+        run: node --test tests/lazada-catalog-cloud.test.mjs tests/lazada-tuoi.test.mjs
       - name: Harvest public Lazada listings
+        if: steps.nhip.outputs.can == 'true'
         run: node scripts/lazada-catalog-cloud.mjs --min-pct "$MIN_PCT" --queries 9 --max-runtime-ms 600000
       - name: Commit inbox result with push retry
+        if: steps.nhip.outputs.can == 'true'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"

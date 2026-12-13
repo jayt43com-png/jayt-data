@@ -14,7 +14,7 @@ import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
 import {DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
-export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300;
+export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300, LAZADA_TUOI_MS = 5 * 3600000; // kệ khách chỉ lấy món <= 6 giờ
 const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
 const LAZADA_IMG = /^https:\/\/(?:[a-z0-9-]+\.)*(?:slatic\.net|lazcdn\.com|alicdn\.com|lazada\.vn)\//;
 const BAN = /thực phẩm chức năng|viên uống|thuốc|giảm cân|sinh lý|kích dục|bao cao su|người lớn|18\+|rượu|vape|cá cược|bảo hiểm|(?:^|\s)(?:cũ|test|demo|trưng bày)(?:\s|$)/iu;
@@ -86,10 +86,13 @@ export async function docTiktok({token, keHoach, pauseMs = 1300, toiDaGoi = Infi
 export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, tuoiMs = MAX_AGE_MS}) {
  const dong = [], so = {doc: deals.length, lamMoi: 0, them: 0, giaDoi: 0, daMoiHon: 0, dangAn: 0};
  // Đếm món còn tươi sau lượt này (đang tươi, hoặc vừa đọc lại). Món cũ không tìm lại được thì vẫn bày tới 24 giờ, nhưng có món mới bù vào.
- const docLai = new Set(deals.flatMap(d => d.ids));
+ // 13/12 M1 (TĐH: Lazada sắp về 0): chỉ món ĐỌC LẠI trong tuoiMs mới tính là còn tươi. Trước đây catalog cộng dồn 24 giờ cũng được tính,
+ // nên kệ "đủ 300" bằng món cũ và món vừa đọc không vào được (lượt 06:50Z: đọc 85 món, chỉ ghi 25).
+ const vuaDoc = d => now - Date.parse(d.docLuc) <= tuoiMs;
+ const docLai = new Set(deals.filter(vuaDoc).flatMap(d => d.ids));
  const conSong = [...olds].filter(([id, o]) => { const t = now - Date.parse(o.observed_at); return !o.d?.hiddenReason && (t <= tuoiMs || (t <= MAX_AGE_MS && docLai.has(id))); }).length;
  let room = Math.max(0, target - conSong); const shops = new Map();
- for (const d of [...deals].sort((a, b) => (b.discountRate || 0) - (a.discountRate || 0) || (b.ban || 0) - (a.ban || 0))) {
+ for (const d of [...deals].sort((a, b) => vuaDoc(b) - vuaDoc(a) || (b.discountRate || 0) - (a.discountRate || 0) || (b.ban || 0) - (a.ban || 0))) {
   const hit = d.ids.map(i => olds.get(i)).find(Boolean), old = hit?.d, song = hit && now - Date.parse(hit.observed_at) <= MAX_AGE_MS;
   if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < HIDE_MS) { so.dangAn++; continue; }
   if (song && Date.parse(hit.observed_at) >= Date.parse(d.docLuc)) { so.daMoiHon++; continue; }
@@ -117,7 +120,7 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
 
 export async function chay({query, lazada, tiktok, now = Date.now(), write = true}) {
  const out = {};
- for (const [platform, deals, target, tuoiMs] of [['Lazada', lazada, LAZADA_TARGET, MAX_AGE_MS], ['TikTok', tiktok, TIKTOK_TARGET, 3 * 3600000]]) {
+ for (const [platform, deals, target, tuoiMs] of [['Lazada', lazada, LAZADA_TARGET, LAZADA_TUOI_MS], ['TikTok', tiktok, TIKTOK_TARGET, 3 * 3600000]]) {
   if (!deals) continue; // lượt này không chạy sàn đó
   const cu = (await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = ?', [platform])).results || [];
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
