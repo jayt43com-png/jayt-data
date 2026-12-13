@@ -127,3 +127,14 @@ test('chonQuanOsm: ban ngày nhiều quán mở hơn 24, chuỗi giá chính hã
  const r = chonQuanOsm([mo('b', 'B', false), mo('c', 'C', true), mo('a', 'A', true)], ke, 2);
  assert.deepEqual(r['danang-places'].map(v => v.id), ['a', 'c']);
 });
+
+test('ganKe: ảnh chuỗi cùng ảnh gốc dùng tệp đã soát trong sổ (đang có trên web); ảnh nguồn khác giữ nguyên', () => {
+ const now = Date.parse('2026-12-13T10:00:00Z'), goc = 'https://commons.wikimedia.org/wiki/File:Highlands_Coffee_storefront_DN.JPG';
+ const quan = (id, src) => ({id, name_vi: 'Highlands Coffee', image: '/img/19ff3f323b.webp', media: {src: '/img/19ff3f323b.webp', width: 480}, photo_credit: {source_url: src}});
+ const snap = {shelves: [{id: 'danang-places', items: [quan('a', goc), quan('b', 'https://khac.vn/anh')]}],
+  dnUuDaiChuoi: {items: [{id: 'vp:highlands:x', chain: 'highlands', name: 'Highlands Coffee', val: 'Mua 1 tặng 1', line: 'Mua 1 tặng 1', badge: 'Mua 1 tặng 1', han: '2026-12-30', go: '/go/brand-highlands-zalo', anh: '/img/1d4e23ae9a.webp', nguon_anh: goc}]}};
+ ganKe(snap, now);
+ const [a, b] = ['a', 'b'].map(id => snap.shelves[0].items.find(x => x.id === id));
+ assert.equal(a.venue_promos?.length, 1); assert.equal(a.image, '/img/1d4e23ae9a.webp'); assert.equal(a.media.src, '/img/1d4e23ae9a.webp'); assert.equal(a.media.width, 480);
+ assert.equal(b.image, '/img/19ff3f323b.webp');
+});

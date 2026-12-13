@@ -120,3 +120,17 @@ describe('ảnh sự kiện dựng mỗi vòng mây', () => {
   assert.equal(c[1].page_url, anh.link); assert.equal(c[0].page_url, undefined);
  });
 });
+
+it('13/12 thẻ sự kiện: tên bỏ lời dẫn của bài báo, giờ, vé, địa điểm đọc từ bài gốc; bài không ghi thì không có mục đó', async () => {
+ const {extractEventFacts, normalizeVenueEvents} = await import('../lib/venue-events.mjs');
+ assert.deepEqual(extractEventFacts('<p>diễn ra trong khung giờ 14:00 – 21:00.</p><li>Địa điểm: Khách sạn Courtyard, Lối vào khách sạn</li><li>Miễn phí vào cửa</li>'), {address: 'Khách sạn Courtyard', hours: '14:00–21:00', ticket: 'Miễn phí vào cửa'});
+ assert.deepEqual(extractEventFacts('<li>Đại nhạc hội: 19h30–22h00, thứ Bảy, ngày 19/12/2026.</li><li>Địa điểm: Công viên Biển Đông, phường An Hải, thành phố Đà Nẵng.</li><p>Chương trình mở cửa tự do, ngoại trừ các khu vực Zone 1 và VIP.</p><li>Tổng đài: 198 (miễn phí)</li>'), {address: 'Công viên Biển Đông, phường An Hải', hours: '19:30–22:00 ngày 19/12', ticket: 'Vào tự do, Zone và VIP cần vé'});
+ assert.deepEqual(extractEventFacts('<p>Có 8 suất, không thu vé. Địa điểm tổ chức là Rạp Lê Độ, số 46 Trần Phú, phường Hải Châu, thành phố Đà Nẵng.</p><p>Các suất chiếu buổi tối đều dự kiến bắt đầu lúc 19h00.</p>'), {address: 'Rạp Lê Độ, số 46 Trần Phú, phường Hải Châu', hours: 'Suất tối 19:00', ticket: 'Miễn phí vào cửa'});
+ assert.deepEqual(extractEventFacts('<p>Giá vé: từ 200.000 đồng.</p>'), {ticket: 'Vé từ 200.000 đồng'});
+ assert.deepEqual(extractEventFacts('<p>Lễ hội vui. Tổng đài 198 (miễn phí). Địa điểm: Đà Nẵng, Việt Nam</p>'), {});
+ const now = Date.parse('2026-12-13T10:00:00Z'), goc = {starts_at: '2026-12-18', ends_at: '2026-12-19', source_url: 'https://danangfantasticity.com/y-fest/'};
+ const [a] = normalizeVenueEvents([{...goc, title: 'Tất tần tật về Viettel Y-Fest Đà Nẵng 2026', address: 'Công viên Biển Đông', hours: '19:30–22:00', ticket: 'Vào tự do'}], {now}).events;
+ assert.equal(a.title, 'Viettel Y-Fest Đà Nẵng 2026'); assert.equal(a.address, 'Công viên Biển Đông'); assert.equal(a.selection_reason, '19:30–22:00 · Vào tự do');
+ const [b] = normalizeVenueEvents([{...goc, title: 'Lễ hội Đà Nẵng'}], {now}).events;
+ assert.equal('address' in b, false); assert.equal(b.selection_reason, 'Giờ và vé xem ở bài gốc');
+});
