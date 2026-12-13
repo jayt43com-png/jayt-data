@@ -21,7 +21,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ngan-sach:
+    uses: ./.github/workflows/cong-d1-phu.yml
+    secrets: inherit
   khach-thay:
+    needs: ngan-sach
+    if: ${{ !cancelled() && needs.ngan-sach.outputs.chay != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:

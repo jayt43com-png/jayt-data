@@ -1,0 +1,30 @@
+name: M2 Cong ngan sach D1 cho job phu
+# 13/12 M2 (TDH): job phu goi workflow nay truoc. D1 ca tai khoan da doc >= 4,5 trieu dong trong ngay UTC thi chay=false, job phu bo qua, luot van xanh.
+# Dung lai readRowsToday cua d1-budget-guard.mjs; chi goi API thong ke, khong doc D1.
+on:
+  workflow_call:
+    outputs:
+      chay:
+        description: "'false' khi het ngan sach D1 cho job phu"
+        value: ${{ jobs.cong.outputs.chay }}
+permissions:
+  contents: read
+jobs:
+  cong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      chay: ${{ steps.doc.outputs.chay }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Doc so dong D1 hom nay
+        id: doc
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node scripts/cong-d1-phu.mjs

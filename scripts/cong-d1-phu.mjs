@@ -1,0 +1,26 @@
+import {appendFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {readRowsToday} from './d1-budget-guard.mjs';
+
+// 13/12 M2 (TĐH): trần 5 triệu dòng D1/ngày chặn thật (09/12 đọc 7,85 triệu, D1 ngừng từ 10Z tới hết ngày).
+// Job phụ (đo, quét, không ghi dữ liệu cho khách) nghỉ khi cả tài khoản đã đọc >= 4,5 triệu dòng trong ngày UTC, để phần còn lại cho khách.
+// Không đọc được số: vẫn chạy kèm cảnh báo, để một lần API thống kê lỗi không làm tắt hết bộ dò.
+export const TRAN_JOB_PHU = 4500000;
+
+export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
+ if (!Number.isFinite(rows) || rows < 0) return {chay: true, rows: null, tran, cau: '::warning::cong D1 job phu: khong doc duoc so dong D1 hom nay, van chay'};
+ if (rows >= tran) return {chay: false, rows, tran, cau: `::notice::bo qua: ngan sach D1 (hom nay ${rows}/${tran} dong)`};
+ return {chay: true, rows, tran, cau: `chay: D1 hom nay ${rows}/${tran} dong`};
+}
+
+export async function chayCong({env = process.env, fetchImpl = fetch, now = new Date(), write = text => console.log(text)} = {}) {
+ const rows = await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now});
+ const d = quyetDinh(rows === null ? NaN : rows);
+ write('CONG_D1_PHU ' + JSON.stringify({chay: d.chay, rows_today: d.rows, tran: d.tran}));
+ write(d.cau);
+ if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, d.cau.replace(/^::\w+::/, '') + '\n');
+ if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, `chay=${d.chay}\n`);
+ return d;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await chayCong();
