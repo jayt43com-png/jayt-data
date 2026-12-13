@@ -30,9 +30,12 @@ async function moDongMa(doc) {
 }
 const V = path.resolve(__dirname, '..');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : d; };
-const { trichBanGhi, soSanhVoiBanTot, docBanTot, luuBanTot, coDuocCapNhatBanTot } = require('./so-sanh-ban-tot.cjs');
+// 13/12 M3 (TĐH): --chi-anh = chế độ chạy trên mây (GitHub runner): chỉ tải trang chủ + /sach như khách, đo tỉ lệ ảnh THẬT theo khối (luật 5), LCP và byte trước LCP; không gọi /studio-api, không so jayt43.com, không D1, không khóa. Hai tệp phụ dưới chỉ cần ở chế độ đầy đủ.
+const CHI_ANH = process.argv.includes('--chi-anh');
+const canCo = f => { try { return require(f); } catch (e) { if (CHI_ANH) return {}; throw e; } };
+const { trichBanGhi, soSanhVoiBanTot, docBanTot, luuBanTot, coDuocCapNhatBanTot } = canCo('./so-sanh-ban-tot.cjs');
 // 07/12 TĐH: dừng ở máy đếm lượt bấm, không gửi yêu cầu tới nó (mỗi yêu cầu là một lượt bấm ảo của máy trên AccessTrade/sàn).
-const { isTracker, checkDeepLink } = require('./lib/click-kiem.cjs');
+const { isTracker, checkDeepLink } = canCo('./lib/click-kiem.cjs');
 const SAN_GOC = ['shopee.vn', 'lazada.vn', 'tiki.vn', 'ti.ki', 'cellphones.com.vn', 'tiktok.com'];
 const localDir = arg('--local', ''), fixtureFile = arg('--fixture', ''); let base = String(arg('--url', '')).replace(/\/$/, ''); const live = String(arg('--compare', localDir ? '' : 'https://jayt43.com')).replace(/\/$/, ''), sha = arg('--sha', ''), out = arg('--out', path.join(V, 'state', 'khach-thay.json')), bestOut = arg('--best', localDir ? '' : path.join(V, 'state', 'khach-thay-tot.json'));
 let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(V, 'config', 'nguon-hang.json'), 'utf8')); } catch { /* optional, written by the data engineer */ }
@@ -58,8 +61,8 @@ const homeMetrics = () => ({
 const BLOCKS = [['dia-danh', /dia danh|tuan nay o da nang/], ['su-kien', /su kien|le hoi|dang dien ra/], ['rap', /\brap\b|phim|suat chieu/], ['quan', /\bquan\b|ca phe|an uong|do an|cafe|food/], ['deal', /deal|giam gia|khuyen mai|san gia|uu dai/], ['sach', /sach|book/], ['tu', /tu cua toi|da luu|\btu\b/]];
 const foldVi = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 const blockOf = text => { const h = foldVi(text); const hit = BLOCKS.find(([, re]) => re.test(h)); return hit ? hit[0] : 'khac'; };
-// 13/12 M3 (TĐH): khung khách không thấy (display:none ở tổ tiên, khung 0x0, visibility hidden) không đếm; vd html.jt-bm-on ẩn ô chọn (tieu-tiet.css:1719) làm "Cáp Golf" bị tính thiếu ảnh
-const framesInPage = () => [...document.querySelectorAll('.jt-frame')].filter(fr => { const b = fr.getBoundingClientRect(); return fr.getClientRects().length > 0 && b.width >= 1 && b.height >= 1 && getComputedStyle(fr).visibility !== 'hidden'; }).map(fr => {
+// 13/12 M3 (TĐH): khung khách không thấy (display:none ở tổ tiên, khung 0x0, visibility hidden, trong <details> đang đóng hoặc [hidden]) không đếm; vd html.jt-bm-on ẩn ô chọn (tieu-tiet.css:1719) làm "Cáp Golf" bị tính thiếu ảnh
+const framesInPage = () => [...document.querySelectorAll('.jt-frame')].filter(fr => { const hien = e => { const b = e.getBoundingClientRect(); if (!(e.getClientRects().length > 0 && b.width >= 1 && b.height >= 1 && getComputedStyle(e).visibility !== 'hidden')) return false; const d = e.closest('details:not([open])'); if (d && !e.closest('summary')) return false; if (e.closest('[hidden]')) return false; return typeof e.checkVisibility === 'function' ? e.checkVisibility({visibilityProperty: true}) : true; }; return hien(fr); }).map(fr => {
   const sec = fr.closest('section') || fr.closest('[data-block],[id]') || document.body, head = sec.querySelector('h2,h3,[role=heading]'), img = fr.querySelector('img');
   const r = img ? img.getBoundingClientRect() : {width: 0, height: 0}, src = img ? (img.currentSrc || img.src || '') : '';
   const real = !!img && img.complete && img.naturalWidth > 0 && r.width >= 40 && r.height >= 40 && !/^data:image\/svg|\.svg(\?|$)/i.test(src);
@@ -68,7 +71,7 @@ const framesInPage = () => [...document.querySelectorAll('.jt-frame')].filter(fr
   return {heading: (head ? head.textContent : (sec.getAttribute('aria-label') || sec.id || '')).replace(/\s+/g, ' ').trim().slice(0, 70), real, label, kind, src: src.slice(-60)};
 });
 const sachImgs = () => { const v = document.querySelector('#jt-view-sach'); if (!v) return [{heading: 'sach (/sach)', real: false, label: '(khong thay #jt-view-sach)', kind: '', src: '', sach: true}];
-  const out = [...v.querySelectorAll('img')].filter(i => { const b = i.getBoundingClientRect(); return i.getClientRects().length > 0 && b.width >= 40 && b.height >= 40 && getComputedStyle(i).visibility !== 'hidden'; }).map(i => { const src = i.currentSrc || i.src || '';
+  const out = [...v.querySelectorAll('img')].filter(i => { const b = i.getBoundingClientRect(); if (!(i.getClientRects().length > 0 && b.width >= 40 && b.height >= 40 && getComputedStyle(i).visibility !== 'hidden')) return false; if (i.closest('details:not([open])') && !i.closest('summary')) return false; if (i.closest('[hidden]')) return false; return typeof i.checkVisibility === 'function' ? i.checkVisibility({visibilityProperty: true}) : true; }).map(i => { const src = i.currentSrc || i.src || '';
     return {heading: 'sach (/sach)', real: i.complete && i.naturalWidth > 0 && !/^data:image\/svg|\.svg(\?|$)/i.test(src), label: (i.alt || '').replace(/\s+/g, ' ').trim().slice(0, 50), kind: '', src: src.slice(-60), sach: true}; });
   return out.length ? out : [{heading: 'sach (/sach)', real: false, label: '(#jt-view-sach khong co anh dang hien)', kind: '', src: '', sach: true}]; };
 async function collectFrames(page) {
@@ -91,7 +94,33 @@ function photoByBlock(frames, ledger) {
   for (const [b, o] of Object.entries(out)) { o.ratio = o.frames ? Math.round(1000 * o.real / o.frames) / 1000 : null; const why = ledger && ledger.blocks && ledger.blocks[b] && String(ledger.blocks[b].reason || '').trim(); o.reason = why || null; o.ok = o.ratio === 1 || !!why; }
   return out;
 }
-let photoLedger = null; try { photoLedger = JSON.parse(fs.readFileSync(path.join(V, 'config', 'anh-ly-do.json'), 'utf8')); } catch { /* none: every block below 100% fails */ }
+let photoLedger = null; try { photoLedger = JSON.parse(fs.readFileSync(arg('--ledger', path.join(V, 'config', 'anh-ly-do.json')), 'utf8')); } catch { /* none: every block below 100% fails */ }
+
+// LCP và tổng byte tải xong trước LCP (transferSize; ảnh khác nguồn không có Timing-Allow-Origin ghi 0 nên đây là cận dưới, ghi kèm số tài nguyên)
+const doLcp = () => new Promise(res => { let t = 0; try { new PerformanceObserver(l => { for (const e of l.getEntries()) t = e.startTime; }).observe({type: 'largest-contentful-paint', buffered: true}); } catch { /* none */ }
+  setTimeout(() => { const nav = performance.getEntriesByType('navigation')[0] || {}, rs = performance.getEntriesByType('resource').filter(r => r.responseEnd <= t);
+    res({lcp: Math.round(t), byteTruocLcp: (nav.transferSize || 0) + rs.reduce((s, r) => s + (r.transferSize || 0), 0), taiNguyenTruocLcp: rs.length, byteTatCa: (nav.transferSize || 0) + performance.getEntriesByType('resource').reduce((s, r) => s + (r.transferSize || 0), 0)}); }, 300); });
+async function chiAnh() {
+  const widths = String(arg('--widths', '375,1280')).split(',').map(Number).filter(Boolean), at = new Date().toISOString(), kq = {mode: 'chi-anh', base, sha, at, khoi: {}, lcp: {}, hong: []};
+  const browser = await pw.chromium.launch({headless: true});
+  try {
+    for (const w of widths) {
+      const ctx = await browser.newContext({viewport: {width: w, height: w < 700 ? 812 : 800}, locale: 'vi-VN', serviceWorkers: 'block'}), page = await ctx.newPage();
+      await page.route(/\/go\//, r => r.abort()); // máy không bấm máy đếm lượt
+      const r = await page.goto(base + '/', {waitUntil: 'load', timeout: 60000}); await page.waitForTimeout(5000);
+      kq.lcp[w] = await page.evaluate(doLcp); kq.lcp[w].http = r ? r.status() : 0;
+      const pb = photoByBlock(await collectFrames(page), photoLedger); kq.khoi[w] = pb;
+      for (const [b, o] of Object.entries(pb)) if (!o.ok) kq.hong.push(w + ' ' + b + ' ' + o.real + '/' + o.frames + (o.missing.length ? ' [' + o.missing.slice(0, 3).join('; ') + ']' : ''));
+      if (!Object.keys(pb).length) kq.hong.push(w + ' khong thay khung anh .jt-frame nao');
+      if (kq.lcp[w].http !== 200) kq.hong.push(w + ' trang chu HTTP ' + kq.lcp[w].http);
+      await ctx.close();
+    }
+  } finally { await browser.close(); }
+  // trang không vào được (vd 403 chặn IP runner) = bộ đo không đo được, không phải khách thấy FAIL
+  kq.verdict = Object.values(kq.lcp).some(x => x.http !== 200) ? 'KHONG_DO_DUOC' : kq.hong.length ? 'FAIL' : 'PASS';
+  fs.mkdirSync(path.dirname(out), {recursive: true}); fs.writeFileSync(out, JSON.stringify(kq, null, 1));
+  console.log('khach-thay chi-anh ' + kq.verdict + (kq.hong.length ? ': ' + kq.hong.join(' | ') : '') + ' -> ' + out);
+}
 
 let localServer = null;
 async function startLocal() {
@@ -111,6 +140,7 @@ async function startLocal() {
 }
 
 (async () => {
+  if (CHI_ANH) return chiAnh(); // bộ đo hỏng -> catch bên dưới thoát mã khác 0; khách thấy FAIL vẫn thoát 0
   if (localDir) await startLocal();
   if (process.argv.includes('--serve')) { console.log('SERVING ' + base); await new Promise(() => {}); }
   const browser = await pw.chromium.launch({headless: true});

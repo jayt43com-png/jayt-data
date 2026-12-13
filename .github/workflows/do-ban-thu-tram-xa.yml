@@ -96,6 +96,12 @@ jobs:
           if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);
           const r={schema:'jayt-do-tram-xa-v1',at:new Date().toISOString(),base:B,colo:com.colo,commerce:com,mua,prodMua:prod,maThu,maProd,prodMaOk,anSan,tongNut,loi,canh,prodLoi,dat:!loi.length,run:process.env.GITHUB_RUN_ID};
           fs.writeFileSync('state/cloud-deploy/tram-xa.json',JSON.stringify(r,null,1)); console.log(JSON.stringify(r)); if(loi.length){console.log('KHONG DAT: '+loi.join('; '));process.exit(1);} console.log('DAT');"
+      - name: Anh theo khoi 375 + 1280 (opc-qa/kiem-khach-thay.cjs --chi-anh, luat 5; FAIL ghi vao verdict, chi do khi bo do hong)
+        if: ${{ !cancelled() }}
+        run: |
+          node opc-qa/kiem-khach-thay-anh.test.cjs
+          node opc-qa/kiem-khach-thay.cjs --chi-anh --url "$(node -p 'new URL(process.env.BASE_IN).origin')" --widths 375,1280 --sha "$GITHUB_SHA" --out state/cloud-deploy/khach-thay-anh.json
+          node opc-qa/khach-thay-anh-tom-tat.cjs state/cloud-deploy/khach-thay-anh.json | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: ./.github/actions/nop-artifact
         if: always()
         with:
@@ -104,5 +110,6 @@ jobs:
             state/cloud-deploy/tram-xa.json
             state/cloud-deploy/tram-xa-commerce.json
             state/cloud-deploy/khach-thay.json
+            state/cloud-deploy/khach-thay-anh.json
           if-no-files-found: warn
           retention-days: 14

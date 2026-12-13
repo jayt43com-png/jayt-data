@@ -23,7 +23,7 @@ concurrency:
 jobs:
   khach-thay:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 18
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -51,6 +51,15 @@ jobs:
         env:
           KHACH_THAY_BASE: ${{ inputs.base }}
         run: node scripts/khach-thay.mjs ${{ inputs.base == '' && '--issue' || '' }}
+      - name: Anh theo khoi 375 (opc-qa/kiem-khach-thay.cjs --chi-anh, luat 5; FAIL ghi vao verdict)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          node opc-qa/kiem-khach-thay-anh.test.cjs
+          B=$(node -p "try{require('./state/cloud-deploy/khach-thay.json').base||''}catch{''}")
+          if [ -z "$B" ]; then echo "khong co base tu buoc khach-thay.mjs"; exit 1; fi
+          node opc-qa/kiem-khach-thay.cjs --chi-anh --url "$B" --widths 375 --sha "$GITHUB_SHA" --out state/cloud-deploy/khach-thay-anh.json
+          node opc-qa/khach-thay-anh-tom-tat.cjs state/cloud-deploy/khach-thay-anh.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Giu so do cho luot sau
         if: ${{ !inputs.base }}
         run: cp state/cloud-deploy/khach-thay.json state/cloud-deploy/khach-thay-truoc.json
@@ -63,6 +72,8 @@ jobs:
         if: always()
         with:
           name: khach-thay
-          path: state/cloud-deploy/khach-thay.json
+          path: |
+            state/cloud-deploy/khach-thay.json
+            state/cloud-deploy/khach-thay-anh.json
           if-no-files-found: warn
           retention-days: 14

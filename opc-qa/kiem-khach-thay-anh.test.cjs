@@ -34,8 +34,8 @@ const html = `<body>
     assert.equal(withWhy.quan.ok, true, 'ledger reason excuses a block below 100%'); assert.equal(withWhy['su-kien'].ok, false, 'empty reason does not excuse');
     assert.equal(lib.blockOf('Quán cà phê làm việc'), 'quan'); assert.equal(lib.blockOf('Đang diễn ra · Sự kiện'), 'su-kien'); assert.equal(lib.blockOf('Tủ của tôi'), 'tu');
     assert.equal(r.khac, undefined, '13/12: khung an (display:none, 0x0) khach khong thay thi khong dem');
-    await page.setContent('<div id="jt-view-sach"><img src="'+PNG+'#s1" width="90" height="120" alt="sach 1"><img src="https://127.0.0.1:1/b.jpg" width="90" height="120" alt="sach hong" style="display:none"><img src="'+PNG+'#s2" width="20" height="20"></div>'); await page.waitForTimeout(800);
-    let s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.deepEqual([s.sach.real, s.sach.frames, s.sach.ok], [1, 1, true], '13/12: /sach dem anh dang hien >=40px trong #jt-view-sach');
+    await page.setContent('<div id="jt-view-sach"><img src="'+PNG+'#s1" width="90" height="120" alt="sach 1"><img src="https://127.0.0.1:1/b.jpg" width="90" height="120" alt="sach hong" style="display:none"><img src="'+PNG+'#s2" width="20" height="20"><details><summary>Them</summary><img src="https://127.0.0.1:1/c.jpg" width="52" height="52" loading="lazy"></details><div hidden><img src="https://127.0.0.1:1/d.jpg" width="52" height="52"></div></div>'); await page.waitForTimeout(800);
+    let s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.deepEqual([s.sach.real, s.sach.frames, s.sach.ok], [1, 1, true], '13/12: /sach dem anh dang hien >=40px trong #jt-view-sach; trong details dong / [hidden] khong dem');
     await page.setContent('<div id="jt-view-sach"><img src="https://127.0.0.1:1/b.jpg" width="90" height="120" alt="sach hong"></div>'); await page.waitForTimeout(800);
     s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.equal(s.sach.ok, false, 'anh sach hong => truot');
     await page.setContent('<main></main>'); s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.equal(s.sach.ok, false, 'khong thay #jt-view-sach => truot');
