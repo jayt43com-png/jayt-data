@@ -148,6 +148,8 @@ jobs:
           # 12/12 M1 (TDH): mon dung nhu cau khach (config/nhu-cau-mon.json) lay tu nhanh at-scan do may tren may quet; suat rieng tren ke, khong ghi D1.
           job nhu-cau-mon node scripts/nhu-cau-mon-job.mjs $mode
           if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
+          # 13/12 M5 (TĐH): đọc bài sự kiện cổng du lịch ĐN trên mây (luật 21), lỗi 403/429 thì giữ hộp thư cũ
+          [ -f scripts/venue-events-fetch.mjs ] && job venue-events-fetch node scripts/venue-events-fetch.mjs
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
           job danang-osm node scripts/danang-osm-job.mjs
