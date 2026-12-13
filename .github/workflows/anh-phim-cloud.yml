@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: '35 22,4,10 * * *'
   workflow_dispatch:
+  # 12/12 M5: anh quan, thuong hieu, dia danh cung chi nam trong bo dem cua vong du lieu -> sau moi vong thi dua len nhanh
+  workflow_run:
+    workflows: ["JayT vong du lieu cloud"]
+    types: [completed]
 permissions:
   contents: write
 concurrency:
@@ -22,6 +26,20 @@ jobs:
           node-version: '24'
       - name: ImageMagick
         run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp >/dev/null
+      # chi doc bo dem cua vong du lieu (cung danh sach path moi khop phien ban), khong ghi lai
+      - name: Lay anh vong du lieu da dung
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            v2/jayt-data/state
+            v2/jayt-data/IMAGE_REGISTRY.json
+            v2/bundle-out/assets
+            v2/state
+            !v2/jayt-data/state/cloud-fixtures
+            !v2/jayt-data/state/raw-feed-samples
+          key: anh-phim-chi-doc-${{ github.run_id }}
+          restore-keys: jayt-vdl-
       - name: Lay so anh cu
         run: |
           mkdir -p state/out state/cloud/images/danang /tmp/luu
@@ -30,7 +48,12 @@ jobs:
             cp /tmp/luu/movie-poster-ledger.json state/cloud/images/movie-poster-ledger.json
             cp /tmp/luu/img/*.webp state/cloud/images/danang/ 2>/dev/null || true
           fi
+      - name: Gom anh quan, thuong hieu, dia danh
+        run: |
+          node scripts/anh-len-nhanh.mjs --tu v2/jayt-data/state/cloud/images/danang --vao state/cloud/images/danang | tee -a "$GITHUB_STEP_SUMMARY"
+      # 13/12 TDH: lich rap chi doc theo lich 3 lan/ngay (va bam tay), khong doc sau moi vong du lieu; luot workflow_run giu so anh + anh cu tu nhanh
       - name: Doc lich rap va tai anh
+        if: github.event_name != 'workflow_run'
         run: |
           node scripts/movie-showtimes-job.mjs 2>&1 | tail -n 5 | cut -c1-600
           node scripts/movie-poster-job.mjs | tee -a "$GITHUB_STEP_SUMMARY"
@@ -45,3 +68,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A && git commit -q -m "data: anh phim $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" anh-phim
+      - name: Do anh khach thay (moi /img trong goi dang chay phai co tep)
+        run: node scripts/anh-len-nhanh.mjs --do state/cloud/images/danang --goi v2/jayt-data/state/cloud/site-snapshot-d1-payload.json | tee -a "$GITHUB_STEP_SUMMARY"
