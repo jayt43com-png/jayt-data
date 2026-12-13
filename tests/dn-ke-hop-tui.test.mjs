@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ganKe} from '../lib/dn-ke-hop-tui.mjs';
+import {ganKe, chonQuanOsm} from '../lib/dn-ke-hop-tui.mjs';
 
 const now = Date.parse('2026-12-11T12:00:00Z');
 const han = '2026-12-17T07:00:00Z';
@@ -137,4 +137,10 @@ test('ganKe: ảnh chuỗi cùng ảnh gốc dùng tệp đã soát trong sổ (
  const [a, b] = ['a', 'b'].map(id => snap.shelves[0].items.find(x => x.id === id));
  assert.equal(a.venue_promos?.length, 1); assert.equal(a.image, '/img/1d4e23ae9a.webp'); assert.equal(a.media.src, '/img/1d4e23ae9a.webp'); assert.equal(a.media.width, 480);
  assert.equal(b.image, '/img/19ff3f323b.webp');
+});
+
+test('chonQuanOsm: hai điểm OSM cùng tên chỉ chiếm một chỗ, chỗ còn lại cho quán khác', () => {
+ const v = (id, name) => ({id, name, hours: {closesAt: '22:00'}});
+ const out = chonQuanOsm([v('a1', 'Olivia Pizza'), v('a2', 'Olivia  pizza'), v('b', 'Bếp Quê'), v('c', 'Lẩu Thái')], () => 'danang-places', 3);
+ assert.deepEqual(out['danang-places'].map(x => x.id).sort(), ['a1', 'b', 'c']);
 });
