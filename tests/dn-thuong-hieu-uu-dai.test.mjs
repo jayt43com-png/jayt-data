@@ -170,7 +170,7 @@ test('hopLe bat: loi co "soc"/"hot"/"hoa hong", url trang chu, go sai, chuoi ngo
 });
 
 test('14/12 M5: chữ lợi cho khách qua copy-gate (copy, tiếng Việt, giọng, độ dài lead)', () => {
- const d = JSON.parse(fs.readFileSync(new URL('../data/danang/thuong-hieu-uu-dai.json', import.meta.url), 'utf8'));
+ const d = JSON.parse(readFileSync(new URL('../data/danang/thuong-hieu-uu-dai.json', import.meta.url), 'utf8'));
  for (const x of d.items) {
   assert.ok(copyGate(x.loi, {}) && viGate(x.loi) && toneGate(x.loi, 'deal') && lengthGate(x.loi, 'lead'), x.id);
  }
