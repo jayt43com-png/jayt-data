@@ -110,8 +110,10 @@ jobs:
           retention-days: 7
 
       # 11/12 M5: HTML trang dau tung nguon (trang cong khai) de sua bo doc ma khong doc tu IP nha
+      # 14/12 M5: HTML dump chi de do loi; trang co khoa Google Maps cong khai thi nop-artifact tu choi (dung) - khong duoc chan buoc day du lieu at-scan
       - name: Luu HTML nguon
         if: always()
+        continue-on-error: true
         uses: ./.github/actions/nop-artifact
         with:
           name: fnb-dump
