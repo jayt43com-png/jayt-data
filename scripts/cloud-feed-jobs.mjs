@@ -15,6 +15,7 @@ import {selectDeals, selectorInput} from './deal-selector.mjs';
 import {readFeedPriceHistory, price_min_30d} from '../lib/feed-price-history.mjs';
 import {dedupeHistoryCandidates} from '../lib/history-candidate-dedupe.mjs';
 import {hydrateResolverLinks, unpackPayload} from '../lib/payload-compact.mjs';
+import {docGoiDu} from '../lib/goi-phu.mjs';
 import {priceObservationsFor} from '../lib/list-price-evidence.mjs';
 import {buildDailyPicks} from '../lib/daily-picks.mjs';
 import {fetchVenueSources} from './venue-source-job.mjs';
@@ -680,7 +681,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     signal: options.signal ? AbortSignal.any([options.signal, signal]) : signal});
    const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
    const currentRow = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
-   if (currentRow) cachedInput = retainedInput(unpackPayload(JSON.parse(currentRow.payload))) ?? cachedInput;
+   if (currentRow) cachedInput = retainedInput(unpackPayload(await docGoiDu(query, JSON.parse(currentRow.payload)))) ?? cachedInput;
    const records = selectorInput(cachedInput?.catalog).records;
    const rejected = new Set((cachedInput?.peakPriceRejections ?? []).map(skuKey));
    const goldenRecords = golden?.input?.catalog ? selectorInput(golden.input.catalog).records : [];
@@ -933,7 +934,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    (danang.ledger?.records?.length || danang.entertainment?.films?.length);
   const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'site_snapshot_current'");
   const row = tables.results.length ? (await query(SNAPSHOT_READ)).results[0] : null;
-  const previous = row ? unpackPayload(JSON.parse(row.payload)) : null;
+  const previous = row ? unpackPayload(await docGoiDu(query, JSON.parse(row.payload))) : null;
   if (previous?.input) previous.input = retainedInput(previous);
   // A retained accepted input can refresh the journey even while feeds are held.
   const sourceInput = await snapshotInputs({tolerateSourceErrors: true});

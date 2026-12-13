@@ -3,8 +3,9 @@
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
-import {snapshotTooLarge, fitSnapshotBudget, doCoGoi, SNAPSHOT_MAX_BYTES, CHUA_CHO} from '../lib/snapshot-size-budget.mjs';
-import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {tachPhu, docPhu, ghiPhu} from '../lib/goi-phu.mjs';
+import {snapshotTooLarge, fitSnapshotBudget, doCoGoi, SNAPSHOT_MAX_BYTES, MUC_TIEU} from '../lib/snapshot-size-budget.mjs';
+import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
@@ -128,7 +129,10 @@ async function main() {
  }
  // 09/12 TDH (Chu tich: o lon Lock&Lock -42% gia gach treo): bo gia gach cao hon dinh lich su JayT > 15% tren MOI ke, ke ca o lon.
  let strike = {flagged: 0, ids: []};
- if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(payload).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(payload, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
+ // 13/12 M2: gói đã tách thì bảng tra nằm ở khóa phụ; sửa giá gạch treo ở đó rồi ghi lại khóa.
+ let phuGoi = null; if (query) { try { phuGoi = await docPhu(query, payload); } catch {} }
+ const tra = phuGoi ? {resolver: phuGoi} : payload;
+ if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(tra).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(tra, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
  r.items += strike.flagged;
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  // 12/12 M2: thiếu mốc gói đang chạy thì không ghi khóa (không có gì để so "không ít hơn").
@@ -139,16 +143,19 @@ async function main() {
  }
  // 11/12 M1 (M6: deal mat ma tren ban xem thu): goi sau enrich vuot 3 MiB thi cong co nem loi, ca lan gan ma bi bo. Cat theo bac (khong cat routes) roi moi do co.
  boPhanKhongDoc(payload);
- let fit = fitSnapshotBudget(payload);
+ // 13/12 M2: phần chỉ vòng dữ liệu đọc tách ra tệp <out>.phu; publish-snapshot-d1 ghi nó vào jayt_kv ngay trước dòng gói.
+ const phu = outFile ? tachPhu(payload) : null;
+ let fit = fitSnapshotBudget(payload, {max: MUC_TIEU});
  let text = JSON.stringify(payload);
  // 11/12 TĐH: cắt chi tiết rồi vẫn vượt 3 MiB thì KHÔNG chặn cả gói: hoãn phần deal-có-mã vừa thêm (không bỏ món đang có), log deferred, mở Issue goi-day.
- const tranThem = SNAPSHOT_MAX_BYTES - CHUA_CHO;
+ // 13/12 TĐH: phần THÊM chỉ lấp tới 90% trần (trước là trần trừ 24 KB); món đang có và mốc từng sàn vẫn giữ nhờ hoanDealCoMa.
+ const tranThem = MUC_TIEU;
  if (snapshotTooLarge(text, tranThem) && couponDeals.ids?.length) {
   const shelf = (snap.shelves || []).find(s => s?.id === 'deals');
   couponDeals.bytesWith = Buffer.byteLength(text); couponDeals.fitWith = fit.steps;
   const h = hoanDealCoMa(shelf, couponDeals.ids, goiCu || {}, () => !snapshotTooLarge(JSON.stringify(payload), tranThem));
   couponDeals.deferred = h.hoan; couponDeals.giuChoMoc = h.can; couponDeals.added = h.giu; delete couponDeals.ids;
-  fit = fitSnapshotBudget(payload); text = JSON.stringify(payload);
+  fit = fitSnapshotBudget(payload, {max: MUC_TIEU}); text = JSON.stringify(payload);
   if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm (giữ ${couponDeals.added} cho đủ mốc); gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
  }
  if (couponDeals.ids) delete couponDeals.ids;
@@ -159,6 +166,7 @@ async function main() {
  const info = {fit, couponDeals, dealsWithCouponByPlatform: couponBy, items: r.items, coupons: r.coupons, cross: r.cross, heroAlign, reviews: rv, fill, eventImgSanitized, giaGachTreo: strike.flagged, giaGachBangTra: strike.catalog, giaGachLoi: strike.error, dealsWithCoupon: `${before}->${after}`, bytes: Buffer.byteLength(text), generatedAt: snap.generatedAt, buSan};
  if (outFile) {
   if (Buffer.byteLength(text) > MAX_PAYLOAD || snapshotTooLarge(text)) { console.log(JSON.stringify({status: 'HELD_SIZE', ...info})); process.exitCode = 2; return; }
+  if (phu) await writeFile(outFile + '.phu', JSON.stringify(phu)); else await rm(outFile + '.phu', {force: true});
   await writeFile(outFile + '.tmp', text); await rename(outFile + '.tmp', outFile);
   console.log(JSON.stringify({status: 'WROTE_FILE', out: outFile, addedByPlatform: couponDeals.byPlatform, ...info})); return;
  }
@@ -169,6 +177,7 @@ async function main() {
  assertSnapshotWrite({next: payload, nextText: text, current: JSON.parse(row.payload), currentText: row.payload, checkCoupons: true}, 'publish-d1-enrich');
  const res = await query('UPDATE site_snapshot_current SET payload = ? WHERE id = 1 AND generated_at = ?', [text, row.generated_at]);
  const changed = Number(res?.meta?.changes ?? res?.changes ?? NaN);
+ if (phuGoi && strike.catalog) await ghiPhu(query, phuGoi);
  const liveRoutes = extractLiveDealsRoutes(bundle);
  if (liveRoutes.length) {
   await mkdir(dirname(LIVE_DEALS_ROUTES_FILE), {recursive: true});
