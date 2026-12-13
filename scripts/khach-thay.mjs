@@ -166,25 +166,20 @@ async function chay() {
   const snap = await json('/studio-api/snapshot');
   // 11/12 M3 (TĐH): máy chạy ở Mỹ nên đi qua trạm Cloudflare Mỹ/Âu. Trạm xa đọc D1 quá hạn, kệ rơi về bản dự phòng 24 món (Shopee/Lazada/TikTok = 0)
   // trong khi khách Việt Nam (trạm SIN/HKG/HAN/SGN) thấy ~800. Kệ rơi ở trạm xa thì đọc lại sau 150 giây (bộ đệm kệ <= 300 giây), tối đa 3 lần;
-  // vẫn rơi thì ĐỎ "BO_DO_HONG" (không ghi số sai thành số khách thấy).
-  let ke, deals, colo = null, lan1 = null;
-  for (let lan = 1; ; lan++) {
-    const r = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}});
-    if (r.status !== 200) throw Error('/studio-api/studio/commerce/shelf/deals HTTP ' + r.status);
-    colo = String(r.headers.get('cf-ray') || '').split('-')[1] || null;
-    ke = await r.json(); deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
-    if (lan === 1) lan1 = {deal: demTheoSan(deals), tram: colo};
-    const roi = keRoi(ke, colo);
-    if (!roi) break;
-    console.log('ke roi lan ' + lan + ': ' + roi);
-    if (lan >= 3) { const e = Error('BO_DO_HONG: ' + roi + ' - không phải số khách Việt Nam thấy'); e.boDoHong = {colo, roi, base: BASE}; throw e; }
-    await new Promise(x => setTimeout(x, 150000));
-  }
+  // (13/12 TĐH: bỏ, xem dưới.)
+  // 13/12 TĐH: số chấm = lần đọc ĐẦU, kể cả khi trạm xa trả bản dự phòng (đó chính là cái khách đầu tiên thấy).
+  // Bỏ vòng đọc lại 150 giây / BO_DO_HONG cũ. Kệ rơi chỉ ghi lý do (so.keRoiLan1); lần đọc sau 20 giây ghi vào dealLan2.
+  const r1 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}});
+  if (r1.status !== 200) throw Error('/studio-api/studio/commerce/shelf/deals HTTP ' + r1.status);
+  const colo = String(r1.headers.get('cf-ray') || '').split('-')[1] || null;
+  const ke = await r1.json(), deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+  const lan1 = {deal: demTheoSan(deals), tram: colo, roi: keRoi(ke, colo)};
+  if (lan1.roi) console.log('ke roi lan 1 (van cham so nay): ' + lan1.roi);
   if (!deals.length) throw Error('kệ deal rỗng (bộ đo hoặc API hỏng)');
   const so = {deal: demTheoSan(deals), tram: colo, goiLuc: snap.generatedAt || null, keLuc: ke.asOf || null,
     quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
   // 13/12 TĐH: số lần đầu vào là số khách đầu tiên thấy (trạm lạnh, run 49072915058). Lần 2 sau 20 giây chỉ ghi cột riêng, không thay số chấm.
-  so.dealLan1 = lan1?.deal || null; so.tramLan1 = lan1?.tram || null;
+  so.dealLan1 = lan1.deal; so.tramLan1 = lan1.tram; so.keRoiLan1 = lan1.roi || null;
   try { await new Promise(x => setTimeout(x, 20000)); const r2 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}}); so.tramLan2 = String(r2.headers.get('cf-ray') || '').split('-')[1] || null; so.dealLan2 = r2.status === 200 ? demTheoSan((await r2.json()).liveDeals) : null; } catch { so.dealLan2 = null; }
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
