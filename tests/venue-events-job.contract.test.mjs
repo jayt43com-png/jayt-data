@@ -147,6 +147,9 @@ test('snapshot: sự kiện có nguồn nhưng thiếu affiliate -> giữ thông
  assert.equal(item.goPath, null);
  assert.equal(item.source.goPath, null);
  assert.equal(Object.hasOwn(item.source, 'url'), false);
+ // 13/12 TĐH (luật 20f): mọi thẻ sự kiện, có ảnh hay không, mang link bài gốc để nút Nguồn mở đúng bài
+ for (const [i, it] of shelf.items.entries()) assert.equal(it.source_url, out.events[i].source_url);
+ assert.match(item.source_url, /^https:\/\/danangfantasticity\.com\/[a-z0-9%-]+\/?$/);
  assert.equal(item.priceVnd, null);
  assert.equal(item.expiresAt, out.events[0].expires_at);
 });
