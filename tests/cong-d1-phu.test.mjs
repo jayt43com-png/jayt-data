@@ -36,7 +36,7 @@ test('không đọc được số thì vẫn chạy và có cảnh báo', async 
 });
 
 test('job phụ phải qua cổng; job ghi dữ liệu cho khách thì không', async () => {
- for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check', 'pdp-enrich']) {
+ for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check', 'pdp-enrich', 'chon-mon-trang-chu']) {
   const t = await wf(name);
   assert.match(t, /uses: \.\/\.github\/workflows\/cong-d1-phu\.yml/, name);
   assert.match(t, /needs: ngan-sach/, name);
@@ -47,6 +47,7 @@ test('job phụ phải qua cổng; job ghi dữ liệu cho khách thì không', 
 
 test('ngưỡng riêng: pdp-enrich nghỉ từ 3,5 triệu; ngưỡng sai hoặc cao hơn mức chung thì dùng 4,5 triệu', async () => {
  assert.match(await wf('pdp-enrich'), /tran: '3500000'/);
+ assert.match(await wf('chon-mon-trang-chu'), /tran: '4300000'/);
  assert.match(await wf('cong-d1-phu'), /D1_TRAN_PHU: \$\{\{ inputs\.tran \}\}/);
  const ngay14 = new Date('2026-12-14T00:00:00Z');
  for (const v of [undefined, '', 'abc', '-1', '0', '9000000']) assert.equal(docTran(v, ngay14), 4500000);
