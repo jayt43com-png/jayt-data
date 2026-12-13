@@ -1,6 +1,7 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
 import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
+import {publishGoAliases} from '../lib/go-alias.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
 // Chay trong Worker jayt-data (da giu khoa AccessTrade) qua cua noi bo GomDeal, jayt-kiem-nhanh goi. Khong them cron.
 // Chua co Lazada (nguon nay ghi ngay cap nhat 2021) va TikTok (nguon khac): vong may nha van lo.
@@ -87,6 +88,8 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
     const part = out.slice(k, k + 18);
     await db.prepare('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload').bind(...part.flatMap(d => [d.id, d.platform, iso, JSON.stringify(d), iso])).run();
    }
+   // 13/12 M1: ghi khoa 'go:<goPath>' vao resolver_links, khong thi /go phai do ca bang. Loi thi ghi vao rec.goLoi, mon da ghi van giu.
+   if (write && out.length) { try { rec.go = await publishGoAliases((sql, p = []) => db.prepare(sql).bind(...p).run(), out.map(d => ({payload: JSON.stringify(d)})), iso, {don: false}); } catch (e) { rec.goLoi = String(e?.message || e).slice(0, 80); } }
    rec.hien = vis + rec.them; sample = out.find(d => d.nguon) || out[0] || null;
   }
   // Dau moi vong (3 gio): don mon tu them qua 7 ngay, bao web bo ban nho dem cu.

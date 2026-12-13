@@ -37,5 +37,5 @@ test('loi nguon: khong dung toi bang deal, ghi trang thai; du 150 thi khong them
  let db = mk(0); const bad = await run({db, token: 'x', now, fetchImpl: async () => new Response('', {status: 429})}); assert.equal(bad.loiLienTiep, 1); assert.ok(db.w.every(s => /health_state/.test(s)));
  const ok = async () => new Response(JSON.stringify({data: [tiki()]}));
  db = mk(150); assert.equal((await run({db, token: 'x', now, fetchImpl: ok})).rec.them, 0);
- db = mk(10); assert.equal((await run({db, token: 'x', now, fetchImpl: ok})).rec.them, 1); assert.ok(db.w.some(s => /INSERT INTO live_deals_multi/.test(s)));
+ db = mk(10); assert.equal((await run({db, token: 'x', now, fetchImpl: ok})).rec.them, 1); assert.ok(db.w.some(s => /INSERT INTO live_deals_multi/.test(s))); assert.equal(db.w.filter(s => /INSERT INTO resolver_links/.test(s)).length, 1); // 13/12 M1: mon moi co khoa /go
 });
