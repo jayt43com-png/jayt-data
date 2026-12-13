@@ -129,7 +129,9 @@ describe('(a) ngày bài pháo hoa Thành Điện Hải 06-12 ra 2026-12-06, kh�
    [FIREWORKS_POST, KINOFEST_POST, DEC_ROUNDUP_POST, CHANEL_POST, HOIAN_POST],
    {now: Date.parse('2026-12-07T11:48:12.352Z')}
   );
-  assert.equal(at07.kept, 4);
+  assert.equal(at07.kept, 1); // 13/12 TĐH: bài tổng hợp (tháng 12, Hội An cuối năm) không phải một sự kiện có ngày; CHANEL khu cách ly sân bay là NOT_FOR_LOCALS (Điều 0)
+  assert.equal(at07.dropped.NOT_FOR_LOCALS, 1);
+  assert.equal(at07.dropped.ROUNDUP_POST, 2);
   assert.equal(at07.dropped.ALREADY_ENDED, 1);
   assert.ok(!at07.events.some(e => e.source_url === FIREWORKS_POST.link));
  });
@@ -398,8 +400,10 @@ describe('(e) sổ ảnh ghi ACTIVE, aiGenerated false, credit, license, source_
   const root = await mkdtemp(join(tmpdir(), 'dn-event-ledger-'));
   try {
    const now = Date.parse('2026-12-06T10:00:00+07:00');
-   const parsed = eventsFromPosts([FIREWORKS_POST, KINOFEST_POST, DEC_ROUNDUP_POST, CHANEL_POST, HOIAN_POST], {now});
-   assert.equal(parsed.kept, 5);
+   // 13/12: bài CHANEL thật bị loại theo Điều 0; ở đây chỉ đổi tên để giữ ca ảnh của đường ống, nội dung và ảnh giữ nguyên
+   const CHANEL_OPEN = {...CHANEL_POST, title: 'Mùa lễ hội cuối năm tại Đà Nẵng'};
+   const parsed = eventsFromPosts([FIREWORKS_POST, KINOFEST_POST, DEC_ROUNDUP_POST, CHANEL_OPEN, HOIAN_POST], {now});
+   assert.equal(parsed.kept, 3); // 13/12: 2 bài tổng hợp bị loại
 
    const payloads = new Map([
     ['https://danangfantasticity.com/wp-content/uploads/2026/11/509186152_749395050777436_3641690427382409429_n.jpg', {body: 'IMG_DEC_2048x1366', dims: [2048, 1366]}],
@@ -439,19 +443,19 @@ describe('(e) sổ ảnh ghi ACTIVE, aiGenerated false, credit, license, source_
     now,
     fetchImpl,
     run: makeFakeMagick(dimByPayload),
-    eventPosts: [FIREWORKS_POST, KINOFEST_POST, DEC_ROUNDUP_POST, CHANEL_POST, HOIAN_POST]
+    eventPosts: [FIREWORKS_POST, KINOFEST_POST, DEC_ROUNDUP_POST, CHANEL_OPEN, HOIAN_POST]
    });
-   assert.equal(res.event_photos, 3);
+   assert.equal(res.event_photos, 1); // 13/12: chỉ CHANEL; 2 bài tổng hợp bị loại, KINOFEST bài gốc không có ảnh
    assert.equal(landmarkJobVerdict(res).tag, null);
 
    const ledger = JSON.parse(await readFile(join(root, 'state/cloud/images/danang-landmark-ledger.json'), 'utf8'));
    assert.equal(ledger.records.length, 1);
    assert.ok(ledger.misses.some(m => m.id === 'ba-na'));
    assert.ok(!ledger.misses.some(m => m.id === 'event:stale'));
-   assert.equal(ledger.events.length, 3);
-   assert.equal(new Set(ledger.events.map(e => e.file)).size, 3);
+   assert.equal(ledger.events.length, 1);
+   assert.equal(new Set(ledger.events.map(e => e.file)).size, 1);
 
-   const expectedLinks = new Set([DEC_ROUNDUP_POST.link, CHANEL_POST.link, HOIAN_POST.link]);
+   const expectedLinks = new Set([DEC_ROUNDUP_POST.link, CHANEL_OPEN.link, HOIAN_POST.link]);
    for (const rec of ledger.events) {
     assert.equal(rec.status, 'ACTIVE');
     assert.equal(rec.aiGenerated, false);
@@ -474,23 +478,21 @@ describe('(e) sổ ảnh ghi ACTIVE, aiGenerated false, credit, license, source_
    assert.equal(byUrl.get(FIREWORKS_POST.link).photo_reason, DANANG_PHOTO_REASONS.EVENT_BELOW_MIN_EDGE);
    assert.equal(byUrl.get(KINOFEST_POST.link).media, undefined);
    assert.equal(byUrl.get(KINOFEST_POST.link).photo_reason, DANANG_PHOTO_REASONS.EVENT_NOT_PROVIDED);
-   assert.ok(byUrl.get(DEC_ROUNDUP_POST.link).media?.src.startsWith('/img/'));
-   assert.equal(byUrl.get(DEC_ROUNDUP_POST.link).media.credit, 'Visit Hội An / Cổng thông tin Du lịch Đà Nẵng');
-   assert.equal(byUrl.get(DEC_ROUNDUP_POST.link).photo_reason, undefined);
-   assert.ok(byUrl.get(CHANEL_POST.link).media?.src.startsWith('/img/'));
-   assert.ok(byUrl.get(HOIAN_POST.link).media?.src.startsWith('/img/'));
+   assert.equal(byUrl.has(DEC_ROUNDUP_POST.link), false); // 13/12 TĐH: bài tổng hợp không lên kệ
+   assert.equal(byUrl.has(HOIAN_POST.link), false);
+   assert.ok(byUrl.get(CHANEL_OPEN.link).media?.src.startsWith('/img/'));
 
    const cov = danangPhotoCoverage({shelves: [{id: 'danang-events', items: wired}]});
-   assert.equal(cov.by_block['danang-events'].with_photo, 3);
+   assert.equal(cov.by_block['danang-events'].with_photo, 1);
    assert.equal(cov.by_block['danang-events'].with_reason, 2);
    assert.equal(cov.uncovered, 0);
    assert.equal(cov.coverage_pct, 100);
 
    const withMatcher = eventsFromPosts(
-    [DEC_ROUNDUP_POST, CHANEL_POST, HOIAN_POST],
+    [DEC_ROUNDUP_POST, CHANEL_OPEN, HOIAN_POST],
     {now, matchPhoto: eventPhotoMatcher(ledger)}
    );
-   assert.equal(withMatcher.events.filter(e => e.media?.src.startsWith('/img/')).length, 3);
+   assert.equal(withMatcher.events.filter(e => e.media?.src.startsWith('/img/')).length, 1);
 
    const aiRes = await syncEventPhotos({
     eventRows: [{

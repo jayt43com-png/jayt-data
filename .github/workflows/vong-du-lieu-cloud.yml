@@ -148,6 +148,8 @@ jobs:
           # 12/12 M1 (TDH): mon dung nhu cau khach (config/nhu-cau-mon.json) lay tu nhanh at-scan do may tren may quet; suat rieng tren ke, khong ghi D1.
           job nhu-cau-mon node scripts/nhu-cau-mon-job.mjs $mode
           if [ "$RUN_LIVE" = "true" ]; then job deal-strike-guard node scripts/deal-feed-strike-guard.mjs --since-hours 4; fi
+          # 13/12 M5 (TĐH): đọc bài sự kiện cổng du lịch ĐN trên mây (luật 21), lỗi 403/429 thì giữ hộp thư cũ
+          [ -f scripts/venue-events-fetch.mjs ] && job venue-events-fetch node scripts/venue-events-fetch.mjs
           [ -f scripts/venue-events-job.mjs ] && job venue-events node scripts/venue-events-job.mjs
           [ -f scripts/price-history-health.mjs ] && job price-history-health node scripts/price-history-health.mjs
           job danang-osm node scripts/danang-osm-job.mjs
@@ -201,7 +203,9 @@ jobs:
           lm=state/cloud/images/danang-landmark-ledger.json
           # 12/12 M5: them thuong hieu moi vao data/danang/landmark-photos.json thi dung lai so anh ngay, khong cho 7 ngay
           cfg_t=$(git log -1 --format=%ct -- data/danang/landmark-photos.json 2>/dev/null || echo 0)
-          if [ ! -f "$lm" ] || [ "${cfg_t:-0}" -gt "$(stat -c %Y "$lm")" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true; fi
+          if [ ! -f "$lm" ] || [ "${cfg_t:-0}" -gt "$(stat -c %Y "$lm")" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true
+          # 13/12 M5 (TĐH): sự kiện đổi từng ngày, ảnh sự kiện dựng mỗi vòng; anh-phim-cloud đưa lên nhánh anh-phim ngay sau vòng
+          else node scripts/danang-landmark-photo-job.mjs --events-only 2>&1 | tail -n 2 | cut -c1-600 || true; fi
           if [ -n "$GH_TOKEN" ]; then
             auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
             echo "::add-mask::$auth"

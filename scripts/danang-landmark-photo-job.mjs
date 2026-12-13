@@ -1,6 +1,6 @@
 // V2-11080: landmark photos for the Da Nang blocks from Wikimedia Commons (CC0 / Public Domain / CC BY / CC BY-SA with a named author only).
 // Output: state/cloud/images/danang/<10 hex of SHA-256>.webp (480x320, <= 60 KB, served as /img/<file>) + state/cloud/images/danang-landmark-ledger.json (author, licence, source page, date).
-import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
+import {readFile, writeFile, mkdir, rename, stat, utimes} from 'node:fs/promises';
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
@@ -127,6 +127,14 @@ export async function syncEventPhotos({eventRows = [], prevEvents = [], root = '
    } catch { return false; }
   };
   try {
+   // 13/12 M5: chạy mỗi vòng mây; ảnh đã dựng từ đúng bài, đúng ảnh ứng viên thì dùng lại, không tải lại từ nguồn
+   const cu = (Array.isArray(prevEvents) ? prevEvents : []).find(e => e?.event_id === eventId && e.source_url === sourceUrl && e.status === 'ACTIVE' && e.aiGenerated === false && typeof e.file === 'string' && e.source_image_url);
+   if (cu && (event.photo_candidates ?? []).some(c => c?.url === cu.source_image_url) && ![cu.file, cu.source_url, cu.source_image_url].some(isAiPhotoMarker)
+    && Math.min(cu.source_width, cu.source_height) >= EVENT_MIN_SHORT_EDGE && !usedFiles.has(cu.file) && !usedKeys.has(canonicalEventImageKey(cu.source_image_url))
+    && await readFile(`${root}/${cu.file}`).then(() => true, () => false)) {
+    usedFiles.add(cu.file); usedKeys.add(canonicalEventImageKey(cu.source_image_url)); events.push(cu);
+    continue;
+   }
    const candidates = await fetchEventCandidates(event, postsByUrl, fetchImpl);
    if (!candidates.length) {
     misses.push({id: 'event:' + eventId, event_id: eventId, source_url: sourceUrl, reason: 'EVENT_PHOTO_NOT_PROVIDED'});
@@ -194,6 +202,7 @@ export async function syncEventPhotos({eventRows = [], prevEvents = [], root = '
      credit,
      license: EVENT_LICENSE,
      source_url: sourceUrl,
+     ...(cand.page_url && cand.page_url !== sourceUrl ? {image_page_url: cand.page_url} : {}), // ảnh mượn từ bài khác của CÙNG sự kiện: ghi đúng bài có ảnh
      fetched_at: new Date(now).toISOString(),
      aiGenerated: false,
      status: 'ACTIVE'
@@ -230,8 +239,11 @@ export async function runEventPhotoJob({root = '.', now = Date.now(), fetchImpl 
   events,
   misses
  };
+ // giữ giờ sửa cũ của sổ: vòng mây dùng giờ này để biết 7 ngày một lần dựng lại ảnh địa danh, thương hiệu
+ const gio = await stat(`${root}/${LEDGER}`).catch(() => null);
  await writeFile(`${root}/${LEDGER}.tmp`, JSON.stringify(out, null, 1) + '\n');
  await rename(`${root}/${LEDGER}.tmp`, `${root}/${LEDGER}`);
+ if (gio) await utimes(`${root}/${LEDGER}`, gio.atime, gio.mtime);
  return {landmarks: out.records.length, photos: out.records.length, venue_photos: out.venues.length, brand_photos: out.brands.length, event_photos: events.length, misses};
 }
 
