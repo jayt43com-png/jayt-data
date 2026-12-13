@@ -6,6 +6,8 @@ import {readRowsToday} from './d1-budget-guard.mjs';
 // Job phụ (đo, quét, không ghi dữ liệu cho khách) nghỉ khi cả tài khoản đã đọc >= 4,5 triệu dòng trong ngày UTC, để phần còn lại cho khách.
 // Không đọc được số: vẫn chạy kèm cảnh báo, để một lần API thống kê lỗi không làm tắt hết bộ dò.
 export const TRAN_JOB_PHU = 4500000;
+// Ngưỡng riêng (D1_TRAN_PHU) chỉ được thấp hơn mức chung; giá trị sai hoặc cao hơn thì dùng mức chung.
+export const docTran = v => { const n = Number(v); return Number.isFinite(n) && n > 0 && n < TRAN_JOB_PHU ? n : TRAN_JOB_PHU; };
 
 export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
  if (!Number.isFinite(rows) || rows < 0) return {chay: true, rows: null, tran, cau: '::warning::cong D1 job phu: khong doc duoc so dong D1 hom nay, van chay'};
@@ -15,7 +17,7 @@ export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
 
 export async function chayCong({env = process.env, fetchImpl = fetch, now = new Date(), write = text => console.log(text)} = {}) {
  const rows = await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now});
- const d = quyetDinh(rows === null ? NaN : rows);
+ const d = quyetDinh(rows === null ? NaN : rows, docTran(env.D1_TRAN_PHU));
  write('CONG_D1_PHU ' + JSON.stringify({chay: d.chay, rows_today: d.rows, tran: d.tran}));
  write(d.cau);
  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, d.cau.replace(/^::\w+::/, '') + '\n');

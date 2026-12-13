@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, readFile, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {TRAN_JOB_PHU, chayCong, quyetDinh} from '../scripts/cong-d1-phu.mjs';
+import {TRAN_JOB_PHU, chayCong, docTran, quyetDinh} from '../scripts/cong-d1-phu.mjs';
 
 const gql = rows => async () => ({ok: true, json: async () => ({data: {viewer: {accounts: [{d1AnalyticsAdaptiveGroups: rows.map(rowsRead => ({sum: {rowsRead}}))}]}}})});
 const wf = async name => (await readFile(new URL('../.github/workflows/' + name + '.yml', import.meta.url), 'utf8')).replace(/\r/g, '');
@@ -36,13 +36,23 @@ test('không đọc được số thì vẫn chạy và có cảnh báo', async 
 });
 
 test('job phụ phải qua cổng; job ghi dữ liệu cho khách thì không', async () => {
- for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check']) {
+ for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check', 'pdp-enrich']) {
   const t = await wf(name);
   assert.match(t, /uses: \.\/\.github\/workflows\/cong-d1-phu\.yml/, name);
   assert.match(t, /needs: ngan-sach/, name);
   assert.match(t, /needs\.ngan-sach\.outputs\.chay != 'false'/, name);
  }
  for (const name of ['cau-noi-lazada-tiktok', 'kv-ma-refresh', 'kv-deals-refresh', 'vong-du-lieu-cloud', 'bai-dang-telegram', 'san-live-price-m2']) assert.doesNotMatch(await wf(name), /cong-d1-phu/, name);
+});
+
+test('ngưỡng riêng: pdp-enrich nghỉ từ 3,5 triệu; ngưỡng sai hoặc cao hơn mức chung thì dùng 4,5 triệu', async () => {
+ assert.match(await wf('pdp-enrich'), /tran: '3500000'/);
+ assert.match(await wf('cong-d1-phu'), /D1_TRAN_PHU: \$\{\{ inputs\.tran \}\}/);
+ for (const v of [undefined, '', 'abc', '-1', '0', '9000000']) assert.equal(docTran(v), 4500000);
+ const env = {CLOUDFLARE_API_TOKEN: 't', CLOUDFLARE_ACCOUNT_ID: 'a'}, write = () => {};
+ assert.equal((await chayCong({env: {...env, D1_TRAN_PHU: '3500000'}, fetchImpl: gql([3500000]), write})).chay, false);
+ assert.equal((await chayCong({env: {...env, D1_TRAN_PHU: '3500000'}, fetchImpl: gql([3499999]), write})).chay, true);
+ assert.equal((await chayCong({env, fetchImpl: gql([3500000]), write})).chay, true);
 });
 
 test('deal-floor-check: chỉ phần đếm nghỉ, phần ghi lịch sử giá và chặn giá gạch treo vẫn chạy', async () => {

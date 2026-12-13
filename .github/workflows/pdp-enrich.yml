@@ -15,7 +15,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 13/12 M2 (TDH): moi luot khoang 50-70 nghin dong D1; ngay da doc >= 3,5 trieu thi bo qua, 00:00Z tu chay lai.
+  ngan-sach:
+    uses: ./.github/workflows/cong-d1-phu.yml
+    with:
+      tran: '3500000'
+    secrets: inherit
   pdp-enrich:
+    needs: ngan-sach
+    if: ${{ !cancelled() && needs.ngan-sach.outputs.chay != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

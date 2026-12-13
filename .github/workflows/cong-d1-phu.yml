@@ -3,6 +3,12 @@ name: M2 Cong ngan sach D1 cho job phu
 # Dung lai readRowsToday cua d1-budget-guard.mjs; chi goi API thong ke, khong doc D1.
 on:
   workflow_call:
+    inputs:
+      tran:
+        description: 'Nguong rieng (dong doc trong ngay), chi thap hon 4500000'
+        type: string
+        required: false
+        default: ''
     outputs:
       chay:
         description: "'false' khi het ngan sach D1 cho job phu"
@@ -27,4 +33,5 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          D1_TRAN_PHU: ${{ inputs.tran }}
         run: node scripts/cong-d1-phu.mjs
