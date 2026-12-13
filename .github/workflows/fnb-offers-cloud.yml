@@ -73,6 +73,20 @@ jobs:
       - name: Chạy kiểm thử ngoại tuyến trước khi quét
         run: node --test tests/fnb-offers-cloud.test.mjs tests/fnb-lo1-bo-doc.test.mjs tests/fnb-lo2-trinh-duyet.test.mjs
 
+      # 14/12 M5 (TĐH): ưu đãi thương hiệu ăn uống ĐN (data/danang/thuong-hieu-uu-dai.json) - đọc lại trang khuyến mãi chính thức mỗi ngày;
+      # trang mất hoặc đổi chữ -> ẩn; 403/429/lỗi mạng -> giữ trạng thái lần trước (lấy từ nhánh at-scan). 0 mục hiện -> mã 3 (đỏ bước, không chặn quét).
+      - name: Kiem lai uu dai thuong hieu Da Nang
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          if git ls-remote --exit-code --heads origin at-scan >/dev/null 2>&1; then
+            git fetch --depth=1 origin at-scan >/dev/null 2>&1 || true
+            mkdir -p state/out
+            git show origin/at-scan:state/out/thuong-hieu-uu-dai.json > state/out/thuong-hieu-uu-dai.json 2>/dev/null || rm -f state/out/thuong-hieu-uu-dai.json
+          fi
+          node --test tests/dn-thuong-hieu-uu-dai.test.mjs
+          node scripts/dn-thuong-hieu-uu-dai.mjs | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Quét ưu đãi ăn uống, cafe, giải trí, phim, buffet Đà Nẵng
         env:
           CF_FETCH_RELAY_URL: ${{ secrets.CF_FETCH_RELAY_URL }}
@@ -124,10 +138,12 @@ jobs:
 
             mkdir -p /tmp/at-scan-wt/state/out
             cp state/out/fnb-offers-cloud.json /tmp/at-scan-wt/state/out/fnb-offers-cloud.json
+            if [ -f state/out/thuong-hieu-uu-dai.json ]; then cp state/out/thuong-hieu-uu-dai.json /tmp/at-scan-wt/state/out/thuong-hieu-uu-dai.json; fi
 
             if (
               cd /tmp/at-scan-wt
               git add state/out/fnb-offers-cloud.json
+              if [ -f state/out/thuong-hieu-uu-dai.json ]; then git add state/out/thuong-hieu-uu-dai.json; fi
               if git diff --cached --quiet; then
                 echo "Khong co thay doi moi cho state/out/fnb-offers-cloud.json"
                 exit 0

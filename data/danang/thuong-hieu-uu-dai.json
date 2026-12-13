@@ -1,0 +1,140 @@
+{
+ "_ghi_chu": "14/12 M5 soát: 9 ưu đãi đầu vào, còn 4. Bỏ: Lotteria Thứ 5 (trang 404, không còn trong lotteria.vn/promotion), Phúc Long combo 99K (trang không ghi ngày hết), Domino's mua 1 tặng 1 thứ 3 và chủ nhật (không còn trong danh sách khuyến mãi), The Pizza Company giảm 50% pizza thứ 2 (trang 404). Mỗi mục M5 đã mở trang thật 14/12.",
+ "observed_at": "2026-12-14",
+ "items": [
+  {
+   "id": "phuc-long-bua-sang",
+   "chuoi": "phuc-long",
+   "go": "/go/chuoi-phuc-long",
+   "thuong_hieu": "Phúc Long",
+   "loi": "Trước 10:00: cà phê đen L + bánh mì que gà 49.000đ, bớt 12.000đ",
+   "gia_tri": "Combo cà phê đen L + bánh: 49.000đ (gốc 61.000đ), 59.000đ (gốc 74.000đ), 69.000đ (gốc 78.000đ)",
+   "dieu_kien": "Trước 10:00 mỗi ngày, mỗi hóa đơn 1 ưu đãi, không cộng tích điểm; không áp dụng cửa hàng sân bay, Techcombank, khu vui chơi, Winmart",
+   "lich": {
+    "thu": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "truoc_gio": "10:00",
+    "ngay_tru": []
+   },
+   "tu_ngay": "2026-12-01",
+   "den_ngay": null,
+   "url_cu_the": "https://phuclong.com.vn/khuyen-mai/-20261130032446",
+   "kiem_url": "https://phuclong.com.vn/khuyen-mai/-20261130032446",
+   "chu_kiem": [
+    "49.000đ",
+    "trước 10:00"
+   ],
+   "da_nang": {
+    "ap_dung": true,
+    "can_cu": "Trang ghi \"tại các cửa hàng Phúc Long trên toàn quốc\""
+   }
+  },
+  {
+   "id": "dominos-pizza-thu-2-bot-70",
+   "chuoi": "dominos",
+   "go": "/go/chuoi-dominos",
+   "thuong_hieu": "Domino's Pizza",
+   "loi": "Mỗi ngày: pizza thứ 2 cùng cỡ bớt 70%",
+   "gia_tri": "Giảm 70% pizza thứ 2 cùng size, giá bằng hoặc thấp hơn pizza thứ nhất",
+   "dieu_kien": "Mua 1 pizza size M/L kèm 1 nước lớn hoặc 2 nước nhỏ; dùng tại chỗ, mang về, giao hàng; không cộng khuyến mãi khác",
+   "lich": {
+    "thu": [
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "truoc_gio": null,
+    "ngay_tru": []
+   },
+   "tu_ngay": null,
+   "den_ngay": null,
+   "url_cu_the": "https://dominos.vn/promotion-listing/giam-70-pizza-thu-2",
+   "kiem_url": "https://dominos.vn/promotion-listing/giam-70-pizza-thu-2",
+   "chu_kiem": [
+    "giảm 70%",
+    "Pizza thứ 2"
+   ],
+   "da_nang": {
+    "ap_dung": true,
+    "can_cu": "dominos.vn/store-locations có tỉnh Đà Nẵng"
+   }
+  },
+  {
+   "id": "pizza-company-mua-1-tang-1",
+   "chuoi": "the-pizza-company",
+   "go": "/go/chuoi-the-pizza-company",
+   "thuong_hieu": "The Pizza Company",
+   "loi": "Thứ 3, thứ 4: mua 1 pizza M/L tặng 1 pizza Classic cùng cỡ",
+   "gia_tri": "Mua 1 pizza size M hoặc L tặng 1 pizza dòng Classic cùng cỡ",
+   "dieu_kien": "Thứ 3: giao hàng (hotline 1900 6066, web, bán kính 4km, phí 25.000đ) và mang về; thứ 4 thêm dùng tại chỗ; không áp dụng Pizza Caro, ngày lễ, không cộng khuyến mãi khác",
+   "lich": {
+    "thu": [
+     3,
+     4
+    ],
+    "truoc_gio": null,
+    "ngay_tru": [
+     "2026-12-24",
+     "2026-12-25",
+     "2027-01-01"
+    ]
+   },
+   "tu_ngay": null,
+   "den_ngay": null,
+   "url_cu_the": "https://thepizzacompany.vn/campaign/mua1tang1",
+   "kiem_url": "https://thepizzacompany.vn/campaign/mua1tang1",
+   "chu_kiem": [
+    "Classic",
+    "Thứ 4"
+   ],
+   "da_nang": {
+    "ap_dung": true,
+    "can_cu": "thepizzacompany.vn/stores có 4 cửa hàng Đà Nẵng (Nguyễn Văn Linh, Đống Đa, Nguyễn Văn Thoại, Co.op Đà Nẵng)"
+   }
+  },
+  {
+   "id": "popeyes-mua-1-tang-1",
+   "chuoi": "popeyes",
+   "go": "/go/chuoi-popeyes",
+   "thuong_hieu": "Popeyes",
+   "loi": "Thứ 2, thứ 4: 4 miếng gà giòn + 2 Coke 110.000đ, bớt 76.000đ",
+   "gia_tri": "Combo 2 miếng gà + 2 Coke tặng 2 miếng gà: 110.000đ (giá thường 186.000đ); 3 tặng 3: 165.000đ (giá thường 279.000đ)",
+   "dieu_kien": "Chỉ đặt giao hàng qua web, app Popeyes hoặc hotline 1900 6008; phí giao 20.000đ; tối đa 3 combo mỗi đơn; không áp dụng ngày lễ, sân bay, Phú Quốc",
+   "lich": {
+    "thu": [
+     2,
+     4
+    ],
+    "truoc_gio": null,
+    "ngay_tru": [
+     "2026-12-24",
+     "2026-12-25",
+     "2027-01-01"
+    ]
+   },
+   "tu_ngay": null,
+   "den_ngay": null,
+   "url_cu_the": "https://popeyes.vn/promotion/bogo24",
+   "kiem_url": "https://api.popeyes.vn/api/v1/contents/bogo24",
+   "chu_kiem": [
+    "110,000",
+    "thứ 2 và thứ 4"
+   ],
+   "da_nang": {
+    "ap_dung": true,
+    "can_cu": "popeyes.vn/store có cửa hàng 179 Núi Thành, Hải Châu, Đà Nẵng"
+   }
+  }
+ ]
+}
