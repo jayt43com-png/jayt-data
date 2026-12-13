@@ -309,14 +309,21 @@ jobs:
           CLOUDFLARE_D1_DATABASE: ${{ vars.CLOUDFLARE_D1_DATABASE || '' }}
         run: |
           # 12/12 M1 (TDH P0, luat 22): gan d1-enrich vao goi UNG VIEN tren tep TRUOC khi ghi, ghi MOT lan -> cong buoc nay so du mon,
-          # khach khong thay goi thieu mon d1-enrich giua hai lan ghi. Gan loi thi ghi goi chua gan; cong "khong it hon" chan neu thieu.
+          # khach khong thay goi thieu mon d1-enrich giua hai lan ghi.
+          # 13/12 M2 (TDH): gan loi thi DUNG, bao ro, khach giu goi cu; khong dua goi chua gan deal sang buoc ghi.
           P=state/cloud/site-snapshot-d1-payload.json; B="$V/bundle-out/data/site-snapshot-bundle.json"
           git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan && git show origin/at-scan:state/out/at-deep-deals.json > /tmp/add.json && mv /tmp/add.json state/out/at-deep-deals.json || true
+          dung() { echo "::error::KHONG GHI GOI: $1"; echo "## KHÔNG GHI GÓI: $1" >> "$GITHUB_STEP_SUMMARY"; exit 1; }
+          rm -f "$P.phu" "$P.enriched" "$P.enriched.phu"
           if node scripts/export-studio-bundle.mjs --source-root "$J" --out-dir "$V/bundle-out" 2>&1 | tail -n 3 && [ -f "$B" ]; then
             node scripts/live-deal-verify.mjs "$B" state/cloud/live-deal-verify.json 2>&1 | tail -n 2 || true
             node scripts/tiki-product-coupons.mjs "$B" state/cloud/tiki-product-coupons.json 2>&1 | tail -n 1 || true
-            if node scripts/publish-d1-enrich.mjs "$B" --d1-file "$P" --out "$P.enriched" 2>&1 | tail -c 600; [ "${PIPESTATUS[0]}" = 0 ] && [ -s "$P.enriched" ]; then mv "$P.enriched" "$P"; echo "ENRICH_TRUOC_GHI ok"; else echo "::warning::ENRICH_TRUOC_GHI loi, ghi goi chua gan"; fi
-          fi
+            set +e; node scripts/publish-d1-enrich.mjs "$B" --d1-file "$P" --out "$P.enriched" > /tmp/enrich.log 2>&1; c=$?; set -e
+            tail -c 600 /tmp/enrich.log; co=$(grep -o 'GOI_CO [0-9/]* [0-9.]*%' /tmp/enrich.log | tail -n 1 || true)
+            if [ $c = 0 ] && [ -s "$P.enriched" ]; then mv "$P.enriched" "$P"; if [ -f "$P.enriched.phu" ]; then mv "$P.enriched.phu" "$P.phu"; fi; echo "ENRICH_TRUOC_GHI ok"
+            elif [ $c = 2 ]; then dung "gói quá cỡ ($co)"
+            else dung "bước gắn deal lỗi (exit $c)"; fi
+          else dung "xuất gói studio lỗi"; fi
           node scripts/publish-snapshot-d1.mjs \
             --snapshot state/cloud/site-snapshot-d1-payload.json \
             --require-envelope \

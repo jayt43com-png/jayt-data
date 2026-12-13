@@ -8,6 +8,7 @@ import {tmpdir} from 'node:os';
 import {delimiter, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {SNAPSHOT_WRITE} from '../lib/snapshot-store.mjs';
+import {ghiPhu, donPhu} from '../lib/goi-phu.mjs';
 import {HARD_PAYLOAD_BYTES} from '../lib/snapshot-regression-gate.mjs';
 
 const DEFAULT_SNAPSHOT = 'state/cloud/site-snapshot.json';
@@ -289,8 +290,15 @@ export async function publishSnapshotToD1({
   // 11/12 TĐH P0: cổng chung - cỡ <= trần, deal theo sàn / kệ Đà Nẵng / quán có giá không ít hơn dòng đang chạy.
   const cur = ((await query('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
   assertSnapshotWrite({next: JSON.parse(payloadJson), nextText: payloadJson, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: cur}, 'publish-snapshot-d1');
+  // 13/12 M2: gói đã tách thì khóa phụ phải có trước dòng gói; thiếu tệp phụ thì không ghi (vòng sau sẽ mất dữ liệu giữ lại).
+  if (snapshot.phu) {
+   let phu = null; try { phu = JSON.parse(await readFile(resolvedSnapshot + '.phu', 'utf8')); } catch {}
+   if (phu?.generatedAt !== generatedAt) throw new Error('GOI_PHU_THIEU_TEP:' + snapshot.phu);
+   await ghiPhu(query, phu);
+  }
   const res = await query(SNAPSHOT_WRITE, [generatedAt, payloadJson]);
   const changes = Number(res?.meta?.changes ?? res?.changes ?? NaN);
+  if (snapshot.phu && changes > 0) { try { await donPhu(query, [snapshot.phu, typeof cur === 'string' ? JSON.parse(cur).phu : null]); } catch (e) { console.error('GOI_PHU_DON_LOI ' + String(e?.code || e?.message || e).slice(0, 80)); } }
   return {ok: true, dryRun: false, transport, database: dbTarget, table, rowId, generatedAt, bytes, sha256, routesCount, changes: Number.isFinite(changes) ? changes : null, columnsUsed: ['id', 'generated_at', 'payload']};
  }
 
