@@ -8,6 +8,6 @@ for (const a of process.argv.slice(2)) {
   const i = a.indexOf('='), nhan = a.slice(0, i), url = a.slice(i + 1);
   try {
     const d = await docAnh(url, {sach: nhan.startsWith('sach')});
-    console.log('THU ' + JSON.stringify({nhan, ket: laBangRon(d.raster, d.ocr, {sach: nhan.startsWith('sach')}), chu: d.ocr?.words, xoay: d.ocr?.xoay, text: String(d.ocr?.text || '').slice(0, 160), mep: d.mep}));
+    console.log('THU ' + JSON.stringify({nhan, ket: laBangRon(d.raster, d.ocr, {sach: nhan.startsWith('sach')}), chu: d.ocr?.words, dt: d.ocr?.dt, cao: d.ocr?.cao, text: String(d.ocr?.text || '').slice(0, 120), x: d.ocr?.xoay && {g: d.ocr.xoay.goc, chu: d.ocr.xoay.words, dt: d.ocr.xoay.dt, cao: d.ocr.xoay.cao, text: d.ocr.xoay.text.slice(0, 80)}}));
   } catch (e) { console.log('THU ' + JSON.stringify({nhan, loi: String(e?.message || e).slice(0, 120)})); }
 }

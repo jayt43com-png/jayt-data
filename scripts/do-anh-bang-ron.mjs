@@ -12,6 +12,7 @@ const CDN = /^https:\/\/(?:salt\.tikicdn\.com|cdn2\.cellphones\.com\.vn|(?:[a-z0
 const GIAI = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'win32' ? 'magick' : 'convert');
 const chay1 = (lenh, doi, buf = true) => new Promise((ok, loi) => execFile(lenh, doi, {env: {...process.env, OMP_THREAD_LIMIT: '1'}, encoding: buf ? 'buffer' : 'utf8', maxBuffer: 32 << 20, timeout: 40000, windowsHide: true}, (e, out) => e ? loi(Error(lenh + ' ' + String(e.code ?? e.signal))) : ok(out)));
 const NHIP = 6 * 3600e3;
+const OCR_LANG = process.env.JAYT_OCR_LANG || 'eng', OCR_PX = Number(process.env.JAYT_OCR_PX || 640), OCR_TIN = Number(process.env.JAYT_OCR_TIN || 60);
 
 // Đọc một ảnh: raster 256x256 cho màu mép, chữ thẳng (psm 11) và chữ xoay 90 độ hai chiều (chữ dọc in trên ảnh).
 export async function docAnh(url, {sach = false, fetchImpl = fetch, ocr = true, xoay = true} = {}) {
@@ -23,9 +24,9 @@ export async function docAnh(url, {sach = false, fetchImpl = fetch, ocr = true, 
     const data = await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '256x256!', '-depth', '8', 'rgba:-']);
     let doc = null;
     if (ocr && !sach) {
-      const doc1 = async (goc) => { const png = join(dir, 'b' + goc + '.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', '640x640>', ...(goc ? ['-rotate', String(goc)] : []), png]); return docTsv(await chay1('tesseract', [png, 'stdout', '-l', 'eng', '--oem', '1', '--psm', '11', 'tsv'], false)); };
+      const doc1 = async (goc) => { const png = join(dir, 'b' + goc + '.png'); await chay1(GIAI, [f + '[0]', '-background', 'white', '-alpha', 'remove', '-resize', OCR_PX + 'x' + OCR_PX + (OCR_PX > 640 ? '' : '>'), ...(goc ? ['-rotate', String(goc)] : []), png]); return docTsv(await chay1('tesseract', [png, 'stdout', '-l', OCR_LANG, '--oem', '1', '--psm', '11', 'tsv'], false), {tin: OCR_TIN}); };
       doc = await doc1(0);
-      if (xoay) for (const goc of [90, -90]) { const d = await doc1(goc); if (d.words > (doc.xoayWords || 0)) Object.assign(doc, {xoayWords: d.words, xoayText: d.text, xoay: goc}); }
+      if (xoay) for (const goc of [90, -90]) { const d = await doc1(goc); if (d.words > (doc.xoay?.words || 0)) doc.xoay = {...d, goc}; }
     }
     return {raster: {width: 256, height: 256, data}, ocr: doc};
   } finally { await rm(dir, {recursive: true, force: true}); }
