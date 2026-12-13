@@ -8,7 +8,7 @@ import {pathToFileURL} from 'node:url';
 
 export const SOURCE = 'https://danangfantasticity.com/';
 export const CATEGORY = '167';
-const FIELDS = 'id,date,modified,slug,link,title,content,excerpt,featured_media,jetpack_featured_media_url';
+const FIELDS = 'id,date,modified,slug,link,title,content,excerpt,featured_media,jetpack_featured_media_url,yoast_head_json.og_image';
 const RIGHTS = 'Chua co tuyen bo giay phep tren trang; cong thong tin du lich chinh thuc, robots.txt khong han che. Chi luu tho de doi chieu; hien thi cho khach chi dung ten + ngay + anh co ghi nguon + link nguon, khong chep nguyen van dai.';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

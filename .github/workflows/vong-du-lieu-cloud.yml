@@ -203,7 +203,9 @@ jobs:
           lm=state/cloud/images/danang-landmark-ledger.json
           # 12/12 M5: them thuong hieu moi vao data/danang/landmark-photos.json thi dung lai so anh ngay, khong cho 7 ngay
           cfg_t=$(git log -1 --format=%ct -- data/danang/landmark-photos.json 2>/dev/null || echo 0)
-          if [ ! -f "$lm" ] || [ "${cfg_t:-0}" -gt "$(stat -c %Y "$lm")" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true; fi
+          if [ ! -f "$lm" ] || [ "${cfg_t:-0}" -gt "$(stat -c %Y "$lm")" ] || [ $(( $(date +%s) - $(stat -c %Y "$lm") )) -gt 604800 ]; then node scripts/danang-landmark-photo-job.mjs >/dev/null 2>&1 || true
+          # 13/12 M5 (TĐH): sự kiện đổi từng ngày, ảnh sự kiện dựng mỗi vòng; anh-phim-cloud đưa lên nhánh anh-phim ngay sau vòng
+          else node scripts/danang-landmark-photo-job.mjs --events-only 2>&1 | tail -n 2 | cut -c1-600 || true; fi
           if [ -n "$GH_TOKEN" ]; then
             auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
             echo "::add-mask::$auth"
