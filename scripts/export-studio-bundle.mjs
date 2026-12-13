@@ -4470,7 +4470,6 @@ export async function exportStudioBundle({
      });
     }
    }
-   if (tkShelf.items.length >= 20) break;
   }
   tkShelf.status = tkShelf.items.length ? 'READY' : 'EMPTY';
   if (tkShelf.items.length) tkShelf.emptyReason = null;

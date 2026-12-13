@@ -591,6 +591,14 @@ async function exportBackupFixture(t, rows, tikiRows = []) {
  return JSON.parse(await readFile(summary.bundlePath, 'utf8'));
 }
 
+test('13/12 M2 (luật 22): kệ mã Tiki không bị cắt ở 20, đủ mọi mã còn hạn có đường mua', async t => {
+ const bundle = await exportBackupFixture(t, [{}], Array.from({length: 45}, () => ({})));
+ const ma = bundle.snapshot.shelves.find(s => s.id === 'vouchers-tiki').items.filter(x => /^YN06-TIKI-/.test(x.code || ''));
+ assert.equal(ma.length, 45);
+ assert.equal(new Set(ma.map(x => x.code)).size, 45);
+ for (const x of ma) assert.ok(bundle.routes.some(r => r.goPath === x.goPath));
+});
+
 test('YN-06: đủ mã có đường affiliate -> xuất dự phòng theo mức giảm và đúng kệ', async t => {
  const bundle = await exportBackupFixture(t, [{discount_value: 20000}, {discount_value: 40000}, {discount_value: 30000}]);
  const cell = bundle.snapshot.bestCouponByBasket['100000'].shopee;
