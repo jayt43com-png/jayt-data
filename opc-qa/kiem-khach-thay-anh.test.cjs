@@ -39,6 +39,9 @@ const html = `<body>
     await page.setContent('<div id="jt-view-sach"><img src="https://127.0.0.1:1/b.jpg" width="90" height="120" alt="sach hong"></div>'); await page.waitForTimeout(800);
     s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.equal(s.sach.ok, false, 'anh sach hong => truot');
     await page.setContent('<main></main>'); s = lib.photoByBlock(await page.evaluate(lib.sachImgs), null); assert.equal(s.sach.ok, false, 'khong thay #jt-view-sach => truot');
+    const fk = [{heading: 'Su kien Da Nang', real: false, label: 'x'}], so = until => lib.photoByBlock(fk, {blocks: {'su-kien': {reason: 'ly do that', until}}})['su-kien'].ok;
+    assert.deepEqual([so('2999-01-01'), so('2020-01-01'), so(undefined)], [true, false, true], '13/12: ly do qua han until => truot');
+    const soThat = require('path').join(__dirname, '..', 'config', 'anh-ly-do.json'); assert.ok(JSON.parse(require('fs').readFileSync(soThat, 'utf8')).blocks, '13/12: so ly do phai doc duoc (truoc day hong cu phap \\k nen moi ly do bi bo qua)');
     console.log('kiem-khach-thay-anh PASS: empty/broken/svg frames not counted, <100% needs a ledger reason');
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

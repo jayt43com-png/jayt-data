@@ -1,1 +1,10 @@
-{"_doc":"So anh: ly do mot khoi khach thay chua co 100% anh THAT. qa\kiem-khach-thay.cjs: khoi < 100% ma khong co dong ly do khong rong o day = FAIL. Dinh dang: {\"blocks\": {\"quan\": {\"reason\": \"...\", \"since\": \"dd/mm\"}}}. Khoi: quan, su-kien, rap, dia-danh, deal, sach, tu. Chi ghi ly do that (vd dang xin phep chu quan), khong ghi de qua.","blocks":{}}
+{
+ "_doc": "So anh: ly do mot khoi khach thay chua co 100% anh THAT. qa/kiem-khach-thay.cjs: khoi < 100% ma khong co dong ly do khong rong o day = FAIL. Dinh dang: {\"blocks\": {\"quan\": {\"reason\": \"...\", \"since\": \"dd/mm\", \"until\": \"YYYY-MM-DD\"}}}. Qua ngay until thi ly do het hieu luc. Khoi: quan, su-kien, rap, dia-danh, deal, sach, tu. Chi ghi ly do that (vd dang xin phep chu quan), khong ghi de qua.",
+ "blocks": {
+  "su-kien": {
+   "reason": "Thẻ sự kiện tạm chỉ có chữ: /anh-may chưa có trên jayt43.com trước go-live-3 (EVENT_PHOTO_NOT_DEPLOYED). Nguồn có 3 sự kiện: KINOFEST, Hội chợ Giáng sinh Sông Hàn, Viettel Y-Fest. Sau khi M2 gộp ảnh phải đủ 3/3.",
+   "since": "13/12",
+   "until": "2026-12-16"
+  }
+ }
+}

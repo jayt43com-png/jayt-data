@@ -92,7 +92,7 @@ function photoByBlock(frames, ledger) {
   const out = {};
   const KIND = {food: 'quan', cafe: 'quan', film: 'rap', event: 'su-kien'}, seen = new Set();
   for (const f of frames) { const key = f.heading + '|' + f.label + '|' + f.src; if (seen.has(key)) continue; seen.add(key); let b = f.sach ? 'sach' : blockOf(f.heading); if (b === 'khac' && KIND[f.kind]) b = KIND[f.kind]; const o = out[b] || (out[b] = {frames: 0, real: 0, headings: [], missing: []}); o.frames++; if (f.real) o.real++; else if (o.missing.length < 5) o.missing.push(f.label || '(khung trong)'); if (!o.headings.includes(f.heading) && o.headings.length < 3) o.headings.push(f.heading); }
-  for (const [b, o] of Object.entries(out)) { o.ratio = o.frames ? Math.round(1000 * o.real / o.frames) / 1000 : null; const why = ledger && ledger.blocks && ledger.blocks[b] && String(ledger.blocks[b].reason || '').trim(); o.reason = why || null; o.ok = o.ratio === 1 || !!why; }
+  for (const [b, o] of Object.entries(out)) { o.ratio = o.frames ? Math.round(1000 * o.real / o.frames) / 1000 : null; const why = ledger && ledger.blocks && ledger.blocks[b] && (!ledger.blocks[b].until || new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10) <= ledger.blocks[b].until) && String(ledger.blocks[b].reason || '').trim(); /* 13/12 TĐH: until = YYYY-MM-DD (giờ VN), quá hạn thì lý do hết hiệu lực */ o.reason = why || null; o.ok = o.ratio === 1 || !!why; }
   return out;
 }
 let photoLedger = null; try { photoLedger = JSON.parse(fs.readFileSync(arg('--ledger', path.join(V, 'config', 'anh-ly-do.json')), 'utf8')); } catch { /* none: every block below 100% fails */ }
