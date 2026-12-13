@@ -269,5 +269,6 @@ async function main() {
   }
   console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, thu_tu_ke: thuTu, d1: {...query.used, cap: D1_BUDGET}}));
   if (skip.size) process.exitCode = 2;
+  if (thuTu?.loi) { console.log('::error::' + thuTu.loi); process.exitCode = 2; }
 }
 if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('publish-live-deals-multi.mjs')) main().catch(e => { console.error('publish-live-deals-multi FAIL', e?.message || e); process.exit(1); });
