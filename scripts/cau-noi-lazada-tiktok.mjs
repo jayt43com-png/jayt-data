@@ -14,7 +14,7 @@ import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
 import {DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
-export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300, LAZADA_TUOI_MS = 5 * 3600000; // kệ khách chỉ lấy món <= 6 giờ
+export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300, LAZADA_TUOI_MS = 3 * 3600000; // bằng TikTok; kệ khách chỉ lấy món <= 6 giờ nên phải bù món mới sớm
 const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
 const LAZADA_IMG = /^https:\/\/(?:[a-z0-9-]+\.)*(?:slatic\.net|lazcdn\.com|alicdn\.com|lazada\.vn)\//;
 const BAN = /thực phẩm chức năng|viên uống|thuốc|giảm cân|sinh lý|kích dục|bao cao su|người lớn|18\+|rượu|vape|cá cược|bảo hiểm|(?:^|\s)(?:cũ|test|demo|trưng bày)(?:\s|$)/iu;
