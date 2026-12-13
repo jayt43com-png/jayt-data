@@ -7,7 +7,7 @@ import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 import {ganLoai} from '../lib/loai-hang.mjs';
 import {sqlQuote} from './publish-snapshot-d1.mjs';
-import {ghiThuTu, xepKe} from '../lib/thu-tu-ke.mjs';
+import {canBangKe} from '../lib/thu-tu-ke.mjs';
 import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 
 // 13/12 M1 (TĐH P0 giá gốc TikTok thật): sổ giá JayT tự ghi. Bộ ghi M2 (ghiLichSu trong vòng mây) chưa chạy lần nào vì vòng bị
@@ -74,8 +74,7 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
  // 13/12 M1 (TĐH: kệ deal production 0 món Lazada): Worker cắt 800 dòng theo rowid. Dùng lại chính các dòng vừa đọc, không đọc thêm.
  let thuTu = null;
  try {
-  const x = xepKe(rows.map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch {} return {id: p.id, platform: r.platform, rowid: r.rowid, observed_at: r.observed_at, giam: p.discountRate}; }).filter(r => r.id), {now});
-  thuTu = {truoc: x.truoc, sau: x.sau, dua: x.dua.length, ghi: x.dua.length ? await ghiThuTu(query, x.dua) : 0};
+  thuTu = await canBangKe(query, rows.map(r => { let p = {}; try { p = JSON.parse(r.payload); } catch {} return {id: p.id, platform: r.platform, rowid: r.rowid, observed_at: r.observed_at, giam: p.discountRate}; }).filter(r => r.id), {now});
  } catch (e) { thuTu = {loi: String(e?.message || e).slice(0, 160)}; }
  const dem = {};
  for (const r of visible) dem[r.platform] = (dem[r.platform] || 0) + 1;
@@ -110,6 +109,8 @@ if (process.argv[1]?.endsWith('kv-deals-refresh.mjs')) {
   console.log('KV_DEALS_REFRESH ' + JSON.stringify(res));
   const bad = Object.entries(res.kv).filter(([, v]) => v.status !== 'WRITTEN' && v.status !== 'HELD');
   if (bad.length) console.log(`::warning::KV_DEALS_NOT_WRITTEN ${bad.map(([k, v]) => k + ':' + v.status).join(',')}`);
+  // Khóa deals đã ghi xong; thứ tự kệ lỗi thì lượt phải đỏ, không nuốt (sàn bị cắt sẽ về 0 mà không ai biết).
+  if (res.thu_tu_ke?.loi) { console.log('::error::THU_TU_KE_LOI ' + res.thu_tu_ke.loi); process.exitCode = 3; }
   // Ghi xong mới báo: khách vẫn có dữ liệu, nhưng lượt phải đỏ khi nguồn một sàn đứng.
   if (res.quanSat.cu.length) { console.log('::error::QUAN_SAT_CU_HON_3_GIO ' + res.quanSat.cu.map(x => x.san + ':' + (x.gio === null ? 'khong con mon nao' : x.gio + ' gio (' + x.moi_nhat + ')')).join(', ')); process.exitCode = 3; }
  } catch (e) { console.error('kv-deals-refresh FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); }
