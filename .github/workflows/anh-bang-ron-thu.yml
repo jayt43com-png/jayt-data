@@ -1,0 +1,23 @@
+# 13/12 M1: đo thử từng ảnh như máy DS3 (không ghi D1) để chỉnh quy tắc ảnh băng rôn theo mẫu thật.
+name: M1 Do thu anh bang ron
+on:
+  workflow_dispatch:
+    inputs:
+      anh:
+        description: 'nhan=url cach nhau bang dau cach'
+        required: true
+permissions:
+  contents: read
+jobs:
+  thu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick tesseract-ocr > /dev/null
+      - env:
+          ANH: ${{ inputs.anh }}
+        run: node scripts/anh-bang-ron-thu.mjs $ANH
