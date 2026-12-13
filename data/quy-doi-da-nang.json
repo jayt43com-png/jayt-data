@@ -1,0 +1,591 @@
+{
+  "version": "2",
+  "generated_from": [
+    "data/danang/cafe_28.json",
+    "data/danang/quan_an_60.json",
+    "data/danang/cafe_40_argon.json"
+  ],
+  "units": [
+    {
+      "unit": "ổ bánh mì",
+      "price_vnd": 15000,
+      "n_samples": 3,
+      "min_vnd": 11000,
+      "max_vnd": 60000,
+      "oldest_observed_at": "2026-12-10",
+      "samples": [
+        {
+          "id": "cua-hang-banh-mi-que-ba-duy",
+          "name": "Cửa hàng bánh mì que Ba Duy",
+          "price_vnd": 11000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-banh-mi-da-nang-19584",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-mi-ba-lan",
+          "name": "Bánh mì Bà Lan",
+          "price_vnd": 15000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-banh-mi-da-nang-19584",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-mi-yen",
+          "name": "Bánh mì Yến",
+          "price_vnd": 60000,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/goi-y-quan-an-khuya-o-da-nang-cho-du-khach-va-nguoi-dia-phuong-12890",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "tô bún chả cá",
+      "price_vnd": 23000,
+      "n_samples": 3,
+      "min_vnd": 22500,
+      "max_vnd": 25000,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "bun-cha-ca-109-nguyen-chi-thanh",
+          "name": "Bún chả cá 109 Nguyễn Chí Thanh",
+          "price_vnd": 22500,
+          "source_url": "https://danangfantasticity.com/discovery/top-10-local-restaurants-you-must-eat-in-da-nang",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "bun-cha-ca-ba-lu",
+          "name": "Bún chả cá Bà Lữ",
+          "price_vnd": 22500,
+          "source_url": "https://www.vietnambooking.com/du-lich/blog-du-lich/an-het-cac-mon-ngon-tai-da-nang-chi-voi-100-000-d-ban-co-dam-thu.html",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "bun-cha-ca-va-bun-rieu-ba-an",
+          "name": "Bún chả cá và bún riêu bà Ân",
+          "price_vnd": 25000,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/goi-y-quan-an-khuya-o-da-nang-cho-du-khach-va-nguoi-dia-phuong-12890",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "tô mì Quảng",
+      "price_vnd": 25000,
+      "n_samples": 3,
+      "min_vnd": 23500,
+      "max_vnd": 47500,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "mi-quang-bich",
+          "name": "Mì Quảng Bích",
+          "price_vnd": 23500,
+          "source_url": "https://www.vietnambooking.com/du-lich/blog-du-lich/an-het-cac-mon-ngon-tai-da-nang-chi-voi-100-000-d-ban-co-dam-thu.html",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "mi-quang-ba-mua-tran-binh-trong",
+          "name": "Mì Quảng Bà Mua (Trần Bình Trọng)",
+          "price_vnd": 25000,
+          "source_url": "https://danangfantasticity.com/discovery/top-10-local-restaurants-you-must-eat-in-da-nang",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "mi-quang-dam-vi",
+          "name": "Mì Quảng Đậm Vị",
+          "price_vnd": 47500,
+          "source_url": "https://www.grab.com/vn/food-blog/talk-of-the-town/dn-mi-quang-dam-vi-du-loai-thom-ngon-huong-sac-xu-quang/",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "ly cà phê",
+      "price_vnd": 30000,
+      "n_samples": 17,
+      "min_vnd": 22000,
+      "max_vnd": 60000,
+      "oldest_observed_at": "2026-11-10",
+      "samples": [
+        {
+          "id": "dn-cf-08",
+          "name": "Trình Cà Phê - Nguyễn Tri Phương",
+          "price_vnd": 22000,
+          "source_url": "https://trinhcoffee.com/",
+          "observed_at": "2026-11-10"
+        },
+        {
+          "id": "dn-cf-32",
+          "name": "Dng.coffee",
+          "price_vnd": 22500,
+          "source_url": "https://www.foody.vn/da-nang/dng-coffee",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "dn-cf-05",
+          "name": "The Local Beans - Trần Hưng Đạo",
+          "price_vnd": 30000,
+          "source_url": "https://thelocalbeans.com/",
+          "observed_at": "2026-11-10"
+        },
+        {
+          "id": "dn-cf-23",
+          "name": "Highlands Coffee Điện Biên Phủ",
+          "price_vnd": 37000,
+          "source_url": "https://www.foody.vn/da-nang/highlands-coffee-tra-ca-phe-banh-dien-bien-phu",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "dn-cf-04",
+          "name": "43 Factory Coffee Roaster",
+          "price_vnd": 60000,
+          "source_url": "https://43factory.run/",
+          "observed_at": "2026-11-10"
+        }
+      ]
+    },
+    {
+      "unit": "tô bánh canh",
+      "price_vnd": 30000,
+      "n_samples": 3,
+      "min_vnd": 27500,
+      "max_vnd": 35000,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "banh-canh-ca-loc-thanh-huong",
+          "name": "Bánh canh cá lóc Thanh Hương",
+          "price_vnd": 27500,
+          "source_url": "https://danangfantasticity.com/discovery/top-10-local-restaurants-you-must-eat-in-da-nang",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-canh-ba-be-ong-ich-khiem",
+          "name": "Bánh canh Bà Bé (Ông Ích Khiêm)",
+          "price_vnd": 30000,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/goi-y-quan-an-khuya-o-da-nang-cho-du-khach-va-nguoi-dia-phuong-12890",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-canh-nga",
+          "name": "Bánh canh Nga",
+          "price_vnd": 35000,
+          "source_url": "https://www.vietnambooking.com/du-lich/blog-du-lich/an-het-cac-mon-ngon-tai-da-nang-chi-voi-100-000-d-ban-co-dam-thu.html",
+          "observed_at": "2026-11-21"
+        }
+      ]
+    },
+    {
+      "unit": "phần bánh xèo",
+      "price_vnd": 36000,
+      "n_samples": 6,
+      "min_vnd": 22500,
+      "max_vnd": 55000,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "banh-xeo-co-muoi",
+          "name": "Bánh xèo Cô Mười",
+          "price_vnd": 22500,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/top-15-quan-banh-xeo-da-nang-gion-rum-an-la-me-2025-3162",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-xeo-quan-mau",
+          "name": "Bánh xèo Quán Mậu",
+          "price_vnd": 27500,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/top-15-quan-banh-xeo-da-nang-gion-rum-an-la-me-2025-3162",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-xeo-ba-nho",
+          "name": "Bánh xèo bà Nhỏ",
+          "price_vnd": 30000,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/top-15-quan-banh-xeo-da-nang-gion-rum-an-la-me-2025-3162",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-xeo-tom-nhay-nam-hien",
+          "name": "Bánh xèo tôm nhảy Năm Hiền",
+          "price_vnd": 42500,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/top-15-quan-banh-xeo-da-nang-gion-rum-an-la-me-2025-3162",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "banh-xeo-lipton-be-dung",
+          "name": "Bánh xèo Lipton (Bé Dung)",
+          "price_vnd": 55000,
+          "source_url": "https://sunparadiseland.com/SunParadiseLandDaNang/tin-tuc/top-15-quan-banh-xeo-da-nang-gion-rum-an-la-me-2025-3162",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "bữa trưa",
+      "price_vnd": 38000,
+      "n_samples": 31,
+      "min_vnd": 17500,
+      "max_vnd": 117500,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "con-hen-com-hen-hue",
+          "name": "Cồn hến – Cơm hến Huế",
+          "price_vnd": 17500,
+          "source_url": "https://www.vietnambooking.com/du-lich/blog-du-lich/an-het-cac-mon-ngon-tai-da-nang-chi-voi-100-000-d-ban-co-dam-thu.html",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "bun-mam-ba-dong",
+          "name": "Bún mắm bà Đông",
+          "price_vnd": 25000,
+          "source_url": "https://www.vietnambooking.com/du-lich/blog-du-lich/an-het-cac-mon-ngon-tai-da-nang-chi-voi-100-000-d-ban-co-dam-thu.html",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "com-ga-hoang-yen",
+          "name": "Cơm gà Hoàng Yến",
+          "price_vnd": 37500,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "com-ga-a-hai-thai-phien",
+          "name": "Cơm gà A Hải (Thái Phiên)",
+          "price_vnd": 52500,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-trang-thit-heo-tran-dac-san-tran",
+          "name": "Bánh tráng thịt heo Trần (Đặc sản Trần)",
+          "price_vnd": 117500,
+          "source_url": "https://mia.vn/cam-nang-du-lich/muon-tim-quan-banh-trang-cuon-thit-heo-da-nang-chuan-vi-phai-bo-tui-ngay-danh-sach-nay-2017",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "phần cơm gà",
+      "price_vnd": 49000,
+      "n_samples": 4,
+      "min_vnd": 37500,
+      "max_vnd": 52500,
+      "oldest_observed_at": "2026-12-10",
+      "samples": [
+        {
+          "id": "com-ga-hoang-yen",
+          "name": "Cơm gà Hoàng Yến",
+          "price_vnd": 37500,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "com-ga-tai-ky",
+          "name": "Cơm gà Tài Ký",
+          "price_vnd": 47500,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "com-ga-ba-buoi",
+          "name": "Cơm gà Bà Buội",
+          "price_vnd": 50000,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "com-ga-a-hai-thai-phien",
+          "name": "Cơm gà A Hải (Thái Phiên)",
+          "price_vnd": 52500,
+          "source_url": "https://sunparadiseland.com/tin-tuc/top-7-quan-com-ga-da-nang-ngon-dung-vi-noi-tieng-nen-thu-13409",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "bữa chay",
+      "price_vnd": 55000,
+      "n_samples": 6,
+      "min_vnd": 17500,
+      "max_vnd": 90000,
+      "oldest_observed_at": "2026-11-21",
+      "samples": [
+        {
+          "id": "quan-chay-tam-nguyen-phuc",
+          "name": "Quán chay Tâm Nguyên Phúc",
+          "price_vnd": 17500,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-chay-da-nang-noi-tieng-15334",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "khai-tam-quan-chay",
+          "name": "Khai Tâm (quán chay)",
+          "price_vnd": 22500,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-chay-da-nang-noi-tieng-15334",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "quan-chay-thien-duyen",
+          "name": "Quán chay Thiện Duyên",
+          "price_vnd": 40000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-chay-da-nang-noi-tieng-15334",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "quan-chay-lien-hoa",
+          "name": "Quán chay Liên Hoa",
+          "price_vnd": 70000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-chay-da-nang-noi-tieng-15334",
+          "observed_at": "2026-11-21"
+        },
+        {
+          "id": "quan-chay-xua",
+          "name": "Quán chay Xưa",
+          "price_vnd": 90000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/quan-chay-da-nang-noi-tieng-15334",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "phần bánh tráng cuốn thịt heo",
+      "price_vnd": 79000,
+      "n_samples": 4,
+      "min_vnd": 45000,
+      "max_vnd": 117500,
+      "oldest_observed_at": "2026-12-10",
+      "samples": [
+        {
+          "id": "dai-loc-nho",
+          "name": "Đại Lộc Nhỏ",
+          "price_vnd": 45000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/muon-tim-quan-banh-trang-cuon-thit-heo-da-nang-chuan-vi-phai-bo-tui-ngay-danh-sach-nay-2017",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-trang-thit-heo-ba-huong",
+          "name": "Bánh tráng thịt heo Bà Hường",
+          "price_vnd": 55000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/muon-tim-quan-banh-trang-cuon-thit-heo-da-nang-chuan-vi-phai-bo-tui-ngay-danh-sach-nay-2017",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-trang-cuon-thit-heo-ba-mua",
+          "name": "Bánh tráng cuốn thịt heo Bà Mụa",
+          "price_vnd": 102500,
+          "source_url": "https://mia.vn/cam-nang-du-lich/muon-tim-quan-banh-trang-cuon-thit-heo-da-nang-chuan-vi-phai-bo-tui-ngay-danh-sach-nay-2017",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "banh-trang-thit-heo-tran-dac-san-tran",
+          "name": "Bánh tráng thịt heo Trần (Đặc sản Trần)",
+          "price_vnd": 117500,
+          "source_url": "https://mia.vn/cam-nang-du-lich/muon-tim-quan-banh-trang-cuon-thit-heo-da-nang-chuan-vi-phai-bo-tui-ngay-danh-sach-nay-2017",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    },
+    {
+      "unit": "bữa hải sản",
+      "price_vnd": 133000,
+      "n_samples": 4,
+      "min_vnd": 60000,
+      "max_vnd": 190000,
+      "oldest_observed_at": "2026-12-10",
+      "samples": [
+        {
+          "id": "hai-san-be-man",
+          "name": "Hải sản Bé Mặn",
+          "price_vnd": 60000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/tan-huong-am-thuc-mien-bien-voi-10-quan-hai-san-tuoi-ngon-da-nang-1788",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "hai-san-nam-danh",
+          "name": "Hải sản Năm Đảnh",
+          "price_vnd": 80000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/tan-huong-am-thuc-mien-bien-voi-10-quan-hai-san-tuoi-ngon-da-nang-1788",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "hai-san-moc-quan",
+          "name": "Hải sản Mộc Quán",
+          "price_vnd": 185000,
+          "source_url": "https://mia.vn/cam-nang-du-lich/tan-huong-am-thuc-mien-bien-voi-10-quan-hai-san-tuoi-ngon-da-nang-1788",
+          "observed_at": "2026-12-10"
+        },
+        {
+          "id": "hai-san-ba-thoi-ba-thoi",
+          "name": "Hải sản Bà Thới (Bà Thôi)",
+          "price_vnd": 190000,
+          "source_url": "https://danangfantasticity.com/discovery/top-10-local-restaurants-you-must-eat-in-da-nang",
+          "observed_at": "2026-12-10"
+        }
+      ]
+    }
+  ],
+  "khong_lam": [
+    {
+      "unit": "tô bún mắm",
+      "n_samples": 2,
+      "min_required_samples": 3,
+      "reason": "Chỉ có 2/3 mẫu hợp lệ (dưới ngưỡng tối thiểu 3 mẫu để lấy trung vị tin cậy)."
+    },
+    {
+      "unit": "phần bánh bèo",
+      "n_samples": 2,
+      "min_required_samples": 3,
+      "reason": "Chỉ có 2/3 mẫu hợp lệ (dưới ngưỡng tối thiểu 3 mẫu để lấy trung vị tin cậy)."
+    },
+    {
+      "unit": "tô cơm hến",
+      "n_samples": 2,
+      "min_required_samples": 3,
+      "reason": "Chỉ có 2/3 mẫu hợp lệ (dưới ngưỡng tối thiểu 3 mẫu để lấy trung vị tin cậy)."
+    },
+    {
+      "unit": "bữa lẩu nướng",
+      "n_samples": 2,
+      "min_required_samples": 3,
+      "reason": "Chỉ có 2/3 mẫu hợp lệ (dưới ngưỡng tối thiểu 3 mẫu để lấy trung vị tin cậy)."
+    },
+    {
+      "unit": "dĩa cơm tấm",
+      "n_samples": 0,
+      "min_required_samples": 3,
+      "reason": "Không có mẫu hợp lệ nào (0/3 mẫu) có đủ giá số > 0, source_url và trạng thái xác minh."
+    },
+    {
+      "unit": "ly Phê La",
+      "n_samples": 1,
+      "min_required_samples": 3,
+      "reason": "Chỉ có 1/3 mẫu hợp lệ (dưới ngưỡng tối thiểu 3 mẫu để lấy trung vị tin cậy)."
+    },
+    {
+      "unit": "vé xem phim",
+      "n_samples": 0,
+      "min_required_samples": 3,
+      "reason": "Không có mẫu hợp lệ nào (0/3 mẫu) có đủ giá số > 0, source_url và trạng thái xác minh."
+    }
+  ],
+  "rule": {
+    "description": "Với số tiền bớt S (VND), lọc các đơn vị hợp lệ trong units có price_vnd > 0, n_samples >= 3, thỏa điều kiện 1 <= S / price_vnd <= 5. Chọn đơn vị có price_vnd lớn nhất (ưu tiên n_samples lớn hơn nếu bằng giá); làm tròn xuống nửa đơn vị gần nhất bằng Math.floor((S * 2) / price_vnd) / 2 (kết quả thuộc tập {1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5}). Nếu không có đơn vị nào thỏa hoặc S < 20.000đ thì không hiện quy đổi.",
+    "min_ratio": 1,
+    "max_ratio": 5,
+    "selection": "largest_unit_price_vnd",
+    "rounding": "floor_to_nearest_half",
+    "rounding_formula": "Math.floor((S * 2) / price_vnd) / 2",
+    "allowed_quantities": [
+      1,
+      1.5,
+      2,
+      2.5,
+      3,
+      3.5,
+      4,
+      4.5,
+      5
+    ],
+    "min_samples_per_unit": 3,
+    "price_rounding_vnd": 1000,
+    "max_data_age_days": 30,
+    "ui_min_saving_vnd_from_spec": 20000,
+    "fallback": "hide_conversion",
+    "unit_item_schema_when_populated": {
+      "unit": "string (chữ hiện cho khách, ví dụ: 'ly cà phê')",
+      "price_vnd": "integer (giá trung vị làm tròn tới 1.000đ)",
+      "n_samples": "integer (>= 3)",
+      "min_vnd": "integer",
+      "max_vnd": "integer",
+      "oldest_observed_at": "string (YYYY-MM-DD hoặc null)",
+      "samples": "array (tối đa 5 mục: { id, name, price_vnd, source_url, observed_at })"
+    }
+  },
+  "examples": [
+    {
+      "saving_vnd": 15000,
+      "show_conversion": false,
+      "selected_unit": null,
+      "unit_price_vnd": null,
+      "quantity": null,
+      "display": null,
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 3000,
+        "rounded_1000_min": 3000,
+        "max": 15000
+      },
+      "reason": "Không hiện quy đổi: S = 15.000đ nhỏ hơn ngưỡng hiển thị tối thiểu 20.000đ."
+    },
+    {
+      "saving_vnd": 29000,
+      "show_conversion": true,
+      "selected_unit": "tô mì Quảng",
+      "unit_price_vnd": 25000,
+      "quantity": 1,
+      "display": "1 tô mì Quảng",
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 5800,
+        "rounded_1000_min": 6000,
+        "max": 29000
+      },
+      "reason": "Chọn đơn vị có giá lớn nhất trong [6.000đ, 29.000đ] là 'tô mì Quảng' (25.000đ); 29.000 / 25.000 = 1,16 -> làm tròn xuống nửa đơn vị được 1."
+    },
+    {
+      "saving_vnd": 50000,
+      "show_conversion": true,
+      "selected_unit": "phần cơm gà",
+      "unit_price_vnd": 49000,
+      "quantity": 1,
+      "display": "1 phần cơm gà",
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 10000,
+        "rounded_1000_min": 10000,
+        "max": 50000
+      },
+      "reason": "Chọn đơn vị có giá lớn nhất trong [10.000đ, 50.000đ] là 'phần cơm gà' (49.000đ); 50.000 / 49.000 = 1,02 -> làm tròn xuống nửa đơn vị được 1."
+    },
+    {
+      "saving_vnd": 142000,
+      "show_conversion": true,
+      "selected_unit": "bữa hải sản",
+      "unit_price_vnd": 133000,
+      "quantity": 1,
+      "display": "1 bữa hải sản",
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 28400,
+        "rounded_1000_min": 29000,
+        "max": 142000
+      },
+      "reason": "Chọn đơn vị có giá lớn nhất trong [29.000đ, 142.000đ] là 'bữa hải sản' (133.000đ); 142.000 / 133.000 = 1,07 -> làm tròn xuống nửa đơn vị được 1."
+    },
+    {
+      "saving_vnd": 300000,
+      "show_conversion": true,
+      "selected_unit": "bữa hải sản",
+      "unit_price_vnd": 133000,
+      "quantity": 2,
+      "display": "2 bữa hải sản",
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 60000,
+        "rounded_1000_min": 60000,
+        "max": 300000
+      },
+      "reason": "Chọn đơn vị có giá lớn nhất trong [60.000đ, 300.000đ] là 'bữa hải sản' (133.000đ); 300.000 / 133.000 = 2,26 -> làm tròn xuống nửa đơn vị được 2."
+    },
+    {
+      "saving_vnd": 1400000,
+      "show_conversion": false,
+      "selected_unit": null,
+      "unit_price_vnd": null,
+      "quantity": null,
+      "display": null,
+      "eligible_unit_price_range_vnd": {
+        "exact_min": 280000,
+        "rounded_1000_min": 280000,
+        "max": 1400000
+      },
+      "reason": "Không hiện quy đổi: không có đơn vị nào có giá trong [280.000đ, 1.400.000đ] thỏa 1 <= S / price_vnd <= 5."
+    }
+  ]
+}
