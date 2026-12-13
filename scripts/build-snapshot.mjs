@@ -807,6 +807,8 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    // 03/12 Chủ tịch: kệ sách phải hiện tiền bớt thật; giá gốc Tiki của chính dòng đó (books-feed-job đã lọc bớt >= 20%).
    ...(id === 'books' && Number.isSafeInteger(price) && price > 0 && Number.isSafeInteger(row.listing_price_vnd) && row.listing_price_vnd > price ? {price_original: row.listing_price_vnd, evidence_level: 'original'} : {}),
    ...(id === 'danang-events' && eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label ? {event_date_label: eventDateLabel(row.start_date ?? row.starts_at, row.end_date ?? row.ends_at, now).label} : {}),
+   // 13/12 TĐH (luật 20f): nút Nguồn trên MỌI thẻ sự kiện mở đúng bài gốc; chỉ nhận một bài của cổng du lịch, khớp mẫu trong lược đồ gói
+   ...(id === 'danang-events' && /^https:\/\/(?:www\.)?danangfantasticity\.com\/[a-z0-9%-]+\/?$/.test(String(row.source_url ?? '')) ? {source_url: row.source_url} : {}),
    ...(typeof row.place_type === 'string' && row.place_type.trim() && row.place_type.length <= 40 ? {place_type: row.place_type.trim()} : {}),
    ...(typeof row.open_label === 'string' && row.open_label.trim() && row.open_label.length <= 60 ? {open_label: row.open_label.trim()} : {}),
    ...(typeof row.opening_hours === 'string' && row.opening_hours.trim().length <= 60 && OPENING_HOURS_PATTERN.test(row.opening_hours.trim()) ? {opening_hours: row.opening_hours.trim()} : {}),
