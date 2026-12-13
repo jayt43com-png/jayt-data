@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {eventsFromPosts, extractEventFromPost} from '../lib/venue-events.mjs';
 import {runEventPhotoJob} from '../scripts/danang-landmark-photo-job.mjs';
+import {collectLocalImgPaths, doiDuongAnhMay, NHANH_ANH, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
 import {readPortalPosts, runVenueEventsFetch, postsUrl} from '../scripts/venue-events-fetch.mjs';
 
 const NOW = Date.parse('2026-12-13T10:00:00+07:00');
@@ -114,4 +115,18 @@ describe('ảnh sự kiện dựng mỗi vòng mây', () => {
   assert.deepEqual(c.map(x => x.url), [IMG, to]);
   assert.equal(c[1].page_url, anh.link); assert.equal(c[0].page_url, undefined);
  });
+});
+
+it('gói ghi /anh-may cho ảnh đã có trên nhánh, ảnh chưa có thì gỡ; kệ khác giữ nguyên', async () => {
+ const mon = h => ({id: h, image: '/img/' + h + '.webp', media: {src: '/img/' + h + '.webp', fallback: {active: false}}});
+ const goi = {shelves: [{id: 'danang-events', items: [mon('0123456789'), mon('abcdef0123')]}, {id: 'danang-places', items: [mon('0123456789')]}]};
+ const hoi = [];
+ const {live} = await probeLiveLocalImages(collectLocalImgPaths(goi), {baseUrl: NHANH_ANH, fetchImpl: async u => { hoi.push(u); return u.includes('0123456789') ? {status: 200, headers: {get: () => 'image/webp'}} : {status: 404, headers: {get: () => 'text/plain'}}; }});
+ stripUndeployedEventImages(goi, live);
+ assert.equal(doiDuongAnhMay(goi), 1); assert.equal(doiDuongAnhMay(goi), 0);
+ assert.ok(hoi.every(u => u.startsWith('https://raw.githubusercontent.com/jayt43com-png/jayt-data/anh-phim/img/')));
+ const [a, b] = goi.shelves[0].items;
+ assert.equal(a.image, '/anh-may/0123456789.webp'); assert.equal(a.media.src, '/anh-may/0123456789.webp');
+ assert.equal(b.image, null); assert.equal(b.photo_reason, 'EVENT_PHOTO_NOT_DEPLOYED');
+ assert.equal(goi.shelves[1].items[0].image, '/img/0123456789.webp');
 });

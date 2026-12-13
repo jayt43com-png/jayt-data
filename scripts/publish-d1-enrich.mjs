@@ -12,7 +12,7 @@ import {packPayload} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite, snapshotStats} from '../lib/snapshot-write-gate.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
 import {readHistory, guardSnapshotStrike, snapshotStrikeItems, guardCatalogStrike, catalogStrikeRows} from '../lib/strike-history-guard.mjs';
-import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages} from '../lib/d1-fill-from-bundle.mjs';
+import {fillD1FromBundle, extractLiveDealsRoutes, collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, doiDuongAnhMay, NHANH_ANH} from '../lib/d1-fill-from-bundle.mjs';
 
 const MAX_PAYLOAD = 8.5 * 1024 * 1024;
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
@@ -118,12 +118,11 @@ async function main() {
  if (shouldProbeProdImgs) {
   const evPaths = collectLocalImgPaths(snap, {shelfIds: ['danang-events']});
   if (evPaths.length) {
-   const prodBase = process.env.JAYT_PROD_BASE_URL || 'https://jayt43.com';
-   const probed = await probeLiveLocalImages(evPaths, {baseUrl: prodBase});
-   // 09/12 TDH: khong anh nao tra loi (mang loi, web dang qua tai) thi khong go gi, tranh go nham ca ke.
-   if (probed.live.size === 0 && probed.checked >= 2) eventImgSanitized = {checked: probed.checked, stripped: 0, kept: probed.checked, removedPaths: [], skipped: 'PROBE_ALL_FAILED'};
-   else eventImgSanitized = stripUndeployedEventImages(snap, probed.live, {shelfIds: ['danang-events']});
-   r.items += eventImgSanitized.stripped;
+   const probed = await probeLiveLocalImages(evPaths, {baseUrl: NHANH_ANH});
+   // 13/12 M5: hỏi nhánh ảnh; chưa có tệp (vòng đầu, anh-phim-cloud chưa đẩy) thì thẻ dùng chữ, vòng sau có ảnh
+   eventImgSanitized = stripUndeployedEventImages(snap, probed.live, {shelfIds: ['danang-events']});
+   eventImgSanitized.anhMay = doiDuongAnhMay(snap);
+   r.items += eventImgSanitized.stripped + eventImgSanitized.anhMay;
   }
  }
  // 09/12 TDH (Chu tich: o lon Lock&Lock -42% gia gach treo): bo gia gach cao hon dinh lich su JayT > 15% tren MOI ke, ke ca o lon.

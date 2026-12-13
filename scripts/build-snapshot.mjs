@@ -1,7 +1,7 @@
 import {withCampaign, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
 import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
-import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
+import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle, doiDuongAnhMay, NHANH_ANH} from '../lib/d1-fill-from-bundle.mjs';
 import {tagCouponChannels} from '../lib/coupon-channel.mjs';
 import {applyUsedConditionHygiene, sanitizeProductTitle} from '../lib/deal-title-hygiene.mjs';
 import {snapshotRatingFields} from '../lib/product-ratings.mjs';
@@ -1695,7 +1695,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   if (shouldProbeEventImgs) {
    const probed = typeof probeLocalImages === 'function'
     ? await probeLocalImages(evPaths)
-    : await probeLiveLocalImages(evPaths, {baseUrl: process.env.JAYT_PROD_BASE_URL || 'https://jayt43.com'});
+    : await probeLiveLocalImages(evPaths, {baseUrl: NHANH_ANH});
    const liveSet = probed instanceof Set ? probed : (probed?.live instanceof Set ? probed.live : new Set(Array.isArray(probed) ? probed : []));
    d1Snapshot = {
     ...snapshot,
@@ -1704,6 +1704,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
      : sh),
    };
    const evClean = stripUndeployedEventImages(d1Snapshot, liveSet, {shelfIds: ['danang-events']});
+   doiDuongAnhMay(d1Snapshot); // chỉ còn ảnh đã có trên nhánh anh-phim
    if (evClean.stripped > 0) console.error(`EVENT_IMG_D1_SANITIZED stripped=${evClean.stripped} kept=${evClean.kept} removed=${evClean.removedPaths.join(',')}`);
   }
   // 12/12 M1: số tiền trong reason luôn lấy từ saving_vnd cuối cùng (M7: 3049_35603 ghi 195.000đ, bớt thật 35.000đ).
