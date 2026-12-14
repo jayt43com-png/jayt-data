@@ -47,7 +47,7 @@ jobs:
         run: node --test tests/lazada-catalog-cloud.test.mjs tests/lazada-tuoi.test.mjs
       - name: Harvest public Lazada listings
         if: steps.nhip.outputs.can == 'true'
-        run: node scripts/lazada-catalog-cloud.mjs --min-pct "$MIN_PCT" --queries 9 --max-runtime-ms 600000
+        run: node scripts/lazada-catalog-cloud.mjs --min-pct "$MIN_PCT" --queries 18 --max-runtime-ms 600000
       - name: Commit inbox result with push retry
         if: steps.nhip.outputs.can == 'true'
         run: |
