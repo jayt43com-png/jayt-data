@@ -31,9 +31,14 @@ const sanCua = p => String(p || '').toLowerCase().replace(/shop$/, '').slice(0, 
 function khopTheoNoiDung(v, ma) {
   const t = String(v.the || ''), san = sanCua(v.san || (t.match(/^(Shopee|Lazada|TikTok|Tiki|CellphoneS)/i) || [])[1]);
   const bot = (t.match(/Bớt ([\d.]+)đ/i) || [])[1], don = (t.match(/Đơn từ ([\d.]+)đ/i) || [])[1], pct = (t.match(/(\d+)%/) || [])[1], toiDa = (t.match(/tối đa ([\d.]+)đ/i) || [])[1];
-  if (!san || !(bot || don || pct)) return [];
+  if (!(bot || don || pct)) {
+    // Ưu đãi không in số (vd "Thẻ VPBank · Còn 17 ngày"): khớp theo tên riêng trên vé có trong tiêu đề mã cùng sàn.
+    const ten = (t.match(/\b[A-Z][A-Za-z0-9]{3,}\b/g) || []).filter(w => !/^(Shopee|Lazada|TikTok|Tiki|CellphoneS|Còn|Hạn|Hết|Lưu|Xem|Lấy)$/i.test(w));
+    if (!ten.length) return [];
+    return (ma || []).filter(x => (!san || sanCua(x.platform) === san) && ten.some(w => String(x.title || '').toUpperCase().includes(w.toUpperCase())));
+  }
   return (ma || []).filter(x => {
-    if (sanCua(x.platform) !== san) return false;
+    if (san && sanCua(x.platform) !== san) return false;
     const xDon = x.min_spend ?? x.don_tu, xToiDa = x.giam_toi_da, xBot = x.discount_vnd;
     if (don && (xDon == null || so(don) !== Number(xDon))) return false;
     if (toiDa && xToiDa != null && so(toiDa) !== Number(xToiDa)) return false;

@@ -59,3 +59,13 @@ test('KC-04 am: ve khop noi dung ma ma khong co expires_at -> FAIL', () => {
 test('KC-04 am: ve khong khop ma nao (don tu khac) -> FAIL', () => {
   assert.equal(chamKC04([{ chu: 'Còn 16 ngày', san: 'lazada', the: 'Đơn từ 999.000đ · 10%' }], maLz, NOW).s, 'FAIL');
 });
+
+test('KC-04 ve trang chu khong co san: khop theo so tren ve o moi san', () => {
+  assert.equal(chamKC04([{ chu: 'Còn 16 ngày', san: '', the: '75.000đTối đaGiảm 10%, tối đa 75.000đĐơn từ 250.000đCòn 16 ngàyLưu mã' }], maLz, NOW).s, 'PASS');
+});
+test('KC-04 uu dai khong in so: khop ten rieng trong tieu de; lech -> FAIL', () => {
+  const mb = [{ platform: 'cellphones', title: 'Giảm thêm khi thanh toán thẻ VPBank', expires_at: new Date(NOW + 17 * NGAY + 36e5).toISOString() }];
+  assert.equal(chamKC04([{ chu: 'Còn 17 ngày', san: 'cellphones', the: 'CellphoneSƯu đãi tự ápThẻ VPBank · Còn 17 ngàyXem cách dùng' }], mb, NOW).s, 'PASS');
+  assert.equal(chamKC04([{ chu: 'Còn 25 ngày', san: 'cellphones', the: 'Thẻ VPBank · Còn 25 ngày' }], mb, NOW).s, 'FAIL');
+  assert.equal(chamKC04([{ chu: 'Còn 17 ngày', san: 'cellphones', the: 'Thẻ TPBank · Còn 17 ngày' }], mb, NOW).s, 'FAIL');
+});
