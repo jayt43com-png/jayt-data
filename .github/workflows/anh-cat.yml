@@ -8,6 +8,12 @@ name: M2 Anh mon tach nen san cho banner trang chu (anh-cat)
 on:
   schedule:
     - cron: '37 * * * *'
+  # 14/12 M2: luot cron 06:37Z dau tien GitHub bo qua (cron hay bo luot, TDH 11/12 c) -> chay them sau moi luot ghi deals:<san>.
+  # Chi lam anh MOI nen chay them gan nhu khong ton (doc D1 6 dong); concurrency anh-cat khong chay chong.
+  workflow_run:
+    types: [completed]
+    workflows:
+      - 'M1 Ghi deals:<san> moi 30 phut (jayt_kv)'
   workflow_dispatch:
     inputs:
       dry_run:
