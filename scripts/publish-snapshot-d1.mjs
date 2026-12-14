@@ -1,5 +1,5 @@
 import {assertSnapshotSize} from '../lib/snapshot-size-budget.mjs';
-import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
+import {assertSnapshotWrite, giuSanHut} from '../lib/snapshot-write-gate.mjs';
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {existsSync, realpathSync} from 'node:fs';
@@ -249,7 +249,7 @@ export async function publishSnapshotToD1({
 } = {}) {
  const resolvedSnapshot = resolve(cwd, snapshotFile);
  const rawSnapshot = await readFile(resolvedSnapshot, 'utf8');
- const {snapshot, payloadJson, bytes, sha256} = validateSnapshotObject(rawSnapshot);
+ let {snapshot, payloadJson, bytes, sha256} = validateSnapshotObject(rawSnapshot);
  if (requireEnvelope) {
   if (!snapshot?.snapshot || typeof snapshot.snapshot !== 'object' || !Array.isArray(snapshot.routes) || !snapshot?.resolver || typeof snapshot.resolver !== 'object') {
    throw new Error('D1_ENVELOPE_REQUIRED');
@@ -289,7 +289,10 @@ export async function publishSnapshotToD1({
   assertSnapshotSize(payloadJson);
   // 11/12 TĐH P0: cổng chung - cỡ <= trần, deal theo sàn / kệ Đà Nẵng / quán có giá không ít hơn dòng đang chạy.
   const cur = ((await query('SELECT payload FROM site_snapshot_current WHERE id = 1')).results || [])[0]?.payload;
-  assertSnapshotWrite({next: JSON.parse(payloadJson), nextText: payloadJson, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: cur}, 'publish-snapshot-d1');
+  // 14/12 M1 (TĐH P0, luật 22): sàn hụt chỉ giữ món đã đăng của riêng sàn đó (còn hạn 24 giờ, máy kiểm không ẩn); sàn khác vẫn ghi mới.
+  const curObj = typeof cur === 'string' ? JSON.parse(cur) : null, nextObj = JSON.parse(payloadJson), giu = curObj ? giuSanHut(nextObj, curObj) : {};
+  if (Object.keys(giu).length) { console.error('GIU_SAN_HUT ' + JSON.stringify(giu)); payloadJson = JSON.stringify(nextObj); assertSnapshotSize(payloadJson); }
+  assertSnapshotWrite({next: nextObj, nextText: payloadJson, current: curObj, currentText: cur, heHan: Object.fromEntries(Object.entries(giu).map(([p, x]) => [p, x.heHan]))}, 'publish-snapshot-d1');
   // 13/12 M2: gói đã tách thì khóa phụ phải có trước dòng gói; thiếu tệp phụ thì không ghi (vòng sau sẽ mất dữ liệu giữ lại).
   if (snapshot.phu) {
    let phu = null; try { phu = JSON.parse(await readFile(resolvedSnapshot + '.phu', 'utf8')); } catch {}

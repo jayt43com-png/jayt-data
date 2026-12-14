@@ -1,5 +1,5 @@
 import {withCampaign, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
-import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
+import {assertSnapshotWrite, giuSanHut} from '../lib/snapshot-write-gate.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
 import {tagCouponChannels} from '../lib/coupon-channel.mjs';
@@ -1730,7 +1730,7 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   // 11/12: luon nen phan chi vong du lieu doc lai (input, bang chung chuyen huong) vao packed, khong mat du lieu; truoc chi nen khi > 7 MB nen goi 4,84 MB bi chan.
   const fit = fitSnapshotBudget(fitBody, {toText: b => d1PayloadText(b, 0)});
   console.error('SNAPSHOT_SIZE_FIT ' + JSON.stringify(fit));
-  const payload = d1PayloadText(fitBody, 0);
+  let payload = d1PayloadText(fitBody, 0);
   const sizes = payloadSizes(fitBody);
   console.error('SNAPSHOT_PAYLOAD_SIZE ' + sizes.level + ' total=' + Buffer.byteLength(payload) + ' ' + JSON.stringify(sizes.parts));
   // 17/11 regression gate: compare with the last PUBLISHED snapshot; FAIL = nothing is written to D1, the previous live row stays.
@@ -1750,7 +1750,12 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
    assertSnapshotSize(payload); // qua tran thi KHONG ghi, goi cu giu nguyen
    // 11/12 TDH P0: cong chung (deal theo san, ke Da Nang, quan co gia khong it hon dong dang chay)
    { let cur = null; try { cur = ((await publish('SELECT payload FROM site_snapshot_current WHERE id = 1', []))?.results || [])[0]?.payload; } catch {}
-    assertSnapshotWrite({next: JSON.parse(payload), nextText: payload, current: typeof cur === 'string' ? JSON.parse(cur) : null, currentText: typeof cur === 'string' ? cur : null}, 'build-snapshot'); }
+    const curObj = typeof cur === 'string' ? JSON.parse(cur) : null, nextObj = JSON.parse(payload);
+    // 14/12 M1: sàn hụt giữ món đã đăng của riêng sàn đó (còn hạn 24 giờ), sàn khác vẫn ghi mới.
+    const giu = curObj ? giuSanHut(nextObj, curObj) : {};
+    if (Object.keys(giu).length) { console.error('GIU_SAN_HUT ' + JSON.stringify(giu)); payload = JSON.stringify(nextObj); assertSnapshotSize(payload); }
+    const heHan = Object.fromEntries(Object.entries(giu).map(([p, x]) => [p, x.heHan]));
+    assertSnapshotWrite({next: nextObj, nextText: payload, current: curObj, currentText: typeof cur === 'string' ? cur : null, heHan}, 'build-snapshot'); }
    try { await publish(SNAPSHOT_WRITE, [snapshot.generatedAt, payload]);
     if (pendingKeep) { await mkdir(dirname(pendingKeep.file), {recursive: true}); await writeFile(pendingKeep.file, JSON.stringify(pendingKeep.state) + '\n'); }
     if (gateOn) { await mkdir(dirname(liveFile), {recursive: true}); await writeFile(liveFile, JSON.stringify({generatedAt: snapshot.generatedAt, counts: gateResult.counts, payload_bytes: liveBytes}) + '\n'); } }
