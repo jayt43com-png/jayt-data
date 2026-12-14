@@ -8,7 +8,8 @@
   {"may": "bao-cao-sang", "viec": "báo cáo sáng", "tep": ".github/workflows/bao-cao-sang.yml", "ma": "7bec0e2110c076ee74d6c07d1acf068a9b208409", "commit": "c37a96fa", "ngay": "2026-12-12"}
  ],
  "mo_khoa": [
-  {"tep": ".github/workflows/pdp-enrich.yml", "ma_moi": "8942e5b63f3db6cb42550cfb53df30d0be84f4ae", "ly_do": "qua cổng ngân sách D1, ngưỡng riêng 3,5 triệu dòng/ngày", "nguoi_duyet": "TĐH", "ngay": "2026-12-13"}
+  {"tep": ".github/workflows/pdp-enrich.yml", "ma_moi": "8942e5b63f3db6cb42550cfb53df30d0be84f4ae", "ly_do": "qua cổng ngân sách D1, ngưỡng riêng 3,5 triệu dòng/ngày", "nguoi_duyet": "TĐH", "ngay": "2026-12-13"},
+  {"tep": ".github/workflows/kv-ma-refresh.yml", "ma_moi": "51b53704280d9ba79991135d355c63bd7c3be8f2", "ly_do": "bỏ ENV_COLLECTOR, token AccessTrade từ secret riêng, PUBLISHER_ID từ config/accesstrade.json", "nguoi_duyet": "TĐH", "ngay": "2026-12-14"}
  ],
  "cho_quet_khoa": ["pdp-enrich.yml", "bao-cao-sang.yml"]
 }
