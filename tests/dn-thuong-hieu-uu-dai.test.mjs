@@ -13,7 +13,7 @@ const timMuc = (id) => DATA.items.find((x) => x.id === id);
 
 test('du lieu that trong kho: 4 muc deu hopLe voi so chuoi-go that', () => {
  assert.equal(Array.isArray(DATA.items), true);
- assert.equal(DATA.items.length, 4);
+ assert.equal(DATA.items.length, 6);
  for (const item of DATA.items) {
   assert.deepEqual(hopLe(item, SO), [], `Mục ${item.id} phải hợp lệ`);
  }
@@ -185,4 +185,15 @@ test('14/12 M5: thẻ thương hiệu vào gói dn-keo chỉ khi hiện + đúng
  assert.deepEqual(theThuongHieu(kq, goc, thu3).map(o => o.val).sort(), ['1+1', '−70%'].sort());
  const g = ganVaoGoi({ items: [{ id: 'th-cu' }, { id: 'x' }] }, theThuongHieu(kq, goc, thu2));
  assert.deepEqual(g.items.map(o => o.id.startsWith('th-') ? 'th' : o.id), ['x', 'th']); assert.equal(g.items[1].go, '/go/chuoi-dominos');
+});
+
+test('14/12 M5: kiem_tay chỉ cứu trang chặn máy trong 7 ngày; trang mất thì ẩn; số bớt lên thẻ', async () => {
+ const { kiemMot: km } = await import('../lib/dn-thuong-hieu-uu-dai.mjs'), { theThuongHieu: the } = await import('../dao-keo/them-thuong-hieu.mjs');
+ const it = DATA.items.find(x => x.id === 'popeyes-4-ga-2-nuoc-99k'), bi403 = async () => ({ status: 403, text: '' }), ngay = d => Date.parse(d + 'T05:00:00Z');
+ assert.equal((await km(it, bi403, ngay('2026-12-15'))).trang_thai, 'hien');
+ assert.equal((await km(it, bi403, ngay('2026-12-22'))).trang_thai, 'an');
+ assert.equal((await km(it, async () => ({ status: 404, text: '' }), ngay('2026-12-15'))).trang_thai, 'an');
+ assert.equal((await km({ ...it, kiem_tay: undefined }, bi403, ngay('2026-12-15'))).trang_thai, 'giu');
+ const [t] = the({ checked_at: '2026-12-15T00:00:00Z', items: [{ id: it.id, trang_thai: 'hien', ly_do: 'người kiểm 2026-12-14', go: it.go }] }, DATA.items, ngay('2026-12-15'));
+ assert.equal(t.val, '−87K'); assert.equal(t.kiem, '2026-12-14'); assert.doesNotMatch(t.line, /bớt/);
 });
