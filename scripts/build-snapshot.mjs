@@ -504,7 +504,8 @@ function snapshotPriceEvidence(row, item, input, {now, links, allowFixtures, pri
  if (level === 'none') {
   const pctRaw = row.declaredSalePct ?? row.sale_pct_declared;
   const declared = pctRaw !== undefined ? declaredPercentSale({priceVnd: price, pct: pctRaw, platform: platformKey(row)}) : null;
-  if (!declared) return none;
+  // 14/12 M1 (TĐH P0): giá và giờ đã khớp nguồn nhưng chưa đủ lịch sử để chứng minh giảm -> giữ món, bỏ mọi câu so giá (không loại khỏi kệ).
+  if (!declared) return {...none, giu_khong_so_gia: true, ...(claim.price_claim_status ? {price_claim_status: claim.price_claim_status, days_observed: claim.days_observed} : {})};
   const declaredLabel = renderCopy('evidence:declared', 0, {pct: String(declared.sale_pct_declared)});
   if (!copyGate(declaredLabel)) throw Error('SNAPSHOT_EVIDENCE_COPY_INVALID');
   return {...none, evidence_label: declaredLabel, ...dealTier(null, declared), ...(series.length ? {price_history_days: series.length} : {})};
@@ -1069,6 +1070,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    const flags = {gia_dung_yen_ngay: null, gach_co_trong_lich_su: null};
    const evidence = row && snapshotPriceEvidence(row, item, current ? evidenceInput : retainedInput, {now, links, allowFixtures, priceClaimDiagnostics, flagsOut: flags});
    // V2-11140: a tier B deal carrying only the platform's declared percent has evidence level none (no price proof is claimed) and is kept on purpose; every other none stays out.
+   if (evidence?.giu_khong_so_gia && id === 'deals') { boCauSoGia(item, evidence); excluded.giuKhongSoGia = (excluded.giuKhongSoGia ?? 0) + 1; return true; }
    if (!evidence || evidence.evidence_level === 'none' && !(evidence.deal_tier === 'B' && Number.isInteger(evidence.sale_pct_declared))) { excluded[id]++; return false; }
    for (const field of ['evidence_level', 'evidence_label', 'evidence_tier', 'evidence_text', 'price_history_days', 'price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'deal_tier', 'sale_pct_declared', 'sale_source', 'list_over_history', 'history_peak_vnd', 'history_drop_vnd']) delete item[field];
    Object.assign(item, evidence, flags);
@@ -1800,4 +1802,13 @@ export function lamSachKe(body) {
  }
  if (Array.isArray(body?.liveDealsMulti)) { const r = lamSachDeals(body.liveDealsMulti); body.liveDealsMulti = r.items; tong.liveTrung = r.dem.trung; }
  return tong;
+}
+
+// 14/12 M1 (TĐH P0, luật 20d): món thiếu lịch sử giá ở lại kệ deals nhưng không mang bất kỳ câu so giá, % giảm hay giá gạch nào.
+export function boCauSoGia(item, evidence = {}) {
+ for (const k of ['price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'saving_vnd', 'listed_price_original', 'listed_discount_evidence', 'history_peak_vnd', 'list_over_history',
+  'discountRate', 'discount_rate', 'listPriceVnd', 'originalPriceVnd', 'sale_pct_declared', 'sale_source', 'evidence_label', 'evidence_tier', 'evidence_text', 'discount_label', 'price_note', 'discountEvidence', 'deal_bucket', 'gach_co_trong_lich_su']) delete item[k];
+ Object.assign(item, {evidence_level: 'none', deal_tier: 'C', unverifiedDiscount: false});
+ if (evidence.price_claim_status) Object.assign(item, {price_claim_status: evidence.price_claim_status, days_observed: evidence.days_observed});
+ return item;
 }
