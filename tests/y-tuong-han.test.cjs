@@ -44,3 +44,18 @@ test('GC-06: chi ve ma "Con 17 ngay" (khong phai huy hieu sale) -> khong ap dung
 test('GC-06 am: co lich 14 ngay ma 0 moc co nguon -> FAIL', () => {
   assert.equal(chamGC06('', true, [], NOW).s, 'FAIL');
 });
+
+const maLz = [{ platform: 'lazada', value: 10, min_spend: 250000, giam_toi_da: 75000, expires_at: new Date(NOW + 16 * NGAY + 5 * 36e5).toISOString() }, { platform: 'tiktokshop', value: 30, min_spend: 100000, giam_toi_da: 120000, expires_at: null }];
+test('KC-04 ve khong in ma: khop theo san + don tu + % + toi da', () => {
+  const r = chamKC04([{ chu: 'Còn 16 ngày', san: 'lazada', the: 'LazadaBớt 30.000đDùng ở mọi shop LazadaĐơn từ 250.000đ · 10%, tối đa 75.000đCòn 16 ngày' }], maLz, NOW);
+  assert.equal(r.s, 'PASS', r.ev);
+});
+test('KC-04 am: ve khop noi dung nhung lech 3 ngay -> FAIL', () => {
+  assert.equal(chamKC04([{ chu: 'Còn 19 ngày', san: 'lazada', the: 'Đơn từ 250.000đ · 10%, tối đa 75.000đ' }], maLz, NOW).s, 'FAIL');
+});
+test('KC-04 am: ve khop noi dung ma ma khong co expires_at -> FAIL', () => {
+  assert.equal(chamKC04([{ chu: 'Còn 5 ngày', san: 'tiktok', the: 'TikTokBớt 30.000đ Đơn từ 100.000đ · 30%, tối đa 120.000đ' }], maLz, NOW).s, 'FAIL');
+});
+test('KC-04 am: ve khong khop ma nao (don tu khac) -> FAIL', () => {
+  assert.equal(chamKC04([{ chu: 'Còn 16 ngày', san: 'lazada', the: 'Đơn từ 999.000đ · 10%' }], maLz, NOW).s, 'FAIL');
+});

@@ -25,7 +25,25 @@ function docChuHan(chu, nowMs) {
   return null;
 }
 
-// ves: [{chu: 'Còn 17 ngày', the: 'chữ cả vé (có mã)'}]; ma: [{code, expires_at}] từ snapshot.
+const so = s => Number(String(s || '').replace(/[^\d]/g, '')) || 0;
+const sanCua = p => String(p || '').toLowerCase().replace(/shop$/, '').slice(0, 4);
+// Đọc vé: sàn (data-plat hoặc chữ đầu vé), "Bớt X đ", "Đơn từ Y đ", "N%", "tối đa Z đ"; trả các mã cùng sàn khớp mọi số vé có in.
+function khopTheoNoiDung(v, ma) {
+  const t = String(v.the || ''), san = sanCua(v.san || (t.match(/^(Shopee|Lazada|TikTok|Tiki|CellphoneS)/i) || [])[1]);
+  const bot = (t.match(/Bớt ([\d.]+)đ/i) || [])[1], don = (t.match(/Đơn từ ([\d.]+)đ/i) || [])[1], pct = (t.match(/(\d+)%/) || [])[1], toiDa = (t.match(/tối đa ([\d.]+)đ/i) || [])[1];
+  if (!san || !(bot || don || pct)) return [];
+  return (ma || []).filter(x => {
+    if (sanCua(x.platform) !== san) return false;
+    const xDon = x.min_spend ?? x.don_tu, xToiDa = x.giam_toi_da, xBot = x.discount_vnd;
+    if (don && (xDon == null || so(don) !== Number(xDon))) return false;
+    if (toiDa && xToiDa != null && so(toiDa) !== Number(xToiDa)) return false;
+    if (pct && x.value != null && Number(x.value) !== Number(pct)) return false;
+    if (!pct && bot && xBot != null && so(bot) !== Number(xBot)) return false;
+    return true;
+  });
+}
+
+// ves: [{chu: 'Còn 17 ngày', the: 'chữ cả vé', san: 'lazada'}]; ma: [{code, platform, expires_at, ...}] từ snapshot.
 function chamKC04(ves, ma, nowMs) {
   const theoMa = new Map();
   for (const x of ma || []) { const c = String(x?.code || x?.ma_chep || '').trim().toUpperCase(); if (c.length >= 4 && !theoMa.has(c)) theoMa.set(c, x); }
@@ -34,12 +52,16 @@ function chamKC04(ves, ma, nowMs) {
   for (const v of ves || []) {
     const h = docChuHan(v.chu, nowMs); if (!h) continue;
     const the = String(v.the || '').toUpperCase();
+    // Vé trên trang không in mã: khớp theo mã in trên vé, không có thì theo sàn + mức bớt + đơn tối thiểu + tối đa (chữ vé in từ chính dữ liệu mã).
     const code = maDai.find(c => the.includes(c));
-    const exp = code ? Date.parse(theoMa.get(code).expires_at || theoMa.get(code).expiresAt || '') : NaN;
-    if (!code) { loi.push(`"${h.chu}" khong tim duoc ma tren ve`); continue; }
-    if (!Number.isFinite(exp)) { loi.push(`"${h.chu}" ma ${code} khong co expires_at`); continue; }
-    const cuoi = h.ms + (h.rong || 0), lech = (exp < h.ms ? h.ms - exp : exp > cuoi ? exp - cuoi : 0) / NGAY;
-    if (lech > 1) loi.push(`"${h.chu}" ma ${code} lech expires_at ${lech.toFixed(1)} ngay`); else khop++;
+    const ung = code ? [theoMa.get(code)] : khopTheoNoiDung(v, ma);
+    const nhan = code || String(ung[0]?.code || ung[0]?.title || '').slice(0, 30);
+    if (!ung.length) { loi.push(`"${h.chu}" khong tim duoc ma khop ve`); continue; }
+    const coHan = ung.map(x => Date.parse(x.expires_at || x.expiresAt || '')).filter(Number.isFinite);
+    if (!coHan.length) { loi.push(`"${h.chu}" ma ${nhan} khong co expires_at`); continue; }
+    const cuoi = h.ms + (h.rong || 0), lechCua = exp => (exp < h.ms ? h.ms - exp : exp > cuoi ? exp - cuoi : 0) / NGAY;
+    const lech = Math.min(...coHan.map(lechCua));
+    if (lech > 1) loi.push(`"${h.chu}" ma ${nhan} lech expires_at ${lech.toFixed(1)} ngay`); else khop++;
   }
   const tong = khop + loi.length;
   if (!tong) return { s: 'PASS', ev: 'khong co ve nao ghi han (khong ap dung)' };
@@ -63,4 +85,4 @@ function chamGC06(text, coLich14, moc, nowMs) {
   return lech.length ? { s: 'FAIL', ev: `${lech.length}/${hh.length} huy hieu khong khop moc co nguon: ${lech.slice(0, 2).map(h => h.chu).join('; ')}` } : { s: 'PASS', ev: `${hh.length} huy hieu sale + lich ${coLich14 ? 'co' : 'khong'}; ${coNguon.length} moc co nguon` };
 }
 
-module.exports = { docChuHan, chamKC04, timHuyHieuSale, chamGC06 };
+module.exports = { docChuHan, khopTheoNoiDung, chamKC04, timHuyHieuSale, chamGC06 };
