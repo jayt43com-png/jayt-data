@@ -1,7 +1,7 @@
 // tests/anh-cat.test.mjs (14/12 M2, TĐH F-3): hợp đồng cat() của studio chạy trên node + lọc kho, kế hoạch, trần ghi D1 của job anh-cat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cat, nho, coKhach, khoBanner, keHoach, keUuTien, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
+import {cat, nho, coKhach, khoBanner, keHoach, keUuTien, xoaVong, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
 import {chay, docUuTien} from '../scripts/anh-cat.mjs';
 
 // Ảnh RGBA nền trắng; ve(x, y) trả [r,g,b] hoặc null (nền).
@@ -146,4 +146,16 @@ test('chay + uuTien: món trang chủ làm TRƯỚC kho D1; nguồn lỗi thì v
   const r2 = await chay(query, {dry: true, daGhi: 0, fetchImpl: async () => { throw new Error('mat mang'); }, lam, song: 1, uuTien: ['https://a/lite']});
   assert.equal(r2.ok, true); assert.equal(r2.uu_tien.mon, 0); assert.ok(r2.uu_tien.nguon[0].loi);
   assert.deepEqual((await docUuTien([])).items, []);
+});
+test('xoaVong: món trang chủ trước, còn lại xoay vòng theo sàn; sàn cuối kho (tiktok) vào ngay vòng đầu, không mất món', () => {
+  const T = 'https://salt.tikicdn.com/ts/product/';
+  const mk = (san, n) => Array.from({length: n}, (_, i) => ({image: T + san + i + '.jpg', priceVnd: 1000, goPath: '/go/' + san + i, __san: san}));
+  const kho = khoBanner([...mk('shopee', 3), ...mk('tiktok', 2), {...mk('tiki', 1)[0], __uu: true}]);
+  const l = xoaVong(kho);
+  assert.deepEqual(l.map((k) => k.san), ['tiki', 'shopee', 'tiktok', 'shopee', 'tiktok', 'shopee']);
+  assert.equal(new Set(l.map((k) => k.url)).size, kho.length);
+  const kh = keHoach(khoBanner([...mk('shopee', 400), ...mk('tiktok', 50)]), bangRong(Date.now()), Date.now(), {daGhi: 0});
+  assert.equal(kh.moi.length, 300);
+  assert.equal(kh.moi.filter((k) => k.san === 'tiktok').length, 50);
+  assert.deepEqual(xoaVong([]), []);
 });
