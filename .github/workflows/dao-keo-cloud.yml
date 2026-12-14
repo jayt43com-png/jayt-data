@@ -25,6 +25,13 @@ jobs:
         with:
           node-version: '24'
       - run: node --test tests/dn-keo-d1.test.mjs
+      # 14/12 M5: uu dai thuong hieu da kiem trang that (fnb-offers-cloud ghi len nhanh at-scan) -> goi dn-keo
+      - name: Lay uu dai thuong hieu da kiem
+        continue-on-error: true
+        run: |
+          mkdir -p state/out
+          git fetch -q --depth=1 origin +refs/heads/at-scan:refs/remotes/origin/at-scan && git show origin/at-scan:state/out/thuong-hieu-uu-dai.json > state/out/thuong-hieu-uu-dai.json || rm -f state/out/thuong-hieu-uu-dai.json
+          test -s state/out/thuong-hieu-uu-dai.json && node -e "const j=require('./state/out/thuong-hieu-uu-dai.json');console.log('thuong-hieu hien='+j.so_hien+' luc='+j.checked_at)" | tee -a "$GITHUB_STEP_SUMMARY" || true
       - name: Dao uu dai
         id: dao
         run: |
