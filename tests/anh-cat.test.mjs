@@ -1,0 +1,110 @@
+// tests/anh-cat.test.mjs (14/12 M2, TĐH F-3): hợp đồng cat() của studio chạy trên node + lọc kho, kế hoạch, trần ghi D1 của job anh-cat.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {cat, nho, coKhach, khoBanner, keHoach, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
+import {chay} from '../scripts/anh-cat.mjs';
+
+// Ảnh RGBA nền trắng; ve(x, y) trả [r,g,b] hoặc null (nền).
+function anh(w, h, ve) {
+  const px = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = ve(x, y) || [255, 255, 255], i = (y * w + x) * 4; px[i] = c[0]; px[i + 1] = c[1]; px[i + 2] = c[2]; px[i + 3] = 255; }
+  return px;
+}
+const tron = (cx, cy, r, mau) => (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r ? mau : null;
+
+test('cat dương: món tròn đỏ trên nền trắng -> ok, cắt sát món, nền trong suốt, sang trong 0..1', () => {
+  const k = cat(anh(100, 100, tron(50, 50, 30, [200, 30, 30])), 100, 100, {});
+  assert.equal(k.ok, true);
+  assert.ok(k.w >= 59 && k.w <= 62 && k.h >= 59 && k.h <= 62, `${k.w}x${k.h}`);
+  assert.equal(k.px.length, k.w * k.h * 4);
+  assert.equal(k.px[3], 0, 'góc ngoài món trong suốt');
+  const g = ((k.h >> 1) * k.w + (k.w >> 1)) * 4; assert.equal(k.px[g + 3], 255); assert.equal(k.px[g], 200);
+  assert.ok(k.sang > 0 && k.sang < 1);
+});
+
+test('cat âm: nền rối (mép không sáng đều) -> loại "nen"; có bia mà ảnh ngang -> vẫn "nen"', () => {
+  const ron = anh(80, 80, (x, y) => ((x * 7 + y * 13) % 5 ? [90, 140, 60] : [20, 20, 20]));
+  assert.deepEqual(cat(ron, 80, 80, {}), {ok: false, ly: 'nen'});
+  assert.equal(cat(anh(120, 60, () => [40, 60, 160]), 120, 60, {bia: true}).ly, 'nen');
+});
+
+test('cat âm: nhiều mảng chữ nhỏ quanh món -> "chu"; món tràn mép -> "mep"; món quá nhỏ -> "nho"', () => {
+  const chu = anh(100, 100, (x, y) => tron(50, 50, 25, [20, 120, 40])(x, y) || ((x % 10 < 3 && y % 10 < 3 && y > 5 && y < 95 && ((x > 5 && x < 16) || (x > 84 && x < 95))) ? [0, 0, 0] : null));
+  assert.equal(cat(chu, 100, 100, {}).ly, 'chu');
+  assert.equal(cat(anh(100, 100, (x, y) => (y >= 40 && y < 62 && x < 70 ?[30, 30, 200] : null)), 100, 100, {}).ly, 'mep');
+  assert.equal(cat(anh(100, 100, tron(50, 50, 8, [30, 30, 200])), 100, 100, {}).ly, 'nho');
+});
+
+test('cat biên: bìa sách kín khung đứng -> chỉ nhận khi bia=true, ly "bia", giữ nguyên khung', () => {
+  const bia = anh(60, 90, (x, y) => [180 - (x % 30), 40 + (y % 50), 90]);
+  assert.equal(cat(bia, 60, 90, {}).ly, 'nen');
+  const k = cat(bia, 60, 90, {bia: true});
+  assert.equal(k.ok, true); assert.equal(k.ly, 'bia'); assert.equal(k.w, 60); assert.equal(k.h, 90);
+});
+
+test('nho 320 đúng như máy khách; coKhach chỉ thu nhỏ, cạnh dài <= 380', () => {
+  assert.equal(nho('https://down-vn.img.susercontent.com/file/abc-123', 320), 'https://down-vn.img.susercontent.com/file/abc-123@resize_w320_nl.webp');
+  assert.equal(nho('https://salt.tikicdn.com/ts/product/a.jpg', 320), 'https://salt.tikicdn.com/cache/280x280/ts/product/a.jpg');
+  assert.deepEqual(coKhach(320, 320), {w: 320, h: 320});
+  assert.deepEqual(coKhach(800, 400), {w: 380, h: 190});
+});
+
+const it = (n, o = {}) => ({image: `https://salt.tikicdn.com/ts/p/${n}.jpg`, goPath: '/go/x' + n, priceVnd: 99000, name: 'Món ' + n, ...o});
+
+test('khoBanner: cùng bộ lọc mountBtV3 (ảnh https, /go/, 0 < giá <= 200.000) + bỏ trùng ảnh', () => {
+  const k = khoBanner([it(1), it(2, {priceVnd: 200000}), it(3, {priceVnd: 200001}), it(4, {priceVnd: 0}), it(5, {goPath: 'https://x'}), it(6, {image: 'http://a/b.jpg'}), it(1), it(7, {name: 'Sách tô màu'})]);
+  assert.deepEqual(k.map((x) => x.url.match(/(\d+)\.jpg/)[1]), ['1', '2', '7']);
+  assert.equal(k.find((x) => x.url.endsWith('7.jpg')).bia, true);
+  assert.equal(k[0].bia, false);
+});
+
+const NOW = Date.parse('2026-12-14T10:00:00Z');
+test('keHoach: chỉ ảnh MỚI đúng CDN, tối đa 300; ảnh rời kho > 48 giờ thì xóa, <= 48 giờ thì giữ', () => {
+  const kho = khoBanner(Array.from({length: 350}, (_, i) => it(i)).concat([it(999, {image: 'https://evil.example/a.jpg'})]));
+  const b = bangRong(NOW);
+  b.anh[sha1(kho[0].url)] = {t: 'dat', thay: '2026-12-13T00:00:00Z'};
+  b.anh['a'.repeat(40)] = {t: 'dat', thay: '2026-12-12T09:59:00Z'}; // 48 giờ 1 phút
+  b.anh['b'.repeat(40)] = {t: 'loai', ly: 'nen', thay: '2026-12-12T09:00:00Z'};
+  b.anh['c'.repeat(40)] = {t: 'dat', thay: '2026-12-12T10:30:00Z'}; // 47,5 giờ
+  const k = keHoach(kho, b, NOW, {daGhi: 1000});
+  assert.equal(k.moi.length, TOI_DA); assert.equal(k.ngoai, 1); assert.equal(k.cho, 349);
+  assert.ok(!k.moi.some((x) => x.url === kho[0].url), 'ảnh đã có không làm lại');
+  assert.deepEqual(k.xoa.map((x) => [x.h[0], x.dong]).sort(), [['a', true], ['b', false]]);
+  assert.equal(k.bang.anh[sha1(kho[0].url)].thay, new Date(NOW).toISOString(), 'còn trong kho thì cập nhật lúc thấy');
+  assert.equal(k.ly, 'TOI_DA_LUOT');
+});
+
+test('keHoach trần ghi 85.000/ngày: gần trần thì làm ít lại; hết trần hoặc không đọc được số thì không làm', () => {
+  const kho = khoBanner(Array.from({length: 50}, (_, i) => it(i)));
+  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84990}).moi.length, 9); // 85000 - 84990 - 1 dòng bảng
+  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84990}).ly, 'CHAM_TRAN_GHI');
+  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 85000}).ly, 'HET_TRAN_GHI');
+  const k = keHoach(kho, bangRong(NOW), NOW, {daGhi: null});
+  assert.equal(k.moi.length, 0); assert.equal(k.ly, 'KHONG_DOC_DUOC_SO_GHI');
+});
+
+test('bảng: khác LUAT thì làm lại; ghi đạt/loại; xóa; đếm', () => {
+  assert.deepEqual(docBang({luat: LUAT - 1, anh: {x: {}}}, NOW).anh, {});
+  const b = bangRong(NOW);
+  ghiKetQua(b, 'u1', {ok: true, sang: 0.4, w: 10, h: 12, byte: 2048}, NOW); ghiKetQua(b, 'u2', {ok: false, ly: 'chu'}, NOW);
+  assert.deepEqual(bangGon(b, NOW).so, {dat: 1, loai: 1});
+  assert.equal(b.anh[sha1('u1')].kb, 2);
+  xoaKhoi(b, [{h: sha1('u2')}]); assert.deepEqual(bangGon(b, NOW).so, {dat: 1, loai: 0});
+  assert.equal(khoaAnh('u1'), 'anh-cat:' + sha1('u1'));
+});
+
+test('chay: đọc 5 deals + bảng, ghi ảnh đạt trước rồi bảng; 403 ngừng máy chủ đó; kho rỗng là lỗi', async () => {
+  const goi = [];
+  const deals = {items: [it(1), it(2), it(3)]};
+  const query = async (sql, p) => { goi.push([sql.split(' ')[0], p?.[0]]); return sql.startsWith('SELECT') ? {results: [{key: 'deals:tiki', payload: JSON.stringify(deals)}]} : {meta: {rows_written: 1}}; };
+  const lam = async (u) => { if (u.endsWith('3.jpg')) { const e = Error('CHAN_403'); e.chan = true; throw e; } return u.endsWith('1.jpg') ? {ok: true, buf: Buffer.from('RIFF'), byte: 4000, w: 5, h: 5, sang: 0.5} : {ok: false, ly: 'nen'}; };
+  const r = await chay(query, {now: NOW, daGhi: 0, lam, song: 1});
+  assert.equal(r.ok, true); assert.equal(r.dat, 1); assert.equal(r.loai, 1); assert.equal(r.chan, 1); assert.deepEqual(r.chan_host, ['salt.tikicdn.com']);
+  assert.equal(r.ghi_d1, 2); assert.equal(r.kb_tb, 3.9);
+  const ghi = goi.filter((g) => g[0] === 'INSERT').map((g) => g[1]);
+  assert.deepEqual(ghi, [khoaAnh(it(1).image), 'anh-cat:bang']);
+  const r0 = await chay(async () => ({results: []}), {now: NOW, daGhi: 0, lam});
+  assert.equal(r0.ok, false); assert.equal(r0.ly, 'KHONG_CO_DEALS');
+  const goi2 = []; await chay(async (s, p) => { goi2.push(s.split(' ')[0]); return s.startsWith('SELECT') ? {results: [{key: 'deals:tiki', payload: JSON.stringify(deals)}]} : {}; }, {now: NOW, daGhi: null, lam});
+  assert.deepEqual(goi2, ['SELECT'], 'không đọc được số ghi thì không ghi dòng nào');
+});

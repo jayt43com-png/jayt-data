@@ -36,7 +36,7 @@ test('không đọc được số thì vẫn chạy và có cảnh báo', async 
 });
 
 test('job phụ phải qua cổng; job ghi dữ liệu cho khách thì không', async () => {
- for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check', 'pdp-enrich', 'chon-mon-trang-chu']) {
+ for (const name of ['khach-thay', 'affiliate-audit', 'cps-link-health', 'demand-report', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check', 'pdp-enrich', 'chon-mon-trang-chu', 'anh-cat']) {
   const t = await wf(name);
   assert.match(t, /uses: \.\/\.github\/workflows\/cong-d1-phu\.yml/, name);
   assert.match(t, /needs: ngan-sach/, name);

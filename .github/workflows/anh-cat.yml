@@ -1,0 +1,46 @@
+name: M2 Anh mon tach nen san cho banner trang chu (anh-cat)
+# 14/12 M2 (TDH F-3 go-live-3): phan tu LCP trang chu la anh tach nen cua banner #jt-home-bt; may khach tu tach mat ~1,5 s.
+# Moi gio sau luot dung deal (kv-deals-refresh :22/:52, chon-mon-trang-chu :27/:57): kho = deal <= 200.000d co anh (bo loc mountBtV3),
+# anh MOI (sha1 url chua co trong bang) toi da 300/luot, ban 320px theo nho(), cat() cua ui/tach-nen.js, webp nen trong suot <= 30 KB.
+# Ghi D1 jayt_kv (khong doi luoc do): 'anh-cat:<sha1>' moi anh mot dong + 'anh-cat:bang'; anh roi kho > 48 gio thi xoa dong.
+# Doc D1: 6 dong/luot. Ghi: tran 85.000 dong/ngay ca tai khoan (doc so ghi hom nay truoc; khong doc duoc thi khong ghi).
+# Worker (M6) phuc vu /anh-cat/<sha1>.webp. Bo do: dong ANH_CAT; kho rong hoac khong doc duoc deals -> luot do (luat 3).
+on:
+  schedule:
+    - cron: '37 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Chi do, khong ghi D1'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: anh-cat
+  cancel-in-progress: false
+jobs:
+  ngan-sach:
+    uses: ./.github/workflows/cong-d1-phu.yml
+    secrets: inherit
+  tach:
+    needs: ngan-sach
+    if: ${{ !cancelled() && needs.ngan-sach.outputs.chay != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: ImageMagick (giai anh, nen webp)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick webp >/dev/null && convert -list format | grep -i webp
+      - name: Test hop dong
+        run: node --test tests/anh-cat.test.mjs
+      - name: Tach nen anh banner, ghi D1
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/anh-cat.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
