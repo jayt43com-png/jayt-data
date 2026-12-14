@@ -119,11 +119,35 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
  return {dong, so};
 }
 
+// 14/12 M1 (TĐH duyệt, giảm đọc D1): trước đọc mọi dòng của sàn (~3.600 dòng/lần, cột platform không có chỉ mục).
+// Nay: món trong 24 giờ (chỉ mục observed_at) + đúng các món lượt này đọc được (khóa chính id), đủ cho chon():
+// đếm món còn sống chỉ cần <= 24 giờ, còn tra giá cũ / món đang ẩn chỉ tra theo id món vừa đọc.
+// Hai sàn cùng chạy thì đọc chung MỘT lần (chỉ mục giờ quét chung mọi sàn, đọc riêng từng sàn là quét hai lần).
+export async function docGanDay(query, platforms, now = Date.now()) {
+ const tu = new Date(now - MAX_AGE_MS).toISOString(), by = Object.fromEntries(platforms.map(p => [p, []]));
+ if (!platforms.length) return by;
+ const r = (await query('SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE observed_at > ? AND platform IN (' + platforms.map(() => '?').join(',') + ')', [tu, ...platforms])).results || [];
+ for (const x of r) by[x.platform]?.push({id: x.id, observed_at: x.observed_at, payload: x.payload});
+ return by;
+}
+export async function docCu(query, platform, deals, now = Date.now(), ganDay = null) {
+ const cu = ganDay ? [...ganDay] : (await docGanDay(query, [platform], now))[platform];
+ const co = new Set(cu.map(x => x.id));
+ const can = [...new Set((deals || []).flatMap(d => d?.ids || []))].filter(i => typeof i === 'string' && i && !co.has(i));
+ for (let i = 0; i < can.length; i += 90) {
+  const part = can.slice(i, i + 90);
+  const r = (await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE id IN (' + part.map(() => '?').join(',') + ') AND platform = ?', [...part, platform])).results || [];
+  for (const x of r) if (!co.has(x.id)) { co.add(x.id); cu.push(x); }
+ }
+ return cu;
+}
+
 export async function chay({query, lazada, tiktok, now = Date.now(), write = true}) {
  const out = {};
+ const ganDay = await docGanDay(query, [['Lazada', lazada], ['TikTok', tiktok]].filter(([, d]) => d).map(([p]) => p), now);
  for (const [platform, deals, target, tuoiMs] of [['Lazada', lazada, LAZADA_TARGET, LAZADA_TUOI_MS], ['TikTok', tiktok, TIKTOK_TARGET, 3 * 3600000]]) {
   if (!deals) continue; // lượt này không chạy sàn đó
-  const cu = (await query('SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = ?', [platform])).results || [];
+  const cu = await docCu(query, platform, deals, now, ganDay[platform]);
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
   const moiNhat = list => list.map(x => x.observed_at).filter(Boolean).sort().at(-1) || null;
   const {dong, so} = await chon(deals, olds, {now, target, tuoiMs});

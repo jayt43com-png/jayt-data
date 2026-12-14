@@ -161,3 +161,16 @@ test('mon vua ghi co khoa go trong resolver_links; bang go loi thi bao, mon van 
   const h = await tao(false), l = await chay({query: h.query, lazada: lazadaDeals([lz(1, 10)], NOW), tiktok: null, now: NOW});
   assert.match(l.Lazada.goLoi, /resolver_links/); assert.ok((await h.query('SELECT id FROM live_deals_multi')).results.length > 0);
 });
+
+test('14/12 giam doc D1: chi doc mon <= 24 gio + dung mon vua doc, ket qua nhu doc ca san', async () => {
+ const chuan = () => { const m = mo(); for (let i = 20; i < 60; i++) m.them('lazada:' + i, 'Lazada', 30 + i, {priceVnd: 45000}); m.them('lazada:1', 'Lazada', 40, {priceVnd: 45000, goPath: '/go/snapshot-a'}); m.them('lazada:2', 'Lazada', 3, {priceVnd: 50000}); return m; };
+ const a = chuan(), b = chuan(); let dong = 0;
+ const dem = async (sql, p) => { const r = await b.query(sql, p); if (/^\s*SELECT id, (platform, )?observed_at, payload/i.test(sql)) dong += r.results.length; return r; };
+ const caSan = async (sql, p) => /^\s*SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE observed_at/i.test(sql) ? a.query('SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE platform IN (' + p.slice(1).map(() => '?').join(',') + ')', p.slice(1)) : /WHERE id IN/.test(sql) ? {results: []} : a.query(sql, p);
+ const deals = () => lazadaDeals([lz(1, 1), lz(5, 1)], NOW);
+ const ra = await chay({query: caSan, lazada: deals(), tiktok: null, now: NOW}), rb = await chay({query: dem, lazada: deals(), tiktok: null, now: NOW});
+ const bo = r => { const {go, ...x} = r.Lazada; return x; };
+ assert.deepEqual(bo(rb), bo(ra));
+ assert.equal(dong, 2, 'chi doc lazada:2 (3 gio) va lazada:1 (mon vua doc), khong doc 40 mon cu');
+ assert.equal(b.doc('lazada:1').p.goPath, '/go/snapshot-a', 'mon cu qua 24 gio doc lai van giu goPath cu');
+});
