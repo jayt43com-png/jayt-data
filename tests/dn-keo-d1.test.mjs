@@ -11,3 +11,13 @@ test('layGoi: lay goi dang co trong payload (co hoac khong boc snapshot), khong 
  assert.equal(layGoi({snapshot: {}}), null);
  assert.equal(layGoi({snapshot: {dnKeo: {luc: 'x'}}}), null);
 });
+
+test('14/12 M5: goi dao cu van nhan the thuong hieu moi; khong co the th- thi van la goi cu', async () => {
+ const { goiDat, ganGoi } = await import('../scripts/dn-keo-d1.mjs');
+ const now = Date.parse('2026-12-14T13:00:00Z'), it = i => ({ id: 'a' + i, name: 'A', val: '1', line: 'x' });
+ const cu = { luc: '2026-12-08T00:00:00Z', cua: {}, items: [0, 1, 2, 3, 4, 5].map(it) };
+ assert.equal(goiDat(cu, now), 'goi cu');
+ const moi = { ...cu, thuong_hieu_luc: '2026-12-14T12:00:00Z', items: cu.items.concat({ ...it(9), id: 'th-x' }) };
+ assert.equal(goiDat(moi, now), '');
+ const snap = { dnKeo: cu }; assert.equal(ganGoi(snap, moi), true); assert.equal(ganGoi(snap, moi), false);
+});

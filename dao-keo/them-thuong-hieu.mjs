@@ -10,7 +10,7 @@ export function theThuongHieu(kq, goc, ms = Date.now()) {
   const g = goc.find(o => o.id === x.id);
   if (!g || x.trang_thai !== 'hien' || !homNay(g, ms) || !/^\/go\/chuoi-[a-z0-9-]+$/.test(x.go || '') || (g.den_ngay && g.den_ngay < today)) continue;
   const p = (g.loi.match(/bớt (\d+)%/i) || [])[1], gia = (g.loi.match(/(\d{2,3})\.000đ/) || [])[1], bogo = /mua 1\b.*?tặng 1\b/i.test(g.loi);
-  ra.push({ id: 'th-' + hash(g.id), chain: g.chuoi, name: g.thuong_hieu, kind: p ? 'ma' : bogo ? 'tang-ly' : 'gia-soc', drink: /phúc long|coffee|cà phê|trà/i.test(g.thuong_hieu), val: p ? '−' + p + '%' : bogo ? '1+1' : gia ? gia + 'K' : '', line: g.loi, head: g.loi, txt: '', ma: '', kenh: 'Trang ' + g.thuong_hieu, han: g.den_ngay || '', dk: [g.dieu_kien], go: x.go, r: 8 });
+  ra.push({ id: 'th-' + hash(g.id), chain: g.chuoi, name: g.thuong_hieu, kind: p ? 'ma' : bogo ? 'tang-ly' : 'gia-soc', drink: /phúc long|coffee|cà phê|trà/i.test(g.thuong_hieu), val: p ? '−' + p + '%' : bogo ? '1+1' : gia ? gia + 'K' : '', line: g.loi, head: g.loi, txt: '', ma: '', kenh: 'Trang ' + g.thuong_hieu, han: g.den_ngay || '', kiem: kq.checked_at ? new Date(Date.parse(kq.checked_at) + 7 * 36e5).toISOString().slice(0, 10) : '', dk: [g.dieu_kien], go: x.go, r: 8 });
  }
  return ra.filter(o => o.val);
 }

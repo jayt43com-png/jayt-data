@@ -11,7 +11,8 @@ import {ganKe, giaTuCafe28, boDiemFoody} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 6 || !g.cua) return 'it uu dai';
- if (!(now - Date.parse(g.luc) < 3 * 864e5)) return 'goi cu';
+ // 14/12 M5: goi dao cu (nguon chan IP) van ghi duoc khi the thuong hieu (id th-) vua kiem trong ngay; web chi in the th- khi goi qua 3 ngay
+ if (!(now - Date.parse(g.luc) < 3 * 864e5) && !(now - Date.parse(g.thuong_hieu_luc) < 864e5 && g.items.some(o => /^th-/.test(o.id)))) return 'goi cu';
  if (!g.items.every(o => o.id && o.name && o.val && o.line)) return 'thieu truong';
  if (Buffer.byteLength(JSON.stringify(g)) > 120e3) return 'goi qua nang';
  return '';
@@ -29,7 +30,8 @@ export function quanDat(g, now = Date.now()) {
 }
 export function ganGoi(payload, g, key = 'dnKeo') {
  const snap = payload.snapshot ?? payload;
- if (snap[key] && Date.parse(snap[key].luc) >= Date.parse(g.luc)) return false;
+ const moc = o => Math.max(Date.parse(o.luc) || 0, Date.parse(o.thuong_hieu_luc) || 0);
+ if (snap[key] && moc(snap[key]) >= moc(g)) return false;
  snap[key] = g; return true;
 }
 export function layGoi(payload, key = 'dnKeo') { const snap = payload?.snapshot ?? payload; return snap && snap[key] && Array.isArray(snap[key].items) ? snap[key] : null; }
