@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {loaiHang, nhanHang, ganLoai, LOAI} from '../lib/loai-hang.mjs';
 
-const la = (ten, cat, mong) => assert.equal(loaiHang(ten, cat), mong, ten);
+const la = (ten, cat, mong, san = '') => assert.equal(loaiHang(ten, cat, '', san), mong, ten);
 
 test('kệ Gia dụng không còn lẫn áo, giày, cà phê, túi, kính râm, sách (HOC_TGDD mục 3)', () => {
  la('Áo thun CỔ TRÒN nam nữ kiểu trơn tay ngắn', 'Gia dụng', 'mac');
@@ -36,7 +36,7 @@ test('túi quà, túi giấy, massage, vitamin không vào nhóm sai', () => {
 
 test('sách nhận từ danh mục, tên sách - tác giả, tái bản; đồ học tập riêng', () => {
  la('Đắc Nhân Tâm', 'book', 'sach');
- la('Chuyển hóa tâm thức - Satoru Utsumi', null, 'sach');
+ la('Chuyển hóa tâm thức - Satoru Utsumi', null, 'sach', 'Tiki');
  la('Sách Con Không Bao Giờ Đi Lạc Tái bản 2022', null, 'sach');
  la('Sổ tay ghi chép A5 lò xo', null, 'hoc');
  la('Bút gel mực đen 0.5mm hộp 12 cây', null, 'hoc');
@@ -69,4 +69,18 @@ test('export-studio-bundle gắn loại cho liveDealsMulti và kệ deals', () =
  assert.match(src, /import \{ganLoai\} from '\.\.\/lib\/loai-hang\.mjs'/);
  assert.match(src, /for \(const row of liveDealsMulti\) ganLoai\(row\);/);
  assert.match(src, /for \(const it of shelfById\.values\(\)\) ganLoai\(it\);/);
+});
+
+test('15/12 (M4): đoán dáng tên sách chỉ cho Tiki hoặc nhóm sách của sàn; đuôi "- Hàng Chính Hãng" không phải tác giả', () => {
+ la('Vỉ Nướng Điện Lock&Lock EJG222 - Hàng Chính Hãng', null, 'bep', 'Shopee');
+ la('Vỉ nướng điện Lock&Lock EJG222BLK 1300W - Màu Đen', 'Nhà cửa', 'bep', 'Lazada');
+ assert.notEqual(loaiHang('Máy Lọc Không Khí Mini Để Bàn - Hàng Chính Hãng', null, '', 'Shopee'), 'sach');
+ la('Chuyển hóa tâm thức - Satoru Utsumi', null, 'khac', 'Shopee');
+ la('Chuyển hóa tâm thức - Satoru Utsumi', 'Sách & Tạp chí', 'sach', 'Shopee');
+ la('Chuyển hóa tâm thức - Satoru Utsumi', null, 'sach', 'tiki.vn');
+ la('Sách Đắc Nhân Tâm', null, 'sach', 'Shopee');
+ la('Truyện tranh Doraemon tập 1', null, 'sach', 'TikTok');
+ assert.equal(ganLoai({platform: 'Shopee', name: 'Vỉ Nướng Điện Lock&Lock EJG222 - Hàng Chính Hãng'}).loai, 'bep');
+ assert.equal(ganLoai({platform: 'Tiki', name: 'Nhà Giả Kim - Paulo Coelho'}).loai, 'sach');
+ assert.equal(ganLoai({platform: 'Shopee', name: 'Nhà Giả Kim - Paulo Coelho'}).loai, undefined);
 });

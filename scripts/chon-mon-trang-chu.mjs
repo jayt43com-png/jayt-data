@@ -57,7 +57,7 @@ const tatTam = (m) => `${m.san}${m.chinh ? '*' : ''} ${m.ten} ${m.gia}<-${m.cu} 
 export async function docBam(query, items, now) {
   const bam = new Map();
   try {
-    const loai = new Map(items.map((x) => [String(x.goPath || '').split('/').pop(), x.loai || loaiHang(x.name, x.category, x.kind)]));
+    const loai = new Map(items.map((x) => [String(x.goPath || '').split('/').pop(), x.loai || loaiHang(x.name, x.category, x.kind, x.platform ?? x.domain)]));
     for (const r of (await query('SELECT item_id, SUM(clicks) AS clicks FROM click_daily WHERE day >= ? GROUP BY item_id', [ngayVN(now - 14 * 86400e3)])).results || []) {
       const l = loai.get(r.item_id); if (l) bam.set(l, (bam.get(l) || 0) + Number(r.clicks));
     }
