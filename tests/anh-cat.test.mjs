@@ -76,9 +76,10 @@ test('keHoach: chỉ ảnh MỚI đúng CDN, tối đa 300; ảnh rời kho > 48
 
 test('keHoach trần ghi 85.000/ngày: gần trần thì làm ít lại; hết trần hoặc không đọc được số thì không làm', () => {
   const kho = khoBanner(Array.from({length: 50}, (_, i) => it(i)));
-  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84990}).moi.length, 9); // 85000 - 84990 - 1 dòng bảng
+  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84990}).moi.length, 4); // (85000 - 84990) / 2 dòng mỗi lần ghi - 1 dòng bảng
   assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84990}).ly, 'CHAM_TRAN_GHI');
   assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 85000}).ly, 'HET_TRAN_GHI');
+  assert.equal(keHoach(kho, bangRong(NOW), NOW, {daGhi: 84999}).ly, 'HET_TRAN_GHI');
   const k = keHoach(kho, bangRong(NOW), NOW, {daGhi: null});
   assert.equal(k.moi.length, 0); assert.equal(k.ly, 'KHONG_DOC_DUOC_SO_GHI');
 });
