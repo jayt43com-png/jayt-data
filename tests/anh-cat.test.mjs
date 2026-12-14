@@ -120,9 +120,11 @@ test('keUuTien: kệ deals bản lite trang chủ, giữ thứ tự kệ, món c
       {image: T + 'c.jpg', priceVnd: 90000, discountEvidence: {kind: 'listing'}, goPath: '/go/c', platform: 'cellphones'},
       {image: T + 'd.jpg', priceVnd: 250000, listingPriceVnd: 400000, goPath: '/go/d'}]}]};
   const l = keUuTien(lite);
-  assert.deepEqual(l.map((x) => x.image.slice(-5)), ['b.jpg', 'c.jpg', 'd.jpg', 'a.jpg']);
+  assert.deepEqual(l.map((x) => x.image.slice(-5)), ['b.jpg', 'd.jpg', 'c.jpg', 'a.jpg']);
   assert.ok(l.every((x) => x.__uu));
-  assert.equal(l[1].__san, 'cellphones');
+  assert.equal(l[2].__san, 'cellphones');
+  const s = keUuTien({shelves: [{id: 'deals', items: [{name: 'Sách Cấu tạo từ tiếng Việt', priceVnd: 50000, listingPriceVnd: 100000}, {name: 'Bàn ủi', priceVnd: 71000, listingPriceVnd: 100000}, {name: 'Cáp sạc', priceVnd: 70000, listingPriceVnd: 100000}]}]});
+  assert.deepEqual(s.map((x) => x.name), ['Cáp sạc', 'Bàn ủi', 'Sách Cấu tạo từ tiếng Việt']); // biên 30%; sách cuối dù bớt 50%
   const k = khoBanner(l); // trần 200.000 vẫn áp
   assert.deepEqual(k.map((x) => x.url.slice(-5)), ['b.jpg', 'c.jpg', 'a.jpg']);
   assert.deepEqual(keUuTien({shelves: {deals: {items: [{image: T + 'e.jpg'}]}}}).length, 1);
