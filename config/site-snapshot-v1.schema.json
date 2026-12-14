@@ -13,7 +13,8 @@
     "id": {"$ref": "#/$defs/text"}, "title": {"$ref": "#/$defs/text"}, "author": {"$ref": "#/$defs/text"},
     "cover": {"type": "string", "pattern": "^https://(?:[a-z0-9-]+\\.)*tikicdn\\.com/[^\\s<>\"'\\\\]+$"},
     "price": {"type": "integer", "minimum": 1},
-    "need": {"enum": ["Tài chính cá nhân", "Kỹ năng", "Sống chậm", "Kinh doanh nhỏ", "Sách cho bé"]},
+    "need": {"enum": ["Tài chính cá nhân", "Kỹ năng", "Sống chậm", "Kinh doanh nhỏ", "Sách cho bé", "Bán chạy"]},
+    "popularity": {"type": "object", "additionalProperties": false, "required": ["sold"], "properties": {"sold": {"type": "integer", "minimum": 1}, "rating": {"type": ["number", "null"], "minimum": 0, "maximum": 5}}},
     "read_when": {"$ref": "#/$defs/text"}, "goPath": {"type": "string", "pattern": "^/go/snapshot-[A-Za-z0-9_-]+$"},
     "source": {"$ref": "#/$defs/source"}, "observed_at": {"type": "string", "format": "date-time"}
    }}},

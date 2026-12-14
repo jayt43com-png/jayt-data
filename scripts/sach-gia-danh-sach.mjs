@@ -4,7 +4,7 @@
 import {readFile, writeFile, rename} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {HOT_CATEGORIES, hotListingRow, listingUrl, orderByHot, tikiDeepLinkPrefix} from '../lib/books-hot.mjs';
-import {BOOK_TTL, inventoryRecords, inventoryStatus} from '../lib/books-inventory.mjs';
+import {BOOK_TTL, buildBooksCorner, inventoryRecords, inventoryStatus} from '../lib/books-inventory.mjs';
 import {hostTikiHttp} from './books-price-refresh.mjs';
 
 export const TOI_THIEU = 24, SO_TRANG = 6;
@@ -48,5 +48,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
  const dat = r.tuoi >= TOI_THIEU;
  if (dat) { await writeFile(F + '.tmp', JSON.stringify(r.kho, null, 1) + '\n'); await rename(F + '.tmp', F); }
  console.log('SACH_DANH_SACH ' + JSON.stringify({status: dat ? 'READY' : 'HELD', tuoi: r.tuoi, moi: r.kho.stats.books, giu_cu: r.kho.stats.giu_cu, ...r.dem}));
+ // Góc sách dự kiến từ kho vừa đọc (chưa trừ cuốn chưa kiểm xong link mua), để thấy trước khi chạy cả vòng.
+ const goc = buildBooksCorner(inventoryRecords(r.kho), {action: x => '/go/snapshot-' + String(x.id).replace(/[^A-Za-z0-9_-]/g, '')});
+ console.log('GOC_SACH_DU_KIEN ' + JSON.stringify({cuon: goc.length, co_luot_ban: goc.filter(b => b.popularity).length, dau: goc.slice(0, 10).map(b => b.popularity?.sold + ' ' + b.title.slice(0, 50))}));
  if (!dat) process.exitCode = 2; // thiếu thì giữ nguyên tệp cũ
 }

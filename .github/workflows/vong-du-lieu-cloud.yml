@@ -307,7 +307,7 @@ jobs:
       - name: Kiem cong ghi goi truoc khi ghi
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
-        run: node --test tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
+        run: node --test tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'

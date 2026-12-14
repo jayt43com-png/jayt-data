@@ -122,7 +122,7 @@ import {enrichDealImages} from '../lib/deal-image-enrich.mjs';
 import {collectMultiCoupons, COUPON_JOBS} from './coupon-multi-job.mjs';
 import {sourceTime} from '../lib/data-window.mjs';
 import {discoveryReason} from '../src/discovery.js';
-import {inventoryRecords, buildBooksCorner} from '../lib/books-inventory.mjs';
+import {inventoryRecords, buildBooksCorner, soLuotBan} from '../lib/books-inventory.mjs';
 import {hotScore} from '../lib/books-hot.mjs';
 import {validateSaleHonesty, refreshSaleCalendar, rollingJourney, nextSaleWindow} from '../lib/sale-calendar.mjs';
 import {vietnamDay} from '../lib/daily-picks.mjs';
@@ -609,6 +609,17 @@ export function ganSoNoiKhac(items, pairs) {
   if (tk) return {...item, so_noi_khac: {noi: 'NXB Kim Đồng', gia_vnd: tk.gia_kimdong, khop: 'cung-cuon', observed_at: tk.observed_at}};
   return item;
  });
+}
+// 15/12 M1 (TĐH S53): sách Tiki nằm trong kệ deal lấy lượt bán từ kho sách, chỉ khi trùng cả mã người bán (spid, mã trong id kệ deal) và tên.
+export function ganLuotBanSach(shelves, books) {
+ const ten = s => String(s ?? '').normalize('NFC').replace(/\s+/g, ' ').trim().toLocaleLowerCase('vi');
+ const theoMa = new Map((books ?? []).filter(row => row?.popularity?.sold > 0 && row.spid).map(row => [String(row.spid), row])); let gan = 0;
+ for (const shelf of shelves ?? []) if (['deals', 'quick-picks'].includes(shelf?.id)) for (const item of shelf.items ?? []) {
+  const row = theoMa.get(/^tiki:tiki\.vn:(?:\d+_)?(\d+)$/.exec(String(item?.id ?? ''))?.[1]);
+  if (!row || item.popularity || ten(row.title) !== ten(item.title)) continue;
+  item.popularity = {sold: row.popularity.sold, rating: row.popularity.rating ?? null}; gan++;
+ }
+ return gan;
 }
 export const capBooksShelf = items => { let tiki = 0, kd = 0; return items.filter(item => laKimDong(item) ? kd++ < KIM_DONG_SHELF_CAP : tiki++ < BOOKS_SHELF_CAP); };
 export const PAYLOAD_WARN_BYTES = 4.5 * 1024 * 1024, PAYLOAD_MAX_BYTES = 5.5 * 1024 * 1024;
@@ -1337,14 +1348,16 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    snapshot.books = corner.filter(book => byId.get(book.id)?.goPath === book.goPath);
    const selected = new Set(snapshot.books.map(book => book.id));
    // 03/12 Chủ tịch: sách bán chạy giảm sâu cho giới trẻ đứng đầu kệ (lib/books-hot.mjs); sách không có số bán Tiki giữ thứ tự góc nhu cầu phía sau.
-   const hot = new Map(books.map(row => [String(row.platform ?? row.merchant ?? 'books') + ':' + row.id, hotScore(row)]));
+   // 15/12 M1 (TĐH S53): thứ tự là lượt bán Tiki (soLuotBan), không còn nhân với % bớt; mọi cuốn vẫn bớt từ 20%.
+   const hot = new Map(books.map(row => [String(row.platform ?? row.merchant ?? 'books') + ':' + row.id, row]));
    target.items = [...snapshot.books.map(book => byId.get(book.id)), ...target.items.filter(item => !selected.has(item.id))]
-    .map((item, index) => ({item, index, score: hot.get(item.id) ?? 0})).sort((a, b) => b.score - a.score || a.index - b.index).map(x => x.item)
+    .map((item, index) => ({item, index, row: hot.get(item.id)})).sort((a, b) => soLuotBan(a.row, b.row, now) || a.index - b.index).map(x => x.item)
     .filter((item, index, all) => capBooksShelf(all).includes(item)).map((item, index) => ({...item, rank: index + 1}));
    // 12/12 M3 (GS-01): so 2 nơi chỉ cặp khớp chắc (scripts/sach-nguon.mjs), không ghi 'rẻ nhất'; giao diện để go-live-3.
    if (Array.isArray(input.sachSoNoiKhac)) target.items = ganSoNoiKhac(target.items, input.sachSoNoiKhac);
    // V2-11062: the shelf order is final here; each book that really matches one of the 5 needs carries its "Doc khi ban ..." line.
    attachReadWhen(target.items, snapshot.books);
+   ganLuotBanSach(snapshot.shelves, books);
    // 08/12 TĐH: review JayT của sách (data/review-jayt/sach.json) vào snapshot D1 trang thật đọc; trước chỉ gắn ở gói tĩnh nên khách thấy 0/48.
    if (input.bookJaytReviews) target.items = attachSnapshotBookReviews(target.items, input.bookJaytReviews, copyGate);
   }

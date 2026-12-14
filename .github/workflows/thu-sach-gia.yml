@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/sach-gia-danh-sach.test.mjs
+      - run: node --test tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs
       - name: Doc gia sach
         shell: bash
         run: node scripts/sach-gia-danh-sach.mjs | tee -a "$GITHUB_STEP_SUMMARY"
