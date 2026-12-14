@@ -3,8 +3,8 @@ name: Lazada public catalog cloud
 on:
   # Bật schedule sau khi đo độ phủ và tần suất chặn của Lazada.
   schedule:
-    # 13/12 M1: goi moi gio, buoc 'Can quet' bo qua khi ban doc gan nhat chua qua 100 phut; luot bi Lazada treo thi gio sau thu lai.
-    - cron: '41 * * * *'  # 10/12 M1: 12 luot/ngay (truoc 6; cong don 24 gio chi ~205 mon, dich >= 300), moi luot 9 truy van x 2 trang
+    # 13/12 M1: goi moi gio, buoc 'Can quet' bo qua khi ban doc gan nhat chua qua 75 phut; luot bi Lazada treo thi gio sau thu lai.
+    - cron: '11,41 * * * *'  # 10/12 M1: 12 luot/ngay (truoc 6; cong don 24 gio chi ~205 mon, dich >= 300), moi luot 9 truy van x 2 trang
   workflow_dispatch:
     inputs:
       min_pct:

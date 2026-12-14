@@ -2,7 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chon, LAZADA_TUOI_MS} from '../scripts/cau-noi-lazada-tiktok.mjs';
-import {canQuet} from '../scripts/lazada-can-quet.mjs';
+import {canQuet, lucDoGanNhat} from '../scripts/lazada-can-quet.mjs';
+import {viTriBatDau} from '../scripts/lazada-catalog-cloud.mjs';
+import {mkdtemp, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 const NOW = Date.parse('2026-12-13T07:00:00Z'), gio = (h) => new Date(NOW - h * 3600e3).toISOString();
 const deal = (i, h, pct = 40) => ({ids: ['lazada:' + i], platform: 'Lazada', domain: 'lazada.vn', name: 'Mon Lazada ' + i, category: null, priceVnd: 60000, listingPriceVnd: 100000, discountRate: pct, sourceUrl: 'https://www.lazada.vn/products/pdp-i' + i + '.html', image: 'https://lzd-img-global.slatic.net/a.jpg', sourceUpdatedAt: gio(h), docLuc: gio(h), extra: {}});
 const cu = (n, h) => new Map([...Array(n)].map((_, i) => ['lazada:c' + i, {observed_at: gio(h), d: {id: 'lazada:c' + i, priceVnd: 1}}]));
@@ -19,4 +23,20 @@ test('nhip quet: con moi thi nghi, luot truoc khong doc duoc thi gio sau quet la
   assert.equal(canQuet(c(1), NOW).can, false); assert.equal(canQuet(c(2), NOW).can, true); assert.equal(canQuet(null, NOW).can, true);
   // NOW = 07h (giờ lẻ): lượt trước captcha hoặc không rõ thì chờ giờ chẵn
   for (const luotTruoc of ['failure', 'khong-ro']) { assert.equal(canQuet(c(5), NOW, {luotTruoc}).can, false); assert.equal(canQuet(c(5), NOW + 3600e3, {luotTruoc}).can, true); }
+});
+
+test('15/12: nghi 75 phut sau luot doc duoc; luot do captcha nghi du 2 gio ke ca khi luot ke la luot bo qua mau xanh', () => {
+  const c = (phut) => ({records: [{observed_at: new Date(NOW - phut * 60000).toISOString()}]});
+  assert.equal(canQuet(c(74), NOW).can, false); assert.equal(canQuet(c(76), NOW).can, true);
+  const runs = (phut) => [{conclusion: 'success', created_at: gio(0.5)}, {conclusion: 'failure', created_at: new Date(NOW - phut * 60000).toISOString()}];
+  assert.equal(canQuet(c(300), NOW, {lucDo: lucDoGanNhat(runs(119))}).can, false);
+  assert.equal(canQuet(c(300), NOW, {lucDo: lucDoGanNhat(runs(121))}).can, true);
+  assert.equal(lucDoGanNhat([{conclusion: 'success', created_at: gio(1)}]), 0);
+});
+test('15/12: luot sau doc tiep tu khoa luot truoc dung; tep cu hay sai thi xoay theo gio', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'lz-xoay-')), f = join(dir, 'a.json');
+  try {
+    for (const [v, muon] of [[18, 18], [0, 0], [999, 0], ['3', 0]]) { await writeFile(f, JSON.stringify({next_query: v})); assert.equal(await viTriBatDau(f, 0), muon); }
+    assert.equal(await viTriBatDau(join(dir, 'khong-co.json'), 3 * 3600e3), 3);
+  } finally { await rm(dir, {recursive: true, force: true}); }
 });

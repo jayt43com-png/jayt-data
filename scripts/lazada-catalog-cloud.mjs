@@ -131,7 +131,8 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
  process.stderr.write('LZC_LAUNCHED\n');
  const rowsById = new Map(), queryStats = {}, held = {};
  let blocked = false, captchaSeen = false, requests = 0, rawRows = 0, sessions = 0;
- const offset = Math.floor(now / 3600000) % LAZADA_CATALOG_QUERIES.length;
+ // 15/12 M1: lượt sau đọc tiếp từ khóa lượt trước dừng. Trước đây xoay theo giờ (mỗi giờ 1 từ khóa) nên hai lượt cách 2 giờ đọc trùng 7/9 từ khóa.
+ const offset = await viTriBatDau(resolve(out), now);
  const rotated = [...LAZADA_CATALOG_QUERIES.slice(offset), ...LAZADA_CATALOG_QUERIES.slice(0, offset)];
  const queries = queriesPerRun > 0 ? rotated.slice(0, queriesPerRun) : rotated;
  try {
@@ -188,12 +189,18 @@ export async function runCatalogCloudJob({chromium, minPct = DEFAULT_MIN_PCT, pa
   schema: LAZADA_CATALOG_CLOUD_SCHEMA, job: 'lazada-catalog-cloud', platform: 'lazada', domain: 'lazada.vn',
   observed_at: observedAt, source: 'LAZADA_PUBLIC_CATALOG', price_verification: 'LAZADA_SEARCH_LISTING_READ',
   status: blocked ? 'BLOCKED' : timedOut ? 'TIME_LIMIT' : freshRecords.length ? 'OK' : 'ZERO_DEALS', min_pct: minPct, max_suspect_pct: MAX_DEEP_PCT,
-  captcha_seen: captchaSeen, pages_fetched: requests, total_fetched: rawRows, fresh_count: freshRecords.length, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
+  next_query: (offset + Object.keys(queryStats).length) % LAZADA_CATALOG_QUERIES.length, captcha_seen: captchaSeen, pages_fetched: requests, total_fetched: rawRows, fresh_count: freshRecords.length, count: records.length, records, query_stats: queryStats, sessions, held_summary: held
  };
  // Luot moi doc duoc mon (ke ca bi chan giua chung) thi ghi ban cong don; 0 mon moi = loi, giu ban cu.
  const ok = freshRecords.length > 0;
  if (ok) await writeJsonAtomic(resolve(out), payload);
  return {...payload, ok, file: ok ? resolve(out) : null};
+}
+
+export async function viTriBatDau(file, now = Date.now()) {
+ const n = LAZADA_CATALOG_QUERIES.length;
+ try { const v = JSON.parse(await readFile(file, 'utf8')).next_query; if (Number.isInteger(v) && v >= 0 && v < n) return v; } catch {}
+ return Math.floor(now / 3600000) % n;
 }
 
 async function writeJsonAtomic(file, payload) {
