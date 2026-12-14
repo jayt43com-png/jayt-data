@@ -170,12 +170,15 @@ jobs:
           # 11/12 M2 (B): deal Shopee giam >= 30% cua shop co ma that (AT datafeed, chi GET, toi da 240 s) -> them vao shopee-history-candidates
           job shopee-code-deals node scripts/shopee-coupon-shop-deals-job.mjs
           # Nhom nguon bi chan IP GitHub: bo qua tren cloud, dung tep inbox may nha (<= 6h) hoac giu D1 cu
-          for skipped in tiki-shock community-deals books-feed lazada-catalog lazada-books; do
+          for skipped in tiki-shock community-deals lazada-catalog lazada-books; do
             echo "$skipped skipped=ip-blocked-use-home-inbox" | tee -a "$res"
           done
           job promo-images node scripts/promo-images-job.mjs
           job cellphones-partner-offers node scripts/cellphones-partner-offers-job.mjs
           [ -f scripts/cellphones-rating-job.mjs ] && job cellphones-rating node scripts/cellphones-rating-job.mjs
+          # 14/12 M1: gia sach chi con han 72 gio; bo qua tren may nen vong 49289630826 ve 0 sach. API Tiki doc duoc tu GitHub (SACH_NGUON tiki_loi 0).
+          # Bo bien D1: lay tu bang ban chay Tiki + sach cu, 0 dong doc D1. Loi thi khong chan vong, giu sach con han.
+          if [ "$RUN_LIVE" = "true" ]; then job books-feed env -u CLOUDFLARE_DATABASE_ID node scripts/books-feed-job.mjs; fi
           # 12/12 M3 (TDH muc F): combo Kim Dong + cap so 2 noi khop chac cho ke Sach; link qua kiem redirect trong job.
           job sach-kim-dong node scripts/sach-nguon.mjs
           job deal-image node scripts/deal-image-job.mjs
