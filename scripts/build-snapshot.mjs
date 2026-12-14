@@ -1808,7 +1808,7 @@ export function lamSachKe(body) {
 export function boCauSoGia(item, evidence = {}) {
  for (const k of ['price_original', 'price_min_30d', 'price_by_platform', 'sparkline', 'saving_vnd', 'listed_price_original', 'listed_discount_evidence', 'history_peak_vnd', 'list_over_history',
   'discountRate', 'discount_rate', 'listPriceVnd', 'originalPriceVnd', 'sale_pct_declared', 'sale_source', 'evidence_label', 'evidence_tier', 'evidence_text', 'discount_label', 'price_note', 'discountEvidence', 'deal_bucket', 'gach_co_trong_lich_su']) delete item[k];
- Object.assign(item, {evidence_level: 'none', deal_tier: 'C', unverifiedDiscount: false});
- if (evidence.price_claim_status) Object.assign(item, {price_claim_status: evidence.price_claim_status, days_observed: evidence.days_observed});
+ delete item.deal_tier; delete item.unverifiedDiscount; delete item.price_claim_status; delete item.days_observed;
+ item.evidence_level = 'none'; // schema goi: chi truong co san, khong them truong moi
  return item;
 }
