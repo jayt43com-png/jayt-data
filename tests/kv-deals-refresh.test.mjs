@@ -65,3 +65,13 @@ test('S27: an mon ten rac o bang live_deals_multi, mon that khong dung toi', asy
  const rac = await anTenRac(async (s, p) => { goi.push([s, p]); return {}; }, [{payload: JSON.stringify({id: 'a', name: 'Liên kết này dành cho một món quà'})}, {payload: JSON.stringify({id: 'b', name: 'Sạc dự phòng 10000mAh'})}, {payload: 'hong'}]);
  assert.deepEqual(rac, ['a']); assert.equal(goi.length, 1); assert.equal(goi[0][1].at(-1), 'a'); assert.equal(goi[0][1][1], 'TEN_RAC');
 });
+
+test('15/12: anh Lazada ve may chu Worker nhan; dang la thi giu nguyen', async () => {
+ const {anhLazada} = await import('../lib/anh-lazada.mjs'), {suaAnhLazada} = await import('../scripts/kv-deals-refresh.mjs'), N = 'https://lzd-img-global.slatic.net';
+ for (const h of ['vn-live-01', 'my-live-01', 'sg-test-11', 'vn-live']) assert.equal(anhLazada('https://' + h + '.slatic.net/p/abc.jpg'), N + '/g/p/abc.jpg');
+ assert.equal(anhLazada('https://filebroker-cdn.lazada.vn/kf/Sa.jpg'), N + '/kf/Sa.jpg');
+ for (const u of [N + '/g/p/a.png', 'https://vn-live-01.slatic.net/x/a.jpg', 'https://vn-live-01.slatic.net/p/a.jpg?x=1', 'https://evil.com/p/a.jpg', 'http://vn-live-01.slatic.net/p/a.jpg', '', undefined]) assert.equal(anhLazada(u), u);
+ const goi = [], rows = [{platform: 'Lazada', payload: JSON.stringify({id: 'l1', priceVnd: 5, image: 'https://vn-live-01.slatic.net/p/abc.jpg'})}, {platform: 'Lazada', payload: JSON.stringify({id: 'l2', image: N + '/g/p/b.jpg'})}, {platform: 'Tiki', payload: JSON.stringify({id: 't', image: 'https://vn-live-01.slatic.net/p/abc.jpg'})}, {platform: 'Lazada', payload: 'hong'}];
+ assert.equal(await suaAnhLazada(async (s, p) => { goi.push(p); return {}; }, rows), 1);
+ assert.deepEqual(goi, [[N + '/g/p/abc.jpg', 'l1', 'https://vn-live-01.slatic.net/p/abc.jpg']]); assert.equal(JSON.parse(rows[0].payload).priceVnd, 5);
+});

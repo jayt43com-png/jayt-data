@@ -14,6 +14,7 @@ import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
 import {laTenRac} from '../lib/lam-sach-deal.mjs';
+import {anhLazada} from '../lib/anh-lazada.mjs';
 import {DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
 export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300, LAZADA_TUOI_MS = 3 * 3600000; // bằng TikTok; kệ khách chỉ lấy món <= 6 giờ nên phải bù món mới sớm
@@ -33,7 +34,7 @@ export function lazadaDeals(records, now = Date.now()) {
   if (pct < 30 || pct > 90) return [];
   const iso = new Date(at).toISOString(), id = String(r.product_id);
   return [{ids: ['lazada:' + id], platform: 'Lazada', domain: 'lazada.vn', name, category: nhom(name), priceVnd: r.price_vnd, listingPriceVnd: r.listing_price_vnd, discountRate: pct,
-   sourceUrl: `https://www.lazada.vn/products/pdp-i${id}.html`, image: r.image, sourceUpdatedAt: iso, docLuc: iso, extra: {...(r.rating ? {rating_value: r.rating, ratingAvg: r.rating} : {}), ...(r.review_count ? {rating_count: r.review_count, reviewCount: r.review_count} : {})}}];
+   sourceUrl: `https://www.lazada.vn/products/pdp-i${id}.html`, image: anhLazada(r.image), sourceUpdatedAt: iso, docLuc: iso, extra: {...(r.rating ? {rating_value: r.rating, ratingAvg: r.rating} : {}), ...(r.review_count ? {rating_count: r.review_count, reviewCount: r.review_count} : {})}}];
  });
 }
 
