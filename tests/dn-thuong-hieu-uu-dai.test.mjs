@@ -175,3 +175,14 @@ test('14/12 M5: chữ lợi cho khách qua copy-gate (copy, tiếng Việt, gi�
   assert.ok(copyGate(x.loi, {}) && viGate(x.loi) && toneGate(x.loi, 'deal') && lengthGate(x.loi, 'lead'), x.id);
  }
 });
+
+test('14/12 M5: thẻ thương hiệu vào gói dn-keo chỉ khi hiện + đúng hôm nay + có /go/chuoi; thay thẻ cũ', async () => {
+ const { theThuongHieu, ganVaoGoi } = await import('../dao-keo/them-thuong-hieu.mjs');
+ const goc = JSON.parse(readFileSync(new URL('../data/danang/thuong-hieu-uu-dai.json', import.meta.url), 'utf8')).items;
+ const kq = { items: [{ id: 'dominos-pizza-thu-2-bot-70', trang_thai: 'hien', go: '/go/chuoi-dominos' }, { id: 'pizza-company-mua-1-tang-1', trang_thai: 'hien', go: '/go/chuoi-the-pizza-company' }, { id: 'popeyes-mua-1-tang-1', trang_thai: 'an', go: '/go/chuoi-popeyes' }] };
+ const thu2 = Date.parse('2026-12-14T03:00:00Z'), thu3 = Date.parse('2026-12-15T03:00:00Z');
+ assert.deepEqual(theThuongHieu(kq, goc, thu2).map(o => o.val), ['−70%']);
+ assert.deepEqual(theThuongHieu(kq, goc, thu3).map(o => o.val).sort(), ['1+1', '−70%'].sort());
+ const g = ganVaoGoi({ items: [{ id: 'th-cu' }, { id: 'x' }] }, theThuongHieu(kq, goc, thu2));
+ assert.deepEqual(g.items.map(o => o.id.startsWith('th-') ? 'th' : o.id), ['x', 'th']); assert.equal(g.items[1].go, '/go/chuoi-dominos');
+});

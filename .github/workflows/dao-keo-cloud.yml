@@ -48,7 +48,9 @@ jobs:
           git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu && git show origin/dn-keo-luu:dn-keo.json > /tmp/goi.json
           test -s /tmp/goi.json && echo "nguon=nhanh dn-keo-luu (D1 mat dnKeo)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ghi vao snapshot D1 (goi qua 3 ngay thi do)
-        run: node scripts/dn-keo-d1.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          node dao-keo/them-thuong-hieu.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/dn-keo-d1.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Sao luu goi len nhanh dn-keo-luu
         run: |
           rm -rf /tmp/luu && mkdir /tmp/luu && cd /tmp/luu && git init -q -b dn-keo-luu

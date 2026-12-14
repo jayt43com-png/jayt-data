@@ -23,15 +23,5 @@ const thoR = JSON.parse(fs.readFileSync(path.join(DIR, 'tho.json'), 'utf8')).raw
 if (kt) items.push({ id: hash('katinat-tandan'), chain: 'katinat', name: 'Katinat', kind: 'ma', drink: true, val: '−30K', line: 'Đơn từ 60K, mã cho hạng thành viên đầu trên app', head: 'Bớt 30K', txt: '', ma: '', kenh: 'App KATINAT', app: 1, han: '', dk: ['Tải app KATINAT, đăng ký bằng số điện thoại', 'Mở mục voucher, lấy voucher 30K của hạng Tân Dân', 'Chọn voucher khi đặt, đơn từ 60K'], r: 12 });
 if (today >= '2026-11-08' && today <= '2027-02-28') items.push({ id: hash('greensm-25'), chain: 'green-sm', name: 'Green SM', kind: 'ma', drink: false, val: '−25%', line: 'Mọi chuyến xe, app tự trừ, không cần mã', head: 'Giảm 25%', txt: '', ma: '', kenh: 'App Green SM', app: 1, han: '2027-02-28', dk: ['Mở app Green SM, chọn xe máy hoặc ô tô', 'Nhập quán muốn tới, giá đã trừ 25%', 'Áp dụng tới hết 28/02/2027'], r: 14 });
 items.push(...(await import('./hang.mjs')).items);
-// 14/12 M5 (Chủ tịch: voucher thương hiệu lớn có cửa hàng ĐN): ưu đãi đã kiểm trang thật mỗi ngày (fnb-offers-cloud -> at-scan). Chỉ mục 'hien' và đúng hôm nay; link qua /go/chuoi-<id> của JayT.
-try {
- const { homNay } = await import('../lib/dn-thuong-hieu-uu-dai.mjs'), kq = JSON.parse(fs.readFileSync(path.join(DIR, '..', 'state', 'out', 'thuong-hieu-uu-dai.json'), 'utf8').replace(/^\uFEFF/, '')), goc = JSON.parse(fs.readFileSync(path.join(DIR, '..', 'data', 'danang', 'thuong-hieu-uu-dai.json'), 'utf8')).items;
- for (const x of kq.items || []) {
-  const g = goc.find(o => o.id === x.id); if (!g || x.trang_thai !== 'hien' || !homNay(g, Date.now()) || !/^\/go\/chuoi-[a-z0-9-]+$/.test(x.go || '')) continue;
-  if (g.den_ngay && g.den_ngay < today) continue;
-  const p = (g.loi.match(/bớt (\d+)%/i) || [])[1], gia = (g.loi.match(/(\d{2,3})\.000đ/) || [])[1];
-  items.push({ id: hash('th-' + g.id), chain: g.chuoi, name: g.thuong_hieu, kind: p ? 'ma' : /mua 1 tặng 1/i.test(g.loi) ? 'tang-ly' : 'gia-soc', drink: /phúc long|coffee|cà phê|trà/i.test(g.thuong_hieu), val: p ? '−' + p + '%' : /mua 1 tặng 1/i.test(g.loi) ? '1+1' : gia ? gia + 'K' : '', line: g.loi, head: g.loi, txt: '', ma: '', kenh: 'Trang ' + g.thuong_hieu, han: g.den_ngay || '', dk: [g.dieu_kien], go: x.go, r: 8 });
- }
-} catch (e) { console.log('thuong-hieu-uu-dai: bo qua (' + e.message.slice(0, 80) + ')'); }
 const { rap } = await import('./rap.mjs'); const per = {}; items = items.filter(o => o.name && o.val && o.line) /* 11/12 M5: mot keo thieu gia tri khong lam hong ca goi */.sort((a, b) => a.r - b.r).filter(o => (per[o.chain] = (per[o.chain] || 0) + 1) <= 4);
 fs.writeFileSync(path.join(DIR, 'goi.json'), JSON.stringify({ luc: new Date().toISOString(), sieu, ...cuaHang(), rap, items })); console.log('sieu', !!sieu, { m0, s0, kem }, 'the hang nong', nb, 'items', items.length); items.forEach(o => console.log(o.name, '|', o.val, '|', o.line, '|', o.ma, '|', o.kenh, o.han));
