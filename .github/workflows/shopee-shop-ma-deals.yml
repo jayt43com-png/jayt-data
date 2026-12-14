@@ -29,7 +29,7 @@ jobs:
           node-version: '22'
       - name: Secrets to env (masked)
         env:
-          ENV_COLLECTOR: ${{ secrets.ENV_COLLECTOR }}
+          # 14/12 M5: bo ENV_COLLECTOR, tep env chi can ACCESSTRADE_API_TOKEN (lay tu AT_OLD)
           CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
           CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           AT_OLD: ${{ secrets.ACCESSTRADE_API_TOKEN }}

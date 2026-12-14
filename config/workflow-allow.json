@@ -26,5 +26,10 @@
   "grabfood-dn.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "11/12 M5: ghi D1 jayt_kv uu-dai:grabfood-dn theo viec TDH giao (GIAO_VIEC_M_1112 muc M5 16:38)"},
   "anh-cat.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M2: TDH F-3 go-live-3, ghi D1 jayt_kv anh-cat:<sha1> + anh-cat:bang (anh mon tach nen san cho banner trang chu), tran ghi 85.000 dong/ngay"},
   "san-live-shop-items.yml": {"chu": "M1", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "12/12 M1: TDH go-live-3 P1, ghi D1 jayt_kv live-shop-items:shopee + resolver_links go:"},
-  "anh-phim-cloud.yml": {"chu": "M5", "push_paths": ["img/*.webp", "movie-poster-ledger.json"], "_ly_do": "14/12 M5 (TDH duyet): chi day anh phim + so anh len nhanh anh-phim (thu muc /tmp/day), khong dung main"}
+  "anh-phim-cloud.yml": {"chu": "M5", "push_paths": ["img/*.webp", "movie-poster-ledger.json"], "_ly_do": "14/12 M5 (TDH duyet): chi day anh phim + so anh len nhanh anh-phim (thu muc /tmp/day), khong dung main"},
+  "coupon-shopee-hourly.yml": {"chu": "M2", "secrets": ["ENV_COLLECTOR", "CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M5 soan, TDH duyet: ENV_COLLECTOR o buoc 'Layout + secrets' lay PUBLISHER_ID (link JayT) + token AccessTrade cho shopee-coupon-hourly.mjs; V3 de publish-ma-kv ghi ma:shopee vao D1"},
+  "kv-ma-refresh.yml": {"chu": "M2", "secrets": ["ENV_COLLECTOR", "CLOUDFLARE_API_TOKEN_V3", "JAYT_OFFER_KEY"], "_ly_do": "14/12 M5 soan, TDH duyet: ENV_COLLECTOR lay PUBLISHER_ID + token AccessTrade; V3 cho ma-kv-age doc tuoi va publish-ma-kv ghi ma:<san>; JAYT_OFFER_KEY de offer-proxy-fetch goi Worker jayt-offers-cron vi trang uu dai chan IP GitHub (403)"},
+  "cps-link-health.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3", "JAYT_OFFER_KEY"], "push_paths": ["config/an-san.json"], "_ly_do": "14/12 M5 soan, TDH duyet: V3 cho cps-link-probe doc mau aff_link va ghi co; JAYT_OFFER_KEY de do link tu nguon IP thu hai (Worker); chi day config/an-san.json khi co doi"},
+  "shopee-ma-shop-probe.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M5 soan, TDH duyet: chay tay, doc D1 1 dong ma:shopee"},
+  "shopee-shop-ma-deals.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M5 soan, TDH duyet: doc/ghi con tro trong jayt_kv D1"}
 }
