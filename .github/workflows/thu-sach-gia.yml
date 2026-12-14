@@ -1,0 +1,19 @@
+name: Thu rieng khau gia sach (truoc khi chay ca vong)
+# 15/12 M1 (TDH): vong may mat khoang 85 phut; chay rieng khau sach tren GitHub, duoi 24 sach thi do. Khong ghi D1, khong bam link mua.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/sach-gia-danh-sach.test.mjs
+      - name: Doc gia sach
+        shell: bash
+        run: node scripts/sach-gia-danh-sach.mjs | tee -a "$GITHUB_STEP_SUMMARY"
