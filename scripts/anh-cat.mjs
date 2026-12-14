@@ -55,17 +55,17 @@ export async function lamAnh(url, {bia = false, fetchImpl = fetch, giai = 'conve
 }
 
 export async function chay(query, {dry = false, now = Date.now(), daGhi = null, fetchImpl = fetch, giai = 'convert', song = 6, lam = lamAnh} = {}) {
-  const rows = (await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANG])).results || [];
+  const doc = await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANG]), rows = doc.results || [];
   const items = [], san = {}; let bangCu = null;
   for (const r of rows) {
     let p; try { p = JSON.parse(r.payload); } catch { continue; }
     if (r.key === KHOA_BANG) { bangCu = p; continue; }
-    const l = Array.isArray(p?.items) ? p.items : []; san[r.key.slice(6)] = l.length; items.push(...l);
+    const l = Array.isArray(p?.items) ? p.items : []; san[r.key.slice(6)] = l.length; for (const x of l) items.push({...x, __san: r.key.slice(6)});
   }
   const kho = khoBanner(items);
   if (!kho.length) return {ok: false, ly: items.length ? 'KHO_RONG' : 'KHONG_CO_DEALS', san};
   const kh = keHoach(kho, docBang(bangCu, now), now, {daGhi: dry ? 0 : daGhi});
-  const bang = kh.bang, dem = {dat: 0, loai: 0, loi: 0, chan: 0}, loaiLy = {}, chan = new Set(), dong = []; let byte = 0;
+  const bang = kh.bang, dem = {dat: 0, loai: 0, loi: 0, chan: 0}, theoSan = {}, loaiLy = {}, chan = new Set(), dong = []; let byte = 0;
   const viec = [...kh.moi];
   await Promise.all(Array.from({length: song}, async () => {
     for (let k; (k = viec.shift());) {
@@ -73,6 +73,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
       try {
         const r = await lam(k.url, {bia: k.bia, fetchImpl, giai});
         ghiKetQua(bang, k.url, r, now);
+        const ts = theoSan[k.san] || (theoSan[k.san] = {dat: 0, loai: 0}); ts[r.ok ? 'dat' : 'loai']++;
         if (r.ok) { dem.dat++; byte += r.byte; dong.push([khoaAnh(k.url), dongAnh(k.url, r, now)]); } else { dem.loai++; loaiLy[r.ly] = (loaiLy[r.ly] || 0) + 1; }
       } catch (e) { if (e.chan) { chan.add(host); dem.chan++; } else dem.loi++; }
     }
@@ -87,7 +88,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
     dem1(await query(GHI_KV, [KHOA_BANG, JSON.stringify(bangGon(bang, now)), iso, NGUON, iso]));
   } else xoaKhoi(bang, kh.xoa);
   const so = bangGon(bang, now).so;
-  return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, loai_ly: loaiLy, chan_host: [...chan],
+  return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
     kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, dry};
 }
 
