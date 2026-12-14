@@ -1,8 +1,8 @@
 // tests/anh-cat.test.mjs (14/12 M2, TĐH F-3): hợp đồng cat() của studio chạy trên node + lọc kho, kế hoạch, trần ghi D1 của job anh-cat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cat, nho, coKhach, khoBanner, keHoach, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
-import {chay} from '../scripts/anh-cat.mjs';
+import {cat, nho, coKhach, khoBanner, keHoach, keUuTien, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
+import {chay, docUuTien} from '../scripts/anh-cat.mjs';
 
 // Ảnh RGBA nền trắng; ve(x, y) trả [r,g,b] hoặc null (nền).
 function anh(w, h, ve) {
@@ -108,4 +108,42 @@ test('chay: đọc 5 deals + bảng, ghi ảnh đạt trước rồi bảng; 403
   assert.equal(r0.ok, false); assert.equal(r0.ly, 'KHONG_CO_DEALS');
   const goi2 = []; await chay(async (s, p) => { goi2.push(s.split(' ')[0]); return s.startsWith('SELECT') ? {results: [{key: 'deals:tiki', payload: JSON.stringify(deals)}]} : {}; }, {now: NOW, daGhi: null, lam});
   assert.deepEqual(goi2, ['SELECT'], 'không đọc được số ghi thì không ghi dòng nào');
+});
+
+test('keUuTien: kệ deals bản lite trang chủ, giữ thứ tự kệ, món có bớt có căn cứ lên trước; kệ khác bỏ qua', () => {
+  const T = 'https://salt.tikicdn.com/ts/product/';
+  const lite = {shelves: [
+    {id: 'vouchers-shopee', items: [{image: T + 'v.jpg', priceVnd: 1, goPath: '/go/v'}]},
+    {id: 'deals', items: [
+      {image: T + 'a.jpg', priceVnd: 90000, goPath: '/go/snapshot-a', platform: 'tiki'},
+      {image: T + 'b.jpg', priceVnd: 90000, listingPriceVnd: 150000, goPath: '/go/snapshot-b', platform: 'tiki'},
+      {image: T + 'c.jpg', priceVnd: 90000, discountEvidence: {kind: 'listing'}, goPath: '/go/c', platform: 'cellphones'},
+      {image: T + 'd.jpg', priceVnd: 250000, listingPriceVnd: 400000, goPath: '/go/d'}]}]};
+  const l = keUuTien(lite);
+  assert.deepEqual(l.map((x) => x.image.slice(-5)), ['b.jpg', 'c.jpg', 'd.jpg', 'a.jpg']);
+  assert.ok(l.every((x) => x.__uu));
+  assert.equal(l[1].__san, 'cellphones');
+  const k = khoBanner(l); // trần 200.000 vẫn áp
+  assert.deepEqual(k.map((x) => x.url.slice(-5)), ['b.jpg', 'c.jpg', 'a.jpg']);
+  assert.deepEqual(keUuTien({shelves: {deals: {items: [{image: T + 'e.jpg'}]}}}).length, 1);
+  assert.deepEqual(keUuTien(null), []);
+  assert.deepEqual(keUuTien({shelves: [{id: 'deals', items: 'x'}]}), []);
+});
+
+test('chay + uuTien: món trang chủ làm TRƯỚC kho D1; nguồn lỗi thì vẫn chạy kho D1 và ghi lý do', async () => {
+  const T = 'https://salt.tikicdn.com/ts/product/';
+  const d1 = {items: Array.from({length: 3}, (_, i) => ({image: T + 'd1-' + i + '.jpg', priceVnd: 50000, goPath: '/go/x' + i}))};
+  const lite = {shelves: [{id: 'deals', items: [{image: T + 'tc.jpg', priceVnd: 80000, listingPriceVnd: 100000, goPath: '/go/snapshot-1', platform: 'tiki'}]}]};
+  const query = async (sql) => /^SELECT/.test(sql) ? {results: [{key: 'deals:tiki', payload: JSON.stringify(d1)}], meta: {rows_read: 1}} : {meta: {rows_written: 1}};
+  const fetchImpl = async (u) => u.includes('loi') ? {ok: false, status: 503} : {ok: true, json: async () => lite};
+  const thu = [];
+  const lam = async (u) => { thu.push(u); return {ok: false, ly: 'nen'}; };
+  const r = await chay(query, {dry: true, daGhi: 0, fetchImpl, lam, song: 1, uuTien: ['https://a/lite', 'https://loi/lite']});
+  assert.equal(thu[0], T + 'tc.jpg');
+  assert.equal(thu.length, 4);
+  assert.deepEqual(r.uu_tien.nguon, [{u: 'https://a/lite', mon: 1}, {u: 'https://loi/lite', loi: 'HTTP_503'}]);
+  assert.equal(r.uu_tien.mon, 1); assert.equal(r.uu_tien.loai, 1); assert.equal(r.uu_tien.dat, 0);
+  const r2 = await chay(query, {dry: true, daGhi: 0, fetchImpl: async () => { throw new Error('mat mang'); }, lam, song: 1, uuTien: ['https://a/lite']});
+  assert.equal(r2.ok, true); assert.equal(r2.uu_tien.mon, 0); assert.ok(r2.uu_tien.nguon[0].loi);
+  assert.deepEqual((await docUuTien([])).items, []);
 });

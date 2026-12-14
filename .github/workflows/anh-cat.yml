@@ -20,6 +20,10 @@ on:
         description: 'Chi do, khong ghi D1'
         type: boolean
         default: false
+      uu_tien_url:
+        description: 'Them dia chi lite trang chu (vd ban xem thu) de lam truoc, cach nhau dau phay'
+        type: string
+        default: ''
 permissions:
   contents: read
 concurrency:
@@ -49,4 +53,5 @@ jobs:
       - name: Tach nen anh banner, ghi D1
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+          ANH_CAT_UU_TIEN: ${{ inputs.uu_tien_url }}
         run: set -o pipefail; node scripts/anh-cat.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"

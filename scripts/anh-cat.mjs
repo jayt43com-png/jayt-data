@@ -7,7 +7,7 @@ import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {BYTE_TRAN, CANH, KHOA_BANG, TRAN_GHI_NGAY, bangGon, cat, coKhach, docBang, dongAnh, ghiKetQua, keHoach, khoBanner, khoaAnh, nho, xoaKhoi} from '../lib/anh-cat.mjs';
+import {BYTE_TRAN, CANH, KHOA_BANG, TRAN_GHI_NGAY, bangGon, cat, coKhach, docBang, dongAnh, ghiKetQua, keHoach, keUuTien, khoBanner, khoaAnh, nho, sha1, xoaKhoi} from '../lib/anh-cat.mjs';
 
 const GHI_KV = 'INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at';
 const NGUON = 'anh-cat (M2)', ANH_TOI_DA = 4 << 20;
@@ -54,9 +54,23 @@ export async function lamAnh(url, {bia = false, fetchImpl = fetch, giai = 'conve
   } finally { await rm(dir, {recursive: true, force: true}); }
 }
 
-export async function chay(query, {dry = false, now = Date.now(), daGhi = null, fetchImpl = fetch, giai = 'convert', song = 6, lam = lamAnh} = {}) {
+// Đọc kệ deals bản lite trang chủ; nguồn lỗi thì bỏ qua (vẫn làm kho D1), ghi lý do vào tóm tắt.
+export async function docUuTien(urls, {fetchImpl = fetch} = {}) {
+  const items = [], nguon = [];
+  for (const u of urls) {
+    try {
+      const r = await fetchImpl(u, {headers: {'user-agent': 'jayt-anh-cat'}, signal: AbortSignal.timeout(20000)});
+      if (!r.ok) { nguon.push({u, loi: 'HTTP_' + r.status}); continue; }
+      const l = keUuTien(await r.json()); nguon.push({u, mon: l.length}); items.push(...l);
+    } catch (e) { nguon.push({u, loi: String(e?.name || e).slice(0, 40)}); }
+  }
+  return {items, nguon};
+}
+
+export async function chay(query, {dry = false, now = Date.now(), daGhi = null, fetchImpl = fetch, giai = 'convert', song = 6, lam = lamAnh, uuTien = []} = {}) {
   const doc = await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANG]), rows = doc.results || [];
-  const items = [], san = {}; let bangCu = null;
+  const ut = await docUuTien(uuTien, {fetchImpl});
+  const items = [...ut.items], san = {}; let bangCu = null;
   for (const r of rows) {
     let p; try { p = JSON.parse(r.payload); } catch { continue; }
     if (r.key === KHOA_BANG) { bangCu = p; continue; }
@@ -87,9 +101,10 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
     xoaKhoi(bang, kh.xoa);
     dem1(await query(GHI_KV, [KHOA_BANG, JSON.stringify(bangGon(bang, now)), iso, NGUON, iso]));
   } else xoaKhoi(bang, kh.xoa);
-  const so = bangGon(bang, now).so;
+  const so = bangGon(bang, now).so, uk = khoBanner(ut.items), uDat = uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'dat').length;
+  const uu_tien = {nguon: ut.nguon, mon: uk.length, dat: uDat, loai: uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length};
   return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
-    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, dry};
+    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -97,7 +112,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const {d1Client} = await import('./price-feed-job.mjs');
   const env = {...process.env, CLOUDFLARE_DATABASE_ID: process.env.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f', CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN};
   const daGhi = dry ? 0 : await docSoGhi({token: env.CLOUDFLARE_API_TOKEN_V3, accountId: env.CLOUDFLARE_ACCOUNT_ID});
-  const r = await chay(d1Client(env), {dry, daGhi, giai: process.env.JAYT_IMAGE_DECODER || (process.platform === 'win32' ? 'magick' : 'convert')});
+  const {readFileSync} = await import('node:fs');
+  const cfg = JSON.parse(readFileSync(new URL('../config/anh-cat.json', import.meta.url), 'utf8'));
+  const uuTien = [...new Set([...String(process.env.ANH_CAT_UU_TIEN || '').split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)), ...(cfg.uu_tien || [])])];
+  const r = await chay(d1Client(env), {dry, daGhi, uuTien, giai: process.env.JAYT_IMAGE_DECODER || (process.platform === 'win32' ? 'magick' : 'convert')});
   console.log('ANH_CAT ' + JSON.stringify(r));
   if (r.ok && r.ly === 'KHONG_DOC_DUOC_SO_GHI') console.log('bo qua ghi: khong doc duoc so dong D1 da ghi hom nay (khong co so = khong ghi)');
   if (r.ok && r.ly === 'HET_TRAN_GHI') console.log(`bo qua ghi: D1 hom nay da ghi ${daGhi}/${TRAN_GHI_NGAY} dong`);
