@@ -66,7 +66,7 @@ jobs:
           cd /tmp/day && git init -q -b anh-phim
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A && git commit -q -m "data: anh phim $(date -u +%FT%TZ)"
+          git add img/*.webp movie-poster-ledger.json && git commit -q -m "data: anh phim $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" anh-phim
       - name: Do anh khach thay (moi /img trong goi dang chay phai co tep)
         run: node scripts/anh-len-nhanh.mjs --do state/cloud/images/danang --goi v2/jayt-data/state/cloud/site-snapshot-d1-payload.json | tee -a "$GITHUB_STEP_SUMMARY"
