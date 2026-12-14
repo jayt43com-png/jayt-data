@@ -13,6 +13,7 @@ import {classifyItemCategory} from '../lib/item-category.mjs';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
+import {laTenRac} from '../lib/lam-sach-deal.mjs';
 import {DEAL_KEY} from '../lib/tiktok-price-days.mjs';
 
 export const MAX_AGE_MS = 24 * 3600000, HIDE_MS = 86400000, TIKTOK_TARGET = 150, LAZADA_TARGET = 300, LAZADA_TUOI_MS = 3 * 3600000; // bằng TikTok; kệ khách chỉ lấy món <= 6 giờ nên phải bù món mới sớm
@@ -26,7 +27,7 @@ const nhom = name => classifyItemCategory(name)?.category || null;
 export function lazadaDeals(records, now = Date.now()) {
  return (records || []).flatMap(r => {
   const at = Date.parse(r.observed_at), name = String(r.name || '').replace(/\s+/g, ' ').trim().slice(0, 200);
-  if (!Number.isFinite(at) || at > now || now - at > MAX_AGE_MS || name.length < 8 || /[<>]|https?:/i.test(name) || BAN.test(name) || !LAZADA_IMG.test(r.image || '')) return [];
+  if (!Number.isFinite(at) || at > now || now - at > MAX_AGE_MS || name.length < 8 || /[<>]|https?:/i.test(name) || (BAN.test(name) || laTenRac(name)) || !LAZADA_IMG.test(r.image || '')) return [];
   if (!(r.listing_price_vnd > r.price_vnd) || r.price_vnd < 10000 || isExcludedJunkSku(r) || isChildrenBook(name)) return [];
   const pct = Math.round((r.listing_price_vnd - r.price_vnd) * 100 / r.listing_price_vnd);
   if (pct < 30 || pct > 90) return [];
@@ -45,7 +46,7 @@ export function giamSoTrungVi(gia, tv) {
 }
 export function tiktokDeals(products, now = Date.now(), trungVi = {}) {
  const iso = new Date(now).toISOString();
- return tiktokWatchRecords(products, {now, limit: 1000, perShop: 1000}).records.filter(r => !isExcludedJunkSku(r) && !isChildrenBook(r.name)).map(r => ({
+ return tiktokWatchRecords(products, {now, limit: 1000, perShop: 1000}).records.filter(r => !isExcludedJunkSku(r) && !isChildrenBook(r.name) && !laTenRac(r.name)).map(r => ({
   ids: ['tiktokshop:tiktok.com:' + r.id.split(':').pop()], platform: 'TikTok', domain: 'tiktok.com', name: r.name.slice(0, 200), category: nhom(r.name), priceVnd: r.listingPrice, listingPriceVnd: null, discountRate: null,
   sourceUrl: r.product_url, image: r.image, sourceUpdatedAt: iso, docLuc: iso, shop: r.shop_name, ban: r.units_sold, extra: {units_sold: r.units_sold, soldCount: r.units_sold}})).map(d => {
   const tv = trungVi[d.ids[0].split(':').pop()], pct = giamSoTrungVi(d.priceVnd, tv);

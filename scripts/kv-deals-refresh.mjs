@@ -3,13 +3,21 @@
 // sửa giá và ghi verifiedAt; vòng mây thêm món mới mỗi lượt. Job này chạy sau đó (:22, :52), dựng lại khóa từng sàn qua publishKvDeals
 // (cổng không ít hơn theo sàn, gộp món cũ còn tươi khi rơi > 10%, > 1 MB thì nén mã). Một sàn lỗi không chặn sàn khác.
 import {readFile} from 'node:fs/promises';
-import {publishKvDeals, KV_PLATFORM} from './publish-live-deals-multi.mjs';
+import {publishKvDeals, KV_PLATFORM, HIDDEN_AT} from './publish-live-deals-multi.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 import {ganLoai} from '../lib/loai-hang.mjs';
 import {sqlQuote} from './publish-snapshot-d1.mjs';
 import {canBangKe} from '../lib/thu-tu-ke.mjs';
 import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {dungFlashSessions} from '../lib/phien-flash.mjs';
+import {laTenRac} from '../lib/lam-sach-deal.mjs';
+
+// 15/12 M1 (TĐH S27): Worker production đọc thẳng live_deals_multi nên món tên rác phải ẩn ở bảng, cùng cách máy kiểm nóng ẩn món hết hàng (không xóa dòng).
+export async function anTenRac(query, rows, now = Date.now()) {
+ const rac = rows.map(r => { try { const p = JSON.parse(r.payload); return laTenRac(p.name ?? p.title) ? p.id : null; } catch { return null; } }).filter(Boolean);
+ for (const id of rac) await query("UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, '$.hiddenReason', ?, '$.hiddenAt', ?, '$.hiddenBasis', ?) WHERE id = ?", [HIDDEN_AT, 'TEN_RAC', new Date(now).toISOString(), 'ten-mon', id]);
+ return rac;
+}
 
 // 14/12 M1 (TĐH S4): khóa flash:shopee = phiên đang chạy + phiên kế. Hết phiên hoặc tệp cũ thì ghi rỗng, web không hiện giá flash quá hạn.
 export const KHOA_FLASH = 'flash:shopee', TEP_FLASH = 'state/out/shopee-flash-deals.json';
@@ -80,6 +88,8 @@ export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} 
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
  const rows = (await query('SELECT rowid AS rowid, platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
  const visible = rows.filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } });
+ let anRac = []; try { anRac = await anTenRac(query, visible, now); } catch (e) { console.log('::warning::AN_TEN_RAC_LOI ' + String(e?.message || e).slice(0, 120)); }
+ if (anRac.length) { const bo = new Set(anRac), giu = r => !bo.has(JSON.parse(r.payload).id); visible.splice(0, visible.length, ...visible.filter(giu)); rows.splice(0, rows.length, ...rows.filter(r => { try { return giu(r); } catch { return true; } })); }
  // 12/12 M1 (TĐH U3, luật 19g): bỏ giá quá 24 giờ nhưng mỗi sàn giữ tối thiểu SAN_TOI_THIEU món mới nhất. Sàn thiếu thì bù món
  // cũ hơn, mới nhất trước (đọc theo sàn, LIMIT đúng số thiếu). Trước đây sàn bị chặn quá 24 giờ là khóa về 0.
  // 13/12 M1 (TĐH: kệ deal production 0 món Lazada): Worker cắt 800 dòng theo rowid. Dùng lại chính các dòng vừa đọc, không đọc thêm.
@@ -106,7 +116,7 @@ export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} 
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
  let soGia = null;
  if (new Date(now).getUTCMinutes() >= 45 || process.env.JAYT_SO_GIA === '1') { try { soGia = await ghiSoGia(query, visible, now); } catch (e) { soGia = {loi: String(e?.message || e).slice(0, 160)}; } }
- return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), flash, kv: out};
+ return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), flash, an_ten_rac: anRac, kv: out};
 }
 
 async function d1() {

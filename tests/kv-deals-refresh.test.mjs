@@ -60,3 +60,8 @@ test('refreshKvDeals 12/12 M1: gan loai + nhan vao payload deals:<san>; mon khac
   assert.match(items, /10000mAh/);
   assert.equal((items.match(/\\"loai\\"/g) || []).length, 1);
 });
+test('S27: an mon ten rac o bang live_deals_multi, mon that khong dung toi', async () => {
+ const {anTenRac} = await import('../scripts/kv-deals-refresh.mjs'); const goi = [];
+ const rac = await anTenRac(async (s, p) => { goi.push([s, p]); return {}; }, [{payload: JSON.stringify({id: 'a', name: 'Liên kết này dành cho một món quà'})}, {payload: JSON.stringify({id: 'b', name: 'Sạc dự phòng 10000mAh'})}, {payload: 'hong'}]);
+ assert.deepEqual(rac, ['a']); assert.equal(goi.length, 1); assert.equal(goi[0][1].at(-1), 'a'); assert.equal(goi[0][1][1], 'TEN_RAC');
+});
