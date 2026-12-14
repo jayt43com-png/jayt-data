@@ -94,7 +94,8 @@ export async function runShopeeFlash({now = Date.now(), fetchImpl = globalThis.f
  const phien = [...(dangChay ? [{...gio(dangChay), records: records.filter(r => r.flash_sale.ends_at === gio(dangChay).ends_at)}] : []), ...(phienKe ? [{...gio(phienKe), records: monKe}] : [])];
  const status = s.status !== 200 ? `HTTP_${s.status}` : !running.length ? 'NO_RUNNING_SESSION' : records.length ? 'OK' : 'ZERO_DEALS';
  const payload = {schema: FLASH_SCHEMA, job: 'shopee-flash-deals', platform: 'shopee', domain: 'shopee.vn', observed_at: observedAt, status, count: records.length, diagnostics: diag, records, sessions: phien};
- if (records.length) {
+ // 14/12: phiên không có món giảm >= 30% vẫn ghi giờ phiên, để web không giữ phiên cũ đã hết.
+ if (records.length || phien.length) {
   const file = resolve(out); await mkdir(dirname(file), {recursive: true});
   const tmp = `${file}.tmp-${process.pid}`; await writeFile(tmp, JSON.stringify(payload, null, 1) + '\n', 'utf8'); await rename(tmp, file);
  }

@@ -176,9 +176,8 @@ jobs:
           job promo-images node scripts/promo-images-job.mjs
           job cellphones-partner-offers node scripts/cellphones-partner-offers-job.mjs
           [ -f scripts/cellphones-rating-job.mjs ] && job cellphones-rating node scripts/cellphones-rating-job.mjs
-          # 14/12 M1: gia sach chi con han 72 gio; bo qua tren may nen vong 49289630826 ve 0 sach. API Tiki doc duoc tu GitHub (SACH_NGUON tiki_loi 0).
-          # Bo bien D1: lay tu bang ban chay Tiki + sach cu, 0 dong doc D1. Loi thi khong chan vong, giu sach con han.
-          if [ "$RUN_LIVE" = "true" ]; then job books-feed env -u CLOUDFLARE_DATABASE_ID node scripts/books-feed-job.mjs; fi
+          # 14/12 M1: gia sach chi con han 72 gio. API chi tiet Tiki chan GitHub nen doc gia tu API danh sach, khop ho so config/books-ho-so.json; 0 dong D1; duoi 24 sach thi giu tep cu.
+          if [ "$RUN_LIVE" = "true" ]; then job sach-gia-danh-sach node scripts/sach-gia-danh-sach.mjs; fi
           # 12/12 M3 (TDH muc F): combo Kim Dong + cap so 2 noi khop chac cho ke Sach; link qua kiem redirect trong job.
           job sach-kim-dong node scripts/sach-nguon.mjs
           job deal-image node scripts/deal-image-job.mjs
@@ -308,7 +307,7 @@ jobs:
       - name: Kiem cong ghi goi truoc khi ghi
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
-        run: node --test tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
+        run: node --test tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
