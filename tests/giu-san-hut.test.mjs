@@ -13,7 +13,7 @@ test('TikTok hut: giu mon cu con han cua TikTok, san khac ghi moi, cong qua', ()
   const cu = goi([...Array(37)].map((_, i) => mon('TikTok', i, i < 30 ? 22 : 30)).concat([...Array(100)].map((_, i) => mon('Shopee', 'c' + i, 5))));
   const moi = goi([...Array(32)].map((_, i) => mon('TikTok', 'n' + i, 1)).concat([...Array(103)].map((_, i) => mon('Shopee', 'n' + i, 1))));
   const r = giuSanHut(moi, cu, {now: NOW});
-  assert.deepEqual(r, {TikTok: {moi: 32, cu: 37, giu: 5, heHan: 7}});
+  assert.deepEqual(r, {TikTok: {moi: 32, cu: 37, giu: 5, trung: 0, heHan: 7}});
   const ds = moi.snapshot.shelves[0].items;
   assert.equal(ds.filter(x => x.platform === 'Shopee' && x.id.includes(':c')).length, 0); // Shopee không lấy món cũ
   assert.ok(ds.filter(x => x.platform === 'TikTok' && !x.id.includes(':n')).every(x => NOW - Date.parse(x.observedAt) <= 24 * 3600e3));
@@ -36,4 +36,14 @@ test('publishSnapshotToD1: TikTok hut van ghi goi, mon TikTok cu con han di kem,
   await publishSnapshotToD1({snapshotFile: f, database: 'd', requireEnvelope: true, transport: 'd1-api', queryFn: q, env: {CLOUDFLARE_API_TOKEN: 'x', CLOUDFLARE_ACCOUNT_ID: 'y', CLOUDFLARE_DATABASE_ID: 'z'}});
   const ds = ghi.snapshot.shelves[0].items;
   assert.equal(ds.filter(x => x.platform === 'tiktokshop').length, 37); assert.equal(ds.filter(x => x.platform === 'shopee').map(x => x.id).join(), 's1');
+});
+test('14/12 C4: mon trung that cua goi cu khong duoc giu lai va khong tinh vao muc so', async () => {
+ const {giuSanHut} = await import('../lib/snapshot-write-gate.mjs');
+ const now = Date.parse('2026-12-14T06:00:00Z'), at = '2026-12-14T05:00:00Z';
+ const mk = (id, title) => ({id, platform: 'TikTok', title, observedAt: at});
+ const current = {shelves: [{id: 'deals', items: [mk('a', 'Mặt nạ nhau thai'), mk('b', 'Mặt nạ Nhau Thai'), mk('c', 'Son kem'), mk('d', 'Kem chống nắng')]}]};
+ const next = {shelves: [{id: 'deals', items: [mk('x', 'Mặt nạ nhau thai'), mk('y', 'Son kem')]}]};
+ const r = giuSanHut(next, current, {now});
+ assert.deepEqual(r.TikTok, {moi: 2, cu: 4, giu: 1, trung: 1, heHan: 1});
+ assert.deepEqual(next.shelves[0].items.map(x => x.id), ['x', 'y', 'd']);
 });

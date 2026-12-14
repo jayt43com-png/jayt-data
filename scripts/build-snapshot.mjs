@@ -1,4 +1,5 @@
 import {withCampaign, normalizeSnapshotBody} from '../lib/aff-campaign.mjs';
+import {lamSachDeals} from '../lib/lam-sach-deal.mjs';
 import {assertSnapshotWrite, giuSanHut} from '../lib/snapshot-write-gate.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, safetyAudit, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {collectLocalImgPaths, probeLiveLocalImages, stripUndeployedEventImages, fillD1FromBundle} from '../lib/d1-fill-from-bundle.mjs';
@@ -1725,6 +1726,8 @@ export async function runBuildSnapshot({input, inputFile, outputFile = 'src/site
   const carried = carryLiveVouchers(body, carryVouchersFrom, {now, maxBytes: HARD_PAYLOAD_BYTES - 64 * 1024});
   if (carried) console.error('SNAPSHOT_VOUCHERS_CARRIED ' + JSON.stringify(carried));
   console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(body)));
+  // 14/12 M1 (TDH, C4 HOC_TGDD): lam sach ten, loai theo chu co dau, gop mon trung cung san truoc khi ghi.
+  console.error('LAM_SACH_DEAL ' + JSON.stringify(lamSachKe(body)));
   // 11/12 M1 P0: goi > 3 MB lam Worker loi 1102; cat theo bac tren ban sao, khong dong vao snapshot ghi tep.
   const fitBody = structuredClone(body);
   // 11/12: luon nen phan chi vong du lieu doc lai (input, bang chung chuyen huong) vao packed, khong mat du lieu; truoc chi nen khi > 7 MB nen goi 4,84 MB bi chan.
@@ -1784,4 +1787,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const result = await runBuildSnapshot(options);
   console.log('site-snapshot-v1:', result.shelves.length, 'kệ;', result.shelves.reduce((n, s) => n + s.items.length, 0), 'mục' + (result.sourceWarnings?.length ? `; ${result.sourceWarnings.length} cảnh báo nguồn` : ''));
  } catch (error) { const code = error?.message?.startsWith('SNAPSHOT_') ? error.message : 'SNAPSHOT_BUILD_FAILED'; console.error('LEO_THANG ' + code); process.exitCode = 1; }
+}
+
+export function lamSachKe(body) {
+ const tong = {ten: 0, loai: 0, ngan: 0, trung: 0};
+ const ke = Array.isArray(body?.shelves) ? body.shelves : Object.values(body?.shelves ?? {});
+ for (const k of ke) {
+  if (!k || !Array.isArray(k.items)) continue;
+  const r = lamSachDeals(k.items);
+  k.items = r.items;
+  for (const x of Object.keys(tong)) tong[x] += r.dem[x];
+ }
+ if (Array.isArray(body?.liveDealsMulti)) { const r = lamSachDeals(body.liveDealsMulti); body.liveDealsMulti = r.items; tong.liveTrung = r.dem.trung; }
+ return tong;
 }

@@ -14,6 +14,7 @@ import {canBangKe, GIO_KE} from '../lib/thu-tu-ke.mjs';
 import {chiaShop, ganBangRon, KHOA_BANG_RON} from '../lib/anh-bang-ron.mjs';
 import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {ganSoSan} from '../lib/so-san.mjs';
+import {lamSachDeals} from '../lib/lam-sach-deal.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
@@ -26,7 +27,9 @@ export function toD1Rows(bundle, now = Date.now()) {
   // 08/12 TDH: link mua di kem tung deal (payload.route). Snapshot D1 da cham tran (9,1 MB bi D1 tu choi, ma 7500)
   // nen 631 link moi khong vao duoc bang tra -> /go/snapshot-* 404. Worker tra tiep route trong bang nay.
   const routeByGo = new Map(extractLiveDealsRoutes(bundle).map((r) => [r.goPath, r]));
-  for (const d of Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti : []) {
+  // 14/12 M1 (TDH, C4): ten sach, loai dung, mon trung cung san giu mon giam sau hon.
+  const sach = lamSachDeals(Array.isArray(bundle?.liveDealsMulti) ? bundle.liveDealsMulti.map((d) => (d && typeof d === 'object' ? {...d} : d)) : []).items;
+  for (const d of sach) {
     if (!d || typeof d.id !== 'string' || !d.id || typeof d.platform !== 'string' || !d.imageRemote) continue;
     const obs = Date.parse(d.observedAt); if (!Number.isFinite(obs) || obs > now) continue;
     if (!/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(String(d.goPath || ''))) continue;
