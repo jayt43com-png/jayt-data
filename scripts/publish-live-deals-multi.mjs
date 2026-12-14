@@ -16,7 +16,7 @@ import {canBangKe, GIO_KE} from '../lib/thu-tu-ke.mjs';
 import {chiaShop, ganBangRon, KHOA_BANG_RON} from '../lib/anh-bang-ron.mjs';
 import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {ganSoSan} from '../lib/so-san.mjs';
-import {lamSachDeals} from '../lib/lam-sach-deal.mjs';
+import {lamSachDeals, laTenRac} from '../lib/lam-sach-deal.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
@@ -182,7 +182,7 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set(),
     // 13/12 M1: trong cùng bậc 5% chia đều theo shop (Shopee 3 shop từng chiếm 160/204 món đầu); không đổi số món.
     items.splice(0, items.length, ...chiaShop(items));
     // 14/12 M1 (S4, S6): hãng nhận từ tên; flash_sale chỉ khi đúng món, đúng giá phiên đang chạy, món gộp cũ hết phiên thì gỡ.
-    items.splice(0, items.length, ...items.map(x => ganHang(ganFlashSale(x, flash, nowMs))));
+    items.splice(0, items.length, ...items.filter(x => !laTenRac(x.name ?? x.title)).map(x => ganHang(ganFlashSale(x, flash, nowMs))));
     const nhanBangRon = ganBangRon(items, bangRon);
     let payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, items});
     let bytes = Buffer.byteLength(payload), compact = false;

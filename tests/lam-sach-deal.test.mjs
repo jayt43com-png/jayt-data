@@ -51,3 +51,11 @@ test('ten ngan cut con 2 chu thi dung ten du', () => {
  assert.equal(x.title_short, 'HBR On Leadership - Lãnh Đạo Hiệu Quả');
  assert.equal(x.category, 'Sách');
 });
+
+test('S27: bỏ dòng tên rác, giữ món thật có quà kèm', async () => {
+ const {laTenRac, lamSachDeals: sach} = await import('../lib/lam-sach-deal.mjs');
+ for (const t of ['Liên kết này dành cho một món quà tặng kèm; đó là một món quà bổ sung, cáp Type-C. Vui lòng không để lại đánh giá nếu chưa được phép', 'Link bù tiền chênh lệch', 'Bù phí vận chuyển', 'Không đặt mua sản phẩm này']) assert.equal(laTenRac(t), true, t);
+ for (const t of ['Sạc dự phòng 10000mAh kèm quà tặng cáp Type-C', 'Cáp TP-Link 1m', 'Kem bù nước ban đêm', 'Nồi chiên không dầu 5L', 'Áo thun không cổ']) assert.equal(laTenRac(t), false, t);
+ const r = sach([{platform: 'TikTok', name: 'Liên kết này dành cho quà'}, {platform: 'TikTok', name: 'Ghế gấp'}]);
+ assert.equal(r.items.length, 1); assert.equal(r.dem.rac, 1);
+});
