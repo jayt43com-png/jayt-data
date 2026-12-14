@@ -4,6 +4,8 @@
 // Anh: dung imageRemote (CDN chinh thuc trong CSP), vi anh cuc bo /assets/deals/* cua deal moi khong co trong goi da deploy.
 // Dung: node scripts/publish-live-deals-multi.mjs <duong-dan-site-snapshot-bundle.json> [--dry-run]
 // Can env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id doc tu wrangler.toml. Khong in khoa.
+import {ganFlashSale} from '../lib/phien-flash.mjs';
+import {ganHang} from '../lib/ten-hang.mjs';
 import {readFile, writeFile, mkdir, rename} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {d1Client} from './price-feed-job.mjs';
@@ -158,7 +160,7 @@ export async function publishRows(query, rows, publishedAt) {
 export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok', Tiki: 'tiki', CellphoneS: 'cellphones'};
 // 13/12 M1: tran dong D1 la 2.000.000 byte; Lazada 407 mon cham 1,01 MB va dung ghi tu 16:07 (khach thay deal cu). Noi tran len 1,5 MB, chua toi gioi han D1; vuot 1 MB thi bao trong log.
 export const KV_MAX_BYTES = 1500 * 1000, KV_BAO_BYTES = 1000 * 1000;
-export async function publishKvDeals(query, rows, publishedAt, skip = new Set(), {tuoiGop = 24} = {}) {
+export async function publishKvDeals(query, rows, publishedAt, skip = new Set(), {tuoiGop = 24, flash = []} = {}) {
   const out = {};
   // 13/12 M1 DS3: ảnh băng rôn do do-anh-bang-ron.mjs đo (khóa anh:bang-ron) -> imageKind='banner', /mua đặt ảnh một món lên trước. Lỗi đọc thì bỏ qua.
   let bangRon = new Set(); try { bangRon = new Set(JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', [KHOA_BANG_RON])).results?.[0]?.payload || '{}').bam || []); } catch {}
@@ -179,6 +181,8 @@ export async function publishKvDeals(query, rows, publishedAt, skip = new Set(),
     items.sort((a, b) => (Number(b.discountRate) || 0) - (Number(a.discountRate) || 0));
     // 13/12 M1: trong cùng bậc 5% chia đều theo shop (Shopee 3 shop từng chiếm 160/204 món đầu); không đổi số món.
     items.splice(0, items.length, ...chiaShop(items));
+    // 14/12 M1 (S4, S6): hãng nhận từ tên; flash_sale chỉ khi đúng món, đúng giá phiên đang chạy, món gộp cũ hết phiên thì gỡ.
+    items.splice(0, items.length, ...items.map(x => ganHang(ganFlashSale(x, flash, nowMs))));
     const nhanBangRon = ganBangRon(items, bangRon);
     let payload = JSON.stringify({platform, generatedAt: publishedAt, count: items.length, items});
     let bytes = Buffer.byteLength(payload), compact = false;

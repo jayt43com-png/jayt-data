@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: '24'
       - name: Test hop dong
-        run: node --test tests/shopee-flash-deals.test.mjs
+        run: node --test tests/shopee-flash-deals.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
       - name: Doc flash sale dang chay
         run: node scripts/shopee-flash-deals.mjs | tee /tmp/flash.json
       - name: Tom tat

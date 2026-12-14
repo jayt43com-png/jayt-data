@@ -35,3 +35,15 @@ test('nguon 403 -> trang thai loi, khong ghi tep', async () => {
  assert.equal(r.status, 'HTTP_403');
  assert.equal(r.count, 0);
 });
+
+test('phien ke: API tra lai mon phien dang chay -> phien ke chi co gio, khong co mon', async () => {
+ const {mkdtemp, readFile} = await import('node:fs/promises'), {tmpdir} = await import('node:os'), {join} = await import('node:path');
+ const out = join(await mkdtemp(join(tmpdir(), 'flash-')), 'f.json'), chay = {promotionid: 1, start_time: sec(now - 3600e3), end_time: sec(now + 3600e3)}, ke = {promotionid: 2, start_time: sec(now + 3600e3), end_time: sec(now + 7200e3)};
+ const gia = monKe => async url => new Response(JSON.stringify({data: url.includes('get_all_sessions') ? {sessions: [chay, ke]} : {items: /offset=0/.test(url) ? [url.includes('promotionid=2') ? monKe : item()] : []}}), {status: 200});
+ await runShopeeFlash({now, out, fetchImpl: gia(item()), pauseMs: 0});
+ let d = JSON.parse(await readFile(out, 'utf8'));
+ assert.equal(d.sessions.length, 2); assert.equal(d.sessions[0].records.length, 1); assert.equal(d.sessions[1].records.length, 0); assert.equal(d.diagnostics.phien_ke.sai_phien, 1);
+ await runShopeeFlash({now, out, fetchImpl: gia(item(ke)), pauseMs: 0});
+ d = JSON.parse(await readFile(out, 'utf8'));
+ assert.equal(d.sessions[1].records.length, 1); assert.equal(d.records.length, 1);
+});

@@ -9,6 +9,16 @@ import {ganLoai} from '../lib/loai-hang.mjs';
 import {sqlQuote} from './publish-snapshot-d1.mjs';
 import {canBangKe} from '../lib/thu-tu-ke.mjs';
 import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
+import {dungFlashSessions} from '../lib/phien-flash.mjs';
+
+// 14/12 M1 (TĐH S4): khóa flash:shopee = phiên đang chạy + phiên kế. Hết phiên hoặc tệp cũ thì ghi rỗng, web không hiện giá flash quá hạn.
+export const KHOA_FLASH = 'flash:shopee', TEP_FLASH = 'state/out/shopee-flash-deals.json';
+export async function ghiFlash(query, flashSessions, now = Date.now()) {
+ const at = new Date(now).toISOString();
+ await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
+  [KHOA_FLASH, JSON.stringify({generatedAt: at, flashSessions}), at, 'kv-deals-refresh', at]);
+ return {phien: flashSessions.map(s => ({trang_thai: s.trang_thai, ends_at: s.ends_at, mon: s.items.length}))};
+}
 
 // 13/12 M1 (TĐH P0 giá gốc TikTok thật): sổ giá JayT tự ghi. Bộ ghi M2 (ghiLichSu trong vòng mây) chưa chạy lần nào vì vòng bị
 // giữ ngân sách D1 bỏ bước ghi (HOURLY_ALLOWANCE): 0 dòng domain tiktok.com. Ghi ở đây, MỖI GIỜ một lần (lượt phút >= 45),
@@ -65,7 +75,8 @@ export function buLaiCu(rows, thieu) {
  return (rows || []).filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } })
   .sort((a, b) => String(b.observed_at).localeCompare(String(a.observed_at))).slice(0, Math.max(0, thieu));
 }
-export async function refreshKvDeals(query, {now = Date.now()} = {}) {
+export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} = {}) {
+ const flashSessions = dungFlashSessions(flashDoc, now);
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
  const rows = (await query('SELECT rowid AS rowid, platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
  const visible = rows.filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } });
@@ -89,12 +100,13 @@ export async function refreshKvDeals(query, {now = Date.now()} = {}) {
   for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name), q = ganLoai({...p, name: ten}); if (ten !== p.name || q.loai !== p.loai || JSON.stringify(q.nhan) !== JSON.stringify(p.nhan)) r.payload = JSON.stringify(q); }
  const tuoi = locTuoi(visible, now, TUOI_KHACH, SAN_TOI_THIEU);
  visible.splice(0, visible.length, ...tuoi.rows);
- const out = await publishKvDeals(query, visible, new Date(now).toISOString(), new Set(), {tuoiGop: TUOI_KHACH});
+ const out = await publishKvDeals(query, visible, new Date(now).toISOString(), new Set(), {tuoiGop: TUOI_KHACH, flash: flashSessions});
+ let flash = null; try { flash = await ghiFlash(query, flashSessions, now); } catch (e) { flash = {loi: String(e?.message || e).slice(0, 160)}; }
  const byPlatform = {};
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
  let soGia = null;
  if (new Date(now).getUTCMinutes() >= 45 || process.env.JAYT_SO_GIA === '1') { try { soGia = await ghiSoGia(query, visible, now); } catch (e) { soGia = {loi: String(e?.message || e).slice(0, 160)}; } }
- return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), kv: out};
+ return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), flash, kv: out};
 }
 
 async function d1() {
@@ -105,11 +117,13 @@ async function d1() {
 
 if (process.argv[1]?.endsWith('kv-deals-refresh.mjs')) {
  try {
-  const res = await refreshKvDeals(await d1());
+  const flashDoc = await readFile(TEP_FLASH, 'utf8').then(JSON.parse).catch(e => { console.log('::warning::FLASH_TEP_LOI ' + String(e?.message || e).slice(0, 120)); return null; });
+  const res = await refreshKvDeals(await d1(), {flashDoc});
   console.log('KV_DEALS_REFRESH ' + JSON.stringify(res));
   const bad = Object.entries(res.kv).filter(([, v]) => v.status !== 'WRITTEN' && v.status !== 'HELD');
   if (bad.length) console.log(`::warning::KV_DEALS_NOT_WRITTEN ${bad.map(([k, v]) => k + ':' + v.status).join(',')}`);
   // Khóa deals đã ghi xong; thứ tự kệ lỗi thì lượt phải đỏ, không nuốt (sàn bị cắt sẽ về 0 mà không ai biết).
+  if (res.flash?.loi) { console.log('::error::FLASH_GHI_LOI ' + res.flash.loi); process.exitCode = 3; }
   if (res.thu_tu_ke?.loi) { console.log('::error::THU_TU_KE_LOI ' + res.thu_tu_ke.loi); process.exitCode = 3; }
   // Ghi xong mới báo: khách vẫn có dữ liệu, nhưng lượt phải đỏ khi nguồn một sàn đứng.
   if (res.quanSat.cu.length) { console.log('::error::QUAN_SAT_CU_HON_3_GIO ' + res.quanSat.cu.map(x => x.san + ':' + (x.gio === null ? 'khong con mon nao' : x.gio + ' gio (' + x.moi_nhat + ')')).join(', ')); process.exitCode = 3; }
