@@ -1,8 +1,8 @@
-﻿// 15/12 M1 (TĐH S70): radar deal sốc từ kênh công khai.
+// 15/12 M1 (TĐH S70): radar deal sốc từ kênh công khai.
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {docKenh, maMon, chuyenHuongDau, kiemMon, xepRadar} from '../scripts/radar-deal-soc.mjs';
+import {docKenh, maMon, chuyenHuongDau, kiemMon, xepRadar, giaTrongBai, monTuBai} from '../scripts/radar-deal-soc.mjs';
 
 const NOW = Date.parse('2026-12-15T08:00:00Z');
 const html = `<div class="tgme_widget_message_wrap"><div class="tgme_widget_message_text js-message_text" dir="auto">🔥deal áo khoát Bomber rẻ: <a href="https://s.shopee.vn/1gKxxtMYDq" target="_blank">https://s.shopee.vn/1gKxxtMYDq</a></div><time datetime="2026-12-15T07:10:06+00:00"></time></div>
@@ -11,7 +11,7 @@ const html = `<div class="tgme_widget_message_wrap"><div class="tgme_widget_mess
 test('doc kenh: gio dang, link kem ten mon tren cung dong, link khong co giao thuc van nhan', () => {
  const b = docKenh(html, 'hoisanma1');
  assert.equal(b.length, 2); assert.equal(b[0].luc, '2026-12-15T07:10:06.000Z');
- assert.deepEqual(b[0].links, [{url: 'https://s.shopee.vn/1gKxxtMYDq', ten: 'deal áo khoát Bomber rẻ'}]);
+ assert.deepEqual(b[0].links.map(({url, ten}) => ({url, ten})), [{url: 'https://s.shopee.vn/1gKxxtMYDq', ten: 'deal áo khoát Bomber rẻ'}]);
  assert.deepEqual(b[1].links.map(l => l.url), ['https://tuicheck.co/tcsobm', 'https://s.shopee.vn/3VmbDzFxMT']);
  assert.equal(b[1].links[0].ten, 'Nước xả vải Downy');
 });
@@ -46,4 +46,14 @@ test('xep: an vat, tieu dung va duoi 200K len truoc', () => {
 test('workflow: chay moi gio, co khoa AccessTrade, test truoc khi ghi', () => {
  const y = readFileSync(new URL('../.github/workflows/radar-deal-soc.yml', import.meta.url), 'utf8');
  assert.match(y, /cron: '8 \* \* \* \*'/); assert.match(y, /ACCESSTRADE_API_TOKEN/); assert.match(y, /node --test tests\/radar-deal-soc\.test\.mjs/);
+});
+
+test('S71: mon khong co trong AccessTrade lay gia, ten, anh tu bai; khong gia, khong ten mon thi bo', () => {
+ assert.equal(giaTrongBai('iPhone 17 256GB còn 23tr: s.shopee.vn/x'), 23000000); assert.equal(giaTrongBai('Áo bomber 119k'), 119000); assert.equal(giaTrongBai('Nồi 1.250.000đ'), 1250000); assert.equal(giaTrongBai('deal áo khoát Bomber rẻ'), null);
+ const m = {item: '47767997731', shop: '1561975221', luc: '2026-12-15T07:10:06.000Z', anh: 'https://cdn5.telesco.pe/file/a.jpg'};
+ const d = monTuBai({...m, ten: 'iPhone 17 256GB còn 23tr', dong: '15h: iPhone 17 256GB còn 23tr: https://s.shopee.vn/x'}, NOW).d;
+ assert.equal(d.priceVnd, 23000000); assert.equal(d.listingPriceVnd, null); assert.equal(d.discountRate, null); assert.equal(d.sourceUrl, 'https://shopee.vn/product/1561975221/47767997731');
+ assert.equal(monTuBai({...m, ten: 'deal áo khoát Bomber rẻ', dong: 'deal áo khoát Bomber rẻ: x'}, NOW).ly_do, 'KHONG_GIA_TRONG_BAI');
+ assert.equal(monTuBai({...m, ten: 'Lên sẵn đơn lụm deal SVIP 15H', dong: 'Lên sẵn đơn lụm deal SVIP 15H 99k'}, NOW).ly_do, 'KHONG_TEN_MON');
+ assert.equal(monTuBai({...m, luc: '2026-12-13T07:00:00.000Z', ten: 'Áo bomber nam', dong: 'Áo bomber nam 119k'}, NOW).ly_do, 'BAI_QUA_24_GIO');
 });

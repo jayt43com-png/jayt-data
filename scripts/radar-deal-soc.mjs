@@ -26,8 +26,10 @@ export function docKenh(html, kenh) {
   const links = [];
   for (const d of dong) for (const x of d.matchAll(/(?:https?:\/\/)?(s\.shopee\.vn\/[A-Za-z0-9]+|shope\.ee\/[A-Za-z0-9]+|s\.lazada\.vn\/s\.[A-Za-z0-9]+|vt\.tiktok\.com\/[A-Za-z0-9]+|ti\.ki\/[A-Za-z0-9]+|tuicheck\.co\/[A-Za-z0-9]+)/g)) {
    const ten = d.slice(0, x.index).replace(/[^\p{L}\p{N}%.,()/+\- ]/gu, ' ').replace(/\b(lưu tại|áp list( sau)?|link|mua|tại|deal|chốt)\s*$/iu, '').replace(/\s+/g, ' ').trim();
-   links.push({url: 'https://' + x[1], ten: ten.slice(0, 120)});
+   links.push({url: 'https://' + x[1], ten: ten.slice(0, 120), dong: d.slice(0, 200)});
   }
+  const anh = (m.match(/tgme_widget_message_photo_wrap[^>]*background-image:url\('(https:\/\/[^']+)'\)/) || [])[1] || null;
+  for (const l of links) l.anh = links.length === 1 ? anh : null; // ảnh bài chỉ đúng món khi bài có một link
   bai.push({kenh, luc: new Date(luc).toISOString(), chu: dong.join(' ').replace(/\s+/g, ' ').trim().slice(0, 300), links});
  }
  return bai;
@@ -56,10 +58,29 @@ export function kiemMon(row, now) {
  return {ly_do: Number.isInteger(pct) && pct < 30 ? 'GIAM_DUOI_30' : 'NGOAI_CONG_GOM_DEAL'};
 }
 
+/** 15/12 S71 (Chủ tịch: không có trong kho thì không bỏ): món AccessTrade không có -> lấy tên, giá, ảnh từ chính bài đăng.
+ *  Giá phải ghi trong bài (119k, 23tr, 99.000đ); không có giá thì bỏ (luật 19g). Không giá gốc, không % giảm khi bài không ghi. */
+export function giaTrongBai(dong) {
+ const m = /(\d{1,3}(?:[.,]\d{3})+)\s*(?:đ|vnđ|vnd)|(\d+(?:[.,]\d+)?)\s*(tr|triệu|k|nghìn|ngàn)(?![\p{L}])/iu.exec(String(dong || ''));
+ if (!m) return null;
+ const v = m[1] ? Number(m[1].replace(/[.,]/g, '')) : Number(m[2].replace(',', '.')) * (/^tr|^triệu/i.test(m[3]) ? 1e6 : 1e3);
+ return v >= 5000 && v <= 50000000 ? Math.round(v) : null;
+}
+const CHU_KHONG_PHAI_TEN = /(^|[^\p{L}])(mã|voucher|svip|shopeevip|vip|xtra|list|lên sẵn đơn|lụm|săn|canh|lưu|áp|toàn sàn|freeship|hoàn xu)(?=$|[^\p{L}])/iu;
+export function monTuBai(m, now) {
+ const gia = giaTrongBai(m.dong), ten = String(m.ten || '').replace(/^(deal|chốt)\s+/iu, '').trim();
+ if (now - Date.parse(m.luc) > TUOI_BAI_MS) return {ly_do: 'BAI_QUA_24_GIO'};
+ if (!gia) return {ly_do: 'KHONG_GIA_TRONG_BAI'};
+ if (ten.length < 8 || CHU_KHONG_PHAI_TEN.test(ten)) return {ly_do: 'KHONG_TEN_MON'};
+ if (!m.anh) return {ly_do: 'KHONG_ANH'};
+ return {d: {ids: ['shopee:shopee:' + m.item], platform: 'Shopee', domain: 'shopee.vn', name: ten.slice(0, 120), category: null, priceVnd: gia, listingPriceVnd: null, discountRate: null,
+  sourceUrl: `https://shopee.vn/product/${m.shop}/${m.item}`, image: m.anh, sourceUpdatedAt: m.luc}};
+}
+
 /** Thứ tự lên kệ: nhóm ăn vặt, tiêu dùng trước, rồi món dưới 200.000đ, rồi giảm sâu. */
 export function xepRadar(ds) {
  const diem = d => (nhomRieng(d) ? 2 : 0) + (d.priceVnd < 200000 ? 1 : 0);
- return [...ds].sort((a, b) => diem(b) - diem(a) || b.discountRate - a.discountRate);
+ return [...ds].sort((a, b) => diem(b) - diem(a) || (b.discountRate || 0) - (a.discountRate || 0));
 }
 
 async function main() {
@@ -99,9 +120,15 @@ async function main() {
  const qua = [];
  for (const m of mon.values()) {
   const r = token ? await fetchPartnerRow(`/v1/datafeeds?domain=shopee.vn&sku=${m.item}`, {token}) : {error: 'thieu_khoa'};
-  if (r.error) { lyDo('LOI_NGUON_GIA_' + r.error); if (r.error === 429) break; continue; }
-  const k = kiemMon(r.row, now);
-  if (!k.d) { lyDo(k.ly_do); continue; }
+  if (r.error === 429) { lyDo('LOI_NGUON_GIA_429'); break; }
+  const k = r.error ? {ly_do: 'LOI_NGUON_GIA_' + r.error} : kiemMon(r.row, now);
+  if (!k.d) {
+   const b = monTuBai(m, now);
+   if (!b.d) { lyDo(k.ly_do + '+' + b.ly_do); continue; }
+   dem.theo_san.Shopee.tu_bai = (dem.theo_san.Shopee.tu_bai || 0) + 1;
+   qua.push({...b.d, tuBai: true, radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten, anh_nguon: 'telegram:' + m.kenh}});
+   continue;
+  }
   dem.theo_san.Shopee.khop_gia++;
   qua.push({...k.d, radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten}});
  }
@@ -112,7 +139,8 @@ async function main() {
   const old = olds.get(d.ids[0]);
   if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < 86400000) { lyDo('MAY_KIEM_VUA_AN'); continue; }
   const g = await merge(d, old, iso);
-  out.push({...g, loai: loaiHang(g.name, g.category, null, 'Shopee'), nguon_phu: NGUON, radar: d.radar, docLuc: iso});
+  out.push({...g, loai: loaiHang(g.name, g.category, null, 'Shopee'), nguon_phu: d.tuBai ? 'kenh-san-sale' : NGUON, radar: d.radar, docLuc: iso,
+   ...(d.tuBai ? {gioThay: d.sourceUpdatedAt, het_han: new Date(Date.parse(d.sourceUpdatedAt) + TUOI_BAI_MS).toISOString(), giaTuBai: true, unverifiedDiscount: true} : {})});
  }
  if (write && out.length) {
   for (let k = 0; k < out.length; k += 18) {
@@ -124,7 +152,7 @@ async function main() {
  }
  dem.theo_san.Shopee && (dem.theo_san.Shopee.len_ke = out.length);
  const rep = {at: iso, ghi: write, kenh, bai_24h: bai.length, ...dem, mon_khac_nhau: mon.size, len_ke: out.length,
-  duoi_200k: out.filter(d => d.priceVnd < 200000).length, nhom: out.reduce((o, d) => { const g = nhomRieng(d) || 'khac'; o[g] = (o[g] || 0) + 1; return o; }, {}),
+  tu_bai: out.filter(d => d.giaTuBai).length, co_link_jayt: out.filter(d => /^\/go\//.test(d.goPath || '') && d.route?.aff_link).length, duoi_200k: out.filter(d => d.priceVnd < 200000).length, nhom: out.reduce((o, d) => { const g = nhomRieng(d) || 'khac'; o[g] = (o[g] || 0) + 1; return o; }, {}),
   mau: out.slice(0, 8).map(d => `${d.discountRate}% ${d.priceVnd} ${d.name.slice(0, 50)}`)};
  await mkdir('state/out', {recursive: true});
  await writeFile('state/out/radar-deal-soc.json', JSON.stringify(rep, null, 1));
