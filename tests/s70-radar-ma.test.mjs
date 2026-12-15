@@ -136,3 +136,17 @@ test('chayRadar: nguồn cũ 48 giờ hoặc HTTP lỗi -> báo lỗi; vẫn ghi
  const cu = await chayRadar({sources: [{id: 'a', url: 'https://t.me/s/a', san: 'shopee'}], query, now: Date.parse('2026-12-18T07:00:00Z'), fetchImpl});
  assert.equal(cu.nguon.a.loi, 'KHONG_BAI_MOI_48H');
 });
+
+test('TĐH 15/12: "Áp list" -> không dùng mọi shop; mã toàn sàn một nguồn một bài thì ẩn', () => {
+ const g = gopMa(tatCa(), {now: NOW});
+ for (const v of [25, 22]) { const c = tim(g, 'shopee', 'PERCENT', v, 50000, 99000)[0]; assert.equal(c.pham_vi, 'danh_sach'); assert.match(c.pham_vi_ghi, /danh sách/); }
+ assert.equal(tim(g, 'shopee', 'PERCENT', 30, 300000, 0).length, 0, '30% tối đa 300k 17h: 1 nguồn, 1 bài');
+ assert.equal(tim(g, 'shopee', 'PERCENT', 30, 100000, 0)[0].pham_vi, 'toan_san', 'mã VIP cùng % cùng giờ không làm ẩn mã toàn sàn');
+});
+
+test('TĐH 15/12: mã TikTok phạm vi chương trình/Flash Sale không giữ scope platform_wide', async () => {
+ const {themPhamVi} = await import('../lib/ma-pham-vi.mjs');
+ const [it] = themPhamVi([{id: 'tiktokshop:1', platform: 'tiktokshop', title: 'Flash Sale giảm 10% tối đa 50K', scope: 'platform_wide', kind: 'PERCENT', value: 10, max_discount: 50000, min_spend: 0}]).items;
+ if (it.pham_vi === 'chuong_trinh') assert.equal(it.scope, 'chuong_trinh');
+ else assert.equal(it.pham_vi, 'toan_san');
+});
