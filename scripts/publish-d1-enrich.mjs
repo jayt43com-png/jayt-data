@@ -9,6 +9,7 @@ import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {enrichSnapshotFromBundle, alignSsrHeroWithD1, appendCouponDeals, fillShortPlatforms, hoanDealCoMa} from '../lib/d1-enrich-from-bundle.mjs';
 import {attachReviews} from '../lib/review-ledger.mjs';
+import {ganLoai} from '../lib/loai-hang.mjs';
 import {packPayload, boPhanKhongDoc} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite, snapshotStats} from '../lib/snapshot-write-gate.mjs';
 import {hydrateStudioBundle} from '../lib/compact-studio-bundle.mjs';
@@ -103,6 +104,8 @@ async function main() {
    if (cur) { goiCu = snapshotStats(JSON.parse(cur)).deals; buSan = fillShortPlatforms(snap, goiCu, bundle.liveDealsMulti); r.items += buSan.added; }
   } catch (e) { buSan = {error: String(e?.code || e?.name || 'ERR')}; }
  }
+ // 15/12 M1 S60: món của gói chính dựng thẳng từ build-snapshot, chưa qua khâu gắn loại nên khách thấy 'Sạc Anker' không rõ loại. Gắn ở bước cuối, sau khi đã bù món.
+ for (const sh of snap.shelves || []) if (sh?.id === 'deals') for (const it of sh.items || []) ganLoai(it);
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
  const heroAlign = alignSsrHeroWithD1(snap, bundle.snapshot ?? bundle, {now: nowMs});
  if (heroAlign.aligned) r.items++;

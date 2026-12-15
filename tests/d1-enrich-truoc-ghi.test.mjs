@@ -63,3 +63,9 @@ test('15/12: bu san hut theo goi dang chay: mon giu gia that, ma het han va gia 
  assert.equal(a.priceVnd, 100000); for (const k of ['best_coupon', 'price_after_coupon', 'coupon_ids', 'coupons_applicable']) assert.equal(k in a, false, k);
  assert.equal(b.best_coupon.code, 'X'); assert.equal(b.price_after_coupon, 80000);
 });
+
+test('15/12 S60: mon san co trong goi chinh duoc gan loai o buoc ghi, khong them khong bot mon', () => {
+ const x = run(env0([{id: 't1', platform: 'tiki', title: 'Sạc Anker Nano 1C 100W'}, {id: 't2', platform: 'shopee', title: 'Mô hình robot'}]), {snapshot: {shelves: []}, liveDealsMulti: []});
+ assert.equal(x.r.status, 0, x.r.stderr); const it = JSON.parse(readFileSync(x.out, 'utf8')).snapshot.shelves[0].items;
+ assert.deepEqual(it.map(i => [i.id, i.loai]), [['t1', 'sac'], ['t2', undefined]]);
+});

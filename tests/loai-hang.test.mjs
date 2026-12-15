@@ -84,3 +84,19 @@ test('15/12 (M4): đoán dáng tên sách chỉ cho Tiki hoặc nhóm sách củ
  assert.equal(ganLoai({platform: 'Tiki', name: 'Nhà Giả Kim - Paulo Coelho'}).loai, 'sach');
  assert.equal(ganLoai({platform: 'Shopee', name: 'Nhà Giả Kim - Paulo Coelho'}).loai, undefined);
 });
+
+test('15/12 S60: máy tính, điện thoại, điện máy, hộp nhựa, tinh dầu, đồ ăn vào đúng loại; chữ trong lời tả không kéo sai', () => {
+ for (const t of ['CPU AMD Ryzen 5 7600', 'VGA GIGABYTE GeForce RTX 4060', 'Card màn hình ASUS Dual RTX 3060', 'Màn hình ViewSonic VA2432-H 24 inch', 'Bộ phát wifi TP-Link Archer AX23', 'OPPO Find N3 16GB 512GB', 'Máy chiếu mini Eroc Mega Full HD']) la(t, 'domestic_application', 'may', 'CellphoneS');
+ for (const t of ['Tủ lạnh Aqua Inverter 189 lít', 'Máy giặt LG 9kg', 'Máy lạnh Panasonic 1 HP', 'Smart Tivi Samsung 43 inch']) la(t, null, 'dien', 'Tiki');
+ la('Hộp nhựa đựng thực phẩm tủ lạnh 3 ngăn', 'Gia dụng', 'bep', 'Shopee'); la('Tinh dầu sả chanh dùng trong phòng điều hòa', null, 'bep', 'Shopee');
+ la('Quạt hơi nước phun sương để bàn thay điều hòa', 'Gia dụng', 'bep', 'Lazada'); la('Bảng nam châm A4 ghi chú tủ lạnh viết bút lông', null, 'hoc', 'Shopee');
+ la('Mô hình Skibidi Toilet Speakman Tivi TV Man', null, 'khac', 'Shopee'); la('Bàn chải điện Halio Sonic kháng nước', null, 'da', 'Tiki'); la('Bộ 3 tinh dầu bưởi kích mọc tóc', null, 'da', 'TikTok');
+ la('COMBO 5 GÓI SÁCH BÒ XÀO CAY GIÒN', 'Thực phẩm & đồ uống', 'an', 'Shopee'); la('500gr ÓC CHÓ VÀNG MỸ', null, 'an', 'Shopee'); la('Ớt Chưng Hồ Nam Hũ 280g', null, 'an', 'Shopee');
+ la('Dụng Cụ Mài Dao Kéo 4 Rãnh Lock&Lock', 'book', 'bep', 'Tiki'); la('Bộ Óc Siêu Phàm', 'book', 'sach', 'Tiki'); la('Thấu hiểu nhân lực gen Z - Kazuyuki Inoue', null, 'sach', 'Tiki');
+});
+
+test('15/12 S60: kệ deals ghi loai ở mọi món; mặc định vẫn bỏ khac để gói chính không nặng thêm', () => {
+ assert.equal(ganLoai({platform: 'Shopee', name: 'Mô hình robot'}, {ghiDu: true}).loai, 'khac');
+ assert.equal('loai' in ganLoai({platform: 'Shopee', name: 'Mô hình robot'}), false);
+ assert.match(fs.readFileSync('scripts/kv-deals-refresh.mjs', 'utf8'), /ganLoai\(\{\.\.\.p, name: ten\}, \{ghiDu: true\}\)/);
+});

@@ -122,7 +122,7 @@ export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} 
  }
  // 12/12 M1: món ghi từ trước còn tên rơi dấu thanh thì sửa ngay ở khóa khách đọc.
  /* 12/12 M1 (M6: Worker chuyển nguyên trường, kệ deals thiếu loai/nhan): gắn loại hàng + nhãn ngay ở bước ghi deals:<sàn>. */
-  for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name), q = ganLoai({...p, name: ten}); if (ten !== p.name || q.loai !== p.loai || JSON.stringify(q.nhan) !== JSON.stringify(p.nhan)) r.payload = JSON.stringify(q); }
+  for (const r of visible) { const p = JSON.parse(r.payload), ten = suaDau(p.name), q = ganLoai({...p, name: ten}, {ghiDu: true}); if (ten !== p.name || q.loai !== p.loai || JSON.stringify(q.nhan) !== JSON.stringify(p.nhan)) r.payload = JSON.stringify(q); }
  const tuoi = locTuoi(visible, now, TUOI_KHACH, SAN_TOI_THIEU);
  visible.splice(0, visible.length, ...tuoi.rows);
  const out = await publishKvDeals(query, visible, new Date(now).toISOString(), new Set(), {tuoiGop: TUOI_KHACH, flash: flashSessions});
