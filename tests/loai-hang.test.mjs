@@ -113,3 +113,8 @@ test('S66: do tieu dung la loai rieng, an vat dung loai, may moc va ten sach kho
  la('Bàn Chải Đánh Răng Điện LocknLock ENR346', null, 'da', 'Tiki'); la('Máy Làm Sữa Hạt Mini Đa Năng SEKA', null, 'bep', 'Tiki'); la('Máy triệt lông lạnh cá nhân Halio', null, 'da', 'CellphoneS');
  la('Bánh quy bơ Danisa 454g', null, 'an', 'Shopee'); la('Khô gà lá chanh 500g', null, 'an', 'TikTok'); assert.notEqual(loaiHang('Một Năm Ở Thiên Đường', null, null, 'Tiki'), 'an');
 });
+
+test('15/12: cá nhân không phải cá, xô không phải đồ ăn, sách có nhà sách trong tên', () => {
+ la('Dạy con quản lý tài chính cá nhân 1980Books', null, 'sach', 'Tiki'); la('Xô đựng nước gấp gọn 13L', 'Thực phẩm & đồ uống', 'bep', 'Shopee');
+ la('Khô cá chỉ vàng 500g', null, 'an', 'Shopee'); la('Chậu rửa mặt gấp gọn', null, 'bep', 'Shopee');
+});
