@@ -25,6 +25,7 @@
   "fnb-offers-cloud.yml": {"chu": "M5", "secrets": ["CF_FETCH_RELAY_URL", "CF_FETCH_RELAY_TOKEN"], "push_paths": ["state/out/fnb-offers-cloud.json", "state/out/thuong-hieu-uu-dai.json"]},
   "grabfood-dn.yml": {"chu": "M5", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "11/12 M5: ghi D1 jayt_kv uu-dai:grabfood-dn theo viec TDH giao (GIAO_VIEC_M_1112 muc M5 16:38)"},
   "anh-cat.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M2: TDH F-3 go-live-3, ghi D1 jayt_kv anh-cat:<sha1> + anh-cat:bang (anh mon tach nen san cho banner trang chu), tran ghi 85.000 dong/ngay"},
+  "radar-ma.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "15/12 M2 (S70, TDH): radar ma khung gio ghi D1 ma:<san> (1 cau doc jayt_kv + ghi theo san + resolver_links)"},
   "coupon-shopee-hourly.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "14/12 M2 (TDH): ghi D1 ma:shopee; da bo ENV_COLLECTOR, token AT tu ACCESSTRADE_API_TOKEN (chung)"},
   "kv-ma-refresh.yml": {"chu": "M2", "secrets": ["CLOUDFLARE_API_TOKEN_V3", "JAYT_OFFER_KEY"], "_ly_do": "14/12 M2 (TDH): ghi D1 ma:<san> qua publish-ma-kv, JAYT_OFFER_KEY cho Worker proxy nguon ma; khong cap goi ENV_COLLECTOR"},
   "san-live-shop-items.yml": {"chu": "M1", "secrets": ["CLOUDFLARE_API_TOKEN_V3"], "_ly_do": "12/12 M1: TDH go-live-3 P1, ghi D1 jayt_kv live-shop-items:shopee + resolver_links go:"},

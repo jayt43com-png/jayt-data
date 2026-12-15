@@ -87,9 +87,10 @@
       "host": "t.me",
       "url": "https://t.me/s/xomsansale",
       "max_pages": 5,
-      "enabled": true,
+      "enabled": false,
       "can_xac_minh_url": false,
-      "probe_note": "Run 47915679213: 200 OK, 29 giá, 4 giảm sâu"
+      "probe_note": "Run 47915679213: 200 OK, 29 giá, 4 giảm sâu",
+      "tat_note": "15/12 M2 (S70, TĐH): tắt, bài cuối 18/08/2023"
     },
     {
       "id": "tg-sandealcongnghe",
@@ -99,9 +100,10 @@
       "host": "t.me",
       "url": "https://t.me/s/sandealcongnghe",
       "max_pages": 5,
-      "enabled": true,
+      "enabled": false,
       "can_xac_minh_url": false,
-      "probe_note": "Run 47915679213: 200 OK, 2 mã, 7 giá"
+      "probe_note": "Run 47915679213: 200 OK, 2 mã, 7 giá",
+      "tat_note": "15/12 M2 (S70): tắt, bài cuối 07/12/2026 (> 48 giờ, bộ dò radar-ma báo LỖI)"
     },
     {
       "id": "topgia-html",
@@ -444,7 +446,51 @@
       "enabled": true,
       "can_xac_minh_url": false,
       "reason": "Kênh chia sẻ mã giảm giá Shopee công khai",
-      "probe_note": "Run 49480624740 (15/12): 200, 310 link, 42 dòng giảm sâu"
+      "probe_note": "Run 49480624740 (15/12): 200, 310 link, 42 dòng giảm sâu",
+      "radar_ma": true,
+      "san": "shopee",
+      "label": "t.me/magiamgiashopee"
+    },
+    {
+      "id": "tg-hoisanma1",
+      "name": "Telegram Hội Săn Mã",
+      "category": "deal",
+      "kind": "telegram",
+      "host": "t.me",
+      "url": "https://t.me/s/hoisanma1",
+      "max_pages": 4,
+      "default_platform": "shopee",
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "radar_ma": true,
+      "san": "shopee",
+      "san_ds": [
+        "shopee",
+        "lazada"
+      ],
+      "label": "t.me/hoisanma1",
+      "reason": "Kênh công khai đăng mã theo khung giờ Shopee, Lazada, Tmall",
+      "probe_note": "15/12 M2: 200, bài mới nhất cùng ngày, có mã chữ SHOPEESALE1512"
+    },
+    {
+      "id": "lich-bloggiamgia",
+      "name": "Lịch săn sale bloggiamgia",
+      "category": "deal",
+      "kind": "lich",
+      "host": "bloggiamgia.vn",
+      "url": "https://bloggiamgia.vn/lich-san-sale",
+      "enabled": false,
+      "radar_ma": true,
+      "kieu": "lich",
+      "label": "lịch săn sale bloggiamgia",
+      "san_ds": [
+        "shopee",
+        "lazada",
+        "tiktokshop",
+        "tiki"
+      ],
+      "reason": "JSON lịch mã theo giờ nhúng trong trang (platform, startAt, endAt, title); enabled=false để quét cộng đồng không đọc, chỉ radar mã (scripts/radar-ma.mjs) đọc",
+      "probe_note": "15/12 M2: 200, 18 sự kiện hôm nay và ngày mai"
     },
     {
       "id": "tg-sandeallazada",

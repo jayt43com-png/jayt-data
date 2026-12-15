@@ -1,0 +1,40 @@
+name: M2 Radar ma khung gio (kenh cong khai -> ma:<san>)
+# 15/12 M2 (S70, TDH): doc kenh ma cong khai (config/community-sources.json, radar_ma: true) khoang 15 phut mot lan
+# va ngay truoc/sau cac khung 0h, 9h, 12h, 15h, 18h, 21h (gio VN = UTC+7), boc ma theo khung (lib/radar-ma.mjs),
+# ghi thang D1 jayt_kv ma:<san> (chi thay phan ma radar). Nguon khong co bai moi 48 gio / HTTP loi / 0 ma sau 9h -> do.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+    - cron: '57 16,1,4,7,10,13 * * *'
+    - cron: '3 17,2,5,8,11,14 * * *'
+  workflow_dispatch:
+concurrency:
+  group: radar-ma
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Ho_Chi_Minh
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong (mau HTML that)
+        run: node --test tests/s70-radar-ma.test.mjs
+      - name: Radar ma -> D1 ma:<san>
+        env:
+          CF_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CF_OLD: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          cf="${CF_V3:-$CF_OLD}"
+          [ -n "$cf" ] && echo "::add-mask::$cf"
+          CLOUDFLARE_API_TOKEN_V3="$cf" node scripts/radar-ma.mjs | cut -c1-6000
+          exit ${PIPESTATUS[0]}

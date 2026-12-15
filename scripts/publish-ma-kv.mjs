@@ -5,6 +5,8 @@
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {themPhamVi} from '../lib/ma-pham-vi.mjs';
+import {kyHieu} from '../lib/radar-ma.mjs';
+const kyMa = i => kyHieu({...i, san: i?.platform, max: i?.max_discount ?? i?.discount_vnd, min: i?.min_spend});
 const dealsOf = b => { const sh = (b?.snapshot ?? b ?? {}).shelves; return (Array.isArray(sh) ? sh : []).find(s => s?.id === 'deals')?.items || []; };
 
 export const MA_KEYS = Object.freeze([
@@ -69,7 +71,8 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  const prevRows = (await query(`SELECT key, payload FROM jayt_kv WHERE key IN (${keys.map(() => '?').join(',')})`, keys)).results || [];
  const prevCount = {}, prevMeta = {};
  let ngayCu = {items: [], routes: []};
- for (const r of prevRows) { try { const pp = JSON.parse(r.payload); prevCount[r.key] = (pp?.items || []).length; if (r.key === 'ma:shopee') ngayCu = {items: (pp?.items || []).filter(x => x?.ma_ngay === true), routes: pp?.routes || []}; prevMeta[r.key] = {tran: Number(pp?.tran) || 0, at: Date.parse(pp?.refreshedAt || '')}; } catch { prevCount[r.key] = 0; } }
+ const radarCu = {};
+ for (const r of prevRows) { try { const pp = JSON.parse(r.payload); prevCount[r.key] = (pp?.items || []).length; if (r.key === 'ma:shopee') ngayCu = {items: (pp?.items || []).filter(x => x?.ma_ngay === true && x?.radar !== true), routes: pp?.routes || []}; radarCu[r.key] = {items: (pp?.items || []).filter(x => x?.radar === true && live(x, now)), routes: pp?.routes || []}; prevMeta[r.key] = {tran: Number(pp?.tran) || 0, at: Date.parse(pp?.refreshedAt || '')}; } catch { prevCount[r.key] = 0; } }
  const written = {}, held = {}, go = {};
  const nowIso = new Date(now).toISOString();
  for (const key of keys) {
@@ -82,10 +85,17 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   if (key === 'ma:shopee' && maNgay) {
    const moi = maNgay.offers?.length ? {items: maNgay.offers.map(o => o.item), routes: maNgay.offers.map(o => o.route)} : ngayCu;
    const coId = new Set(p.items.map(i => i?.id)), coMa = new Set(p.items.map(i => String(i?.code || '').toUpperCase()).filter(Boolean));
-   const them = moi.items.filter(i => !coId.has(i.id) && !(i.code && coMa.has(String(i.code).toUpperCase())));
+   const kyRadar = new Set((radarCu[key]?.items || []).map(kyMa));
+   const them = moi.items.filter(i => !coId.has(i.id) && !(i.code && coMa.has(String(i.code).toUpperCase())) && !kyRadar.has(kyMa(i)));
    const duong = new Set(them.map(i => i.goPath)), coR = new Set(p.routes.map(r => r.goPath));
    p.items = [...p.items, ...them]; p.routes = [...p.routes, ...moi.routes.filter(r => duong.has(r?.goPath) && !coR.has(r.goPath) && coR.add(r.goPath))];
    maNgay.da_them = them.length;
+  }
+  // 15/12 M2 (S70): mã radar khung giờ (scripts/radar-ma.mjs, 15 phút) nằm ngoài gói -> mang theo bản còn hạn, không để lượt ghi này xóa.
+  if (radarCu[key]?.items.length) {
+   const coId = new Set(p.items.map(i => i?.id)), duong = new Set(radarCu[key].items.map(i => i.goPath)), coR = new Set(p.routes.map(r => r.goPath));
+   p.items = [...p.items, ...radarCu[key].items.filter(i => !coId.has(i.id))];
+   p.routes = [...p.routes, ...radarCu[key].routes.filter(r => duong.has(r?.goPath) && !coR.has(r.goPath) && coR.add(r.goPath))];
   }
   p.items = p.items.filter(it => live(it, now));
   // 11/12 Chủ tịch qua TĐH: phạm vi từng mã, mô tả, thứ tự (toàn sàn/freeship/hợp giỏ trước, riêng shop sau), lợi nhất cho giỏ kèm phạm vi
