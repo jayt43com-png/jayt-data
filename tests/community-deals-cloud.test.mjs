@@ -439,3 +439,18 @@ describe('Quy trình quét đám mây đầy đủ (RSS phân trang, WP-JSON, Te
     assert.ok(buildJaytGoUrl('https://s.shopee.vn/7fAb', {platform: 'shopee', source_id: 's1', kind: 'deal'}).startsWith('/go?url='));
   });
 });
+
+describe('S66: chỉ đếm deal thật còn mới', () => {
+  it('bài báo mã, bài cũ, giá không khớp, link chương trình đều không được tính', async () => {
+    const {lyDoKhongPhaiDealThat: ly, maConMoi} = await import('../lib/community-cloud-core.mjs');
+    const now = Date.parse('2026-12-15T07:00:00Z'), d = o => ({title: 'Bánh quy bơ Danisa 454g', price_vnd: 90000, original_price_vnd: 150000, discount_pct: 40, target_url: 'https://shopee.vn/product/1/2', published_at: '2026-12-14T07:00:00Z', ...o});
+    assert.equal(ly(d(), now), null);
+    assert.equal(ly(d({published_at: '2021-08-07T00:00:00Z'}), now), 'QUA_7_NGAY');
+    assert.equal(ly(d({title: '🔥 Mã Săn Shopee Lúc 21H'}), now), 'BAI_BAO_MA');
+    assert.equal(ly(d({original_price_vnd: null}), now), 'THIEU_GIA_GOC');
+    assert.equal(ly(d({price_vnd: 29000, original_price_vnd: 12000000, discount_pct: 50}), now), 'GIA_KHONG_KHOP');
+    assert.equal(ly(d({target_url: 'https://shopee.vn/m/6-6'}), now), 'KHONG_PHAI_LINK_MON');
+    assert.equal(maConMoi({published_at: '2026-12-14T00:00:00Z'}, now), true);
+    assert.equal(maConMoi({published_at: '2021-03-23T00:00:00Z'}, now), false);
+  });
+});

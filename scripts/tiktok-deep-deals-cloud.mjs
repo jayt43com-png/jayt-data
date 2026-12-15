@@ -317,7 +317,7 @@ export function collectTikTokDeepDealsFromCommunity(commDoc, {now = Date.now(), 
   const seen = new Set();
   for (const d of commDoc.deals) {
     if (!d || typeof d !== 'object') continue;
-    if (String(d.platform || '').toLowerCase() !== 'tiktok') continue;
+    if (d.deal_that === false || String(d.platform || '').toLowerCase() !== 'tiktok') continue;
     const obsMs = Date.parse(d.fetched_at ?? commDoc.generated_at ?? '');
     if (!Number.isFinite(obsMs) || obsMs > now + 5 * 60_000 || now - obsMs > maxAgeMs) continue;
     const url = parseHttpsUrl(d.target_url ?? d.url, ALLOWED_DEST_HOSTS);

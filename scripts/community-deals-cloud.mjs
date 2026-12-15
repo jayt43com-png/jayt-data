@@ -18,6 +18,8 @@ import {
   dedupeDeals,
   dedupeCodes,
   dedupeFnbOffers,
+  lyDoKhongPhaiDealThat,
+  maConMoi,
 } from '../lib/community-cloud-core.mjs';
 
 function buildPageUrl(source, page) {
@@ -308,6 +310,9 @@ export async function runCommunityCloudScan(options = {}) {
   const codes = dedupeCodes(allCodes);
   const fnbOffers = dedupeFnbOffers(allFnb);
   const deepCodesCount = codes.filter(c => c.is_deep).length;
+  const luc = Date.parse(fetchedAt), dealsBo = {};
+  for (const d of deals) { const ly = lyDoKhongPhaiDealThat(d, luc); d.deal_that = !ly; if (ly) { d.ly_do_bo = ly; dealsBo[ly] = (dealsBo[ly] || 0) + 1; } }
+  const dealThat = deals.filter(d => d.deal_that).length, maSauMoi = codes.filter(c => c.is_deep && maConMoi(c, luc)).length;
 
   const output = {
     schema_version: 'community-cloud.v1',
@@ -325,12 +330,15 @@ export async function runCommunityCloudScan(options = {}) {
       deals_count: deals.length,
       codes_count: codes.length,
       deep_codes_count: deepCodesCount,
+      deals_that: dealThat,
+      deals_bo: dealsBo,
+      deep_codes_moi: maSauMoi,
       fnb_count: fnbOffers.length,
       targets: {
         deals_min: policy.target_deals_min,
         deep_codes_min: policy.target_deep_codes_min,
-        deals_met: deals.length >= policy.target_deals_min,
-        deep_codes_met: deepCodesCount >= policy.target_deep_codes_min,
+        deals_met: dealThat >= policy.target_deals_min,
+        deep_codes_met: maSauMoi >= policy.target_deep_codes_min,
       },
     },
     validation_errors: validationErrors,
