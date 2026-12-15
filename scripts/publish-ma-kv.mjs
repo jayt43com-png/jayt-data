@@ -129,6 +129,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const {layMaNgay} = await import('../lib/ma-shopee-ngay.mjs');
  const maNgay = !only || only.includes('shopee') ? await layMaNgay() : null;
  const r = await publishMaKv(bundle, {query, sources, only, maNgay, ghiGo: publishGoAliases});
+ // bộ dò: sau 9 giờ sáng mà nguồn không cho mã ngày nào thì báo lỗi trên lượt chạy (không chặn ghi các mã khác)
+ if (maNgay && !maNgay.offers.length && new Date(Date.now() + 7 * 3600000).getUTCHours() >= 9) console.log('::error::Ma Shopee theo ngay: 0 ma, ly do ' + maNgay.ly_do);
  if (maNgay) console.log('MA_SHOPEE_NGAY ' + JSON.stringify({ngay: maNgay.ngay ?? null, ly_do: maNgay.ly_do, doc_duoc: maNgay.offers.length, da_them: maNgay.da_them ?? 0, bo: maNgay.bo ?? {}}));
  console.log('MA_KV ' + JSON.stringify(r));
  process.exit(r.status === 'OK' ? 0 : 1);
