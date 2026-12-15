@@ -103,7 +103,11 @@ export async function chayRadar({sources, query, now = Date.now(), fetchImpl = g
  for (const r of prevRows) { try { prev[r.key] = JSON.parse(r.payload); } catch {} }
  // bộ nhớ link: link nguồn (băm) -> trang đích đã đọc ở lượt trước, không đọc lại
  const nho = new Map();
- for (const p of Object.values(prev)) for (const r of p?.routes || []) if (r?.nguon_link_hash && r?.destination_url) nho.set(r.nguon_link_hash, {san: r.platform, url: r.destination_url});
+ for (const p of Object.values(prev)) {
+  for (const r of p?.routes || []) if (r?.nguon_link_hash && r?.destination_url) nho.set(r.nguon_link_hash, {san: r.platform, url: r.destination_url});
+  for (const [h, v] of Object.entries(p?.radar_link_nho || {})) if (v?.url) nho.set(h, v);
+ }
+ const dung = new Set();
  let doc = 0;
  const moi = {};
  for (const c of gop) {
@@ -111,6 +115,7 @@ export async function chayRadar({sources, query, now = Date.now(), fetchImpl = g
   const l = c.links[0];
   if (l) {
    const h = hash(l, 16);
+   dung.add(h);
    if (nho.has(h)) dich = nho.get(h);
    else if (doc < MAX_DOC_LINK) { doc++; dich = await docChuyenHuong(l, {fetchImpl}); if (dich) nho.set(h, dich); }
   }
@@ -124,6 +129,7 @@ export async function chayRadar({sources, query, now = Date.now(), fetchImpl = g
   if (!list.length && !(prev[key]?.items || []).some(i => i?.radar)) continue;
   const {payload, radar, nhap_magiamgia} = ghepPayload(prev[key], list, {now, giuCu, ngay: san === 'shopee' ? (maNgay?.offers || []).map(o => o.item) : []});
   if (!prev[key] && !radar.length) continue;
+  payload.radar_link_nho = Object.fromEntries([...nho].filter(([h, v]) => dung.has(h) && v?.san === san));
   const body = JSON.stringify(payload);
   if (Buffer.byteLength(body) >= 1000000) { giu[key] = 'OVER_1MB'; continue; }
   await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at',
