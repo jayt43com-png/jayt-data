@@ -1,10 +1,9 @@
 name: M1 Lich Live LazMall va TikTok Official
 
 on:
-  # schedule: (TDH 09/12: bat sau khi tinh tran D1 + khop ten secrets)
-    # Nhịp 24/24 mỗi 30 phút (Mục 1 KE_HOACH_SAN_LIVE_0912.md).
-    # Lưu ý: repo công khai miễn phí phút GitHub Actions; nếu repo riêng tư cần theo dõi trần 2.000 phút/tháng.
-    # - cron: '*/30 * * * *'
+  # 15/12 M4 (chủ job, TĐH giao lại từ M1): KHÔNG đặt lịch vì Lazada và TikTok chưa có nguồn live công khai đọc được:
+  # lazada.vn/lazlive trả 'Trang không tìm thấy', API mtop đòi chữ ký; tiktok.com/live trả captcha (M4_NGUON_LIVE.md). Không vượt.
+  # Chạy tay để đo lại; có nguồn trả >= 1 phiên thật thì mới đặt lịch collect. Live Shopee đi qua Worker jayt-san-live.
   workflow_dispatch:
     inputs:
       mode:
@@ -91,7 +90,15 @@ jobs:
             node scripts/lazmall-tiktok-live-schedule-job.mjs \
               --probe-only \
               --platform "$RUN_PLATFORM" \
-              --probe-out state/out/lazmall-tiktok-live-probe.json
+              --probe-out state/out/lazmall-tiktok-live-probe.json || rc=$?
+            # probe là bộ đo: đo xong mà nguồn rỗng (1) hoặc bị chặn (2) thì xanh + cảnh báo; lỗi khác vẫn đỏ. collect 0 phiên vẫn đỏ.
+            # phải có báo cáo của chính lượt này, đủ nguồn, cùng mã thoát: chương trình hỏng giữa chừng (cũng mã 1) vẫn đỏ
+            du=$(node -e 'const r=JSON.parse(require("fs").readFileSync("state/out/lazmall-tiktok-live-probe.json","utf8"));console.log(r.mode==="probe"&&r.sources.length>0&&(r.exit_code===1||r.exit_code===2)?r.exit_code:"")' 2>/dev/null || true)
+            if [ "${rc:-0}" != 0 ] && [ "$du" = "$rc" ]; then
+              echo "::warning title=Live Lazada TikTok::CHUA CO NGUON, 0 phien (ma $rc)"
+            else
+              exit "${rc:-0}"
+            fi
           else
             node scripts/lazmall-tiktok-live-schedule-job.mjs \
               --platform "$RUN_PLATFORM" \

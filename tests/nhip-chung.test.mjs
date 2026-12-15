@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import {phanCron, haiLanTruoc, xet, grace, docLich, UU_TIEN} from '../scripts/nhip-chung.mjs';
+import {phanCron, haiLanTruoc, xet, grace, docLich, boChuThich, UU_TIEN} from '../scripts/nhip-chung.mjs';
 const T = Date.parse('2026-12-15T10:30:00Z');
 test('cron: hai lan truoc dung theo UTC', () => {
  assert.deepEqual(haiLanTruoc([phanCron('9 * * * *')], T).map(x => new Date(x).toISOString()), ['2026-12-15T10:09:00.000Z', '2026-12-15T09:09:00.000Z']);
@@ -20,4 +20,11 @@ test('doc lich that: bo radar va chinh no, uu tien co trong repo', () => {
  const ds = docLich('.github/workflows').map(w => w.f);
  assert.ok(!ds.includes('nhip-chung.yml') && !ds.includes('radar-ma.yml'));
  for (const f of UU_TIEN) assert.ok(ds.includes(f), f);
+});
+test('lich da khoa bang # khong bi kich nham (15/12 M4)', () => {
+ assert.doesNotMatch(boChuThich("on:\n  # schedule:\n    # - cron: '*/30 * * * *'\n  workflow_dispatch:\n"), /cron/);
+ assert.match(boChuThich("on:\n  schedule:\n    - cron: '5 * * * *' # ghi chu\n"), /cron: '5 /);
+ const f = docLich('.github/workflows').map(x => x.f);
+ for (const x of ['san-live-lazmall-tiktok.yml', 'san-m6-canh-ho.yml', 'lazada-deep-deals.yml', 'tiki-public-deals.yml', 'san-an-uong.yml', 'san-notify-check.yml']) assert.ok(!f.includes(x), x);
+ assert.ok(f.includes('san-live-m3-m4.yml') && f.includes('khach-thay.yml'));
 });

@@ -6,7 +6,7 @@
 import {readFileSync, readdirSync, appendFileSync} from 'node:fs';
 
 // thứ tự ưu tiên (TĐH 15/12); còn lại theo nhịp dày trước
-export const UU_TIEN = ['khach-thay.yml', 'san-live-shop-items.yml', 'san-m6-canh-ho.yml', 'kv-deals-refresh.yml', 'at-full-scan.yml', 'shopee-flash-deals.yml'];
+export const UU_TIEN = ['khach-thay.yml', 'san-live-shop-items.yml', 'kv-deals-refresh.yml', 'at-full-scan.yml', 'shopee-flash-deals.yml'];
 // tự có cổng riêng hoặc là chính cổng này
 export const BO_QUA = new Set(['nhip-chung.yml', 'radar-ma.yml', 'radar-deal-soc.yml']);
 
@@ -49,11 +49,13 @@ export function xet({t0, t1, lanCuoi, now}) {
  if ((now - t0) / 60e3 < grace(gap)) return {viec: 'cho', gap};
  return {viec: 'kich', gap, qua_han: quaHan};
 }
+// 15/12 M4: dòng bị khóa bằng # (vd '# - cron:') là lịch đã tắt có chủ ý; trước đây bị đọc như lịch thật nên kích nhầm (san-live-lazmall-tiktok, lazada-deep-deals)
+export const boChuThich = s => s.split(/\r?\n/).filter(l => !/^\s*#/.test(l)).join('\n');
 export function docLich(dir) {
  const ds = [];
  for (const f of readdirSync(dir).filter(x => /\.ya?ml$/.test(x))) {
   if (BO_QUA.has(f)) continue;
-  const s = readFileSync(`${dir}/${f}`, 'utf8');
+  const s = boChuThich(readFileSync(`${dir}/${f}`, 'utf8'));
   if (!/^\s*workflow_dispatch:/m.test(s)) continue;
   const crons = [...s.matchAll(/cron:\s*['"]([^'"]+)['"]/g)].map(m => phanCron(m[1]));
   if (crons.length) ds.push({f, crons});
