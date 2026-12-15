@@ -100,3 +100,10 @@ test('15/12 S60: kệ deals ghi loai ở mọi món; mặc định vẫn bỏ kh
  assert.equal('loai' in ganLoai({platform: 'Shopee', name: 'Mô hình robot'}), false);
  assert.match(fs.readFileSync('scripts/kv-deals-refresh.mjs', 'utf8'), /ganLoai\(\{\.\.\.p, name: ten\}, \{ghiDu: true\}\)/);
 });
+
+test('15/12 S60: bột đắp mặt, máy hút mụn là làm đẹp; chữ "Du Lịch" không phải quyển lịch; đồ ăn thật vẫn là đồ ăn', () => {
+ la('Bột cám gạo trà xanh đắp mặt trắng da mờ mụn', null, 'da', 'Lazada'); la('Bột cà phê nguyên chất tẩy tế bào chết trắng da - 100gr', null, 'da', 'Lazada');
+ la('MÁY HÚT MỤN SIÊU TỐC MINI CẦM TAY BLACKHEAD', null, 'da', 'Shopee'); la('Bút Che Khuyết Điểm Và Tạo Khối 2 Đầu', null, 'da', 'Lazada'); la('Sáp vuốt tóc tạo màu', null, 'da', 'Lazada');
+ la('Leacat Du Lịch Thời Trang Ba Lô Chống Nước', null, 'tui', 'Lazada'); la('Lịch để bàn 2027 lò xo', null, 'bep', 'Shopee');
+ la('Cà phê bột nguyên chất 500g', null, 'an', 'Shopee'); la('Bột cacao nguyên chất 200g', null, 'an', 'Tiki');
+});
