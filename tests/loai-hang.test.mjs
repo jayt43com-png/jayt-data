@@ -133,3 +133,11 @@ test('15/12 S60: hat giong, Creatine, keo cai thuoc khong vao an vat; hat de, ha
  for (const s of ['Hạt giống dưa leo F1 gói 20 hạt', 'Hạt giống mầm rau muống 50g', 'Kẹo dẻo Creatine Monohydrate 4000mg 60 viên', 'Combo 2 vỉ kẹo cai thuốᴄ_lá Nicorette Gum 2mg-30 viên', 'Kẹo dẻo vitamin C cho bé']) assert.notEqual(loaiHang(s, 'Thực phẩm & đồ uống', null, 'Lazada'), 'an', s);
  for (const s of ['Hạt dẻ cười rang muối 500g', 'Hạt điều rang muối Bình Phước 500g', 'Hạt hướng dương vị dừa 250g', 'Kẹo dẻo trái cây Haribo 80g', 'Bánh quy giòn 300g']) assert.equal(loaiHang(s, null, null, 'Shopee'), 'an', s);
 });
+
+test('15/12 S60 (M6): ten sach co chu Tra, dung cu bam thit, hu rac gia vi khong vao an vat; mon an Tiki van la an vat', () => {
+ assert.equal(loaiHang('Sống Xanh Như Những Lá Trà', null, null, 'Tiki'), 'sach');
+ assert.equal(loaiHang('Dụng Cụ Băm Nhỏ Thực Phẩm, Xay Cắt Rau Củ, Nghiền Thịt Bằng Tay LocknLock', null, null, 'Tiki'), 'bep');
+ assert.equal(loaiHang('Gift Bộ hũ rắc gia vị 2 cái Fresh Choice', 'lifestyle', null, 'Tiki'), 'bep');
+ for (const s of ['Hạt Óc Chó Chandler Nhập Khẩu Mỹ Pams - Hạt Óc Chó Cao Cấp Dễ Tách', 'Trà Ô Long Túi Lọc', 'MỨT GỪNG SẤY KHÔ LÁT MỎNG THÀNH LONG 500G', 'Sữa đặc có đường Dutch Lady cao cấp 380g']) assert.equal(loaiHang(s, null, null, 'Tiki'), 'an', s);
+ assert.equal(loaiHang('Lá trà xanh khô', null, null, 'Shopee'), 'an');
+});
