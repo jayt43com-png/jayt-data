@@ -86,6 +86,9 @@ test('link: không dùng link rút gọn của họ; trang đích bọc link Jay
  assert.equal(item.scope, 'platform_wide');
  assert.equal(item.so_nguon, 2);
  assert.ok(item.doc_luc && item.radar && item.ma_ngay);
+ const c25 = tim(g, 'shopee', 'PERCENT', 25, 100000, 150000)[0];
+ assert.equal(thanhMa(c25, {dich: {san: 'shopee', url: 'https://shopee.vn/search?keyword=SHOPEESSSN01'}, now: NOW}).item.code, 'SHOPEESSSN01', 'mã trong ô tìm kiếm');
+ assert.equal(thanhMa(c25, {dich: {san: 'shopee', url: 'https://shopee.vn/search?keyword=ao%20khoac'}, now: NOW}).item.code, null);
  const lz = thanhMa(g.find(x => x.san === 'lazada'), {dich: null, now: NOW});
  assert.ok(lz.route.aff_link.startsWith(AFF.lazada));
 });
