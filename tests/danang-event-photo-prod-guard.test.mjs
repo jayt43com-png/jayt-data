@@ -113,6 +113,9 @@ test('stripUndeployedEventImages gỡ ảnh /img/ chưa deploy, giữ ảnh 200 
   assert.equal(chanel.media.src, null);
   assert.equal(chanel.media.fallback.active, true);
   assert.equal(chanel.photo_credit, undefined);
+  assert.deepEqual(chanel.anh_may, {src: '/anh-may/5c55e18738.webp'}); // 16/12: bản web mới đọc ảnh qua /anh-may
+  assert.equal(deployed.anh_may, undefined);
+  assert.equal(kinofest.anh_may, undefined);
   assert.equal(chanel.photo_reason, DANANG_PHOTO_REASONS.EVENT_NOT_DEPLOYED);
 
   assert.equal(hoian.image, null);

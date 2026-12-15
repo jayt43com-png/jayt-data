@@ -412,6 +412,7 @@
      "source_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"},
      "page_url": {"type": "string", "pattern": "^https://[^\\s<>\"'\\\\]+$"}
     }},
+    "anh_may": {"type": "object", "additionalProperties": false, "required": ["src"], "properties": {"src": {"type": "string", "pattern": "^/anh-may/[0-9a-f]{10}\\.webp$"}, "credit": {"type": "string", "maxLength": 160}}},
     "photo_reason": {"type": "string", "minLength": 3, "maxLength": 160, "pattern": "^(?!.*(?:[<>]|https?://|javascript:|data:))[^\\r\\n]+$"},
     "visual": {"type": "object", "description": "Optional visual metadata produced upstream (V2-363); omitted until available."},
     "image": {"anyOf": [{"type": "null"}, {"type": "string", "pattern": "^(?:/(?!/)[A-Za-z0-9_./-]+|https://[^\\s<>\"'\\\\]+)$"}]},
