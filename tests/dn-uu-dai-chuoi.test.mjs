@@ -50,3 +50,17 @@ test('12/12: ưu đãi Highlands qua Zalo giữ đủ, không cắt còn 3', () 
  const ds = [1, 2, 3, 4, 5, 6, 7, 8].map(n => hl({id: 'hl-' + n}));
  assert.equal(dnUuDaiChuoi({items: ds}, now).length, 8);
 });
+
+test('S59 DN-01: gio va gia quan hang chi vao khoi khi co link nguon, dung dang, con han', async () => {
+ const {gioGiaHang} = await import('../lib/dn-uu-dai-chuoi.mjs');
+ const so = (o, het = '2027-02-13') => ({ngay_xem: '2026-12-15', het, items: [{id: 'dominos', gio: [{noi: 'Núi Thành', tu: '10:00', den: '21:30'}], gio_nguon: 'https://dominos.vn/store-locations', gia: 'Pizza từ 165.000đ', gia_nguon: 'https://dominos.vn/product-listing', ...o}]});
+ const t = Date.parse('2026-12-15T12:00:00Z');
+ assert.equal(gioGiaHang(so({}), t).dominos.gio[0].den, '21:30'); assert.equal(gioGiaHang(so({}), t).dominos.gia, 'Pizza từ 165.000đ');
+ assert.equal(gioGiaHang(so({gia_nguon: ''}), t).dominos.gia, undefined);
+ assert.equal(gioGiaHang(so({gio_nguon: ''}), t).dominos.gio, undefined);
+ assert.equal(gioGiaHang(so({gio: [{noi: 'x', tu: '25:00', den: '9h'}]}), t).dominos.gio, undefined);
+ assert.deepEqual(gioGiaHang(so({id: 'quan-la'}), t), {});
+ assert.deepEqual(gioGiaHang(so({}, '2026-12-14'), t), {});
+ const k = dnUuDaiChuoiKhoi({generated_at: '2026-12-15T05:00:00Z', items: [hl()]}, t);
+ assert.equal(Object.values(k.quan).filter(x => x.gio).length, 8); assert.equal(Object.values(k.quan).filter(x => x.gia).length, 6);
+});
