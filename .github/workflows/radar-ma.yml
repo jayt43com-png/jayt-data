@@ -8,13 +8,42 @@ on:
     - cron: '57 16,1,4,7,10,13 * * *'
     - cron: '3 17,2,5,8,11,14 * * *'
   workflow_dispatch:
+  workflow_run:
+    # 15/12 M2 (TDH): GitHub bo luot cron cua workflow nay -> kich them khi cac job chay day xong; scripts/cong-lich.mjs giu nhip
+    types: [completed]
+    workflows:
+      - 'M2 Ghi ma:<san> moi 30 phut (jayt_kv)'
+      - 'M1 Ghi deals:<san> moi 30 phut (jayt_kv)'
+      - 'M1 Cau noi Lazada + TikTok vao D1 (khong cho vong may)'
+      - 'M2 Anh mon tach nen san cho banner trang chu (anh-cat)'
 concurrency:
   group: radar-ma
   cancel-in-progress: false
 permissions:
   contents: read
 jobs:
+  cong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      chay: ${{ steps.c.outputs.chay }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/cong-lich.mjs
+          sparse-checkout-cone-mode: false
+      - name: Cong lich (giu nhip khi duoc kich bang workflow_run)
+        id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/cong-lich.mjs --workflow radar-ma.yml --job radar --gap 13 --khung 0,9,12,15,18,21 --truoc 6 --sau 8
   radar:
+    needs: cong
+    if: needs.cong.outputs.chay == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
