@@ -9,6 +9,7 @@ import {readFile} from 'node:fs/promises';
 import {loadLazadaPortalCandidates} from './cloud-feed-jobs.mjs';
 import {merge, toDeal, SITES} from '../src/gom-deal.js';
 import {publishGoAliases} from './publish-live-deals-multi.mjs';
+import {ghiGioDoc, docGioDoc, ganGio, SQL_NOI_DUNG, LAM_MOI_GIO} from '../lib/ghi-it-dong.mjs';
 import {classifyItemCategory} from '../lib/item-category.mjs';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
@@ -158,6 +159,12 @@ export async function docGanDay(query, platforms, now = Date.now()) {
  for (const x of r) by[x.platform]?.push({id: x.id, observed_at: x.observed_at, payload: x.payload});
  return by;
 }
+// 16/12 M1: món TikTok đang bày kèm giờ đọc thật (giờ ở bảng có thể cũ hơn tới 4 giờ) để lượt sau dò đúng món lâu chưa đọc.
+export async function docDangBay(query, now = Date.now()) {
+ const rows = (await query("SELECT id, observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || [];
+ ganGio(rows, await docGioDoc(query), now);
+ return rows;
+}
 export async function docCu(query, platform, deals, now = Date.now(), ganDay = null) {
  const cu = ganDay ? [...ganDay] : (await docGanDay(query, [platform], now))[platform];
  const co = new Set(cu.map(x => x.id));
@@ -180,19 +187,24 @@ export async function chay({query, lazada, tiktok, tiki, now = Date.now(), write
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
   const moiNhat = list => list.map(x => x.observed_at).filter(Boolean).sort().at(-1) || null;
   const {dong, so} = await chon(deals, olds, {now, target, tuoiMs});
+  // 16/12 M1 (TĐH P0, trần ghi D1): giờ đọc của cả lượt gom một dòng jayt_kv; dòng bảng chỉ ghi khi nội dung khách thấy đổi hoặc đã cũ quá 4 giờ.
+  // Ghi giờ lỗi thì ghi lại mọi dòng như cũ, để món không bị coi là cũ.
+  let dongGhi = null, catLamMoi = new Date(now - LAM_MOI_GIO['cau-noi'] * 3600000).toISOString();
+  if (write && dong.length) { try { await ghiGioDoc(query, platform.toLowerCase(), Object.fromEntries(dong.map(x => [x.id, x.observed_at])), now); } catch { catLamMoi = '9999'; } }
   if (write) for (let i = 0; i < dong.length; i += 18) {
    const part = dong.slice(i, i + 18), iso = new Date(now).toISOString();
    // Chốt ở SQL: dòng mà máy khác vừa ghi mới hơn thì giữ, không lùi giờ.
-   await query('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload WHERE excluded.observed_at > live_deals_multi.observed_at', part.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, iso]));
+   const kq = await query('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload WHERE excluded.observed_at > live_deals_multi.observed_at AND (live_deals_multi.observed_at <= ? OR ' + SQL_NOI_DUNG('live_deals_multi') + ' <> ' + SQL_NOI_DUNG('excluded') + ')', [...part.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, iso]), catLamMoi]);
+   if (Number.isFinite(Number(kq?.meta?.changes))) dongGhi = (dongGhi || 0) + Number(kq.meta.changes);
   }
   // 13/12 M1 (M2, M6 đo): món ghi vào bảng phải có khóa 'go:<goPath>' trong resolver_links, không thì /go dò cả bảng. Lỗi thì báo, không hủy phần đã ghi.
   let go = 0, goLoi; if (write && dong.length) { try { go = await publishGoAliases(query, dong, new Date(now).toISOString(), {don: false}); } catch (e) { goLoi = String(e?.message || e).slice(0, 120); } }
   // Báo Worker bỏ bản nhớ đệm cũ (cùng cách gom-deal).
-  if (write && dong.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(now).toISOString()]);
+  if (write && dong.length && dongGhi !== 0) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(now).toISOString()]);
   // Số món còn hạn 24 giờ ở D1: nguồn bị chặn thì đây là bản tốt đang giữ cho khách.
   const conHan = new Set([...cu, ...dong].filter(x => now - Date.parse(x.observed_at) <= MAX_AGE_MS).map(x => x.id)).size;
   const sauGhi = new Map([...cu, ...dong].map(x => [x.id, x])), tre = ms => [...sauGhi.values()].filter(x => now - Date.parse(x.observed_at) <= ms).length;
-  out[platform] = {...so, conHan, trong3gio: tre(3 * 3600000), giamThat: dong.filter(x => x.payload.includes('MEDIAN_30D_SELF_OBSERVED')).length, ghi: write ? dong.length : 0, go, ...(goLoi ? {goLoi} : {}), truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
+  out[platform] = {...so, conHan, trong3gio: tre(3 * 3600000), giamThat: dong.filter(x => x.payload.includes('MEDIAN_30D_SELF_OBSERVED')).length, ghi: write ? dong.length : 0, dong_ghi: dongGhi, go, ...(goLoi ? {goLoi} : {}), truoc: moiNhat(cu), sau: moiNhat([...cu, ...dong])};
  }
  return out;
 }
@@ -284,7 +296,7 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
   const tep = process.argv.includes('--tep') ? JSON.parse(await readFile(process.argv[process.argv.indexOf('--tep') + 1], 'utf8')) : null;
   const luc = tep ? Date.parse(tep.at) : null;
   if (tep && !(luc <= now && now - luc < 3600000)) throw new Error('tep quet cu hon 1 gio');
-  const tt = tep ? {rows: tep.products, goi: 0, dung: 'tep'} : can.tiktok && token ? await docTiktok({token, pauseMs: 2500, toiDaGoi: 80, keHoach: keHoachTiktok({now, trungVi, dangBay: ((await query("SELECT observed_at, payload FROM live_deals_multi WHERE platform = 'TikTok' AND observed_at > ?", [new Date(now - MAX_AGE_MS).toISOString()])).results || []).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
+  const tt = tep ? {rows: tep.products, goi: 0, dung: 'tep'} : can.tiktok && token ? await docTiktok({token, pauseMs: 2500, toiDaGoi: 80, keHoach: keHoachTiktok({now, trungVi, dangBay: (await docDangBay(query, now)).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
   const res = await chay({query, lazada: can.lazada ? lazadaDeals(lz, now) : null, tiktok: can.tiktok ? tiktokDeals(tt.rows, luc ?? Date.now(), trungVi) : null, now: Date.now(), write});
   console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_gia_thuong: Object.keys(trungVi).length, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
   for (const [san, x] of Object.entries(res)) if (x.goLoi) { console.log('::error::GO_ALIAS_LOI ' + san + ': ' + x.goLoi); process.exitCode = 3; }

@@ -9,7 +9,7 @@ import {envelope} from '../src/accesstrade.js';
 import {d1Client, d1Diagnostics} from './price-feed-job.mjs';
 import {collectTikiDealPrice, tikiDealProductApi, tikiSourceOutput} from '../src/tiki.js';
 import {guardFeed} from '../lib/truth-and-affiliate-guard.mjs';
-import {openLocalDelta, publishFeedDelta, priceObservationStatements} from '../lib/local-delta-sync.mjs';
+import {openLocalDelta, publishFeedDelta, priceObservationStatements, dealRowHash, DEAL_SOURCE_REFRESH_MS} from '../lib/local-delta-sync.mjs';
 import {parseSpecs} from '../lib/spec-parser.mjs';
 import {cellphonesD1, cellphonesD1Diagnostics} from '../lib/cellphones-d1.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
@@ -387,7 +387,9 @@ async function publishCellphones(feed, options, {query, env, stateDir, now}) {
   const hasObservations = hasCatalog && tables.includes('price_observations');
   // Schema changes must replay rows even when the source content is unchanged.
   const scope = (env.CLOUDFLARE_DATABASE_ID || '') + (hasObservations ? '' : hasCatalog ? ':catalog-only' : ':legacy-deals');
-  delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope, records: rows, stateDir, dryRun: !options.execute, retainMissing: true});
+  delta = await openLocalDelta({jobName: 'catalog-cellphones.com.vn', scope, records: rows, stateDir, dryRun: !options.execute, retainMissing: true,
+   // The catalog payload carries more than the deal_feed columns, so only the legacy schema uses the narrow hash.
+   ...(hasCatalog ? {} : {hashFor: dealRowHash, sourceRefreshMs: DEAL_SOURCE_REFRESH_MS})});
   phase = 'BASELINE_READ';
   const summary = {total_rows: feed.total_rows, structured_rows: feed.structured_rows, records: feed.records.length, reference_records: feed.references.length, held: feed.held.length, duplicates: feed.duplicates.length, observed_at: feed.observed_at, changed_records: delta.changed.length};
   if (!options.execute) return {status: 'DRY_RUN', ...summary, writes: 0};
@@ -647,7 +649,7 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
    }
   }
   checkOutput();
-  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds});
+  delta = await openLocalDelta({jobName: 'deal-' + options.domain, scope: env.CLOUDFLARE_DATABASE_ID || '', records: feed.records, stateDir, dryRun: !options.execute, retainMissing: true, removedIds, hashFor: dealRowHash, sourceRefreshMs: DEAL_SOURCE_REFRESH_MS});
   if (!options.execute) return {status: 'DRY_RUN', total_rows: feed.total_rows, records: feed.records.length, held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length, observed_at: feed.observed_at, writes: 0, changed_records: delta.changed.length, ...verification};
   const query = injectedQuery || d1Client(env, fetchImpl);
   // Comparing only to the single last run per domain lets a creeping decline

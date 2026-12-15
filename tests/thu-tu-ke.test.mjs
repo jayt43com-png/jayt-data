@@ -61,7 +61,7 @@ test('qua refreshKvDeals: Lazada len ke; UPDATE hong thi ket qua mang loi, khoa 
 // 13/12: vòng ghi lại CellphoneS/Tiki/Lazada (rowid mới, xuống cuối) rồi đổi mốc; kệ phải cân xong TRƯỚC lúc đổi mốc.
 test('publishRows: vong ghi de xong thi ke da can truoc khi doi moc phien ban', async () => {
   const b = bang([['CellphoneS', 187], ['Tiki', 200], ['Lazada', 308], ['Shopee', 634], ['TikTok', 276]]), iso = new Date(NOW).toISOString();
-  const moi = [['CellphoneS', 187], ['Tiki', 200], ['Lazada', 308]].flatMap(([p, n]) => [...Array(n)].map((_, i) => ({id: p + ':1:' + i, platform: p, observed_at: iso, payload: JSON.stringify({discountRate: i % 60})})));
+  const moi = [['CellphoneS', 187], ['Tiki', 200], ['Lazada', 308]].flatMap(([p, n]) => [...Array(n)].map((_, i) => ({id: p + ':1:' + i, platform: p, observed_at: iso, payload: JSON.stringify({discountRate: i % 60, priceVnd: 1000 + i})}))); // 16/12: giá đổi nên vòng ghi thật
   let luc; const q = async (sql, ts) => { if (/^UPDATE live_deals_multi SET published_at/.test(sql)) luc = b.ke(); return b.query(sql, ts); };
   await publishRows(q, moi, iso);
   for (const p of ['CellphoneS', 'Tiki', 'Lazada', 'Shopee', 'TikTok']) assert.ok(luc[p] >= 100, p + ' ' + luc[p]);

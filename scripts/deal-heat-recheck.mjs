@@ -13,6 +13,12 @@ import {HIDDEN_AT} from './publish-live-deals-multi.mjs';
 import {d1Client} from './price-feed-job.mjs';
 import {partnerPath, judgePartner, fetchPartnerRow, PARTNER_PER_RUN} from '../lib/partner-price-check.mjs';
 
+// 16/12 M1 (TĐH P0, trần ghi D1): món nóng soát mỗi 30 phút; kết quả y như lần trước thì chỉ đóng giờ soát lại sau 75 phút (nhãn còn hàng sống 2 giờ).
+export const GIU_GIO_SOAT_MS = 75 * 60000;
+export function canGhiSoat(s, deal, nowMs) {
+  if (!deal || !(nowMs - Date.parse(deal.verifiedAt) < GIU_GIO_SOAT_MS)) return true;
+  return ['verifiedBasis', 'stock_left', 'sold'].some((k) => k in s && s[k] !== deal[k]);
+}
 export const HOT_COUNT = 60, ROTATE_SLICES = 8, SLOT_MS = 30 * 60000;
 const HIDDEN_CUT = '2000-01-01T00:00:00.000Z';
 const DROP = new Set(['het-ban', 'het-hang', 'gia-tang', 'gia-goc-doi']);
@@ -107,7 +113,9 @@ export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(
   const {hide, stock, fix, report} = planUpdates(results, nowIso);
   if (!dryRun) {
     for (const h of hide) await query('UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, \'$.hiddenReason\', ?, \'$.hiddenAt\', ?, \'$.hiddenBasis\', ?) WHERE id = ?', [HIDDEN_AT, h.reason, nowIso, h.basis || 'trang-san', h.id]);
+    const dealTheoId = new Map(rows.map((r) => [r.id, r.deal]));
     for (const s of stock) {
+      if (!canGhiSoat(s, dealTheoId.get(s.id), now.getTime())) continue;
       const pairs = Object.entries(s).filter(([k]) => k !== 'id');
       await query(`UPDATE live_deals_multi SET payload = json_set(payload, ${pairs.map(() => '?, ?').join(', ')}) WHERE id = ?`, [...pairs.flatMap(([k, v]) => ['$.' + k, v]), s.id]);
     }

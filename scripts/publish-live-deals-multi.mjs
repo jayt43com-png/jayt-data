@@ -17,6 +17,7 @@ import {chiaShop, ganBangRon, KHOA_BANG_RON} from '../lib/anh-bang-ron.mjs';
 import {ganLichSu, dongLichSuMoi, RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {ganSoSan} from '../lib/so-san.mjs';
 import {lamSachDeals, laTenRac} from '../lib/lam-sach-deal.mjs';
+import {xetDong, ghiGioDoc, docGioDoc} from '../lib/ghi-it-dong.mjs';
 
 const LIVE_DEALS_ROUTES_FILE = 'state/cloud/live-deals-routes.json';
 
@@ -103,14 +104,17 @@ export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
 // nên chỉ giữ HIDDEN_MAX dòng ẩn cho Worker cũ còn tra LIKE; đặt JAYT_LDM_HIDDEN_MAX=0 khi Worker studio tra resolver_links đã lên.
 const HIDDEN_CUT = '2000-01-01T00:00:00.000Z', HIDDEN_DAYS = 7, HIDDEN_MAX = Number(process.env.JAYT_LDM_HIDDEN_MAX ?? 200);
 export const GO_ALIAS_DAYS = 7;
-// Ghi bảng tra /go theo khóa chính (resolver_links đã có sẵn, không đổi lược đồ). Chỉ ghi lại khi link đổi hoặc hạn còn < 6 ngày: ít dòng ghi.
+// Ghi bảng tra /go theo khóa chính (resolver_links đã có sẵn, không đổi lược đồ). Chỉ ghi lại khi link đổi hoặc hạn còn < GO_RENEW_DAYS ngày.
+// 16/12 M1 (TĐH P0, trần ghi D1): trước gia hạn khi còn < 6 ngày và so cả tên món nên gần như ghi lại mỗi ngày; nay so đúng link, gia hạn khi còn < 3 ngày.
+export const GO_RENEW_DAYS = 3;
+const LINK_GO = b => `CASE WHEN json_valid(${b}.payload) THEN json_extract(${b}.payload, '$.route.aff_link', '$.route.destination_url') ELSE '' END`;
 export async function publishGoAliases(query, rows, publishedAt, {don = true} = {}) {
-  const at = Date.parse(publishedAt), exp = new Date(at + GO_ALIAS_DAYS * 86400000).toISOString(), renew = new Date(at + (GO_ALIAS_DAYS - 1) * 86400000).toISOString();
+  const at = Date.parse(publishedAt), exp = new Date(at + GO_ALIAS_DAYS * 86400000).toISOString(), renew = new Date(at + GO_RENEW_DAYS * 86400000).toISOString();
   const items = [];
   for (const r of rows) { let p; try { p = JSON.parse(r.payload); } catch { continue; } if (!/^\/go\/[A-Za-z0-9_-]{1,180}$/.test(String(p?.goPath || '')) || !p?.route?.aff_link) continue; items.push(['go:' + p.goPath, exp, JSON.stringify({goPath: p.goPath, id: p.id, platform: p.platform, name: p.name, route: {aff_link: p.route.aff_link, destination_url: p.route.destination_url}})]); }
   for (let i = 0; i < items.length; i += 25) {
     const chunk = items.slice(i, i + 25);
-    await query('INSERT INTO resolver_links (id, expires_at, payload) VALUES ' + chunk.map(() => '(?, ?, ?)').join(', ') + ' ON CONFLICT(id) DO UPDATE SET expires_at = excluded.expires_at, payload = excluded.payload WHERE resolver_links.payload <> excluded.payload OR resolver_links.expires_at < ?', [...chunk.flat(), renew]);
+    await query('INSERT INTO resolver_links (id, expires_at, payload) VALUES ' + chunk.map(() => '(?, ?, ?)').join(', ') + ' ON CONFLICT(id) DO UPDATE SET expires_at = excluded.expires_at, payload = excluded.payload WHERE ' + LINK_GO('resolver_links') + ' <> ' + LINK_GO('excluded') + ' OR resolver_links.expires_at < ?', [...chunk.flat(), renew]);
   }
   if (don) await query("DELETE FROM resolver_links WHERE id >= 'go:' AND id < 'go;' AND expires_at < ?", [publishedAt]);
   return items.length;
@@ -119,25 +123,37 @@ export const MERGE_BELOW = 0.9;
 export async function publishRows(query, rows, publishedAt) {
   const by = rows.reduce((m, r) => (m[r.platform] = (m[r.platform] || 0) + 1, m), {});
   // 10/12 M1: không đếm dòng gom-deal (Cloudflare tự ghi, không bị ẩn ở đây) — trước đây Shopee 97 bị so với 282 (132 dòng gom-deal) nên giữ sai.
-  const cur = (await query('SELECT platform, COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\' GROUP BY platform', [HIDDEN_CUT])).results || [];
-  const curBy = Object.fromEntries(cur.map(r => [r.platform, Number(r.n)]));
+  // 16/12 M1 (TĐH P0): đọc chính các dòng đó (cùng số dòng quét) để chỉ ghi món đổi nội dung hoặc sắp quá hạn tươi, và nhận biết món rời nguồn theo id.
+  const dangCo = new Map(), curBy = {}, gomDeal = new Set(), gioThat = await docGioDoc(query);
+  for (const r of (await query('SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE observed_at > ?', [HIDDEN_CUT])).results || []) {
+    dangCo.set(r.id, {...r, gio_doc: gioThat.get(r.id)});
+    if (r.payload.includes('"nguon":"gom-deal"')) gomDeal.add(r.id); else curBy[r.platform] = (curBy[r.platform] || 0) + 1;
+  }
   const skip = new Set(Object.entries(curBy).filter(([p, n]) => n >= 10 && (by[p] || 0) < n * MIN_PER_PLATFORM_KEEP).map(([p]) => p));
   // 11/12 M1 (Chủ tịch, luật 22): sàn giảm quá 10% so với lượt trước thì vẫn ghi dòng mới nhưng GIỮ dòng cũ còn sống (không làm cũ), gộp hai lượt.
   // Dòng cũ tự hết khi quá 24 giờ (Worker lọc theo observed_at thật). Món máy kiểm đã ẩn (hết hàng, tăng giá) không bị gộp lại.
   const merge = new Set(Object.entries(curBy).filter(([p, n]) => n >= 10 && !skip.has(p) && (by[p] || 0) < n * MERGE_BELOW).map(([p]) => p));
-  let written = 0;
+  let written = 0, giuNguyen = 0, anMoi = 0; const gio = {}, nowMs = Date.parse(publishedAt);
   // 11/12 M1 (TĐH): Worker production đọc "ORDER BY rowid LIMIT 800" = 800 dòng tươi cũ nhất, nên sàn ghi sau cùng rơi khỏi cửa sổ (TikTok 0).
   // Chỉ đổi thứ tự ghi: sàn ít dòng ghi trước (rowid nhỏ hơn). Không bỏ, không làm cũ dòng nào; observed_at giữ giờ đọc thật.
   for (const p of Object.keys(by).sort((a, b) => by[a] - by[b])) {
     if (skip.has(p)) continue;
-    const mine = rows.filter(r => r.platform === p);
+    const cuaSan = rows.filter(r => r.platform === p), mine = [];
+    for (const r of cuaSan) { const x = xetDong(r, dangCo.get(r.id), nowMs); if (x.ghi) mine.push(x.ghi); else { giuNguyen++; if (x.gio) gio[r.id] = x.gio; } }
     for (let i = 0; i < mine.length; i += 20) {
       const chunk = mine.slice(i, i + 20);
-      const sql = 'INSERT OR REPLACE INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?)').join(', ');
+      // Giữ rowid (INSERT OR REPLACE cấp rowid mới: 3 dòng ghi/món và kệ phải xếp lại).
+      const sql = 'INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + chunk.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT(id) DO UPDATE SET platform = excluded.platform, observed_at = excluded.observed_at, payload = excluded.payload, published_at = excluded.published_at WHERE excluded.observed_at >= live_deals_multi.observed_at';
       await query(sql, chunk.flatMap(r => [r.id, r.platform, r.observed_at, r.payload, publishedAt]));
       written += chunk.length;
     }
-    if (!merge.has(p)) await query('UPDATE live_deals_multi SET observed_at = ? WHERE platform = ? AND published_at <> ? AND observed_at > ? AND payload NOT LIKE \'%"nguon":"gom-deal"%\'', [HIDDEN_AT, p, publishedAt, HIDDEN_CUT]);
+    // Món rời nguồn = đang hiện ở bảng mà lượt này không còn id đó (trước so published_at, nay dòng không đổi không được ghi lại nên không so được).
+    // Đổi published_at theo giờ ẩn để hạn giữ 7 ngày tính từ lúc ẩn.
+    if (!merge.has(p)) {
+      const con = new Set(cuaSan.map(r => r.id)), roi = [...dangCo.values()].filter(r => r.platform === p && !gomDeal.has(r.id) && !con.has(r.id)).map(r => r.id);
+      for (let i = 0; i < roi.length; i += 90) { const part = roi.slice(i, i + 90); await query(`UPDATE live_deals_multi SET observed_at = ?, published_at = ? WHERE id IN (${part.map(() => '?').join(', ')})`, [HIDDEN_AT, publishedAt, ...part]); }
+      anMoi += roi.length;
+    }
   }
   await query('DELETE FROM live_deals_multi WHERE observed_at < ? AND published_at < ?', [HIDDEN_CUT, new Date(Date.parse(publishedAt) - HIDDEN_DAYS * 86400000).toISOString()]);
   await query('DELETE FROM live_deals_multi WHERE id IN (SELECT id FROM live_deals_multi WHERE observed_at < ? ORDER BY published_at DESC LIMIT -1 OFFSET ?)', [HIDDEN_CUT, HIDDEN_MAX]);
@@ -151,9 +167,9 @@ export async function publishRows(query, rows, publishedAt) {
     } catch (e) { thuTu = {loi: 'THU_TU_KE_LOI ' + String(e?.message || e).slice(0, 160)}; }
   }
   // Doi moc phien ban SAU CUNG: Worker bo ban nho dem da luu giua luc dang ghi.
-  if (written) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(Date.parse(publishedAt) + 1).toISOString()]);
+  if (written || anMoi) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [new Date(Date.parse(publishedAt) + 1).toISOString()]);
   const hidden = Number((await query('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at < ?', [HIDDEN_CUT])).results?.[0]?.n || 0);
-  return {written, skip, merge, curBy, hidden, thuTu};
+  return {written, giuNguyen, anMoi, gio, skip, merge, curBy, hidden, thuTu};
 }
 // 11/12 M1 (Chủ tịch duyệt bảng jayt_kv, TĐH tạo): mỗi lượt ghi deals:<sàn> = toàn bộ deal còn sống của sàn, để Worker đọc theo sàn (nới gốc trần 800 dòng / cắt gói lite).
 // Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
@@ -263,7 +279,8 @@ async function main() {
   try { const ss = ganSoSan(guarded.rows); guarded.rows = ss.rows; soSan = {gan: ss.gan, soNhom: ss.soNhom}; } catch (e) { console.error('so-san skipped', e?.message || e); }
   let heat = {rows: guarded.rows, kept: {hidden: 0, fixed: 0}};
   try { heat = keepHeatVerdict(guarded.rows, await readHeatVerdicts(query)); } catch (e) { console.error('heat verdict skipped', e?.message || e); }
-  const {written, skip, merge, curBy, hidden, thuTu} = await publishRows(query, heat.rows, publishedAt);
+  const {written, giuNguyen, anMoi, gio, skip, merge, curBy, hidden, thuTu} = await publishRows(query, heat.rows, publishedAt);
+  let gioDoc = 0; try { gioDoc = await ghiGioDoc(query, 'vong', gio, Date.parse(publishedAt)); } catch (e) { console.log('::warning::GIO_DOC_LOI ' + String(e?.message || e).slice(0, 120)); }
   let kv = {};
   try { kv = await publishKvDeals(query, heat.rows, publishedAt, skip); } catch (e) { kv = {error: String(e?.message || e).slice(0, 160)}; }
   console.log('KV_DEALS ' + JSON.stringify(kv));
@@ -275,7 +292,7 @@ async function main() {
     await writeFile(LIVE_DEALS_ROUTES_FILE + '.tmp', JSON.stringify({generatedAt: bundle.generatedAt || publishedAt, routes: liveRoutes}) + '\n');
     await rename(LIVE_DEALS_ROUTES_FILE + '.tmp', LIVE_DEALS_ROUTES_FILE);
   }
-  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, thu_tu_ke: thuTu, d1: {...query.used, cap: D1_BUDGET}}));
+  console.log(JSON.stringify({status: skip.size ? 'PARTIAL_HELD' : 'PUBLISHED', written, giuNguyen, anMoi, gioDoc, giaGachTreo: guarded.flagged, lichSuGia: lichSu, lichSuGhi, soSan, mayKiemGiu: heat.kept, liveRoutes: liveRoutes.length, goAliases, byPlatform: by, heldPlatforms: [...skip], mergedPlatforms: [...merge], previous: curBy, hiddenKept: hidden, thu_tu_ke: thuTu, d1: {...query.used, cap: D1_BUDGET}}));
   // 14/12 M1 (TĐH P0): sàn rơi > 1/2 thì chỉ sàn đó giữ bản đang có, các sàn khác đã ghi -> cảnh báo, không đánh đỏ cả vòng
   // (đỏ làm vòng 49223371161 thất bại dù gói đã ghi). Đỏ khi MỌI sàn đều bị giữ (không ghi được gì).
   if (skip.size) console.log('::warning::GIU_SAN ' + [...skip].join(',') + ' giu ban dang co (roi > 1/2 so voi D1)');

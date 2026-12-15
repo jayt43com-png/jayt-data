@@ -12,6 +12,7 @@ import {RUN_LICH_SU} from '../lib/lich-su-gia.mjs';
 import {dungFlashSessions} from '../lib/phien-flash.mjs';
 import {laTenRac} from '../lib/lam-sach-deal.mjs';
 import {anhLazada} from '../lib/anh-lazada.mjs';
+import {docGioDoc, ganGio} from '../lib/ghi-it-dong.mjs';
 
 // 15/12 M1 (TĐH S27): Worker production đọc thẳng live_deals_multi nên món tên rác phải ẩn ở bảng, cùng cách máy kiểm nóng ẩn món hết hàng (không xóa dòng).
 export async function anTenRac(query, rows, now = Date.now()) {
@@ -101,6 +102,8 @@ export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} 
  const flashSessions = dungFlashSessions(flashDoc, now);
  const since = new Date(now - FRESH_HOURS * 3600000).toISOString();
  const rows = (await query('SELECT rowid AS rowid, platform, payload, observed_at FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
+ // 16/12 M1 (trần ghi D1): món đọc lại mà không đổi thì bảng không ghi lại; giờ đọc thật nằm ở jayt_kv 'gio-doc:*', ghép vào đây.
+ const gioGhep = ganGio(rows, await docGioDoc(query), now);
  const visible = rows.filter(r => { try { return !JSON.parse(r.payload).hiddenReason; } catch { return false; } });
  let anRac = []; try { anRac = await anTenRac(query, visible, now); } catch (e) { console.log('::warning::AN_TEN_RAC_LOI ' + String(e?.message || e).slice(0, 120)); }
  if (anRac.length) { const bo = new Set(anRac), giu = r => !bo.has(JSON.parse(r.payload).id); visible.splice(0, visible.length, ...visible.filter(giu)); rows.splice(0, rows.length, ...rows.filter(r => { try { return giu(r); } catch { return true; } })); }
@@ -131,7 +134,7 @@ export async function refreshKvDeals(query, {now = Date.now(), flashDoc = null} 
  for (const r of visible) byPlatform[r.platform] = (byPlatform[r.platform] || 0) + 1;
  let soGia = null;
  if (new Date(now).getUTCMinutes() >= 45 || process.env.JAYT_SO_GIA === '1') { try { soGia = await ghiSoGia(query, visible, now); } catch (e) { soGia = {loi: String(e?.message || e).slice(0, 160)}; } }
- return {rows: rows.length, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), flash, an_ten_rac: anRac, sua_anh_lazada: anhSua, kv: out};
+ return {rows: rows.length, gio_ghep: gioGhep, visible: visible.length, bo_qua_tuoi: tuoi.bo, so_gia: soGia, thu_tu_ke: thuTu, byPlatform, quanSat: sanCu(visible, now), flash, an_ten_rac: anRac, sua_anh_lazada: anhSua, kv: out};
 }
 
 async function d1() {

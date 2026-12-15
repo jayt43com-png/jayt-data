@@ -348,8 +348,8 @@ export async function runFeedJob(options, {fetchImpl = (...args) => globalThis.f
    for (const item of group) {
     const old = byId.get(item.product_id + ':' + item.spid);
     if (!old || old.status !== 'PUBLISHED' || old.price_vnd !== item.price_vnd || old.listing_price_vnd !== item.listing_price_vnd || old.seller !== item.seller ||
-     // 11/11: rewriting all 5000 rows on every new download of an unchanged feed cost ~100k D1 reads a run. An unchanged row is refreshed at most every 12 hours (expires_at is 36 h).
-     !(Date.parse(old.observed_at) > Date.parse(feed.observed_at) - 12 * 3600000)) changed.push(item);
+     // 11/11: rewriting all 5000 rows on every new download of an unchanged feed cost ~100k D1 reads a run. An unchanged row is refreshed at most every 20 hours (expires_at is 36 h; 16/12 M1: was 12 h, D1 write cap).
+     !(Date.parse(old.observed_at) > Date.parse(feed.observed_at) - 20 * 3600000)) changed.push(item);
    }
   }
   if (!changed.length) return {status: 'PUBLISHED', ...(api ? {api} : {}), total_rows: feed.total_rows, records: feed.items.length, held: feed.held.length, guard, changed_records: 0, writes: 0, observed_at: feed.observed_at};
