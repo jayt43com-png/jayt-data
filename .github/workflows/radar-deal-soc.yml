@@ -1,0 +1,44 @@
+name: M1 Radar deal soc (kenh cong khai)
+
+# 15/12 M1 (TDH S70): doc kenh Telegram cong khai moi gio, chi doc dia chi chuyen huong dau de ra ma mon,
+# kiem gia qua AccessTrade, mon qua kiem moi vao live_deals_multi (link JayT). Kenh chet hoac 0 mon len ke = do (luat 3).
+on:
+  schedule:
+    - cron: '8 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: radar-deal-soc
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+      ACCESSTRADE_API_TOKEN: ${{ secrets.ACCESSTRADE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/radar-deal-soc.test.mjs
+      - name: Radar deal soc
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/radar-deal-soc.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: ./.github/actions/nop-artifact
+        if: always()
+        with:
+          name: radar-deal-soc
+          path: state/out/radar-deal-soc.json
