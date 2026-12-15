@@ -307,7 +307,12 @@ export async function runCommunityCloudScan(options = {}) {
   }
 
   const deals = dedupeDeals(allDeals);
-  const codes = dedupeCodes(allCodes);
+  // 15/12 M2 (S70, TĐH): mã chỉ sống trong NGÀY của bài đăng (giờ VN). Bỏ mã đợt cũ (12.12, 9.9, bài 2023) và mã không có giờ đăng.
+  const ngayVN = t => new Date(t + 7 * 3600000).toISOString().slice(0, 10);
+  const homNay = ngayVN(Date.parse(fetchedAt));
+  const codesTatCa = dedupeCodes(allCodes);
+  const codes = codesTatCa.filter(c => { const t = Date.parse(c?.published_at || ''); return Number.isFinite(t) && ngayVN(t) === homNay; });
+  const codesCuBo = codesTatCa.length - codes.length;
   const fnbOffers = dedupeFnbOffers(allFnb);
   const deepCodesCount = codes.filter(c => c.is_deep).length;
   const luc = Date.parse(fetchedAt), dealsBo = {};
@@ -329,6 +334,7 @@ export async function runCommunityCloudScan(options = {}) {
       pages_fetched: sourceStats.reduce((sum, s) => sum + s.pages_fetched, 0),
       deals_count: deals.length,
       codes_count: codes.length,
+    codes_cu_bo: codesCuBo,
       deep_codes_count: deepCodesCount,
       deals_that: dealThat,
       deals_bo: dealsBo,

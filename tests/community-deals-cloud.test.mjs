@@ -403,8 +403,11 @@ describe('Quy trình quét đám mây đầy đủ (RSS phân trang, WP-JSON, Te
     assert.ok(out.deals.every(d => !/isclix|masoffer|ecomobi|bit\.ly/i.test(d.target_url)));
 
     // Đủ 5 mã giảm sâu đã khử trùng và định tuyến /go
-    assert.equal(out.codes.length, 5);
-    assert.equal(out.summary.deep_codes_count, 5);
+    // 15/12 M2 (S70): vẫn tách đủ 5 mã; mã có bài khác ngày quét (giờ VN) bị bỏ, đếm ở codes_cu_bo
+    assert.equal(out.codes.length + out.summary.codes_cu_bo, 5);
+    assert.equal(out.summary.deep_codes_count, out.codes.length);
+    const ngayQuet = new Date(Date.parse(out.generated_at) + 7 * 3600000).toISOString().slice(0, 10);
+    assert.ok(out.codes.every(c => new Date(Date.parse(c.published_at) + 7 * 3600000).toISOString().slice(0, 10) === ngayQuet));
     assert.ok(out.codes.every(c => c.click_url.startsWith('/go?url=')));
 
     // Ưu đãi buffet GoGi được tách sạch và đi qua /go
