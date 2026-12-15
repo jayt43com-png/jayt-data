@@ -10,10 +10,14 @@ import {snapshotStats} from '../lib/snapshot-write-gate.mjs';
 const FUT = new Date(Date.now() + 5 * 864e5).toISOString();
 const env0 = items => ({snapshot: {generatedAt: '2026-12-12T00:00:00.000Z', shelves: [{id: 'deals', items}]}, routes: [], resolver: {links: {}}});
 const deal = (id, platform, extra = {}) => ({id, platform, priceVnd: 100000, price_after_coupon: 80000, best_coupon: {code: 'X', expires_at: FUT}, image: 'https://img.example/x.jpg', goPath: '/go/snapshot-' + id, ...extra});
-function run(candidate, bundle, args = []) {
+// 15/12 M1: trên GitHub có khóa D1 nên bước bù sàn hụt đọc GÓI THẬT đang chạy, kết quả test đổi theo production (vòng 49425145480 đỏ vì gói thật có Lazada).
+// Test chạy không khóa; gói đang chạy chỉ đưa vào bằng --current-file.
+const MOI_TRUONG = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(?:CLOUDFLARE_|JAYT_D1_)/.test(k)));
+function run(candidate, bundle, args = [], dangChay = null) {
  const d = mkdtempSync(join(tmpdir(), 'enrich-')), p = join(d, 'p.json'), b = join(d, 'b.json'), out = join(d, 'out.json');
  writeFileSync(p, JSON.stringify(candidate)); if (bundle !== null) writeFileSync(b, JSON.stringify(bundle));
- const r = spawnSync(process.execPath, ['scripts/publish-d1-enrich.mjs', b, '--d1-file', p, ...args, '--out', out], {encoding: 'utf8', env: {...process.env, JAYT_SKIP_PROD_IMG_PROBE: '1'}});
+ if (dangChay) { const c = join(d, 'c.json'); writeFileSync(c, JSON.stringify(dangChay)); args = [...args, '--current-file', c]; }
+ const r = spawnSync(process.execPath, ['scripts/publish-d1-enrich.mjs', b, '--d1-file', p, ...args, '--out', out], {encoding: 'utf8', env: {...MOI_TRUONG, JAYT_SKIP_PROD_IMG_PROBE: '1'}});
  return {r, out, has: existsSync(out), stats: existsSync(out) ? snapshotStats(JSON.parse(readFileSync(out, 'utf8'))) : null};
 }
 
@@ -48,4 +52,14 @@ test('workflow: buoc ghi goi gan d1-enrich truoc publish-snapshot-d1, khong con 
  const y = readFileSync('.github/workflows/vong-du-lieu-cloud.yml', 'utf8');
  const a = y.indexOf('--d1-file "$P" --out "$P.enriched"'), b = y.indexOf('node scripts/publish-snapshot-d1.mjs', a);
  assert.ok(a > 0 && b > a); assert.equal(/JAYT_ENRICH_FOLLOWS|ignoreAddedBy/.test(y + readFileSync('scripts/publish-snapshot-d1.mjs', 'utf8')), false);
+});
+
+test('15/12: bu san hut theo goi dang chay: mon giu gia that, ma het han va gia sau ma bi bo; ma con han giu nguyen', () => {
+ const cu = env0([{id: 't0', platform: 'tiki'}, {id: 'l0', platform: 'lazada'}, {id: 'l9', platform: 'lazada'}]);
+ const het = {...deal('het', 'Lazada', {best_coupon: {code: 'CU', expires_at: '2020-01-01T00:00:00Z'}}), coupons_applicable: [{code: 'CU'}]};
+ const x = run(env0([{id: 't1', platform: 'tiki'}]), {snapshot: {shelves: []}, liveDealsMulti: [het, deal('con', 'Lazada'), deal('http', 'Lazada', {image: 'http://x/y.jpg'})]}, [], cu);
+ assert.equal(x.r.status, 0, x.r.stderr); assert.deepEqual(x.stats.deals, {tiki: 1, lazada: 2});
+ const items = JSON.parse(readFileSync(x.out, 'utf8')).snapshot.shelves[0].items, a = items.find(i => i.id === 'het'), b = items.find(i => i.id === 'con');
+ assert.equal(a.priceVnd, 100000); for (const k of ['best_coupon', 'price_after_coupon', 'coupon_ids', 'coupons_applicable']) assert.equal(k in a, false, k);
+ assert.equal(b.best_coupon.code, 'X'); assert.equal(b.price_after_coupon, 80000);
 });
