@@ -1,0 +1,66 @@
+name: M2 Nhip chung (bu luot cron GitHub bo)
+# 15/12 M2 (TDH P0): GitHub bo luot cron cua jayt-data tu 06Z. Moi lan: doc cron cua tung workflow, workflow nao khong co luot
+# tu lan cron le ra gan nhat (qua han) thi goi workflow_dispatch MOT lan -> khong bao gio day hon cron goc, khong doc D1.
+# Kich: cron + workflow_run tu cac job chay day; cong-lich giu toi da 1 luot that / 8 phut. Bo do: QUA_HAN (lo >= 2 lan cron).
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    types: [completed]
+    workflows:
+      - 'M2 Ghi ma:<san> moi 30 phut (jayt_kv)'
+      - 'M1 Ghi deals:<san> moi 30 phut (jayt_kv)'
+      - 'M1 Cau noi Lazada + TikTok vao D1 (khong cho vong may)'
+      - 'M2 Anh mon tach nen san cho banner trang chu (anh-cat)'
+concurrency:
+  group: nhip-chung
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  cong:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      chay: ${{ steps.c.outputs.chay }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/cong-lich.mjs
+          sparse-checkout-cone-mode: false
+      - name: Cong lich (toi da 1 luot that / 8 phut)
+        id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/cong-lich.mjs --workflow nhip-chung.yml --job nhip --gap 8
+  nhip:
+    needs: cong
+    if: needs.cong.outputs.chay == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/nhip-chung.mjs
+            .github/workflows
+            tests/nhip-chung.test.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/nhip-chung.test.mjs
+      - name: Bu luot cron bi bo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/nhip-chung.mjs --max 8
