@@ -54,7 +54,7 @@ export async function docNguon(sources, {now = Date.now(), fetchImpl = globalThi
 
 // Gộp mã radar vào payload ma:<sàn> đang có. Mã magiamgia.com (ma_ngay, không radar) trùng bộ số thì nhập vào: thêm 1 nguồn,
 // và nếu nguồn đó ghi "gần toàn sàn" thì mã radar hạ về gần toàn sàn (không bao giờ nâng).
-export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false} = {}) {
+export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false, ngay = []} = {}) {
  const p = prev && typeof prev === 'object' ? {...prev} : {schema: 'jayt-ma-kv-v1', items: [], routes: []};
  const items = Array.isArray(p.items) ? p.items : [], routes = Array.isArray(p.routes) ? p.routes : [];
  const cuRadar = items.filter(i => i?.radar === true && live(i, now));
@@ -63,7 +63,7 @@ export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false} = {}) {
  const bo = new Set();
  for (const x of ds) {
   const it = x.item;
-  const trung = conLai.find(i => i?.ma_ngay === true && !bo.has(i) && kyHieu({...i, san: i.platform, max: i.max_discount ?? i.discount_vnd, min: i.min_spend}) === kyHieu({...it, san: it.platform, max: it.max_discount ?? it.discount_vnd, min: it.min_spend}));
+  const trung = [...conLai, ...ngay].find(i => i?.ma_ngay === true && !bo.has(i) && kyHieu({...i, san: i.platform, max: i.max_discount ?? i.discount_vnd, min: i.min_spend}) === kyHieu({...it, san: it.platform, max: it.max_discount ?? it.discount_vnd, min: it.min_spend}));
   if (trung && !giuCu) {
    bo.add(trung);
    it.so_nguon = (it.so_nguon || 1) + 1;
@@ -83,16 +83,17 @@ export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false} = {}) {
  const pv = themPhamVi(ds.map(x => x.item), {deals: []});
  const radarItems = pv.items.filter(i => live(i, now));
  const giuItems = conLai.filter(i => !bo.has(i));
+ const nhap = [...bo].length;
  p.items = [...giuItems, ...radarItems];
  const can = new Set(p.items.map(i => i?.goPath).filter(Boolean)), seen = new Set();
  p.routes = [...routes, ...ds.map(x => x.route).filter(Boolean)].filter(r => r?.goPath && can.has(r.goPath) && !seen.has(r.goPath) && seen.add(r.goPath));
  p.count = p.items.length;
  p.radarAt = new Date(now).toISOString();
  p.radar_count = radarItems.length;
- return {payload: p, radar: radarItems, nhap_magiamgia: bo.size};
+ return {payload: p, radar: radarItems, nhap_magiamgia: nhap};
 }
 
-export async function chayRadar({sources, query, now = Date.now(), fetchImpl = globalThis.fetch, ghiGo = null} = {}) {
+export async function chayRadar({sources, query, now = Date.now(), fetchImpl = globalThis.fetch, ghiGo = null, maNgay = null} = {}) {
  const {tho, nguon} = await docNguon(sources, {now, fetchImpl});
  const gop = gopMa(tho, {now});
  const okSan = new Set(sources.filter(s => nguon[s.id]?.ok && !s.chi_do).flatMap(s => s.san_ds || [s.san || 'shopee']));
@@ -121,7 +122,7 @@ export async function chayRadar({sources, query, now = Date.now(), fetchImpl = g
   const list = moi[san] || [];
   const giuCu = !okSan.has(san);
   if (!list.length && !(prev[key]?.items || []).some(i => i?.radar)) continue;
-  const {payload, radar, nhap_magiamgia} = ghepPayload(prev[key], list, {now, giuCu});
+  const {payload, radar, nhap_magiamgia} = ghepPayload(prev[key], list, {now, giuCu, ngay: san === 'shopee' ? (maNgay?.offers || []).map(o => o.item) : []});
   if (!prev[key] && !radar.length) continue;
   const body = JSON.stringify(payload);
   if (Buffer.byteLength(body) >= 1000000) { giu[key] = 'OVER_1MB'; continue; }
@@ -149,7 +150,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
  const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
- const r = await chayRadar({sources, query, ghiGo: publishGoAliases});
+ // magiamgia.com (mã theo ngày, 1 GET): thêm một nguồn cùng ghi; nguồn ghi 'gần toàn sàn' thì hạ phạm vi mã radar trùng bộ số.
+ const {layMaNgay} = await import('../lib/ma-shopee-ngay.mjs');
+ const r = await chayRadar({sources, query, ghiGo: publishGoAliases, maNgay: await layMaNgay()});
  console.log('RADAR_MA ' + JSON.stringify(r));
  const loi = Object.entries(r.nguon).filter(([, v]) => v.loi).map(([k, v]) => `${k}:${v.loi}`);
  const gioVN = new Date(Date.now() + 7 * 3600000).getUTCHours();

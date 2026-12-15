@@ -106,6 +106,10 @@ test('ghép payload: chỉ thay mã radar, giữ mã khác; magiamgia "gần to�
  assert.equal(big.so_nguon, 2);
  assert.ok(payload.routes.every(r => payload.items.some(i => i.goPath === r.goPath)));
  assert.ok(radar.length > 20);
+ // magiamgia đọc trực tiếp (không nằm trong khóa) cũng hạ phạm vi
+ const tt = ghepPayload({items: [giu], routes: []}, moi, {now: NOW, ngay: [ngay]});
+ assert.equal(tt.radar.find(i => i.value === 50 && i.max_discount === 1200000).gan_toan_san, true);
+ assert.equal(tt.nhap_magiamgia, 1);
  // nguồn lỗi -> giữ mã radar cũ còn hạn
  const lo = ghepPayload({items: [giu, cuRadar], routes: []}, [], {now: NOW, giuCu: true});
  assert.ok(lo.payload.items.some(i => i.id === 'shopee:radar-old'));
