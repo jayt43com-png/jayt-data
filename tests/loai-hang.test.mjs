@@ -123,3 +123,8 @@ test('15/12: gói ghi rõ loai khac khi tên có chữ gợi ăn vặt (để /m
  assert.equal(ganLoai({name: 'Yêu Tiền Tiền Yêu - Kỹ Năng Quản Lý Tài Chính Cá Nhân Cho Người Trẻ', platform: 'Tiki'}).loai !== 'an', true);
  assert.ok('loai' in ganLoai({name: 'Yêu Tiền Tiền Yêu - Kỹ Năng Quản Lý Tài Chính Cá Nhân Cho Người Trẻ', platform: 'Tiki'}));
 });
+
+test('15/12 TĐH: cá nhân, cá tính, cá cược không ra ăn vặt; chả cá, cá khô vẫn ra ăn vặt', () => {
+ for (const s of ['Bộ kỹ năng quản lý tài chính cá nhân', 'Áo thun nam cá tính', 'Trò chơi cá cược mini']) assert.notEqual(loaiHang(s, null, null, 'Shopee'), 'an', s);
+ for (const s of ['Chả cá Nha Trang 500g', 'Cá khô một nắng 300g']) assert.equal(loaiHang(s, null, null, 'Shopee'), 'an', s);
+});
