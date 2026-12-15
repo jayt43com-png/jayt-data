@@ -128,3 +128,8 @@ test('15/12 TĐH: cá nhân, cá tính, cá cược không ra ăn vặt; chả c
  for (const s of ['Bộ kỹ năng quản lý tài chính cá nhân', 'Áo thun nam cá tính', 'Trò chơi cá cược mini']) assert.notEqual(loaiHang(s, null, null, 'Shopee'), 'an', s);
  for (const s of ['Chả cá Nha Trang 500g', 'Cá khô một nắng 300g']) assert.equal(loaiHang(s, null, null, 'Shopee'), 'an', s);
 });
+
+test('15/12 S60: hat giong, Creatine, keo cai thuoc khong vao an vat; hat de, hat dieu, hat huong duong, keo deo van la an vat', () => {
+ for (const s of ['Hạt giống dưa leo F1 gói 20 hạt', 'Hạt giống mầm rau muống 50g', 'Kẹo dẻo Creatine Monohydrate 4000mg 60 viên', 'Combo 2 vỉ kẹo cai thuốᴄ_lá Nicorette Gum 2mg-30 viên', 'Kẹo dẻo vitamin C cho bé']) assert.notEqual(loaiHang(s, 'Thực phẩm & đồ uống', null, 'Lazada'), 'an', s);
+ for (const s of ['Hạt dẻ cười rang muối 500g', 'Hạt điều rang muối Bình Phước 500g', 'Hạt hướng dương vị dừa 250g', 'Kẹo dẻo trái cây Haribo 80g', 'Bánh quy giòn 300g']) assert.equal(loaiHang(s, null, null, 'Shopee'), 'an', s);
+});
