@@ -217,3 +217,23 @@ test('accepted behavior raises eligible deals only; stale data leaves ranking un
  assert.deepEqual(new Set(changed.ranking.map(item => item.id)), new Set(baseline.ranking.map(item => item.id)));
  assert.deepEqual(selectDeals(input, {now: sampleNow, allowFixtures: true, traffic: {...traffic, fixtureOnly: true}}), baseline);
 });
+
+test('15/12 giam doc D1: nho so dem theo bang, 5-7 ngay dem lai, bang moi dem ngay, gan tran thi dem moi ngay', async () => {
+ const {sqlite, query} = setup(), dir = await mkdtemp(join(tmpdir(), 'traffic-bang-')), truoc = process.env.JAYT_TRAFFIC_COUNT_DAILY;
+ process.env.JAYT_TRAFFIC_COUNT_DAILY = '1';
+ try {
+  let dem = [], gia = null; const D = 86400000, outputFile = join(dir, 'traffic-snapshot.json');
+  const q = async (sql, args) => { if (!sql.startsWith('SELECT COUNT')) return query(sql, args); dem.push(sql); return gia ? {results: [{n: gia}]} : query(sql, args); };
+  const a = await runTrafficSnapshot({query: q, now, outputFile}), so = dem.length;
+  assert.ok(so >= 2); assert.equal(Object.keys(a.storage.tables).length, so);
+  dem = []; const b = await runTrafficSnapshot({query: q, now: now + 2 * D, outputFile});
+  assert.equal(dem.length, 0); assert.equal(b.storage.databaseRows, a.storage.databaseRows); assert.equal(b.storage.countedAt, a.storage.countedAt);
+  sqlite.exec('CREATE TABLE bang_moi (x INTEGER); INSERT INTO bang_moi VALUES (1), (2), (3)');
+  const c = await runTrafficSnapshot({query: q, now: now + 3 * D, outputFile});
+  assert.deepEqual(dem, ['SELECT COUNT(*) AS n FROM "bang_moi"']); assert.equal(c.storage.databaseRows, a.storage.databaseRows + 3);
+  dem = []; gia = Math.ceil(1800000 / (so + 1)); await runTrafficSnapshot({query: q, now: now + 12 * D, outputFile});
+  assert.equal(dem.length, so + 1);
+  dem = []; await runTrafficSnapshot({query: q, now: now + 13 * D, outputFile}); assert.equal(dem.length, so + 1, 'tu 50% tran: dem lai moi ngay');
+  dem = []; gia = 3500000; await assert.rejects(runTrafficSnapshot({query: q, now: now + 14 * D, outputFile}), /D1_ROW_BUDGET/);
+ } finally { if (truoc === undefined) delete process.env.JAYT_TRAFFIC_COUNT_DAILY; else process.env.JAYT_TRAFFIC_COUNT_DAILY = truoc; sqlite.close(); await rm(dir, {recursive: true, force: true}); }
+});

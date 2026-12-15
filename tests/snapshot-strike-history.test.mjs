@@ -52,3 +52,19 @@ test('deal_feed nguong 2 lan dinh: 2,2 lan bi ha, 1,88 lan (SH781) giu', () => {
   const h = new Map([[histKey('tiki.vn', '62_580004'), {mx: 825000, n: 14, tu: '2026-11-05T00:00:00Z'}], [histKey('tiki.vn', '62_9'), {mx: 790, n: 3, tu: '2026-11-01T00:00:00Z'}], [histKey('tiki.vn', '62_7'), {mx: 450000, n: 2, tu: '2026-11-01T00:00:00Z'}]]);
   assert.deepEqual(pickStrikeFixes(rows, h, now).map((f) => f.product_id), ['62_7']);
 });
+
+import {cauHoiGiaGach} from '../scripts/deal-feed-strike-guard.mjs';
+import {DatabaseSync} from 'node:sqlite';
+test('15/12 giam doc D1: loc gio di chi muc observed_at, van bat ca sai va bo qua ca dung', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE deal_feed (domain TEXT, product_id TEXT, price_vnd INTEGER, listing_price_vnd INTEGER, observed_at TEXT, PRIMARY KEY (domain, product_id)); CREATE INDEX idx_deal_feed_observed_at ON deal_feed(observed_at)');
+  const them = db.prepare('INSERT INTO deal_feed VALUES (?, ?, ?, ?, ?)'), moi = '2026-12-15T10:00:00Z', cu = '2026-12-14T10:00:00Z';
+  them.run('tiki.vn', 'sai', 400000, 990000, moi); them.run('cellphones.com.vn', 'sai2', 100, 201, moi); // duong: phai bat
+  them.run('tiki.vn', 'dung2lan', 100, 200, moi); them.run('tiki.vn', 'khonggia', 0, 500, moi); them.run('shopee.vn', 'sankhac', 100, 900, moi); // am: bo qua
+  them.run('tiki.vn', 'sai_cu', 400000, 990000, cu); // ngoai cua so 4 gio: luot quet du ngay bat
+  const hoi = (since) => { const c = cauHoiGiaGach(since); return {ma: db.prepare(c.sql).all(...c.args).map((r) => r.product_id).sort(), kh: db.prepare('EXPLAIN QUERY PLAN ' + c.sql).all(...c.args).map((r) => r.detail).join(' ')}; };
+  const a = hoi('2026-12-15T07:00:00Z');
+  assert.deepEqual(a.ma, ['sai', 'sai2']); assert.match(a.kh, /idx_deal_feed_observed_at/);
+  assert.deepEqual(hoi(null).ma, ['sai', 'sai2', 'sai_cu']);
+  db.close();
+});

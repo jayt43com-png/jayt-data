@@ -14,6 +14,12 @@ export function pickStrikeFixes(rows, hist, now = Date.now()) {
   return fixes;
 }
 
+// 15/12 M1 (TDH, cat doc D1): "domain IN" lam SQLite chon khoa chinh (domain, product_id) nen loc gio van doc het ~17.150 dong.
+// Dau "+" truoc domain bo khoa chinh khoi lua chon, cau hoi di chi muc observed_at: do that 481 dong, cung dieu kien, cung ket qua.
+export function cauHoiGiaGach(since) {
+  return {sql: "SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE " + (since ? 'observed_at > ? AND +domain' : 'domain') + " IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", args: since ? [since] : []};
+}
+
 async function main() {
   const dry = process.argv.includes('--dry-run');
   const {d1Client} = await import('./price-feed-job.mjs');
@@ -22,7 +28,7 @@ async function main() {
   // 11/12 M1 (TĐH P0): --since-hours N chỉ xét dòng feed vừa ghi (chỉ mục idx_deal_feed_observed_at) thay vì quét ~16.700 dòng mỗi lần.
   const sinceArg = process.argv.indexOf('--since-hours'), sinceH = sinceArg > 0 ? Number(process.argv[sinceArg + 1]) : 0;
   const since = sinceH > 0 ? new Date(Date.now() - sinceH * 3600000).toISOString() : null;
-  const rows = (await query("SELECT domain, product_id, price_vnd, listing_price_vnd FROM deal_feed WHERE " + (since ? 'observed_at > ? AND ' : '') + "domain IN ('tiki.vn', 'cellphones.com.vn') AND price_vnd > 0 AND listing_price_vnd > price_vnd * 2", since ? [since] : [])).results || [];
+  const cau = cauHoiGiaGach(since), doc = await query(cau.sql, cau.args), rows = doc.results || [];
   const now = Date.now();
   const fixes = pickStrikeFixes(rows, await readHistory(query, rows.map((r) => ({domain: r.domain, id: r.product_id})), now), now);
   let changed = 0;
@@ -31,6 +37,6 @@ async function main() {
     changed += Number(res?.meta?.changes ?? 0);
   }
   const by = fixes.reduce((m, f) => (m[f.domain] = (m[f.domain] || 0) + 1, m), {});
-  console.log(JSON.stringify({status: dry ? 'DRY_RUN' : 'DONE', candidates: rows.length, giaGachTreo: fixes.length, changed, byDomain: by, sample: fixes.slice(0, 3)}));
+  console.log(JSON.stringify({status: dry ? 'DRY_RUN' : 'DONE', candidates: rows.length, dongDoc: doc.meta?.rows_read ?? null, giaGachTreo: fixes.length, changed, byDomain: by, sample: fixes.slice(0, 3)}));
 }
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/').replace(/^\/?/, '/')}` || process.argv[1]?.endsWith('deal-feed-strike-guard.mjs')) main().catch((e) => { console.error('deal-feed-strike-guard FAIL', String(e?.message || e).slice(0, 200)); process.exit(1); });
