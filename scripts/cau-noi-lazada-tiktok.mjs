@@ -193,6 +193,30 @@ export function tikiNhom(khoi, now = Date.now()) {
  return [...ra.values()];
 }
 
+/** Khối at-scan Tiki chỉ quét trọn 1 lần/ngày mà khóa khách bỏ món quá 5 giờ, nên món lên kệ rồi rơi ngay (đo 15/12: 51/54 món quá 6 giờ).
+ *  Đọc thẳng feed AccessTrade đã lọc giảm >= 30%, lật hết trang (luật 16), 1 lần thử mỗi trang; lỗi hay 429 thì dừng, giữ phần đã đọc. */
+export const TIKI_KHOA = 'cursor:tiki-nhom', TIKI_NHIP_MS = 110 * 60000;
+export async function docTikiTrucTiep({doc, now = () => Date.now(), nghi = 4000, toiDa = 80, moiTrang = 200}) {
+ const khoi = []; let dung = 'TRAN_TRANG', tong = null, dong = 0, trang = 0;
+ for (let p = 1; p <= toiDa; p++) {
+  let e; try { e = await doc(p, moiTrang); } catch (x) { dung = 'LOI_' + (x?.http_status || String(x?.message || x).slice(0, 40)); break; }
+  trang++; dong += e.rows.length; if (Number.isSafeInteger(e.count)) tong = e.count;
+  khoi.push({at: new Date(now()).toISOString(), rows: e.rows});
+  if (!e.rows.length || (tong != null ? dong >= tong : e.rows.length < moiTrang)) { dung = 'HET_TRANG'; break; }
+  if (nghi) await new Promise(r => setTimeout(r, nghi));
+ }
+ return {khoi, dung, tong, dong, trang};
+}
+export function tikiTuFeed(khoi, now = Date.now()) {
+ const ra = new Map();
+ for (const {at, rows} of khoi || []) for (const x of rows) {
+  const d = toDeal(x, SITES.tiki, now);
+  if (!d || isExcludedJunkSku(d) || isChildrenBook(d.name) || laTenRac(d.name) || !nhomRieng(d)) continue;
+  ra.set(d.ids[0], {...d, docLuc: at, extra: {}});
+ }
+ return [...ra.values()];
+}
+
 /** --san lazada | tiktok | tiki: chỉ chạy một sàn; không ghi thì chạy Lazada và TikTok. */
 export function sanCanChay(argv) {
  const i = argv.indexOf('--san'), san = i < 0 ? 'ca-hai' : argv[i + 1];
@@ -217,11 +241,19 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
  try {
   const can = sanCanChay(process.argv);
   if (can.tiki) {
+   const truoc = JSON.parse((await query('SELECT payload FROM jayt_kv WHERE key = ?', [TIKI_KHOA])).results?.[0]?.payload || '{}');
+   if (now - Date.parse(truoc.at || 0) < TIKI_NHIP_MS && !process.argv.includes('--ep')) { console.log('CAU_NOI_TIKI doc luc ' + truoc.at + ', ' + truoc.mon + ' mon; chua toi nhip 110 phut'); process.exit(0); }
+   const {rawGet, ORIGIN} = await import('./deal-feed-job.mjs'), {envelope} = await import('../src/accesstrade.js'), khoa = process.env.ACCESSTRADE_API_TOKEN || '';
+   const tt = khoa ? await docTikiTrucTiep({doc: async (p, n) => envelope(JSON.parse((await rawGet(`${ORIGIN}/v1/datafeeds?domain=tiki.vn&limit=${n}&page=${p}&discount_rate_from=0.3`, khoa, fetch, () => Date.now(), {tries: 1})).text.replace(/:\s*NaN\b/g, ': null')))}) : {khoi: [], dung: 'thieu_khoa', trang: 0, dong: 0, tong: null};
+   const tu = tikiTuFeed(tt.khoi, now);
+   console.log('CAU_NOI_TIKI ' + JSON.stringify({trang: tt.trang, dong: tt.dong, tong: tt.tong, dung: tt.dung, mon: tu.length}));
    const {extractAtScanBranch} = await import('../lib/at-deep-deals-catalog.mjs'), {docKhoi} = await import('./nhu-cau-mon-job.mjs');
-   const quet = await extractAtScanBranch({root: '.', match: /\/tiki\.vn-b\d+\.json$/}), ds = tikiNhom(quet ? await docKhoi(quet.dir) : [], now);
+   const quet = await extractAtScanBranch({root: '.', match: /\/tiki\.vn-b\d+\.json$/}), ds = [...new Map([...tikiNhom(quet ? await docKhoi(quet.dir) : [], now), ...tu].map(d => [d.ids[0], d])).values()];
    const r = await chay({query, tiki: ds, now: Date.now(), write});
    console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {tiki: ds.length, khoi: quet?.files ?? 0}, ...r}));
    if (r.Tiki?.goLoi) { console.log('::error::GO_ALIAS_LOI Tiki: ' + r.Tiki.goLoi); process.exitCode = 3; }
+   if (write && tu.length) await query('INSERT INTO jayt_kv (key, payload, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at', [TIKI_KHOA, JSON.stringify({at: new Date().toISOString(), mon: tu.length, trang: tt.trang, dung: tt.dung}), new Date().toISOString()]);
+   if (!tu.length) { console.log('::error::Tiki doc thang 0 mon: ' + tt.dung); process.exitCode = 2; }
    if (!ds.length) { console.log('::error::Tiki nhom rieng 0 mon (khoi ' + (quet?.files ?? 0) + ')'); process.exitCode = 2; }
    process.exit(process.exitCode || 0);
   }

@@ -3,6 +3,9 @@
 // Cổng: >= 8 nhóm chính, mỗi nhóm >= 10 món giảm >= 30% trên >= 2 sàn (nhóm phụ cong-nghe-phu không tính).
 import {readFile, writeFile} from 'node:fs/promises';
 import {loadDemandConfig, compileGroups, demandGroupOf} from '../lib/demand-groups.mjs';
+import {nhomRieng} from '../lib/nhom-suat-rieng.mjs';
+// Hai nhóm có ngưỡng riêng đếm theo LOẠI món (lib/loai-hang.mjs), đúng cái nút lọc khách bấm; chữ đầu tên bỏ sót "HẠT ĐIỀU...", "1Kg Kẹo..." (đo 15/12: 278 món thật, đếm ra 26).
+const LOAI_NHOM = {an: 'an-vat-do-uong', 'tieu-dung': 'do-tieu-dung'};
 
 // 15/12 S66 (TĐH đổi ngưỡng): nhóm có 'nguong' trong config phải đủ số món, số món dưới 100.000đ và số sàn; ngưỡng cũ báo ĐẠT với 19 món ăn vặt là quá thấp.
 export const SIDE_GROUPS = new Set(['cong-nghe-phu']);
@@ -16,7 +19,7 @@ export function demandTable(items, compiled) {
  for (const it of items) {
   const key = `${it.platform}|${it.id ?? it.product_id ?? itemName(it)}`;
   if (seen.has(key)) continue; seen.add(key);
-  const price = itemPrice(it), g = demandGroupOf(itemName(it), compiled, price);
+  const price = itemPrice(it), lo = LOAI_NHOM[nhomRieng({name: itemName(it), category: it.category, loai: it.loai, platform: it.platform, priceVnd: price})], g = (compiled.some(c => c.id === lo && c.nguong) ? lo : null) ?? demandGroupOf(itemName(it), compiled.filter(c => !c.nguong), price);
   if (!g) continue;
   const cell = ((table[g] ??= {})[it.platform] ??= {n: 0, deep30: 0, le500: 0, duoi100: 0});
   cell.n++; if (itemPct(it) >= 30) cell.deep30++; if (price <= 500000) cell.le500++; if (price < 100000) cell.duoi100++;

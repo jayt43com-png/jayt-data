@@ -192,3 +192,14 @@ test('S66 tikiNhom: chi khoi may quet con han, qua toDeal; ghi dung gio quet; --
  const m = mo(); const r = await chay({query: m.query, tiki: ds, now: NOW}); assert.equal(r.Tiki.themNhom, 1); assert.equal(m.doc('tiki:tiki.vn:9000001').observed_at, gio(2));
  assert.deepEqual(sanCanChay(['--san', 'tiki']), {lazada: false, tiktok: false, tiki: true});
 });
+
+test('S66 Tiki doc thang: lat het trang theo tong, loi giua chung thi giu phan da doc, gio doc tung trang', async () => {
+ const {docTikiTrucTiep, tikiTuFeed} = await import('../scripts/cau-noi-lazada-tiktok.mjs');
+ const x = i => ({domain: 'tiki.vn', product_id: String(9100000 + i), name: 'Bánh quy bơ hộp thiếc ' + i, price: 100000, discount: 60000, image: 'https://salt.tikicdn.com/a.jpg', url: 'https://tiki.vn/banh-p' + i + '.html', cate: 'food', update_time: '12-12-2026T10:00:00'});
+ const trang = {1: [x(1), x(2)], 2: [x(3)]}, goi = [];
+ const r = await docTikiTrucTiep({doc: async p => { goi.push(p); return {rows: trang[p], count: 3}; }, now: () => NOW - 60000, nghi: 0, moiTrang: 2});
+ assert.deepEqual([r.dung, r.trang, r.dong, goi], ['HET_TRANG', 2, 3, [1, 2]]);
+ const ds = tikiTuFeed(r.khoi, NOW); assert.equal(ds.length, 3); assert.equal(ds[0].docLuc, new Date(NOW - 60000).toISOString());
+ const l = await docTikiTrucTiep({doc: async p => { if (p === 2) throw Object.assign(new Error('x'), {http_status: 429}); return {rows: trang[1], count: 3}; }, now: () => NOW, nghi: 0, moiTrang: 2});
+ assert.deepEqual([l.dung, tikiTuFeed(l.khoi, NOW).length], ['LOI_429', 2]);
+});
