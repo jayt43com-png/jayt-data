@@ -44,8 +44,16 @@ export const OVERPASS_QUERY = '[out:json][timeout:50];(nwr["amenity"~"^(cafe|res
 
 // The public Overpass servers answer 504/429 when busy (HELD OVERPASS_HTTP_504 at 07:45 on 15/11): try each public mirror twice, with a pause, before giving up.
 export const OVERPASS_ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, attempts = 2, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), pauseMs = 4000} = {}) {
- let last = {status: 0};
+// 15/12 M5 (S67): máy chủ có thể trả 200 + JSON hợp lệ mà thiếu: kèm 'remark' lỗi chạy dở, hoặc dữ liệu gốc cũ. Vòng 49467942677 nhận 215/249 quán, 4/5 rạp
+// nên cổng giữ cả gói. Câu trả lời như vậy thì hỏi máy khác; không máy nào tốt hơn mới dùng bản nhiều phần tử nhất.
+export const OSM_GOC_TOI_DA_MS = 24 * 3600000;
+export function osmThieu(json, now = Date.now()) {
+ if (/error|timed? ?out|out of memory/i.test(json?.remark ?? '')) return 'REMARK';
+ const goc = Date.parse(json?.osm3s?.timestamp_osm_base ?? '');
+ return Number.isFinite(goc) && now - goc > OSM_GOC_TOI_DA_MS ? 'GOC_CU' : '';
+}
+export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, attempts = 2, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), pauseMs = 4000, now = Date.now()} = {}) {
+ let last = {status: 0}, tam = null;
  for (let round = 0; round < attempts; round++) for (const endpoint of endpoints) {
   try {
    const response = await fetchImpl(endpoint, {method: 'POST', headers: {'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'jayt-data-osm/1.0'},
@@ -54,12 +62,17 @@ export async function fetchOverpass(fetchImpl, {endpoints = OVERPASS_ENDPOINTS, 
    if (response.status === 200) {
     if (typeof response.text !== 'function') return response;
     const text = await response.text();
-    try { const json = JSON.parse(text); return {status: 200, json: async () => json}; } catch { last = {status: 'BAD_BODY'}; }
+    let json = null; try { json = JSON.parse(text); } catch { last = {status: 'BAD_BODY'}; }
+    if (json) {
+     const thieu = osmThieu(json, now), n = json.elements?.length ?? 0, kq = {status: 200, n, endpoint, thieu, json: async () => json};
+     if (!thieu) return kq;
+     if (!tam || n > tam.n) tam = kq;
+    }
    } else last = response;
   } catch { last = {status: 0}; }
   await wait(pauseMs);
  }
- return last;
+ return tam ?? last;
 }
 // 21/11 DN3THUOCTINH: price_range only from a public price page recorded in state/editorial/dn-price-ranges.json
 // ({venue: osm id or exact name, min, max, unit: person|cup, source_url (https), observed_at, expires_at}). No row -> no price (UI shows "chua co gia").
@@ -73,10 +86,24 @@ export function applyPriceRanges(venues, entries, {now = Date.now()} = {}) {
  }
  return applied;
 }
+// 15/12 M5 (S67): chỗ có ở lượt trước mà lần này máy chủ không trả về thì giữ tới hết hạn 72 giờ của chính nó (không gia hạn).
+// Máy chủ có trả về nhưng không còn đạt (đổi giờ, đổi loại) thì theo bản mới. Chỗ đóng cửa thật tự rời sau 72 giờ.
+export function giuChoVang(out, truoc, elements, now = Date.now()) {
+ const co = new Set((elements ?? []).map(e => 'osm-' + e.type + '-' + e.id)), giu = [];
+ for (const k of ['venues', 'cinemas']) for (const x of Array.isArray(truoc?.[k]) ? truoc[k] : []) {
+  const han = Date.parse((k === 'venues' ? x?.hours?.expires_at : x?.expires_at) ?? '');
+  if (!x?.id || co.has(x.id) || !(han > now) || out[k].some(y => y.id === x.id)) continue;
+  out[k].push(x); giu.push(x.name);
+ }
+ return giu;
+}
 export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = globalThis.fetch, endpoints, wait} = {}) {
- const response = await fetchOverpass(fetchImpl, {endpoints, wait});
+ const response = await fetchOverpass(fetchImpl, {endpoints, wait, now});
  if (response.status !== 200) return {status: 'HELD', reason: 'OVERPASS_HTTP_' + response.status};
- const out = osmVenues(await response.json(), {now});
+ const raw = await response.json(), out = osmVenues(raw, {now});
+ let truoc = null; try { truoc = JSON.parse(await readFile(root + '/state/out/danang-osm-venues.json', 'utf8')); } catch {}
+ const giu = giuChoVang(out, truoc, raw?.elements, now);
+ const nguon = {may: response.endpoint ?? null, goc: raw?.osm3s?.timestamp_osm_base ?? null, thieu: response.thieu ?? '', phan_tu: raw?.elements?.length ?? 0, giu_lai: giu.length, ten_giu: giu.slice(0, 5)};
  try { out.price_ranges_applied = applyPriceRanges(out.venues, JSON.parse(await readFile(root + '/state/editorial/dn-price-ranges.json', 'utf8')).ranges, {now}); } catch { out.price_ranges_applied = 0; }
  out.addresses = await enrichAddresses([...out.venues, ...out.cinemas], {cacheFile: root + '/state/cloud/osm-address-cache.json'});
  if (!out.venues.length && !out.cinemas.length) return {status: 'HELD', reason: 'NO_VENUE_WITH_PARSEABLE_HOURS', held: out.held};
@@ -86,7 +113,7 @@ export async function runDanangOsm({root = '.', now = Date.now(), fetchImpl = gl
  await mkdir(dirname(file), {recursive: true});
  await writeFile(file + '.tmp', JSON.stringify(out, null, 1) + '\n');
  await rename(file + '.tmp', file);
- return {status: 'READY', addresses: out.addresses, venues: out.venues.length, cinemas: out.cinemas.length, byCategory, held: out.held};
+ return {status: 'READY', nguon, addresses: out.addresses, venues: out.venues.length, cinemas: out.cinemas.length, byCategory, held: out.held};
 }
 export async function runDanangOsmCli(options = {}, {run = runDanangOsm, log = console.log, error = console.error} = {}) {
  try {

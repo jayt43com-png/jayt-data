@@ -65,3 +65,21 @@ test('overpass: 200 with an XML error body falls through to the next mirror (08/
  assert.equal(r.status, 200);
  assert.deepEqual(await r.json(), {elements: []});
 });
+
+test('15/12 S67: 200 + JSON nhung thieu (remark loi, goc cu) thi hoi may khac; khong may nao tot hon thi lay ban nhieu nhat', async () => {
+ const now = Date.parse('2026-12-15T05:31:00Z'), tra = o => ({status: 200, text: async () => JSON.stringify(o)});
+ const moi = {osm3s: {timestamp_osm_base: '2026-12-15T05:00:00Z'}, elements: [1, 2, 3]}, cu = {osm3s: {timestamp_osm_base: '2026-12-01T00:00:00Z'}, elements: [1, 2]}, dở = {...moi, remark: 'runtime error: Query timed out', elements: [1]};
+ const ds = [dở, cu, moi]; let i = 0;
+ const r = await fetchOverpass(async () => tra(ds[i++]), {endpoints: ['a', 'b', 'c'], attempts: 1, wait: async () => {}, now});
+ assert.equal(r.endpoint, 'c'); assert.equal((await r.json()).elements.length, 3);
+ i = 0; const t = await fetchOverpass(async () => tra([dở, cu][i++]), {endpoints: ['a', 'b'], attempts: 1, wait: async () => {}, now});
+ assert.equal(t.thieu, 'GOC_CU'); assert.equal(t.n, 2);
+});
+test('15/12 S67: cho vang mat duoc giu toi het han cua no; qua han, hoac nguon tra ve ma khong con dat thi khong giu', async () => {
+ const {giuChoVang} = await import('../scripts/danang-osm-job.mjs');
+ const now = Date.parse('2026-12-15T05:31:00Z'), con = '2026-12-18T04:20:00Z', het = '2026-12-15T05:00:00Z';
+ const truoc = {venues: [{id: 'osm-node-1', name: 'Highlands', hours: {expires_at: con}}, {id: 'osm-node-2', name: 'Qua han', hours: {expires_at: het}}, {id: 'osm-node-3', name: 'Doi gio', hours: {expires_at: con}}], cinemas: [{id: 'osm-node-9', name: 'Galaxy Cinema', expires_at: con}]};
+ const out = {venues: [], cinemas: []};
+ assert.deepEqual(giuChoVang(out, truoc, [{type: 'node', id: 3}], now), ['Highlands', 'Galaxy Cinema']);
+ assert.equal(out.cinemas[0].expires_at, con); assert.equal(out.venues.length, 1);
+});
