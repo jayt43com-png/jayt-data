@@ -91,3 +91,24 @@ test('demLive: biên - counts thiếu thì đếm is_live; counts.live 0 đạt;
  Object.assign(m, demLive({observed_at: '2026-12-11T19:00:00Z', counts: {live: 2}, sessions: sess}, [], now));
  assert.equal(cham(m, null).find(x => x.ten === 'live-20-phut').ok, true);
 });
+
+// 15/12 M3 (TĐH P0): dấu vết nguồn kệ khi kệ rơi.
+import {dauVetKe as _dv} from '../scripts/khach-thay.mjs';
+test('dauVetKe: ghi asOf, dự phòng, giữ nguồn, đầu x-jayt và giờ quan sát mới nhất theo sàn', () => {
+  const ke = {asOf: '2026-12-15T00:18:04Z', report: {commerceFallback: {reason: 'D1_UNAVAILABLE'}, sourcesHeld: [{reason: 'D1_UNAVAILABLE'}], freshness: {deals: {hidden: 5, remaining: 24}}},
+    liveDeals: [{platform: 'tiki', observedAt: '2026-12-14T20:00:00Z'}, {platform: 'tiki', observedAt: '2026-12-14T22:00:00Z'}, {platform: 'cellphones', checked_at: 'x'}]};
+  const h = new Headers({'x-jayt-nguon': 'quet=chung', age: '40', 'cf-cache-status': 'HIT', 'set-cookie': 'bi-mat'});
+  const v = _dv(ke, h);
+  assert.equal(v.asOf, '2026-12-15T00:18:04Z');
+  assert.deepEqual(v.giuNguon, ['D1_UNAVAILABLE']);
+  assert.equal(v.duPhong.reason, 'D1_UNAVAILABLE');
+  assert.equal(v.doTuoi.remaining, 24);
+  assert.equal(v.dauTraVe['x-jayt-nguon'], 'quet=chung');
+  assert.equal(v.dauTraVe['set-cookie'], undefined);
+  assert.equal(v.quanSatMoiNhat.Tiki, '2026-12-14T22:00:00.000Z');
+  assert.equal(v.quanSatMoiNhat.CellphoneS, undefined);
+});
+test('dauVetKe: kệ rỗng / không đầu trả về vẫn trả khung, không ném lỗi', () => {
+  const v = _dv(null, null);
+  assert.deepEqual(v.giuNguon, []); assert.equal(v.duPhong, null); assert.deepEqual(v.quanSatMoiNhat, {});
+});

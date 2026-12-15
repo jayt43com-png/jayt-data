@@ -46,6 +46,17 @@ export function keRoi(ke, colo) {
   if (co || thap) return 'trạm ' + (colo || '?') + ' kệ ' + tong + ' món ' + JSON.stringify(by) + (co ? ' (Worker đánh dấu dự phòng)' : '');
   return null;
 }
+// Dấu vết nguồn kệ: giờ kệ, báo cáo Worker (giữ nguồn, dự phòng, độ tươi), đầu trả về x-jayt-*/age/cf-cache-status, giờ quan sát mới nhất theo sàn.
+export function dauVetKe(ke, headers) {
+  const h = {};
+  try { for (const [k, v] of headers || []) if (/^(x-jayt|age$|cf-cache-status$|cache-control$)/i.test(k)) h[k.toLowerCase()] = String(v).slice(0, 200); } catch {}
+  const moi = {};
+  for (const d of ke?.liveDeals || []) { const s = sanChuan(d.platform || d.merchant), t = Date.parse(d.observedAt || d.observed_at || d.checkedAt || d.source?.checkedAt || ''); if (s && Number.isFinite(t) && (!moi[s] || t > moi[s])) moi[s] = t; }
+  const r = ke?.report || {};
+  return {asOf: ke?.asOf || null, dauTraVe: h, giuNguon: (r.sourcesHeld || []).map(x => String(x?.reason || x?.source || '')).slice(0, 10),
+    duPhong: r.commerceFallback || null, doTuoi: r.freshness?.deals || null,
+    quanSatMoiNhat: Object.fromEntries(Object.entries(moi).map(([s, t]) => [s, new Date(t).toISOString()]))};
+}
 export function demTheoSan(list) {
   const by = Object.fromEntries(SAN.map(s => [s, 0]));
   for (const d of list || []) { const s = sanChuan(d.platform || d.merchant); if (s) by[s]++; }
@@ -180,6 +191,8 @@ async function chay() {
     quan: Array.isArray(snap.dnQuan?.items) ? snap.dnQuan.items.length : 0};
   // 13/12 TĐH: số lần đầu vào là số khách đầu tiên thấy (trạm lạnh, run 49072915058). Lần 2 sau 20 giây chỉ ghi cột riêng, không thay số chấm.
   so.dealLan1 = lan1.deal; so.tramLan1 = lan1.tram; so.keRoiLan1 = lan1.roi || null;
+  // 15/12 M3 (TĐH P0): kệ rơi 24 món ở IAD 20:29Z và 00:18Z mà không giữ được dấu vết. Ghi nguồn kệ để truy gốc lần sau (không đổi ngưỡng).
+  so.keDauVet = dauVetKe(ke, r1.headers);
   try { await new Promise(x => setTimeout(x, 20000)); const r2 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}}); so.tramLan2 = String(r2.headers.get('cf-ray') || '').split('-')[1] || null; so.dealLan2 = r2.status === 200 ? demTheoSan((await r2.json()).liveDeals) : null; } catch { so.dealLan2 = null; }
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
