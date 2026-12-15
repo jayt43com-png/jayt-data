@@ -107,3 +107,9 @@ test('15/12 S60: bột đắp mặt, máy hút mụn là làm đẹp; chữ "Du 
  la('Leacat Du Lịch Thời Trang Ba Lô Chống Nước', null, 'tui', 'Lazada'); la('Lịch để bàn 2027 lò xo', null, 'bep', 'Shopee');
  la('Cà phê bột nguyên chất 500g', null, 'an', 'Shopee'); la('Bột cacao nguyên chất 200g', null, 'an', 'Tiki');
 });
+
+test('S66: do tieu dung la loai rieng, an vat dung loai, may moc va ten sach khong lot vao', () => {
+ for (const t of ['Nước giặt OMO Matic túi 3.6kg', 'Giấy vệ sinh Bless You 10 cuộn', 'Khăn ướt Mamamy 100 tờ', 'Kem đánh răng Colgate 225g', 'Dầu gội Clear bạc hà 630g', 'Sữa tắm Lifebuoy 800g', 'Túi rác tự huỷ 3 cuộn', 'Băng vệ sinh Diana 8 miếng', 'Nước xả vải Downy 1.5L', 'Nước rửa chén Sunlight 750g']) la(t, 'Nhà cửa', 'tieu-dung', 'Lazada');
+ la('Bàn Chải Đánh Răng Điện LocknLock ENR346', null, 'da', 'Tiki'); la('Máy Làm Sữa Hạt Mini Đa Năng SEKA', null, 'bep', 'Tiki'); la('Máy triệt lông lạnh cá nhân Halio', null, 'da', 'CellphoneS');
+ la('Bánh quy bơ Danisa 454g', null, 'an', 'Shopee'); la('Khô gà lá chanh 500g', null, 'an', 'TikTok'); assert.notEqual(loaiHang('Một Năm Ở Thiên Đường', null, null, 'Tiki'), 'an');
+});

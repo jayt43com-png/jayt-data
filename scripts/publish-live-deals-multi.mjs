@@ -159,7 +159,8 @@ export async function publishRows(query, rows, publishedAt) {
 // Cổng không ít hơn: sàn giảm quá 10% so với khóa đang có thì gộp món cũ còn tươi (<= 24 giờ, theo observed_at thật). Payload > 1 MB thì không ghi, giữ bản cũ, log.
 export const KV_PLATFORM = {Shopee: 'shopee', Lazada: 'lazada', TikTok: 'tiktok', Tiki: 'tiki', CellphoneS: 'cellphones'};
 // 13/12 M1: tran dong D1 la 2.000.000 byte; Lazada 407 mon cham 1,01 MB va dung ghi tu 16:07 (khach thay deal cu). Noi tran len 1,5 MB, chua toi gioi han D1; vuot 1 MB thi bao trong log.
-export const KV_MAX_BYTES = 1500 * 1000, KV_BAO_BYTES = 1000 * 1000;
+// 15/12 M1 (S66): Lazada 582 món = 1,39 MB; thêm suất riêng ăn vặt, tiêu dùng sẽ chạm 1,5 MB và khóa đứng ghi. Nới tới 1,8 MB, còn cách trần dòng D1 200 KB.
+export const KV_MAX_BYTES = 1800 * 1000, KV_BAO_BYTES = 1000 * 1000;
 export async function publishKvDeals(query, rows, publishedAt, skip = new Set(), {tuoiGop = 24, flash = []} = {}) {
   const out = {};
   // 13/12 M1 DS3: ảnh băng rôn do do-anh-bang-ron.mjs đo (khóa anh:bang-ron) -> imageKind='banner', /mua đặt ảnh một món lên trước. Lỗi đọc thì bỏ qua.

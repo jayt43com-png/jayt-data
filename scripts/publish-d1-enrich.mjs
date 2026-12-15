@@ -30,7 +30,7 @@ async function docGoiDangChay() {
 // Lỗi ở đây không chặn gói. Đếm dòng D1 đọc/ghi ra log.
 export const DOC_LAI_MS = 3 * 60000;
 export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(), query, boFile = 'state/cloud/live-deal-verify.json', kiem = null, runId = process.env.GITHUB_RUN_ID || null, docLaiMs = DOC_LAI_MS} = {}) {
- const {ghiKeDeal, canKiemLai} = await import('../lib/ke-deal-kv.mjs');
+ const {ghiKeDeal, canKiemLai, dungKe, KE_DEAL_KEYS} = await import('../lib/ke-deal-kv.mjs');
  const TEN_SAN = {shopee: 'Shopee', lazada: 'Lazada', tiktokshop: 'TikTok', tiki: 'Tiki', cellphones: 'CellphoneS'};
  const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
  const d1 = {doc: 0, ghi: 0}, q0 = query || await moD1();
@@ -43,16 +43,32 @@ export async function ghiKeTheoSan(payload, bundle, {goiCu = {}, now = Date.now(
  // Món trên kệ chưa có giờ đọc thật trong 24 giờ: đọc lại trang sàn ngay (tối đa 60 món mỗi sàn, tổng 3 phút; chưa kịp đọc thì để vòng sau); sàn chặn máy đọc thì món đó không lên kệ, không điền giờ.
  const thieu = canKiemLai(goi?.snapshot ?? goi, live, now); let kiemLai = 0, chuaKip = 0;
  if (thieu.length) { try { const k = await (kiem || (await import('./live-deal-verify.mjs')).verifyBundle)({liveDealsMulti: thieu.map(x => ({...x, platform: TEN_SAN[x.platform] || x.platform}))}, {maxPerPlatform: 60, timeoutMs: 8000, now: new Date(now), hanChot: Date.now() + docLaiMs}); chuaKip = k.report.chuaKip || 0; for (const x of k.kept) if (x.verifiedAt === new Date(now).toISOString()) { live.push(x); kiemLai++; } Object.assign(bo, k.report.boIds); Object.assign(boGia, k.report.boGia); } catch {} }
+ // 15/12 M1 (TĐH S66, S67: kệ TikTok đứng 47,2 giờ): gói chỉ mang ~40 món TikTok còn hạn, mốc của kệ là 95 món đã hết hạn cả, nên vòng nào cũng hụt và giữ kệ cũ.
+ // Trong khi đó bảng live_deals_multi có ~230 món TikTok vừa đọc lại. Sàn nào hụt thì bù bằng món còn hạn của chính sàn đó ở bảng; mốc và cổng giữ nguyên.
+ const buBang = {};
+ try {
+  const ten = Object.fromEntries(Object.entries(KE_DEAL_KEYS).map(([p, k]) => [k, p])), moc = {...goiCu};
+  for (const r of (await q(`SELECT key, json_array_length(payload, '$.items') AS n FROM jayt_kv WHERE key IN (${Object.keys(ten).map(() => '?').join(', ')})`, Object.keys(ten))).results || []) if (ten[r.key] && Number(r.n) > 0) moc[ten[r.key]] = Number(r.n);
+  const thu = dungKe(goi?.snapshot ?? goi, {goiCu: moc, live, bo, now}), hut = Object.keys(KE_DEAL_KEYS).filter(p => thu[p].length < (Number(moc[p]) || 0));
+  if (hut.length) {
+   const co = new Set(live.map(x => x?.id));
+   for (const r of (await q(`SELECT platform, payload FROM live_deals_multi WHERE observed_at > ? AND platform IN (${hut.map(() => '?').join(', ')})`, [new Date(now - 24 * 3600000).toISOString(), ...hut.map(p => TEN_SAN[p])])).results || []) {
+    let x; try { x = JSON.parse(r.payload); } catch { continue; }
+    if (!x?.id || x.hiddenReason || co.has(x.id)) continue;
+    live.push(x); co.add(x.id); buBang[r.platform] = (buBang[r.platform] || 0) + 1;
+   }
+  }
+ } catch (e) { buBang.loi = String(e?.message || e).slice(0, 100); }
  const duong = new Map();
  for (const r of [...(goi?.routes || []), ...(bundle?.routes || []), ...live.filter(x => x?.route).map(x => ({goPath: x.goPath, ...x.route}))]) if (r?.goPath && /^https:\/\//.test(String(r.aff_link || '')) && !duong.has(r.goPath)) duong.set(r.goPath, r);
  const ra = await ghiKeDeal(goi?.snapshot ?? goi, {query: q, daGhi: () => d1.ghi, goiCu, live, bo, boGia, now,
   soGia: async ds => { const cho = {shelves: [{id: 'deals', items: ds}]}; guardSnapshotStrike(cho, await readHistory(q, snapshotStrikeItems(cho).map(x => x.id), now), now); },
   ghiLink: async (ds, conLai) => { const co = ds.filter(x => duong.has(x.goPath)); const can = await duongCanGhi(q, co, duong, now); if (can.length * DONG_MOI_LINK > conLai) return null; if (can.length) await publishGoAliases(q, can.map(x => ({payload: JSON.stringify({goPath: x.goPath, id: x.id, platform: x.platform, name: x.title || x.name, route: duong.get(x.goPath)})})), new Date(now).toISOString(), {don: false}); return new Set(co.map(x => x.goPath)); }});
- return {ke: ra, d1, soGhi: ra.soGhi, chuaKip, boIds: Object.keys(bo).length, boLuc, thieuGio: thieu.length, kiemLai};
+ return {ke: ra, d1, soGhi: ra.soGhi, buBang, chuaKip, boIds: Object.keys(bo).length, boLuc, thieuGio: thieu.length, kiemLai};
 }
 // resolver_links: bảng + khóa chính + chỉ mục expires_at = 3 dòng ghi mỗi đường mua.
 export const DONG_MOI_LINK = 3;
-export const tomKe = r => r.thieuKiem ? 'thieu bao cao live-deal-verify cua luot nay, giu ke cu' : Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.an ? ' an ' + x.an : ''}${x.loiKiem ? ' go ' + x.loiKiem : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi} ngay ${r.soGhi?.ghi ?? 0}${r.chuaKip ? ' chua kip ' + r.chuaKip : ''}`;
+export const tomKe = r => r.thieuKiem ? 'thieu bao cao live-deal-verify cua luot nay, giu ke cu' : Object.entries(r.ke).map(([p, x]) => `${p} ${x.vi} ${x.truoc ?? '-'}>${x.moi}${x.hut ? ' hut ' + x.hut : ''}${x.an ? ' an ' + x.an : ''}${x.loiKiem ? ' go ' + x.loiKiem : ''}`).join(' | ') + ` | d1 doc ${r.d1.doc} ghi ${r.d1.ghi} ngay ${r.soGhi?.ghi ?? 0}${r.chuaKip ? ' chua kip ' + r.chuaKip : ''}${Object.keys(r.buBang || {}).length ? ' bu bang ' + JSON.stringify(r.buBang) : ''}`;
 // Đường mua đã có đúng link và còn hạn trên 3 ngày thì không ghi lại (món trên kệ chỉ sống 24 giờ).
 // publish-live-deals-multi ghi cùng khóa với tên sàn/tên món khác chữ, so cả payload thì hai bên ghi đè nhau mỗi vòng (đo 12/12: 240/467 dòng).
 export async function duongCanGhi(q, ds, duong, now) {

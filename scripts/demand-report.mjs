@@ -4,6 +4,7 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {loadDemandConfig, compileGroups, demandGroupOf} from '../lib/demand-groups.mjs';
 
+// 15/12 S66 (TĐH đổi ngưỡng): nhóm có 'nguong' trong config phải đủ số món, số món dưới 100.000đ và số sàn; ngưỡng cũ báo ĐẠT với 19 món ăn vặt là quá thấp.
 export const SIDE_GROUPS = new Set(['cong-nghe-phu']);
 const num = v => (v == null || v === '' ? NaN : Number(v));
 export const itemPrice = it => num(it.priceVnd ?? it.price_vnd ?? it.price);
@@ -17,16 +18,19 @@ export function demandTable(items, compiled) {
   if (seen.has(key)) continue; seen.add(key);
   const price = itemPrice(it), g = demandGroupOf(itemName(it), compiled, price);
   if (!g) continue;
-  const cell = ((table[g] ??= {})[it.platform] ??= {n: 0, deep30: 0, le500: 0});
-  cell.n++; if (itemPct(it) >= 30) cell.deep30++; if (price <= 500000) cell.le500++;
+  const cell = ((table[g] ??= {})[it.platform] ??= {n: 0, deep30: 0, le500: 0, duoi100: 0});
+  cell.n++; if (itemPct(it) >= 30) cell.deep30++; if (price <= 500000) cell.le500++; if (price < 100000) cell.duoi100++;
  }
  const gate = {};
  for (const [g, byP] of Object.entries(table)) {
   const deep = Object.values(byP).reduce((a, c) => a + c.deep30, 0), sans = Object.values(byP).filter(c => c.deep30 > 0).length;
-  gate[g] = {deep30: deep, sans, dat: deep >= 10 && sans >= 2, phu: SIDE_GROUPS.has(g)};
+  const ng = compiled.find(c => c.id === g)?.nguong, mon = Object.values(byP).reduce((a, c) => a + c.n, 0), duoi100 = Object.values(byP).reduce((a, c) => a + c.duoi100, 0), sanCo = Object.values(byP).filter(c => c.n > 0).length;
+  gate[g] = {deep30: deep, sans, dat: ng ? mon >= ng.mon && duoi100 >= ng.duoi_100k && sanCo >= ng.san : deep >= 10 && sans >= 2, phu: SIDE_GROUPS.has(g), ...(ng ? {mon, duoi100, san: sanCo, nguong: ng} : {})};
  }
+ for (const c of compiled) if (c.nguong && !gate[c.id]) gate[c.id] = {deep30: 0, sans: 0, dat: false, phu: false, mon: 0, duoi100: 0, san: 0, nguong: c.nguong};
  const mainPass = Object.entries(gate).filter(([g, v]) => v.dat && !v.phu).length;
- return {table, gate, mainPass, verdict: mainPass >= 8 ? 'DAT' : 'CHUA_DAT'};
+ const thieu = Object.entries(gate).filter(([, v]) => v.nguong && !v.dat).map(([g, v]) => `${g}: ${v.mon}/${v.nguong.mon} món, dưới 100K ${v.duoi100}/${v.nguong.duoi_100k}, ${v.san}/${v.nguong.san} sàn`);
+ return {table, gate, mainPass, thieu, verdict: mainPass >= 8 && !thieu.length ? 'DAT' : 'CHUA_DAT'};
 }
 
 if (process.argv[1]?.endsWith('demand-report.mjs')) {
@@ -52,5 +56,7 @@ if (process.argv[1]?.endsWith('demand-report.mjs')) {
   const cells = ['Shopee', 'Lazada', 'TikTok', 'Tiki', 'CellphoneS'].map(p => byP[p] ? `${byP[p].deep30}/${byP[p].le500}` : '-');
   console.log(`| ${g} | ${cells.join(' | ')} | ${out.gate[g].dat ? 'ĐẠT' : 'chưa'}${out.gate[g].phu ? ' (phụ)' : ''} |`);
  }
+ for (const [g, v] of Object.entries(out.gate)) if (v.nguong) console.log(`\n${g}: ${v.mon} món, dưới 100K ${v.duoi100}, ${v.san} sàn (cần ${v.nguong.mon}/${v.nguong.duoi_100k}/${v.nguong.san}) -> ${v.dat ? 'ĐẠT' : 'CHƯA'}; theo sàn ${Object.entries(out.table[g] || {}).map(([p, c]) => `${p} ${c.n} (${c.duoi100} dưới 100K)`).join(', ')}`);
+ if (out.thieu.length) console.log('::warning::NHOM_THIEU ' + out.thieu.join(' | '));
  console.log(`\nÔ = món giảm >= 30% / món <= 500k. Nhóm chính đạt: ${out.mainPass}/8 -> ${out.verdict}. Nguồn: ${JSON.stringify(out.nguon)}`);
 }

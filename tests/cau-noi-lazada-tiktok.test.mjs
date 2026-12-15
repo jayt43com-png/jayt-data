@@ -174,3 +174,21 @@ test('14/12 giam doc D1: chi doc mon <= 24 gio + dung mon vua doc, ket qua nhu d
  assert.equal(dong, 2, 'chi doc lazada:2 (3 gio) va lazada:1 (mon vua doc), khong doc 40 mon cu');
  assert.equal(b.doc('lazada:1').p.goPath, '/go/snapshot-a', 'mon cu qua 24 gio doc lai van giu goPath cu');
 });
+
+test('S66: san da du muc dich thi mon an vat, tieu dung van vao theo suat rieng; mon thuong thi khong', async () => {
+ const m = mo();
+ for (let i = 100; i < 260; i++) m.them('tiktokshop:tiktok.com:' + (1730000000000 + i), 'TikTok', 1, {name: 'Áo thun ' + i, priceVnd: 120000});
+ const r = await chay({query: m.query, tiktok: tiktokDeals([tt(1), tt(2, 45000, {title: 'Khô gà lá chanh hũ 200g'}), tt(3, 60000, {title: 'Nước giặt hương hoa 2 lít'})], NOW), now: NOW});
+ assert.deepEqual([r.TikTok.them, r.TikTok.themNhom], [2, 2]); assert.equal(m.doc('tiktokshop:tiktok.com:1730000000001'), undefined);
+ assert.ok(m.doc('tiktokshop:tiktok.com:1730000000002'));
+});
+
+test('S66 tikiNhom: chi khoi may quet con han, qua toDeal; ghi dung gio quet; --san tiki', async () => {
+ const {tikiNhom} = await import('../scripts/cau-noi-lazada-tiktok.mjs');
+ const x = (i, o = {}) => ({domain: 'tiki.vn', product_id: String(9000000 + i), name: 'Bánh quy bơ hộp thiếc ' + i, price_original: 100000, price_vnd: 60000, image: 'https://salt.tikicdn.com/a.jpg', url: 'https://tiki.vn/banh-p' + i + '.html', cate: 'food', update_time: '12-12-2026T10:00:00', ...o});
+ const k = (ten, h, items) => ({ten, doc: {domain: 'tiki.vn', at: gio(h), items}});
+ const ds = tikiNhom([k('tiki.vn-b0.json', 2, [x(1), x(2, {price_vnd: 95000}), x(3, {update_time: '01-12-2021T10:00:00'}), x(4, {name: 'Tai nghe có dây 3.5mm'})]), k('tiki.vn-b1.json', 30, [x(5)]), k('tiki.vn.json', 1, [x(6)])], NOW);
+ assert.deepEqual(ds.map(d => d.ids[0]), ['tiki:tiki.vn:9000001']); assert.equal(ds[0].docLuc, gio(2));
+ const m = mo(); const r = await chay({query: m.query, tiki: ds, now: NOW}); assert.equal(r.Tiki.themNhom, 1); assert.equal(m.doc('tiki:tiki.vn:9000001').observed_at, gio(2));
+ assert.deepEqual(sanCanChay(['--san', 'tiki']), {lazada: false, tiktok: false, tiki: true});
+});

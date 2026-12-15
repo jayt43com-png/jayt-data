@@ -8,7 +8,9 @@ export const LAZADA_CATALOG_QUERIES = [
  'tai nghe bluetooth', 'sạc dự phòng', 'cáp sạc', 'chuột không dây', 'bàn phím', 'loa bluetooth', 'bình giữ nhiệt', 'nồi chiên không dầu', 'quạt mini', 'đèn bàn',
  'cà phê', 'sữa hạt', 'bánh snack', 'mì ăn liền', 'balo', 'dép',
  // 10/12 M1: thêm nhóm hàng hay giảm sâu (Lazada >= 300 deal ≥30%)
- 'ốp lưng', 'áo thun', 'son môi', 'kính mát', 'đồng hồ', 'túi xách', 'giày thể thao', 'chảo chống dính', 'hộp đựng thực phẩm', 'máy sấy tóc', 'serum', 'nước hoa', 'gối', 'đồ chơi trẻ em'
+ 'ốp lưng', 'áo thun', 'son môi', 'kính mát', 'đồng hồ', 'túi xách', 'giày thể thao', 'chảo chống dính', 'hộp đựng thực phẩm', 'máy sấy tóc', 'serum', 'nước hoa', 'gối', 'đồ chơi trẻ em',
+ // 15/12 S66 (TĐH): đồ ăn vặt và đồ tiêu dùng, hai nhóm khách hỏi mà kệ còn mỏng
+ 'bánh quy', 'giấy vệ sinh', 'kẹo', 'khăn ướt', 'hạt điều', 'nước xả vải', 'khô gà', 'túi rác', 'trà túi lọc', 'băng vệ sinh', 'ngũ cốc', 'nước lau sàn', 'rong biển', 'xà phòng', 'sô cô la', 'nước súc miệng', 'trái cây sấy', 'dầu xả'
 ];
 export const DEFAULT_MIN_PCT = 30;
 export const MAX_DEEP_PCT = 90;

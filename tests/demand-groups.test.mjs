@@ -12,6 +12,8 @@ test('demandGroupOf: nhom theo khach JayT, so co dau, loai tru dung loai', () =>
   assert.equal(demandGroupOf('Bẫy chuột thông minh', compiled, 90000), null);
   assert.equal(demandGroupOf('Chuột không dây Logitech', compiled, 250000), 'cong-nghe-phu');
   assert.equal(demandGroupOf('Bình giữ nhiệt Lock&Lock 500ml', compiled, 290000), 'phong-tro-gia-dung-nho');
+  assert.equal(demandGroupOf('Dầu gội Clear 630g', compiled, 120000), 'do-tieu-dung');
+  assert.equal(demandGroupOf('Giấy vệ sinh 10 cuộn', compiled, 60000), 'do-tieu-dung');
   assert.equal(demandGroupOf('Sách Đắc Nhân Tâm', compiled, 80000), 'sach');
 });
 
@@ -29,9 +31,13 @@ test('demandTable: bang san x nhom, cong >= 10 mon giam >= 30% tren >= 2 san', a
   for (let i = 0; i < 6; i++) items.push({platform: 'Shopee', id: 's' + i, name: 'Kẹo dẻo ' + i, priceVnd: 30000, discountRate: 35});
   items.push({platform: 'Shopee', id: 's0', name: 'Kẹo dẻo 0', priceVnd: 30000, discountRate: 35}); // trùng: không đếm 2 lần
   const r = demandTable(items, compiled);
-  assert.deepEqual(r.table['an-vat-do-uong'].Tiki, {n: 6, deep30: 6, le500: 6});
+  assert.deepEqual(r.table['an-vat-do-uong'].Tiki, {n: 6, deep30: 6, le500: 6, duoi100: 6});
   assert.equal(r.gate['an-vat-do-uong'].deep30, 12);
-  assert.equal(r.gate['an-vat-do-uong'].dat, true);
+  // 15/12 S66 (TĐH đổi luật): 12 món ăn vặt không còn là ĐẠT; cần >= 100 món, >= 50 món dưới 100.000đ, >= 3 sàn.
+  assert.equal(r.gate['an-vat-do-uong'].dat, false);
+  assert.equal(r.thieu.length, 2);
+  const du = demandTable(Array.from({length: 102}, (_, i) => ({platform: ['Tiki', 'Shopee', 'Lazada'][i % 3], id: 'x' + i, name: 'Nước giặt loại ' + i, priceVnd: i < 60 ? 80000 : 150000, discountRate: 20})), compiled);
+  assert.equal(du.gate['do-tieu-dung'].dat, true); assert.equal(du.gate['an-vat-do-uong'].dat, false);
   assert.equal(r.verdict, 'CHUA_DAT');
 });
 

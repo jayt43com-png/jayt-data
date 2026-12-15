@@ -1,6 +1,6 @@
 {
   "schema_version": "community-sources.v1",
-  "updated_at": "2026-12-08",
+  "updated_at": "2026-12-15",
   "note": "15 nguồn đã đo sống 200 từ IP GitHub (run 47915679213) đang bật; 40 nguồn ứng viên mới để enabled=false và can_xac_minh_url=true cho tới khi probe trên GitHub xác nhận 200 và không bị chặn.",
   "policy": {
     "min_discount_pct": 30,
@@ -222,9 +222,10 @@
       "url": "https://magiamgiatiki.vn/wp-json/wp/v2/posts?per_page=50&page=1",
       "max_pages": 5,
       "default_platform": "tiki",
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Cùng domain đã sống 200, lật nhiều trang bài viết lấy toàn bộ deal và mã"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Cùng domain đã sống 200, lật nhiều trang bài viết lấy toàn bộ deal và mã",
+      "probe_note": "Run 49480624740 (15/12): 200, 4.002 link sàn"
     },
     {
       "id": "magiamgialazada-wpjson",
@@ -237,7 +238,8 @@
       "default_platform": "lazada",
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Cùng domain đã sống 200, lật nhiều trang bài viết lấy toàn bộ link sàn Lazada"
+      "reason": "Cùng domain đã sống 200, lật nhiều trang bài viết lấy toàn bộ link sàn Lazada",
+      "probe_note": "Run 49480624740 (15/12): 200 nhưng 0 link, 0 giá: bỏ"
     },
     {
       "id": "mgg-wpjson",
@@ -247,9 +249,10 @@
       "host": "mgg.vn",
       "url": "https://mgg.vn/wp-json/wp/v2/posts?per_page=50&page=1",
       "max_pages": 5,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Cùng domain đã sống 200 giàu mã và giá, cần kiểm chứng endpoint REST"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Cùng domain đã sống 200 giàu mã và giá, cần kiểm chứng endpoint REST",
+      "probe_note": "Run 49480624740 (15/12): 200, 133 link, 327 mức giá"
     },
     {
       "id": "magiamgia-wpjson",
@@ -259,9 +262,10 @@
       "host": "magiamgia.com",
       "url": "https://magiamgia.com/wp-json/wp/v2/posts?per_page=50&page=1",
       "max_pages": 4,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Cùng domain đã sống 200, đọc đủ nội dung HTML thay vì tóm tắt RSS"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Cùng domain đã sống 200, đọc đủ nội dung HTML thay vì tóm tắt RSS",
+      "probe_note": "Run 49480624740 (15/12): 200, 72 link, 1.437 mức giá"
     },
     {
       "id": "bloggiamgia-rss",
@@ -272,9 +276,10 @@
       "url": "https://bloggiamgia.vn/feed/",
       "paginate_mode": "wp_rss_paged",
       "max_pages": 5,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Blog tổng hợp mã Shopee, Lazada, Tiki, TikTok Shop lớn tại Việt Nam"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Blog tổng hợp mã Shopee, Lazada, Tiki, TikTok Shop lớn tại Việt Nam",
+      "probe_note": "Run 49480624740 (15/12): 200, 314 link, 36 dòng giảm sâu"
     },
     {
       "id": "bloggiamgia-wpjson",
@@ -286,7 +291,8 @@
       "max_pages": 5,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Lật toàn bộ trang bài mã của BlogGiamGia nếu REST mở công khai"
+      "reason": "Lật toàn bộ trang bài mã của BlogGiamGia nếu REST mở công khai",
+      "probe_note": "Run 49480624740 (15/12): 403, nguồn chặn máy: bỏ"
     },
     {
       "id": "riokupon-rss",
@@ -297,9 +303,10 @@
       "url": "https://riokupon.com/feed/",
       "paginate_mode": "wp_rss_paged",
       "max_pages": 5,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Blog săn mã giảm giá và deal sàn thương mại điện tử đa nền tảng"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Blog săn mã giảm giá và deal sàn thương mại điện tử đa nền tảng",
+      "probe_note": "Run 49480624740 (15/12): 200, 6 link, 2 mã"
     },
     {
       "id": "riokupon-wpjson",
@@ -311,7 +318,8 @@
       "max_pages": 5,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Lật trang bài mã của Riokupon qua REST API"
+      "reason": "Lật trang bài mã của Riokupon qua REST API",
+      "probe_note": "Run 49480624740 (15/12): trùng nội dung riokupon-rss: giữ một bản"
     },
     {
       "id": "piggi-rss",
@@ -324,7 +332,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Trang chia sẻ mã giảm giá Shopee, Lazada, Tiki (bộ thử cũ chưa thử RSS web)"
+      "reason": "Trang chia sẻ mã giảm giá Shopee, Lazada, Tiki (bộ thử cũ chưa thử RSS web)",
+      "probe_note": "Run 49480624740 (15/12): 200 nhưng rỗng: bỏ"
     },
     {
       "id": "khuyenmaiviet-rss",
@@ -337,7 +346,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Tổng hợp tin khuyến mãi và mã giảm giá đa sàn công khai"
+      "reason": "Tổng hợp tin khuyến mãi và mã giảm giá đa sàn công khai",
+      "probe_note": "Run 49480624740 (15/12): không kết nối được: bỏ"
     },
     {
       "id": "sanmagiamgia-rss",
@@ -350,7 +360,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Blog cập nhật mã giảm giá sàn thương mại điện tử"
+      "reason": "Blog cập nhật mã giảm giá sàn thương mại điện tử",
+      "probe_note": "Run 49480624740 (15/12): không kết nối được: bỏ"
     },
     {
       "id": "sforum-khuyenmai-rss",
@@ -364,7 +375,8 @@
       "default_platform": "cellphones",
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Chuyên mục khuyến mãi công nghệ kèm giá và link sàn cellphones.com.vn"
+      "reason": "Chuyên mục khuyến mãi công nghệ kèm giá và link sàn cellphones.com.vn",
+      "probe_note": "Run 49480624740 (15/12): 404: bỏ"
     },
     {
       "id": "hoanghamobile-km-rss",
@@ -377,7 +389,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Tin khuyến mãi công nghệ và phụ kiện có RSS công khai"
+      "reason": "Tin khuyến mãi công nghệ và phụ kiện có RSS công khai",
+      "probe_note": "Run 49480624740 (15/12): 404: bỏ"
     },
     {
       "id": "tg-bloggiamgia-vn",
@@ -389,7 +402,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Biến thể handle gạch dưới chưa có trong bộ 64 nguồn cũ"
+      "reason": "Biến thể handle gạch dưới chưa có trong bộ 64 nguồn cũ",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tg-riokupon",
@@ -401,7 +415,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh săn mã và deal Shopee, Lazada, TikTok Shop công khai"
+      "reason": "Kênh săn mã và deal Shopee, Lazada, TikTok Shop công khai",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tg-sandealshopee",
@@ -414,7 +429,8 @@
       "default_platform": "shopee",
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh cộng đồng săn deal Shopee công khai"
+      "reason": "Kênh cộng đồng săn deal Shopee công khai",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tg-magiamgiashopee",
@@ -425,9 +441,10 @@
       "url": "https://t.me/s/magiamgiashopee",
       "max_pages": 4,
       "default_platform": "shopee",
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Kênh chia sẻ mã giảm giá Shopee công khai"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Kênh chia sẻ mã giảm giá Shopee công khai",
+      "probe_note": "Run 49480624740 (15/12): 200, 310 link, 42 dòng giảm sâu"
     },
     {
       "id": "tg-sandeallazada",
@@ -440,7 +457,8 @@
       "default_platform": "lazada",
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh cộng đồng săn deal Lazada công khai"
+      "reason": "Kênh cộng đồng săn deal Lazada công khai",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tg-sansalecongnghe",
@@ -452,7 +470,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh săn sale công nghệ tương tự sandealcongnghe đã sống"
+      "reason": "Kênh săn sale công nghệ tương tự sandealcongnghe đã sống",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tg-sanvoucher",
@@ -464,7 +483,8 @@
       "max_pages": 4,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh cộng đồng tổng hợp mã giảm giá và deal giờ vàng"
+      "reason": "Kênh cộng đồng tổng hợp mã giảm giá và deal giờ vàng",
+      "probe_note": "Run 49480624740 (15/12): kênh rỗng: bỏ"
     },
     {
       "id": "tinhte-rss",
@@ -476,7 +496,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "RSS chính thức Tinh tế thay đường dẫn mục cũ bị 404, lọc bài khuyến mãi và link sàn"
+      "reason": "RSS chính thức Tinh tế thay đường dẫn mục cũ bị 404, lọc bài khuyến mãi và link sàn",
+      "probe_note": "Run 49480624740 (15/12): 200 nhưng 0 deal: bỏ"
     },
     {
       "id": "tinhte-tag-khuyenmai-rss",
@@ -488,7 +509,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "RSS lọc riêng thẻ khuyến mãi công nghệ trên Tinh tế"
+      "reason": "RSS lọc riêng thẻ khuyến mãi công nghệ trên Tinh tế",
+      "probe_note": "Run 49480624740 (15/12): 200 nhưng 0 deal: bỏ"
     },
     {
       "id": "vnz-rss",
@@ -500,7 +522,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Diễn đàn công nghệ hỗ trợ XenForo RSS chuẩn, lọc bài chia sẻ deal"
+      "reason": "Diễn đàn công nghệ hỗ trợ XenForo RSS chuẩn, lọc bài chia sẻ deal",
+      "probe_note": "Run 49480624740 (15/12): 403, nguồn chặn máy: bỏ"
     },
     {
       "id": "techrum-rss",
@@ -512,7 +535,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Diễn đàn công nghệ có mục tin khuyến mãi và phụ kiện giảm giá"
+      "reason": "Diễn đàn công nghệ có mục tin khuyến mãi và phụ kiện giảm giá",
+      "probe_note": "Run 49480624740 (15/12): 403, nguồn chặn máy: bỏ"
     },
     {
       "id": "fb-bloggiamgia",
@@ -524,7 +548,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Trang công khai không phải group kín; chỉ đọc phần công khai nếu không dính tường đăng nhập"
+      "reason": "Trang công khai không phải group kín; chỉ đọc phần công khai nếu không dính tường đăng nhập",
+      "probe_note": "Run 49480624740 (15/12): 0 link, 0 deal khi không đăng nhập; không đăng nhập Facebook: bỏ"
     },
     {
       "id": "fb-magiamgia",
@@ -536,7 +561,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Trang công khai cập nhật mã giảm giá sàn thương mại điện tử"
+      "reason": "Trang công khai cập nhật mã giảm giá sàn thương mại điện tử",
+      "probe_note": "Run 49480624740 (15/12): 0 link, 0 deal khi không đăng nhập; không đăng nhập Facebook: bỏ"
     },
     {
       "id": "fb-riokupon",
@@ -548,7 +574,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Trang công khai chia sẻ deal giảm sâu và mã giảm giá"
+      "reason": "Trang công khai chia sẻ deal giảm sâu và mã giảm giá",
+      "probe_note": "Run 49480624740 (15/12): 0 link, 0 deal khi không đăng nhập; không đăng nhập Facebook: bỏ"
     },
     {
       "id": "yt-bloggiamgia",
@@ -561,7 +588,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh YouTube săn mã sàn; probe tự rút feeds/videos.xml?channel_id=... công khai"
+      "reason": "Kênh YouTube săn mã sàn; probe tự rút feeds/videos.xml?channel_id=... công khai",
+      "probe_note": "Run 49480624740 (15/12): có mã nhưng 0 link sàn: chưa bật"
     },
     {
       "id": "yt-magiamgiacom",
@@ -574,7 +602,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh YouTube tổng hợp mã giảm giá; probe tự rút RSS XML chính thức"
+      "reason": "Kênh YouTube tổng hợp mã giảm giá; probe tự rút RSS XML chính thức",
+      "probe_note": "Run 49480624740 (15/12): có mã nhưng 0 link sàn: chưa bật"
     },
     {
       "id": "yt-riokupon",
@@ -587,7 +616,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Kênh YouTube hướng dẫn săn deal giảm sâu; probe tự rút RSS XML chính thức"
+      "reason": "Kênh YouTube hướng dẫn săn deal giảm sâu; probe tự rút RSS XML chính thức",
+      "probe_note": "Run 49480624740 (15/12): 0 mã, 0 link sàn: bỏ"
     },
     {
       "id": "manwah-fnb",
@@ -599,9 +629,10 @@
       "host": "manwah.com.vn",
       "url": "https://manwah.com.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Buffet lẩu cùng hệ thống Golden Gate như GoGi, Kichi, Hutong đã đo sống 200"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Buffet lẩu cùng hệ thống Golden Gate như GoGi, Kichi, Hutong đã đo sống 200",
+      "probe_note": "Run 49480624740 (15/12): 200, 11 mức giá"
     },
     {
       "id": "isushi-fnb",
@@ -613,9 +644,10 @@
       "host": "isushi.com.vn",
       "url": "https://isushi.com.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Buffet Nhật Bản cùng hệ thống Golden Gate"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Buffet Nhật Bản cùng hệ thống Golden Gate",
+      "probe_note": "Run 49480624740 (15/12): 200, 11 mức giá"
     },
     {
       "id": "kpub-fnb",
@@ -627,9 +659,10 @@
       "host": "kpub.com.vn",
       "url": "https://kpub.com.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Buffet nướng Hàn Quốc cùng hệ thống Golden Gate"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Buffet nướng Hàn Quốc cùng hệ thống Golden Gate",
+      "probe_note": "Run 49480624740 (15/12): 200, 11 mức giá"
     },
     {
       "id": "daruma-fnb",
@@ -641,9 +674,10 @@
       "host": "daruma.com.vn",
       "url": "https://daruma.com.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Nhà hàng ẩm thực Nhật cùng hệ thống Golden Gate"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Nhà hàng ẩm thực Nhật cùng hệ thống Golden Gate",
+      "probe_note": "Run 49480624740 (15/12): 200, 11 mức giá"
     },
     {
       "id": "cowboyjacks-fnb",
@@ -657,7 +691,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Chuỗi ăn uống pizza và steak cùng hệ thống Golden Gate"
+      "reason": "Chuỗi ăn uống pizza và steak cùng hệ thống Golden Gate",
+      "probe_note": "Run 49480624740 (15/12): 404: bỏ"
     },
     {
       "id": "cinestar-fnb",
@@ -671,7 +706,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Rạp chiếu phim công khai bổ sung cho Galaxy Cinema khi CGV, BHD, Lotte bị chặn"
+      "reason": "Rạp chiếu phim công khai bổ sung cho Galaxy Cinema khi CGV, BHD, Lotte bị chặn",
+      "probe_note": "Run 49480624740 (15/12): 200 nhưng không có ưu đãi đọc được: bỏ"
     },
     {
       "id": "gongcha-fnb",
@@ -683,9 +719,10 @@
       "host": "gongcha.com.vn",
       "url": "https://gongcha.com.vn/tin-tuc-uu-dai/",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Ưu đãi đồ uống và cafe công khai chạy WordPress"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Ưu đãi đồ uống và cafe công khai chạy WordPress",
+      "probe_note": "Run 49480624740 (15/12): 200, có bài ưu đãi"
     },
     {
       "id": "tocotoco-fnb",
@@ -699,7 +736,8 @@
       "max_pages": 1,
       "enabled": false,
       "can_xac_minh_url": true,
-      "reason": "Chuyên mục ưu đãi trà sữa và đồ uống công khai"
+      "reason": "Chuyên mục ưu đãi trà sữa và đồ uống công khai",
+      "probe_note": "Run 49480624740 (15/12): 404: bỏ"
     },
     {
       "id": "thepizzacompany-fnb",
@@ -711,9 +749,10 @@
       "host": "thepizzacompany.vn",
       "url": "https://thepizzacompany.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Trang ưu đãi mua 1 tặng 1 và combo ăn uống công khai"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Trang ưu đãi mua 1 tặng 1 và combo ăn uống công khai",
+      "probe_note": "Run 49480624740 (15/12): 200, có ưu đãi"
     },
     {
       "id": "vnpay-fnb",
@@ -725,9 +764,10 @@
       "host": "vnpay.vn",
       "url": "https://vnpay.vn/khuyen-mai",
       "max_pages": 1,
-      "enabled": false,
-      "can_xac_minh_url": true,
-      "reason": "Ưu đãi ví thanh toán cho xem phim, ăn uống và cafe tương tự ZaloPay"
+      "enabled": true,
+      "can_xac_minh_url": false,
+      "reason": "Ưu đãi ví thanh toán cho xem phim, ăn uống và cafe tương tự ZaloPay",
+      "probe_note": "Run 49480624740 (15/12): 200, 14 mức giá"
     }
   ]
 }

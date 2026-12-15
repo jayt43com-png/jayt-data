@@ -155,3 +155,13 @@ jobs:
             echo "ERROR: All enabled sources failed (sources_ok=0)."
             exit 1
           fi
+
+      # 15/12 M1 (TDH S66, luat 3): ra 3 deal tren muc tieu 50 ma van xanh la loi. Ket qua da day len at-scan o buoc tren, roi moi bao do.
+      - name: Bao thieu deal cong dong
+        run: |
+          git show HEAD:state/out/community-cloud.json > /tmp/cc.json
+          node -e "
+            const s = JSON.parse(require('node:fs').readFileSync('/tmp/cc.json', 'utf8')).summary, t = s.targets;
+            console.log('COMMUNITY deal ' + s.deals_count + '/' + t.deals_min + ', ma sau ' + s.deep_codes_count + '/' + t.deep_codes_min + ', nguon song ' + s.sources_ok + '/' + s.sources_enabled);
+            if (!t.deals_met || !t.deep_codes_met) { console.log('::error::COMMUNITY_THIEU deal ' + s.deals_count + '/' + t.deals_min + ', ma sau ' + s.deep_codes_count + '/' + t.deep_codes_min); process.exit(1); }
+          "

@@ -11,6 +11,7 @@ import {envelope} from '../src/accesstrade.js';
 import {d1Client} from './price-feed-job.mjs';
 import {toDeal, merge, SITES} from '../src/gom-deal.js';
 import {publishGoAliases} from './publish-live-deals-multi.mjs';
+import {nhomRieng} from '../lib/nhom-suat-rieng.mjs';
 
 // TĐH 12/12: chỉ Lá Tre (đồ Tết/quà rẻ). Vũ Gia (remote "thay thế tương thích") bị loại.
 export const SHOP_DUYET = {'199282415': 'Lá Tre Shop 2018'};
@@ -55,6 +56,18 @@ export function chonDeuShop(rows, now, {moiShop = MOI_SHOP, tranGia = 500000, tu
   return [...theoShop.values()].flatMap(ds => ds.sort((a, b) => Number(CAN.test(b.name)) - Number(CAN.test(a.name)) || b.discountRate - a.discountRate || a.priceVnd - b.priceVnd || (a.ids[0] < b.ids[0] ? -1 : 1)).slice(0, moiShop));
 }
 
+// 15/12 M1 (TĐH S66): đồ ăn vặt, đồ tiêu dùng trong feed vừa lật hết thì lấy đủ, không chịu trần món mỗi shop, và đọc lại trước khi quá 5 giờ (kệ khách).
+// Vẫn qua toDeal (giá, ảnh, link, giờ nguồn) và vẫn bỏ shop trong SHOP_LOAI.
+export const LAM_MOI_NHOM_MS = 2 * 3600000;
+export function chonNhomRieng(rows, now, {tu = 30} = {}) {
+  const ra = new Map();
+  for (const r of rows) {
+    const s = shopOf(r), d = s && !SHOP_DUYET[s] && !SHOP_LOAI[s] ? toDeal(r, SITES.shopee, now, {tu}) : null, n = d && nhomRieng(d);
+    if (n && !ra.has(d.ids[0])) ra.set(d.ids[0], {...d, shop_id: s, shop_name: String(r.shop_name || '').slice(0, 80), nhom_rieng: n});
+  }
+  return [...ra.values()];
+}
+
 async function main() {
   const now = Date.now(), iso = new Date(now).toISOString();
   const db = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
@@ -85,7 +98,8 @@ async function main() {
   }
   const tongTrang = count != null ? Math.ceil(count / 50) : null;
   const phuDu = stop === 'HET_TRANG', deu = KHOANG.flatMap((kh, i) => chonDeuShop(dongDoc[i], now, kh));
-  for (const d of deu) if (!mon.has(d.ids[0])) mon.set(d.ids[0], d);
+  const nhom = KHOANG.flatMap((kh, i) => chonNhomRieng(dongDoc[i], now, kh));
+  for (const d of [...nhom, ...deu]) if (!mon.has(d.ids[0])) mon.set(d.ids[0], d);
   // Ghi món: đọc bản cũ theo id (giữ ẩn do máy kiểm, giữ mã đã ghép nếu giá không đổi), rồi upsert.
   const ids = [...mon.values()].flatMap(d => d.ids), olds = new Map();
   for (let k = 0; k < ids.length; k += 90) {
@@ -97,7 +111,7 @@ async function main() {
     const old = d.ids.map(i => olds.get(i)).find(Boolean);
     if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < 86400000) continue;
     if (!SHOP_DUYET[d.shop_id]) {
-      if (old && now - Date.parse(old.observedAt) < LAM_MOI_MS) continue;
+      if (old && now - Date.parse(old.observedAt) < (d.nhom_rieng ? LAM_MOI_NHOM_MS : LAM_MOI_MS)) continue;
       out.push({...await merge(d, old, iso), shop_id: d.shop_id});
       continue;
     }
@@ -116,7 +130,7 @@ async function main() {
   const next = phuDu ? {khoang: 0, page: 1, vong: cur.vong + 1, mon_vong: 0, vong_truoc: {xong: iso, mon: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length}} : {...cur, khoang: k, page, mon_vong: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length};
   if (!thu) await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at',
     [CURSOR_KEY, JSON.stringify(next), iso, 'shopee-shop-ma-deals', iso]);
-  const rep = {at: iso, ...(thu ? {chay_thu: true} : {}), shops: Object.values(SHOP_DUYET), khoang_tu: KHOANG[khoangDau].tu, khoang_den: KHOANG[k].tu, tong_theo_khoang: tongTheoKhoang, trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length, deu_shop: {shop: new Set(deu.map(d => d.shop_id)).size, chon: deu.length, ghi: out.filter(d => !d.nguon_phu || d.nguon_phu !== NGUON).length},
+  const rep = {at: iso, nhom_rieng: nhom.reduce((o, d) => ({...o, [d.nhom_rieng]: (o[d.nhom_rieng] || 0) + 1}), {}), ...(thu ? {chay_thu: true} : {}), shops: Object.values(SHOP_DUYET), khoang_tu: KHOANG[khoangDau].tu, khoang_den: KHOANG[k].tu, tong_theo_khoang: tongTheoKhoang, trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length, deu_shop: {shop: new Set(deu.map(d => d.shop_id)).size, chon: deu.length, ghi: out.filter(d => !d.nguon_phu || d.nguon_phu !== NGUON).length},
     mon_noel: out.filter(d => d.het_mua === HET_NOEL).length, rut_het_mua: rut};
   await mkdir('state/out', {recursive: true});
   await writeFile('state/out/shopee-shop-ma-deals.json', JSON.stringify(rep, null, 1));

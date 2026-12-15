@@ -46,6 +46,11 @@ export const KEYWORD_GROUPS = Object.freeze([DEFAULT_KEYWORDS, Object.freeze([
   'nước tẩy trang', 'sữa tắm', 'dầu xả', 'kem đánh răng', 'bàn chải', 'phấn phủ', 'cushion', 'mascara', 'son tint', 'xịt khoáng', 'toner', 'tẩy tế bào chết',
   'lăn khử mùi', 'dưỡng tóc', 'nước giặt', 'nước xả vải', 'nước rửa chén', 'khăn giấy', 'nồi', 'chảo', 'ấm siêu tốc', 'máy xay', 'dao kéo nhà bếp', 'hộp đựng thực phẩm',
   'cà phê hòa tan', 'mì', 'bánh', 'hạt dinh dưỡng', 'trái cây sấy', 'áo mưa',
+]), Object.freeze([ // 15/12 S66 (TĐH): đồ ăn vặt và đồ tiêu dùng
+  'đồ ăn vặt', 'bánh quy', 'bánh tráng', 'kẹo', 'kẹo dẻo', 'snack', 'khô gà', 'khô bò', 'cơm cháy', 'rong biển', 'hạt điều', 'ngũ cốc', 'granola', 'sô cô la', 'trà sữa',
+  'trà túi lọc', 'mì ly', 'miến', 'nước ép', 'sữa hạt', 'chân gà', 'bánh gạo',
+  'giấy vệ sinh', 'giấy ăn', 'khăn ướt', 'bột giặt', 'viên giặt', 'nước lau sàn', 'túi rác', 'băng vệ sinh', 'nước súc miệng', 'bàn chải đánh răng', 'xà phòng', 'nước rửa tay',
+  'dầu gội thảo dược', 'sữa tắm nước hoa', 'màng bọc thực phẩm', 'tẩy lồng giặt', 'nước tẩy bồn cầu', 'miếng rửa chén',
 ])]);
 // Nhóm kế tiếp theo lượt trước đã lưu (lịch GitHub hay trễ, tính theo giờ sẽ bỏ sót nhóm).
 export const nhomKeTiep = (scanTruoc) => { const g = scanTruoc?.diagnostics?.keyword_group; return Number.isInteger(g) ? (g + 1) % KEYWORD_GROUPS.length : 0; };

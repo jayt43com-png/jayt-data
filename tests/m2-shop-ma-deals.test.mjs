@@ -59,3 +59,11 @@ test('mỗi món ghi vào bảng deal có khóa go: trong resolver_links; thiế
   assert.equal(goi[0][1][0], 'go:/go/snapshot-a1');
   assert.equal(goi[0][1][1], '2026-12-20T10:00:00.000Z');
 });
+
+test('M1 S66 chonNhomRieng: an vat, tieu dung lay du khong chiu tran moi shop; van bo duoi nguong giam, shop loai, mon sai loai, qua 300K', async () => {
+  const {chonNhomRieng} = await import('../scripts/shopee-shop-ma-deals.mjs');
+  const mon = (shop, i, o = {}) => row({shop_id: shop, product_id: '322_' + shop + i, url: 'https://shopee.vn/product/' + shop + '/' + (1000000 + i), name: 'Bánh quy bơ hộp ' + i, cate: 'Thực phẩm', discount: 35, ...o});
+  const ds = Array.from({length: 40}, (_, i) => mon('777', 100 + i)); ds.push(mon('777', 300, {discount: 20}), mon('777', 301, {price: 400000}), mon('777', 302, {name: 'Áo thun nam cổ tròn', cate: 'Thời trang'}), mon('125656249', 303), mon('778', 304, {name: 'Nước giặt 3kg hương hoa', cate: 'Nhà cửa'}));
+  const r = chonNhomRieng(ds, now);
+  assert.equal(r.filter(d => d.nhom_rieng === 'an').length, 40); assert.equal(r.filter(d => d.nhom_rieng === 'tieu-dung').length, 1); assert.equal(r.length, 41);
+});

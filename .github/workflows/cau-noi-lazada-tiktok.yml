@@ -66,3 +66,23 @@ jobs:
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs --san tiktok $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # 15/12 M1 (TDH S66): mon an vat, do tieu dung Tiki tu khoi quet AccessTrade tren nhanh at-scan (khong goi nguon them), suat rieng tren ke.
+  tiki:
+    if: github.event_name != 'workflow_run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 || secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/cau-noi-lazada-tiktok.test.mjs
+      - name: Noi mon nhom rieng Tiki vao live_deals_multi
+        env:
+          DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: set -o pipefail; node scripts/cau-noi-lazada-tiktok.mjs --san tiki $DRY | tee -a "$GITHUB_STEP_SUMMARY"
