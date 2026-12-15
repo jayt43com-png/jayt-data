@@ -68,7 +68,7 @@ jobs:
         # 11/12 M3: dong nay tung la chuoi tron chua ": " -> YAML hong, lich hang gio ngung tu 21:32Z 10/12. Giu khoi "|".
         run: |
           # 11/12 M1 (TĐH P0 ngân sách D1): quét đủ bảng chỉ 1 lần/ngày (20h UTC = 03h VN); vòng mây quét phần mới 4 giờ qua chỉ mục observed_at.
-          if [ "$(date -u +%H)" = "20" ]; then
+          h=$(date -u +%H); if [ "$h" = "20" ] || [ "$h" = "21" ]; then # 15/12 M1: cron GitHub lech ~2 gio, 12/12 va 13/12 lo gio 20
             node scripts/deal-feed-strike-guard.mjs
           else
             echo "bo qua - vong may da chay strike-guard"
