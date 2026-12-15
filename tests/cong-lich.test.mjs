@@ -2,7 +2,8 @@ import {quyet, trongCuaSo} from '../scripts/cong-lich.mjs';
 import test from 'node:test'; import assert from 'node:assert/strict';
 const T = Date.parse('2026-12-15T10:58:00Z'); // 17:58 VN
 test('cong lich: schedule/dispatch luon chay; workflow_run theo nhip', () => {
- assert.equal(quyet({now: T, event: 'schedule', lanCuoi: T, gap: 13}).chay, true);
+ assert.equal(quyet({now: T, event: 'workflow_dispatch', lanCuoi: T, gap: 13}).chay, true);
+ assert.equal(quyet({now: T, event: 'schedule', lanCuoi: T - 2 * 60e3, gap: 13}).chay, false, 'cron do day cung giu nhip');
  assert.equal(quyet({now: T, event: 'workflow_run', lanCuoi: null, gap: 13}).chay, true);
  assert.equal(quyet({now: T, event: 'workflow_run', lanCuoi: T - 5 * 60e3, gap: 13}).chay, false);
  assert.equal(quyet({now: T, event: 'workflow_run', lanCuoi: T - 14 * 60e3, gap: 13}).chay, true);

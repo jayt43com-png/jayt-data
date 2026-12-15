@@ -1,7 +1,7 @@
 // 15/12 M2 (TĐH): GitHub bỏ lượt cron của workflow mới (radar-ma, radar-deal-soc: 0 lượt schedule; nhiều job giờ chỉ 1-2 lượt/3 giờ).
 // Workflow được kích thêm bằng workflow_run (như kv-ma-refresh); cổng này quyết lượt có chạy thật không, để giữ đúng nhịp.
 // Dùng: node scripts/cong-lich.mjs --workflow radar-ma.yml --job radar --gap 13 [--khung 0,9,12,15,18,21 --truoc 6 --sau 8]
-// schedule / workflow_dispatch: luôn chạy. workflow_run: chạy khi lượt chạy thật gần nhất (job không bị bỏ) cách >= gap phút,
+// workflow_dispatch: luôn chạy. schedule + workflow_run (16/12: GitHub nhận lại cron sau commit, 3 lượt/7 phút): chạy khi lượt chạy thật gần nhất (job không bị bỏ) cách >= gap phút,
 // hoặc đang trong cửa sổ quanh một khung giờ VN mà chưa có lượt nào chạy trong cửa sổ đó. Lỗi API -> chạy (an toàn).
 import {appendFileSync} from 'node:fs';
 
@@ -17,7 +17,7 @@ export function trongCuaSo(now, khung, truoc, sau) {
  return null;
 }
 export function quyet({now, event, lanCuoi, gap, cuaSo}) {
- if (event !== 'workflow_run') return {chay: true, ly_do: event};
+ if (event !== 'workflow_run' && event !== 'schedule') return {chay: true, ly_do: event};
  if (lanCuoi == null) return {chay: true, ly_do: 'chua_co_luot'};
  if (cuaSo != null && lanCuoi < cuaSo) return {chay: true, ly_do: 'khung_gio'};
  const cach = (now - lanCuoi) / 60e3;
@@ -29,7 +29,7 @@ async function lanChayCuoi({repo, wf, job, runId, token}) {
  const r = await (await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=12`, {headers: h})).json();
  for (const run of r.workflow_runs || []) {
   if (String(run.id) === String(runId)) continue;
-  if (run.event !== 'workflow_run') return Date.parse(run.run_started_at || run.created_at);
+  if (run.event === 'workflow_dispatch') return Date.parse(run.run_started_at || run.created_at);
   const j = await (await fetch(`https://api.github.com/repos/${repo}/actions/runs/${run.id}/jobs`, {headers: h})).json();
   const k = (j.jobs || []).find(x => x.name === job);
   if (k && k.conclusion !== 'skipped' && k.started_at) return Date.parse(k.started_at);
