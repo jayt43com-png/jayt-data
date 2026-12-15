@@ -3,14 +3,14 @@
  "job": "shopee-flash-deals",
  "platform": "shopee",
  "domain": "shopee.vn",
- "observed_at": "2026-12-15T15:42:01.578Z",
+ "observed_at": "2026-12-15T16:51:17.840Z",
  "status": "OK",
- "count": 23,
+ "count": 22,
  "diagnostics": {
   "sessions": 5,
   "running": 1,
   "pages": 2,
-  "items": 43,
+  "items": 42,
   "http": [
    200
   ],
@@ -19,7 +19,7 @@
    "PRICE_INVALID": 7
   },
   "phien_ke": {
-   "sai_phien": 43,
+   "sai_phien": 42,
    "http": 200
   }
  },
@@ -41,8 +41,8 @@
    "url": "https://shopee.vn/product/623932062/27179978532",
    "product_url": "https://shopee.vn/product/623932062/27179978532",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F623932062%2F27179978532",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -72,8 +72,8 @@
    "url": "https://shopee.vn/product/1662581304/49601147151",
    "product_url": "https://shopee.vn/product/1662581304/49601147151",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1662581304%2F49601147151",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -83,37 +83,6 @@
    },
    "rating": 4.9,
    "units_sold": 1615,
-   "source": "SHOPEE_FLASH_SALE_PUBLIC",
-   "fixtureOnly": false
-  },
-  {
-   "id": "shopee:20783550929",
-   "product_id": "20783550929",
-   "platform": "shopee",
-   "merchant": "shopee",
-   "domain": "shopee.vn",
-   "title": "Khăn Trải Bàn Ren Hoa Cho Bàn Chữ Nhật, Bàn Vuông, Bàn Tròn, Khăn Trải Bàn Giáo Viên, Học Sinh",
-   "name": "Khăn Trải Bàn Ren Hoa Cho Bàn Chữ Nhật, Bàn Vuông, Bàn Tròn, Khăn Trải Bàn Giáo Viên, Học Sinh",
-   "category": null,
-   "price_vnd": 29000,
-   "price_original": 74000,
-   "listing_price_vnd": 74000,
-   "sale_pct_declared": 61,
-   "image": "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mtuoq7wlk5xm12",
-   "url": "https://shopee.vn/product/302064936/20783550929",
-   "product_url": "https://shopee.vn/product/302064936/20783550929",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F302064936%2F20783550929",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
-   "expires_at": "2026-12-15T17:00:00.000Z",
-   "flash_sale": {
-    "starts_at": "2026-12-15T15:00:00.000Z",
-    "ends_at": "2026-12-15T17:00:00.000Z",
-    "stock": 10,
-    "promotionid": "532166598012993"
-   },
-   "rating": 4.9,
-   "units_sold": 13059,
    "source": "SHOPEE_FLASH_SALE_PUBLIC",
    "fixtureOnly": false
   },
@@ -134,8 +103,8 @@
    "url": "https://shopee.vn/product/707424749/17327535788",
    "product_url": "https://shopee.vn/product/707424749/17327535788",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F707424749%2F17327535788",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -165,8 +134,8 @@
    "url": "https://shopee.vn/product/263051950/22243033707",
    "product_url": "https://shopee.vn/product/263051950/22243033707",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F263051950%2F22243033707",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -196,8 +165,8 @@
    "url": "https://shopee.vn/product/92509213/41859422339",
    "product_url": "https://shopee.vn/product/92509213/41859422339",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F92509213%2F41859422339",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -227,8 +196,8 @@
    "url": "https://shopee.vn/product/1325129424/28779223635",
    "product_url": "https://shopee.vn/product/1325129424/28779223635",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1325129424%2F28779223635",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -258,8 +227,8 @@
    "url": "https://shopee.vn/product/253617802/26443062349",
    "product_url": "https://shopee.vn/product/253617802/26443062349",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F253617802%2F26443062349",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -289,8 +258,8 @@
    "url": "https://shopee.vn/product/98773981/18056267282",
    "product_url": "https://shopee.vn/product/98773981/18056267282",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F98773981%2F18056267282",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -320,8 +289,8 @@
    "url": "https://shopee.vn/product/818708860/22623051753",
    "product_url": "https://shopee.vn/product/818708860/22623051753",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F818708860%2F22623051753",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -330,7 +299,7 @@
     "promotionid": "532166598012993"
    },
    "rating": 4.9,
-   "units_sold": 29965,
+   "units_sold": 29966,
    "source": "SHOPEE_FLASH_SALE_PUBLIC",
    "fixtureOnly": false
   },
@@ -351,8 +320,8 @@
    "url": "https://shopee.vn/product/537771727/46865213210",
    "product_url": "https://shopee.vn/product/537771727/46865213210",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F537771727%2F46865213210",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -382,8 +351,8 @@
    "url": "https://shopee.vn/product/1662581304/56458932889",
    "product_url": "https://shopee.vn/product/1662581304/56458932889",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1662581304%2F56458932889",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -413,8 +382,8 @@
    "url": "https://shopee.vn/product/837354842/43961380948",
    "product_url": "https://shopee.vn/product/837354842/43961380948",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F837354842%2F43961380948",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -444,8 +413,8 @@
    "url": "https://shopee.vn/product/562665255/14614305743",
    "product_url": "https://shopee.vn/product/562665255/14614305743",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F562665255%2F14614305743",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -475,8 +444,8 @@
    "url": "https://shopee.vn/product/377567541/10998622120",
    "product_url": "https://shopee.vn/product/377567541/10998622120",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F377567541%2F10998622120",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -506,8 +475,8 @@
    "url": "https://shopee.vn/product/446089250/57171084397",
    "product_url": "https://shopee.vn/product/446089250/57171084397",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F446089250%2F57171084397",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -536,8 +505,8 @@
    "url": "https://shopee.vn/product/1778396569/51959986731",
    "product_url": "https://shopee.vn/product/1778396569/51959986731",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1778396569%2F51959986731",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -546,7 +515,7 @@
     "promotionid": "532166598012993"
    },
    "rating": 4.8,
-   "units_sold": 34890,
+   "units_sold": 34895,
    "source": "SHOPEE_FLASH_SALE_PUBLIC",
    "fixtureOnly": false
   },
@@ -567,8 +536,8 @@
    "url": "https://shopee.vn/product/973039399/25601554370",
    "product_url": "https://shopee.vn/product/973039399/25601554370",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F973039399%2F25601554370",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -577,7 +546,7 @@
     "promotionid": "532166598012993"
    },
    "rating": 4.8,
-   "units_sold": 4453,
+   "units_sold": 4454,
    "source": "SHOPEE_FLASH_SALE_PUBLIC",
    "fixtureOnly": false
   },
@@ -598,8 +567,8 @@
    "url": "https://shopee.vn/product/6761337/9604765708",
    "product_url": "https://shopee.vn/product/6761337/9604765708",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F6761337%2F9604765708",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -629,8 +598,8 @@
    "url": "https://shopee.vn/product/445386091/10209602854",
    "product_url": "https://shopee.vn/product/445386091/10209602854",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F445386091%2F10209602854",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -660,8 +629,8 @@
    "url": "https://shopee.vn/product/131195741/16363027202",
    "product_url": "https://shopee.vn/product/131195741/16363027202",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F131195741%2F16363027202",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -691,8 +660,8 @@
    "url": "https://shopee.vn/product/1254201547/25430059404",
    "product_url": "https://shopee.vn/product/1254201547/25430059404",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1254201547%2F25430059404",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -722,8 +691,8 @@
    "url": "https://shopee.vn/product/436346871/10402966829",
    "product_url": "https://shopee.vn/product/436346871/10402966829",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F436346871%2F10402966829",
-   "observed_at": "2026-12-15T15:42:01.578Z",
-   "source_updated_at": "2026-12-15T15:42:01.578Z",
+   "observed_at": "2026-12-15T16:51:17.840Z",
+   "source_updated_at": "2026-12-15T16:51:17.840Z",
    "expires_at": "2026-12-15T17:00:00.000Z",
    "flash_sale": {
     "starts_at": "2026-12-15T15:00:00.000Z",
@@ -732,7 +701,7 @@
     "promotionid": "532166598012993"
    },
    "rating": 4.9,
-   "units_sold": 395493,
+   "units_sold": 395520,
    "source": "SHOPEE_FLASH_SALE_PUBLIC",
    "fixtureOnly": false
   }
@@ -759,8 +728,8 @@
      "url": "https://shopee.vn/product/623932062/27179978532",
      "product_url": "https://shopee.vn/product/623932062/27179978532",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F623932062%2F27179978532",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -790,8 +759,8 @@
      "url": "https://shopee.vn/product/1662581304/49601147151",
      "product_url": "https://shopee.vn/product/1662581304/49601147151",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1662581304%2F49601147151",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -801,37 +770,6 @@
      },
      "rating": 4.9,
      "units_sold": 1615,
-     "source": "SHOPEE_FLASH_SALE_PUBLIC",
-     "fixtureOnly": false
-    },
-    {
-     "id": "shopee:20783550929",
-     "product_id": "20783550929",
-     "platform": "shopee",
-     "merchant": "shopee",
-     "domain": "shopee.vn",
-     "title": "Khăn Trải Bàn Ren Hoa Cho Bàn Chữ Nhật, Bàn Vuông, Bàn Tròn, Khăn Trải Bàn Giáo Viên, Học Sinh",
-     "name": "Khăn Trải Bàn Ren Hoa Cho Bàn Chữ Nhật, Bàn Vuông, Bàn Tròn, Khăn Trải Bàn Giáo Viên, Học Sinh",
-     "category": null,
-     "price_vnd": 29000,
-     "price_original": 74000,
-     "listing_price_vnd": 74000,
-     "sale_pct_declared": 61,
-     "image": "https://down-vn.img.susercontent.com/file/vn-11134207-81ztc-mtuoq7wlk5xm12",
-     "url": "https://shopee.vn/product/302064936/20783550929",
-     "product_url": "https://shopee.vn/product/302064936/20783550929",
-     "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F302064936%2F20783550929",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
-     "expires_at": "2026-12-15T17:00:00.000Z",
-     "flash_sale": {
-      "starts_at": "2026-12-15T15:00:00.000Z",
-      "ends_at": "2026-12-15T17:00:00.000Z",
-      "stock": 10,
-      "promotionid": "532166598012993"
-     },
-     "rating": 4.9,
-     "units_sold": 13059,
      "source": "SHOPEE_FLASH_SALE_PUBLIC",
      "fixtureOnly": false
     },
@@ -852,8 +790,8 @@
      "url": "https://shopee.vn/product/707424749/17327535788",
      "product_url": "https://shopee.vn/product/707424749/17327535788",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F707424749%2F17327535788",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -883,8 +821,8 @@
      "url": "https://shopee.vn/product/263051950/22243033707",
      "product_url": "https://shopee.vn/product/263051950/22243033707",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F263051950%2F22243033707",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -914,8 +852,8 @@
      "url": "https://shopee.vn/product/92509213/41859422339",
      "product_url": "https://shopee.vn/product/92509213/41859422339",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F92509213%2F41859422339",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -945,8 +883,8 @@
      "url": "https://shopee.vn/product/1325129424/28779223635",
      "product_url": "https://shopee.vn/product/1325129424/28779223635",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1325129424%2F28779223635",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -976,8 +914,8 @@
      "url": "https://shopee.vn/product/253617802/26443062349",
      "product_url": "https://shopee.vn/product/253617802/26443062349",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F253617802%2F26443062349",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1007,8 +945,8 @@
      "url": "https://shopee.vn/product/98773981/18056267282",
      "product_url": "https://shopee.vn/product/98773981/18056267282",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F98773981%2F18056267282",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1038,8 +976,8 @@
      "url": "https://shopee.vn/product/818708860/22623051753",
      "product_url": "https://shopee.vn/product/818708860/22623051753",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F818708860%2F22623051753",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1048,7 +986,7 @@
       "promotionid": "532166598012993"
      },
      "rating": 4.9,
-     "units_sold": 29965,
+     "units_sold": 29966,
      "source": "SHOPEE_FLASH_SALE_PUBLIC",
      "fixtureOnly": false
     },
@@ -1069,8 +1007,8 @@
      "url": "https://shopee.vn/product/537771727/46865213210",
      "product_url": "https://shopee.vn/product/537771727/46865213210",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F537771727%2F46865213210",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1100,8 +1038,8 @@
      "url": "https://shopee.vn/product/1662581304/56458932889",
      "product_url": "https://shopee.vn/product/1662581304/56458932889",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1662581304%2F56458932889",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1131,8 +1069,8 @@
      "url": "https://shopee.vn/product/837354842/43961380948",
      "product_url": "https://shopee.vn/product/837354842/43961380948",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F837354842%2F43961380948",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1162,8 +1100,8 @@
      "url": "https://shopee.vn/product/562665255/14614305743",
      "product_url": "https://shopee.vn/product/562665255/14614305743",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F562665255%2F14614305743",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1193,8 +1131,8 @@
      "url": "https://shopee.vn/product/377567541/10998622120",
      "product_url": "https://shopee.vn/product/377567541/10998622120",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F377567541%2F10998622120",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1224,8 +1162,8 @@
      "url": "https://shopee.vn/product/446089250/57171084397",
      "product_url": "https://shopee.vn/product/446089250/57171084397",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F446089250%2F57171084397",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1254,8 +1192,8 @@
      "url": "https://shopee.vn/product/1778396569/51959986731",
      "product_url": "https://shopee.vn/product/1778396569/51959986731",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1778396569%2F51959986731",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1264,7 +1202,7 @@
       "promotionid": "532166598012993"
      },
      "rating": 4.8,
-     "units_sold": 34890,
+     "units_sold": 34895,
      "source": "SHOPEE_FLASH_SALE_PUBLIC",
      "fixtureOnly": false
     },
@@ -1285,8 +1223,8 @@
      "url": "https://shopee.vn/product/973039399/25601554370",
      "product_url": "https://shopee.vn/product/973039399/25601554370",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F973039399%2F25601554370",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1295,7 +1233,7 @@
       "promotionid": "532166598012993"
      },
      "rating": 4.8,
-     "units_sold": 4453,
+     "units_sold": 4454,
      "source": "SHOPEE_FLASH_SALE_PUBLIC",
      "fixtureOnly": false
     },
@@ -1316,8 +1254,8 @@
      "url": "https://shopee.vn/product/6761337/9604765708",
      "product_url": "https://shopee.vn/product/6761337/9604765708",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F6761337%2F9604765708",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1347,8 +1285,8 @@
      "url": "https://shopee.vn/product/445386091/10209602854",
      "product_url": "https://shopee.vn/product/445386091/10209602854",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F445386091%2F10209602854",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1378,8 +1316,8 @@
      "url": "https://shopee.vn/product/131195741/16363027202",
      "product_url": "https://shopee.vn/product/131195741/16363027202",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F131195741%2F16363027202",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1409,8 +1347,8 @@
      "url": "https://shopee.vn/product/1254201547/25430059404",
      "product_url": "https://shopee.vn/product/1254201547/25430059404",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F1254201547%2F25430059404",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1440,8 +1378,8 @@
      "url": "https://shopee.vn/product/436346871/10402966829",
      "product_url": "https://shopee.vn/product/436346871/10402966829",
      "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/4751584435713464237?url=https%3A%2F%2Fshopee.vn%2Fproduct%2F436346871%2F10402966829",
-     "observed_at": "2026-12-15T15:42:01.578Z",
-     "source_updated_at": "2026-12-15T15:42:01.578Z",
+     "observed_at": "2026-12-15T16:51:17.840Z",
+     "source_updated_at": "2026-12-15T16:51:17.840Z",
      "expires_at": "2026-12-15T17:00:00.000Z",
      "flash_sale": {
       "starts_at": "2026-12-15T15:00:00.000Z",
@@ -1450,7 +1388,7 @@
       "promotionid": "532166598012993"
      },
      "rating": 4.9,
-     "units_sold": 395493,
+     "units_sold": 395520,
      "source": "SHOPEE_FLASH_SALE_PUBLIC",
      "fixtureOnly": false
     }
