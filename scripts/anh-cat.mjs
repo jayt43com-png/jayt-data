@@ -61,7 +61,9 @@ export async function docUuTien(urls, {fetchImpl = fetch} = {}) {
     try {
       const r = await fetchImpl(u, {headers: {'user-agent': 'jayt-anh-cat'}, signal: AbortSignal.timeout(20000)});
       if (!r.ok) { nguon.push({u, loi: 'HTTP_' + r.status}); continue; }
-      const l = keUuTien(await r.json()); nguon.push({u, mon: l.length}); items.push(...l);
+      // 15/12 M4 (TĐH: lượt 04:20 ra sach.mon=0 mà không ai biết vì sao): ghi số bìa kệ books và giờ gói của nguồn để bộ dò đọc thẳng
+      const j = await r.json(), l = keUuTien(j), g = j?.snapshot?.generatedAt || j?.generatedAt;
+      nguon.push({u, mon: l.length, sach: l.filter((x) => x.__bia).length, ...(g ? {goi: String(g)} : {})}); items.push(...l);
     } catch (e) { nguon.push({u, loi: String(e?.name || e).slice(0, 40)}); }
   }
   return {items, nguon};
@@ -105,6 +107,8 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   const sk = khoBanner(ut.items.filter((x) => x.__bia)); // 15/12 M4 S54: bìa kệ books trang chủ
   const uu_tien = {nguon: ut.nguon, mon: uk.length, dat: uDat, loai: uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length,
     sach: {mon: sk.length, dat: sk.filter((k) => bang.anh[sha1(k.url)]?.t === 'dat').length, loai: sk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length}};
+  // luật 3: nguồn đọc được mà không có cuốn nào trong kệ books = lỗi nguồn, không phải "0 việc" (tấm "Sách bán chạy" mất bìa tách nền)
+  if (ut.nguon.some((n) => n.mon >= 0 && !n.loi) && !ut.nguon.some((n) => n.sach > 0)) uu_tien.sach.canh_bao = 'NGUON_KHONG_CO_KE_BOOKS';
   return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
     kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
 }
@@ -119,6 +123,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const uuTien = [...new Set([...String(process.env.ANH_CAT_UU_TIEN || '').split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)), ...(cfg.uu_tien || [])])];
   const r = await chay(d1Client(env), {dry, daGhi, uuTien, giai: process.env.JAYT_IMAGE_DECODER || (process.platform === 'win32' ? 'magick' : 'convert')});
   console.log('ANH_CAT ' + JSON.stringify(r));
+  if (r.uu_tien?.sach?.canh_bao) console.log(`::warning title=anh-cat::${r.uu_tien.sach.canh_bao}: ban lite trang chu khong co ke books (${JSON.stringify(r.uu_tien.nguon)}); tam Sach ban chay se thieu bia tach nen`);
   if (r.ok && r.ly === 'KHONG_DOC_DUOC_SO_GHI') console.log('bo qua ghi: khong doc duoc so dong D1 da ghi hom nay (khong co so = khong ghi)');
   if (r.ok && r.ly === 'HET_TRAN_GHI') console.log(`bo qua ghi: D1 hom nay da ghi ${daGhi}/${TRAN_GHI_NGAY} dong`);
   process.exitCode = r.ok ? 0 : 1;

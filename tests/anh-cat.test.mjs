@@ -143,8 +143,9 @@ test('chay + uuTien: món trang chủ làm TRƯỚC kho D1; nguồn lỗi thì v
   const r = await chay(query, {dry: true, daGhi: 0, fetchImpl, lam, song: 1, uuTien: ['https://a/lite', 'https://loi/lite']});
   assert.equal(thu[0], T + 'tc.jpg');
   assert.equal(thu.length, 4);
-  assert.deepEqual(r.uu_tien.nguon, [{u: 'https://a/lite', mon: 1}, {u: 'https://loi/lite', loi: 'HTTP_503'}]);
+  assert.deepEqual(r.uu_tien.nguon, [{u: 'https://a/lite', mon: 1, sach: 0}, {u: 'https://loi/lite', loi: 'HTTP_503'}]);
   assert.equal(r.uu_tien.mon, 1); assert.equal(r.uu_tien.loai, 1); assert.equal(r.uu_tien.dat, 0);
+  assert.equal(r.uu_tien.sach.canh_bao, 'NGUON_KHONG_CO_KE_BOOKS', 'lượt 04:20 15/12: nguồn đọc được nhưng không có kệ books phải ra cảnh báo');
   const r2 = await chay(query, {dry: true, daGhi: 0, fetchImpl: async () => { throw new Error('mat mang'); }, lam, song: 1, uuTien: ['https://a/lite']});
   assert.equal(r2.ok, true); assert.equal(r2.uu_tien.mon, 0); assert.ok(r2.uu_tien.nguon[0].loi);
   assert.deepEqual((await docUuTien([])).items, []);
@@ -182,4 +183,7 @@ test('S54 chay: tóm tắt đếm riêng bìa sách trang chủ đã tách', asy
   const lam = async (url, o) => { bia.push(o.bia); return /x\.jpg/.test(url) ? {ok: true, buf: Buffer.from('RIFF'), byte: 4, w: 10, h: 14, sang: 0.5, bia: true, nho: url} : {ok: false, ly: 'nen'}; };
   const r = await chay(query, {daGhi: 0, fetchImpl, lam, uuTien: ['https://v2.example/lite'], song: 1});
   assert.deepEqual(r.uu_tien.sach, {mon: 2, dat: 1, loai: 1}); assert.deepEqual(bia.slice(0, 2), [true, true]); assert.equal(r.doc_d1, 2);
+  assert.deepEqual(r.uu_tien.nguon, [{u: 'https://v2.example/lite', mon: 2, sach: 2}]);
+  const r2 = await chay(query, {dry: true, daGhi: 0, fetchImpl: async () => ({ok: true, json: async () => ({generatedAt: '2026-12-15T03:31:28.805Z', ...lite})}), lam, uuTien: ['https://v2.example/lite'], song: 1});
+  assert.equal(r2.uu_tien.nguon[0].goi, '2026-12-15T03:31:28.805Z'); assert.equal(r2.uu_tien.sach.canh_bao, undefined);
 });
