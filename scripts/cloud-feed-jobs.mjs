@@ -615,6 +615,11 @@ export function createDryPublishQuery(queryFn, {dryPublish = false, onBlocked} =
  });
 }
 
+// 16/12 M2 (TĐH): máy nhà có hai vòng cùng ghi coupon_feed_shopee (feed-jobs.ps1 -> coupon-job.mjs, và snapshot-local), mỗi vòng một sổ so sánh:
+// 4.996/4.998 mã cùng nội dung mà vẫn ghi hai lần. Vòng máy nhà ghi thật dùng chung sổ với coupon-job.mjs (state/hash-cache); vòng mây (dry-publish) giữ sổ riêng.
+export function couponStateDir(job, {root, local, dryPublish}) {
+ return job === 'coupon-shopee' && local && !dryPublish && resolve(root) === resolve(ROOT) ? resolve('state/hash-cache') : join(root, 'hash-cache');
+}
 export function resolveSnapshotPublish(queryFn, {dryPublish = false} = {}) {
  return dryPublish ? null : queryFn;
 }
@@ -749,7 +754,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    await save(join(root, 'partner-cooldowns.json'), transport.cooldowns);
   }
   const deferred = () => ({status: 'READY_OFFLINE', reason: 'PEAK_LIGHT_DEFERRED'});
-  const deps = job => ({env: cloudEnv, fetchImpl, stateDir: join(root, 'hash-cache'),
+  const deps = job => ({env: cloudEnv, fetchImpl, stateDir: couponStateDir(job, {root, local, dryPublish}),
    d1Options: {logFile: join(root, 'd1.log')},
    async beforePublish(feed) {
     if (job === 'coupon-shopee') {

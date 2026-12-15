@@ -63,11 +63,18 @@ export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false, ngay = 
  const bo = new Set();
  for (const x of ds) {
   const it = x.item;
+  // 16/12 M2: trang kênh chỉ cho ~20 bài mới nhất; bài của nguồn thứ hai trôi khỏi trang thì mã tụt từ 2 về 1 nguồn (SHOPEESALE1512 15/12).
+  // Cùng mã (cùng id: bộ số + phạm vi + ngày) thì cộng nguồn đã ghi ở lượt trước.
+  const cu = giuCu ? null : cuRadar.find(i => i.id === it.id);
+  if (cu?.nguon_ds?.some(n => !(it.nguon_ds || []).includes(n))) {
+   it.nguon_ds = [...new Set([...(it.nguon_ds || []), ...cu.nguon_ds])];
+   it.so_nguon = it.nguon_ds.length;
+   it.terms = String(it.terms).replace(/\d+ nguồn cùng ghi/, `${it.so_nguon} nguồn cùng ghi`);
+  }
   const trung = [...conLai, ...ngay].find(i => i?.ma_ngay === true && !bo.has(i) && kyHieu({...i, san: i.platform, max: i.max_discount ?? i.discount_vnd, min: i.min_spend}) === kyHieu({...it, san: it.platform, max: it.max_discount ?? it.discount_vnd, min: it.min_spend}));
   if (trung && !giuCu) {
    bo.add(trung);
-   it.so_nguon = (it.so_nguon || 1) + 1;
-   it.nguon_ds = [...(it.nguon_ds || []), 'magiamgia.com'];
+   if (!(it.nguon_ds || []).includes('magiamgia.com')) { it.so_nguon = (it.so_nguon || 1) + 1; it.nguon_ds = [...(it.nguon_ds || []), 'magiamgia.com']; }
    it.source = {...it.source, label: `${it.source?.label || ''}, magiamgia.com`.replace(/^, /, '')};
    if (trung.gan_toan_san && it.scope === 'platform_wide') {
     it.scope = 'chuong_trinh'; it.gan_toan_san = true; it.pham_vi_ghi = trung.pham_vi_ghi || 'gần toàn sàn, một số món không áp'; it.loai_pham_vi = 'gan_toan_san';
@@ -84,7 +91,8 @@ export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false, ngay = 
  const radarItems = pv.items.filter(i => live(i, now));
  const giuItems = conLai.filter(i => !bo.has(i));
  const nhap = [...bo].length;
- p.items = [...giuItems, ...radarItems];
+ // 16/12 (TĐH): mã từ kênh công khai chỉ được tính giá cuối và đứng chỗ nổi bật khi >= 2 nguồn độc lập cùng ghi; 1 nguồn vẫn liệt kê ở /ma.
+ p.items = [...giuItems, ...radarItems].map(i => i?.radar === true || i?.ma_ngay === true ? {...i, du_2_nguon: Number(i.so_nguon) >= 2} : i);
  const can = new Set(p.items.map(i => i?.goPath).filter(Boolean)), seen = new Set();
  p.routes = [...routes, ...ds.map(x => x.route).filter(Boolean)].filter(r => r?.goPath && can.has(r.goPath) && !seen.has(r.goPath) && seen.add(r.goPath));
  p.count = p.items.length;
@@ -155,6 +163,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const config = await readFile('wrangler.toml', 'utf8');
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+ // 16/12 M2 (TĐH): dữ liệu khách thấy được ghi tới 97.000 dòng D1/ngày; quá trần thì dừng trước khi ghi, báo đỏ kèm lý do, giữ bản cũ.
+ const ghi = await (await import('../lib/tran-ghi-d1.mjs')).xetGhi({job: 'radar-ma'});
+ if (ghi.ghi === false) { console.log('::error::radar-ma khong ghi: ' + ghi.ly); process.exit(1); }
  const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
  // magiamgia.com (mã theo ngày, 1 GET): thêm một nguồn cùng ghi; nguồn ghi 'gần toàn sàn' thì hạ phạm vi mã radar trùng bộ số.
  const {layMaNgay} = await import('../lib/ma-shopee-ngay.mjs');

@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {resolve, join} from 'node:path';
+import {BAC, HOAN, cauGhi, docSoGhi, quyetGhi, tenJob, tranGio, xetGhi} from '../lib/tran-ghi-d1.mjs';
+import {runGuard} from '../scripts/d1-budget-guard.mjs';
+import {chayCong} from '../scripts/cong-d1-phu.mjs';
+import {couponStateDir} from '../scripts/cloud-feed-jobs.mjs';
+import {ghepPayload} from '../scripts/radar-ma.mjs';
+import {chonMaChoMon} from '../lib/chon-ma.mjs';
+
+// 16/12 M2 (TĐH). Không mạng, không D1.
+const gql = (rowsRead, rowsWritten) => async (u, init) => ({ok: true, json: async () => ({data: {viewer: {accounts: [{d1AnalyticsAdaptiveGroups: [{sum: /rowsWritten/.test(init.body) ? {rowsWritten} : {rowsRead}}]}]}}})});
+const ref = w => `jayt43com-png/jayt-data/.github/workflows/${w}.yml@refs/heads/main`;
+const env = w => ({CLOUDFLARE_API_TOKEN: 'bimat', CLOUDFLARE_ACCOUNT_ID: 'a', JAYT_CLOUD_FEED_ENABLED: 'true', GITHUB_WORKFLOW_REF: ref(w)});
+
+test('trần giờ 3.500 x (h+1) + 6.000: 0h = 9.500, 23h = 90.000', () => {
+  assert.equal(tranGio(0), 9500); assert.equal(tranGio(23), 90000);
+});
+
+test('vượt trần giờ: hoãn lần lượt anh-cat, pdp-enrich, flash-multi, at-full-scan; job khác và job khách vẫn chạy', () => {
+  assert.deepEqual(HOAN, ['anh-cat', 'pdp-enrich', 'flash-multi', 'at-full-scan']);
+  const gio = 5, t = tranGio(gio), hoan = rows => HOAN.filter(job => quyetGhi({rows, job, gio}).ghi === false);
+  assert.deepEqual(hoan(t), []);
+  assert.deepEqual(hoan(t + 1), HOAN.slice(0, 1));
+  assert.deepEqual(hoan(t + BAC + 1), HOAN.slice(0, 2));
+  assert.deepEqual(hoan(t + 2 * BAC + 1), HOAN.slice(0, 3));
+  assert.deepEqual(hoan(t + 3 * BAC + 1), HOAN);
+  for (const job of ['san-live-price-m2', '', 'radar-ma']) assert.equal(quyetGhi({rows: t + 20000, job, gio}).ghi, true, job);
+});
+
+test('trần ngày 90.000 cho mọi job; dữ liệu khách thấy tới 97.000', () => {
+  for (const job of [...HOAN, 'san-live-price-m2', 'feed-jobs', '']) { assert.equal(quyetGhi({rows: 90000, job, gio: 23}).ghi, false, job); assert.equal(quyetGhi({rows: 89999, job, gio: 23}).ghi, true, job); }
+  for (const job of ['radar-ma', 'kv-ma-refresh', 'coupon-shopee-hourly', 'kv-deals-refresh', 'vong-du-lieu-cloud']) { assert.equal(quyetGhi({rows: 96999, job, gio: 1}).ghi, true, job); assert.equal(quyetGhi({rows: 97000, job, gio: 23}).ghi, false, job); }
+});
+
+test('không có số: ghi = null kèm câu nói rõ; hoãn luôn có lý do, không in khóa', async () => {
+  assert.equal(quyetGhi({rows: null}).ghi, null); assert.equal(quyetGhi({}).ghi, null); assert.equal(quyetGhi({rows: NaN}).ghi, null);
+  for (const f of [async () => ({ok: false}), async () => { throw Error('mang'); }]) assert.equal(await docSoGhi({fetchImpl: f, token: 't', accountId: 'a'}), null);
+  const dong = [];
+  const d = await xetGhi({env: env('anh-cat'), fetchImpl: gql(0, 95000), now: new Date('2026-12-16T03:00:00Z'), write: x => dong.push(x)});
+  assert.equal(d.ghi, false); assert.equal(d.job, 'anh-cat');
+  assert.ok(dong.some(x => x.startsWith('::warning') && x.includes('95000/90000')));
+  assert.doesNotMatch(dong.join(), /bimat/);
+  assert.match(cauGhi(quyetGhi({rows: 20000, job: 'anh-cat', gio: 1})), /HOÃN GHI anh-cat: vượt trần ghi tới 1 giờ UTC/);
+  assert.equal(tenJob({GITHUB_WORKFLOW_REF: ref('pdp-enrich')}), 'pdp-enrich'); assert.equal(tenJob({}), '');
+});
+
+test('cổng gói (d1-budget-guard): đọc còn nhưng ghi hết, hoặc không đọc được số ghi -> không chạy, nói rõ lý do', async () => {
+  const chay = async (w, f) => { const dong = []; const d = await runGuard({env: env(w), fetchImpl: f, now: new Date('2026-12-16T12:00:00Z'), write: x => dong.push(x)}); return {d, t: dong.join('\n')}; };
+  const a = await chay('vong-du-lieu-cloud', gql(1000, 97000));
+  assert.equal(a.d.run_live, false); assert.equal(a.d.reason, 'HET_TRAN_GHI_KHACH'); assert.match(a.t, /KHÔNG GHI GÓI: hết trần ghi ngày \(D1 hôm nay đã ghi 97000\/97000/);
+  assert.equal((await chay('vong-du-lieu-cloud', gql(1000, 95000))).d.run_live, true);
+  assert.equal((await chay('feed-jobs', gql(1000, 95000))).d.reason, 'HET_TRAN_GHI_NGAY');
+  const mu = async (u, init) => /rowsWritten/.test(init.body) ? {ok: false} : gql(1000, 0)(u, init);
+  assert.equal((await chay('vong-du-lieu-cloud', mu)).d.reason, 'KHONG_DOC_DUOC_SO_GHI');
+});
+
+test('cổng job phụ: job có ghi bị hoãn theo trần ghi; bộ dò chỉ đọc vẫn chạy; không đọc được số ghi thì chạy kèm cảnh báo', async () => {
+  const chay = async (w, f) => { const dong = []; const d = await chayCong({env: env(w), fetchImpl: f, now: new Date('2026-12-16T03:00:00Z'), write: x => dong.push(x)}); return {chay: d.chay, t: dong.join('\n')}; };
+  const a = await chay('anh-cat', gql(1000, 20001)); assert.equal(a.chay, false); assert.match(a.t, /bo qua: tran ghi D1 \(VUOT_TRAN_GHI_GIO, hom nay da ghi 20001\/20000/);
+  assert.equal((await chay('pdp-enrich', gql(1000, 20001))).chay, true);
+  assert.equal((await chay('khach-thay', gql(1000, 99000))).chay, true);
+  assert.equal((await chay('chon-mon-trang-chu', gql(1000, 90000))).chay, false);
+  const mu = await chay('anh-cat', async (u, init) => /rowsWritten/.test(init.body) ? {ok: false} : gql(1000, 0)(u, init));
+  assert.equal(mu.chay, true); assert.match(mu.t, /::warning/);
+});
+
+test('nối dây: radar-ma, publish-ma-kv, flash-multi xét trần trước khi ghi', async () => {
+  const doc = f => readFile(new URL('../scripts/' + f, import.meta.url), 'utf8');
+  for (const [f, ghi] of [['radar-ma.mjs', 'chayRadar({sources'], ['publish-ma-kv.mjs', 'publishMaKv(bundle, {query'], ['flash-multi-job.mjs', "await d1Upsert(doc); console"]]) {
+    const t = await doc(f), i = t.indexOf('xetGhi({job:'); assert.ok(i > 0 && i < t.lastIndexOf(ghi), f);
+  }
+});
+
+test('coupon_feed_shopee: vòng máy nhà ghi thật dùng chung sổ với coupon-job; vòng mây và job khác giữ sổ riêng', () => {
+  const root = resolve('state/cloud'), rieng = join(root, 'hash-cache');
+  assert.equal(couponStateDir('coupon-shopee', {root, local: true, dryPublish: false}), resolve('state/hash-cache'));
+  assert.equal(couponStateDir('coupon-shopee', {root, local: true, dryPublish: true}), rieng);
+  assert.equal(couponStateDir('coupon-shopee', {root, local: false, dryPublish: false}), rieng);
+  assert.equal(couponStateDir('deal-tiki', {root, local: true, dryPublish: false}), rieng);
+  assert.equal(couponStateDir('coupon-shopee', {root: resolve('.tmp-x'), local: true, dryPublish: false}), join(resolve('.tmp-x'), 'hash-cache'));
+});
+
+const NOW = Date.parse('2026-12-15T07:00:00Z'), het = '2026-12-15T16:59:59.000Z';
+const ma = them => ({id: 'shopee:radar-1', platform: 'shopee', radar: true, ma_ngay: true, status: 'AVAILABLE', title: 'Mã Shopee SHOPEESALE1512 giảm 30% tối đa 100.000đ đơn từ 0đ', terms: 'Áp toàn sàn. 1 nguồn cùng ghi.', kind: 'PERCENT', value: 30, max_discount: 100000, min_spend: 0, scope: 'platform_wide', loai_pham_vi: 'toan_san', code: 'SHOPEESALE1512', goPath: '/go/a', expiresAt: het, expires_at: het, so_nguon: 1, nguon_ds: ['tg-magiamgiashopee'], source: {label: 'k', goPath: '/go/a', checkedAt: new Date(NOW).toISOString()}, ...them});
+
+test('2 nguồn độc lập: bài nguồn thứ hai trôi khỏi trang vẫn được nhớ; một kênh nhắc lại vẫn là 1 nguồn', () => {
+  const moi = [{item: ma(), route: {goPath: '/go/a'}}];
+  const nho = ghepPayload({items: [ma({so_nguon: 2, nguon_ds: ['tg-magiamgiashopee', 'tg-hoisanma1']})], routes: []}, moi, {now: NOW}).payload.items[0];
+  assert.equal(nho.so_nguon, 2); assert.equal(nho.du_2_nguon, true); assert.match(nho.terms, /2 nguồn cùng ghi/);
+  const mot = ghepPayload({items: [ma()], routes: []}, moi, {now: NOW}).payload.items[0];
+  assert.equal(mot.so_nguon, 1); assert.equal(mot.du_2_nguon, false);
+  const khac = ghepPayload({items: [ma({id: 'shopee:radar-khac', nguon_ds: ['tg-hoisanma1']})], routes: []}, moi, {now: NOW}).payload.items[0];
+  assert.equal(khac.so_nguon, 1, 'mã khác không được cộng nguồn');
+});
+
+test('giá cuối: mã kênh 1 nguồn không được tính, 2 nguồn thì được; nguồn chính thức không đổi', () => {
+  const mon = {platform: 'shopee', title: 'Món', priceVnd: 200000}, chon = x => chonMaChoMon(mon, [{...ma(), pham_vi: 'toan_san', ...x}], NOW).chon;
+  assert.equal(chon({}), null);
+  assert.equal(chon({so_nguon: 2}).gia_sau_du_kien, 140000);
+  assert.equal(chon({radar: undefined, so_nguon: undefined}), null, 'mã theo ngày chưa có nguồn thứ hai');
+  assert.equal(chon({radar: undefined, ma_ngay: undefined, so_nguon: undefined}).gia_sau_du_kien, 140000);
+});

@@ -68,6 +68,10 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
   console.log('FLASH_MULTI_SUMMARY ' + JSON.stringify({at: doc.observed_at, platforms: sum}));
   if (process.argv.includes('--write')) {
     if (!doc.platforms.lazada.count) { console.error('Lazada 0 món: không ghi đè bản tốt cũ'); process.exit(1); }
-    await d1Upsert(doc); console.log('FLASH_MULTI_D1 ok');
+    // 16/12 M2 (TĐH): trần ghi D1 ngày/giờ; hoãn thì giữ bản cũ, có ::warning và tóm tắt lượt.
+    const {xetGhi} = await import('../lib/tran-ghi-d1.mjs');
+    const ghi = await xetGhi({job: 'flash-multi', accountId: process.env.CLOUDFLARE_ACCOUNT_ID || '46331f2df6de023e2675cbec3663ead1'});
+    if (ghi.ghi === false) console.log('FLASH_MULTI_D1 hoan ' + ghi.ly);
+    else { await d1Upsert(doc); console.log('FLASH_MULTI_D1 ok'); }
   }
 }

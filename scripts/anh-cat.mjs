@@ -8,23 +8,12 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {BYTE_TRAN, CANH, KHOA_BANG, TRAN_GHI_NGAY, bangGon, cat, coKhach, docBang, dongAnh, ghiKetQua, keHoach, keUuTien, khoBanner, khoaAnh, nho, sha1, xoaKhoi} from '../lib/anh-cat.mjs';
+import {docSoGhi} from '../lib/tran-ghi-d1.mjs';
+export {docSoGhi};
 
 const GHI_KV = 'INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at';
 const NGUON = 'anh-cat (M2)', ANH_TOI_DA = 4 << 20;
 const goi = (lenh, doi) => new Promise((ok, loi) => execFile(lenh, doi, {encoding: 'buffer', maxBuffer: 64 << 20, timeout: 30000, windowsHide: true}, (e, out) => e ? loi(Error('GIAI_ANH ' + String(e.code ?? e.signal))) : ok(out)));
-
-// Số dòng D1 đã GHI hôm nay (ngày UTC, cả tài khoản). Không đọc được -> null (không ghi).
-export async function docSoGhi({fetchImpl = fetch, token, accountId, now = new Date()}) {
-  if (!token || !accountId) return null;
-  const day = new Date(now).toISOString().slice(0, 10);
-  try {
-    const r = await fetchImpl('https://api.cloudflare.com/client/v4/graphql', {method: 'POST', headers: {Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'},
-      body: JSON.stringify({query: 'query($a:String!,$s:Date!,$e:Date!){viewer{accounts(filter:{accountTag:$a}){d1AnalyticsAdaptiveGroups(limit:200,filter:{date_geq:$s,date_leq:$e}){sum{rowsWritten}}}}}', variables: {a: accountId, s: day, e: day}})});
-    if (!r.ok) return null;
-    const g = (await r.json())?.data?.viewer?.accounts?.[0]?.d1AnalyticsAdaptiveGroups;
-    return Array.isArray(g) ? g.reduce((s, x) => s + Number(x?.sum?.rowsWritten ?? 0), 0) : null;
-  } catch { return null; }
-}
 
 // Một ảnh: {ok, buf, w, h, sang, byte, bia, nho} | {ok:false, ly} (ảnh không đạt, nhớ vào bảng) | ném lỗi (mạng/máy, không nhớ).
 export async function lamAnh(url, {bia = false, fetchImpl = fetch, giai = 'convert'} = {}) {

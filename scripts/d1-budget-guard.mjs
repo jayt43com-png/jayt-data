@@ -1,5 +1,6 @@
 import {appendFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {docSoGhi, quyetGhi, tenJob} from '../lib/tran-ghi-d1.mjs';
 
 // FABLE_E #1/#2 (web runs by itself while the desk machine is off, on FREE tools): the first step of a live cloud feed run decides if the run may touch D1 at all.
 // Free D1 plan = 5,000,000 rows read per UTC day for the WHOLE account (storefront included). Feed + pipeline budget = 3,000,000/day; the rest belongs to visitors.
@@ -55,8 +56,9 @@ async function readSnapshotAgeHours(env, now) {
 // 13/12 M2 (TĐH): lượt bị từ chối vẫn kết thúc xanh, nên bản tóm tắt phải nói rõ khách vẫn xem gói cũ.
 export function cauKhongGhi(d) {
  if (!d || d.run_live) return null;
- const ly = {DAILY_BUDGET: 'hết ngân sách', HOURLY_ALLOWANCE: 'vượt phần đọc theo giờ', ROWS_UNKNOWN: 'không đọc được số dòng D1', KILL_SWITCH_OFF: 'công tắc đang tắt'}[d.reason] || d.reason;
- return `KHÔNG GHI GÓI: ${ly} (D1 hôm nay ${d.rows_today ?? '?'}/${d.budget ?? '?'} dòng${Number.isFinite(d.snapshot_age_h) ? ', gói khách thấy đã ' + d.snapshot_age_h.toFixed(1) + ' giờ' : ''})`;
+ const ly = {DAILY_BUDGET: 'hết ngân sách', HOURLY_ALLOWANCE: 'vượt phần đọc theo giờ', ROWS_UNKNOWN: 'không đọc được số dòng D1', KILL_SWITCH_OFF: 'công tắc đang tắt',
+  KHONG_DOC_DUOC_SO_GHI: 'không đọc được số dòng D1 đã ghi', HET_TRAN_GHI_NGAY: 'hết trần ghi ngày', HET_TRAN_GHI_KHACH: 'hết trần ghi ngày'}[d.reason] || d.reason;
+ return `KHÔNG GHI GÓI: ${ly} (D1 hôm nay ${/GHI/.test(d.reason) ? 'đã ghi ' + (d.ghi_hom_nay ?? '?') + '/' + (d.tran_ghi ?? '?') : (d.rows_today ?? '?') + '/' + (d.budget ?? '?')} dòng${Number.isFinite(d.snapshot_age_h) ? ', gói khách thấy đã ' + d.snapshot_age_h.toFixed(1) + ' giờ' : ''})`;
 }
 export async function runGuard({env = process.env, fetchImpl = fetch, now = new Date(), write = text => process.stdout.write(text + '\n')} = {}) {
  const budget = Number(env.D1_DAILY_BUDGET) > 0 ? Number(env.D1_DAILY_BUDGET) : DEFAULTS.budget;
@@ -66,6 +68,11 @@ export async function runGuard({env = process.env, fetchImpl = fetch, now = new 
  const staleHours = Number(env.STALE_OVERRIDE_HOURS) > 0 ? Number(env.STALE_OVERRIDE_HOURS) : 0;
  const snapshotAgeHours = staleHours && Number.isFinite(rowsToday) ? await readSnapshotAgeHours(env, now) : null;
  const decision = {...decideBudget({enabled, rowsToday, budget, estimate, hourUtc: now.getUTCHours(), snapshotAgeHours, staleHours}), rows_today: rowsToday, budget, estimate, snapshot_age_h: snapshotAgeHours};
+ // 16/12 M2 (TĐH): đọc còn mà ghi đã hết thì lượt vẫn hỏng (400/7500) -> xét thêm trần ghi, cùng luật: không có số = không ghi.
+ if (decision.run_live) {
+  const g = quyetGhi({rows: await docSoGhi({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now}), job: tenJob(env), gio: now.getUTCHours()});
+  Object.assign(decision, {ghi_hom_nay: g.rows, tran_ghi: g.tran ?? null}, g.ghi === true ? {} : {run_live: false, reason: g.ly, detail: 'D1 rows written today'});
+ }
  write('D1_BUDGET_GUARD ' + JSON.stringify(decision));
  const bao = cauKhongGhi(decision);
  if (bao) { write('::warning::' + bao); if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, '## ' + bao + '\n'); }

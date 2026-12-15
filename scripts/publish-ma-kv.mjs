@@ -130,6 +130,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const config = await readFile('wrangler.toml', 'utf8');
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+ // 16/12 M2 (TĐH): dữ liệu khách thấy được ghi tới 97.000 dòng D1/ngày; quá trần thì dừng trước khi ghi, báo đỏ kèm lý do, giữ bản cũ.
+ const ghi = await (await import('../lib/tran-ghi-d1.mjs')).xetGhi({job: 'kv-ma-refresh'});
+ if (ghi.ghi === false) { console.log('::error::kv-ma-refresh khong ghi: ' + ghi.ly); process.exit(1); }
  const si = process.argv.indexOf('--sources');
  let sources = null;
  if (si > 0) { try { sources = JSON.parse(await readFile(process.argv[si + 1], 'utf8')); } catch { sources = null; } }

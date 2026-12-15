@@ -1,6 +1,10 @@
 import {appendFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {readRowsToday} from './d1-budget-guard.mjs';
+import {tenJob, xetGhi} from '../lib/tran-ghi-d1.mjs';
+
+// 16/12 M2 (TĐH): job phụ có ghi D1 còn phải qua trần ghi. Các job dưới đây chỉ đọc/đo nên hết trần ghi vẫn chạy (bộ dò khách thấy không được tắt).
+export const CHI_DOC = new Set(['khach-thay', 'cps-link-health', 'copy-metrics-weekly', 'do-ban-thu-tram-xa', 'deal-floor-check']);
 
 // 13/12 M2 (TĐH): trần 5 triệu dòng D1/ngày chặn thật (09/12 đọc 7,85 triệu, D1 ngừng từ 10Z tới hết ngày).
 // Job phụ (đo, quét, không ghi dữ liệu cho khách) nghỉ khi cả tài khoản đã đọc >= 4,5 triệu dòng trong ngày UTC, để phần còn lại cho khách.
@@ -21,6 +25,11 @@ export function quyetDinh(rows, tran = TRAN_JOB_PHU) {
 export async function chayCong({env = process.env, fetchImpl = fetch, now = new Date(), write = text => console.log(text)} = {}) {
  const rows = await readRowsToday({fetchImpl, token: env.CLOUDFLARE_API_TOKEN, accountId: env.CLOUDFLARE_ACCOUNT_ID, now});
  const d = quyetDinh(rows === null ? NaN : rows, docTran(env.D1_TRAN_PHU, now));
+ const job = tenJob(env);
+ if (d.chay && !CHI_DOC.has(job)) {
+  const g = await xetGhi({env, job, token: env.CLOUDFLARE_API_TOKEN, fetchImpl, now, write}); // không đọc được: vẫn chạy kèm cảnh báo, như phần đọc
+  if (g.ghi === false) { d.chay = false; d.cau = `::notice::bo qua: tran ghi D1 (${g.ly}, hom nay da ghi ${g.rows}/${g.tran} dong)`; }
+ }
  write('CONG_D1_PHU ' + JSON.stringify({chay: d.chay, rows_today: d.rows, tran: d.tran}));
  write(d.cau);
  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, d.cau.replace(/^::\w+::/, '') + '\n');
