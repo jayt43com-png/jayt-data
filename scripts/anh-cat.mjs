@@ -102,7 +102,9 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
     dem1(await query(GHI_KV, [KHOA_BANG, JSON.stringify(bangGon(bang, now)), iso, NGUON, iso]));
   } else xoaKhoi(bang, kh.xoa);
   const so = bangGon(bang, now).so, uk = khoBanner(ut.items), uDat = uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'dat').length;
-  const uu_tien = {nguon: ut.nguon, mon: uk.length, dat: uDat, loai: uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length};
+  const sk = khoBanner(ut.items.filter((x) => x.__bia)); // 15/12 M4 S54: bìa kệ books trang chủ
+  const uu_tien = {nguon: ut.nguon, mon: uk.length, dat: uDat, loai: uk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length,
+    sach: {mon: sk.length, dat: sk.filter((k) => bang.anh[sha1(k.url)]?.t === 'dat').length, loai: sk.filter((k) => bang.anh[sha1(k.url)]?.t === 'loai').length}};
   return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
     kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
 }

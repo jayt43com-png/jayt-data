@@ -161,3 +161,25 @@ test('xoaVong: món trang chủ trước, còn lại xoay vòng theo sàn; sàn 
   assert.equal(kh.moi.filter((k) => k.san === 'tiktok').length, 50);
   assert.deepEqual(xoaVong([]), []);
 });
+test('S54 keUuTien: kệ books của bản lite vào ngay sau món giảm từ 30%, giữ thứ tự lượt bán, luôn tách theo kiểu bìa; trần 200.000đ vẫn áp', () => {
+  const T = 'https://salt.tikicdn.com/ts/product/';
+  const lite = {shelves: [
+    {id: 'deals', items: [{title: 'Nồi', image: T + 'n.jpg', priceVnd: 50000, listingPriceVnd: 100000, goPath: '/go/n'}, {title: 'Ly', image: T + 'l.jpg', priceVnd: 90000, goPath: '/go/l'}]},
+    {id: 'books', items: [{title: 'Sách Cây Cam Ngọt', image: T + 'c.jpg', priceVnd: 93750, goPath: '/go/c', platform: 'tiki', popularity: {sold: 77556}},
+      {title: 'Nhà Giả Kim', image: T + 'g.jpg', priceVnd: 61750, goPath: '/go/g', platform: 'tiki'}, {title: 'Bộ Sách Đắt', image: T + 'd.jpg', priceVnd: 450000, goPath: '/go/d'}]}]};
+  const l = keUuTien(lite);
+  assert.deepEqual(l.map((x) => x.image.slice(-5)), ['n.jpg', 'c.jpg', 'g.jpg', 'd.jpg', 'l.jpg']);
+  const k = khoBanner(l);
+  assert.deepEqual(k.map((x) => [x.url.slice(-5), x.bia, x.uu, x.san]), [['n.jpg', false, true, ''], ['c.jpg', true, true, 'tiki'], ['g.jpg', true, true, 'tiki'], ['l.jpg', false, true, '']]);
+  assert.deepEqual(keUuTien({shelves: [{id: 'books', items: [{title: 'Sách A', image: T + 'a.jpg'}]}]}).map((x) => x.__bia), [true]);
+  assert.equal(khoBanner([{title: 'Sách Tiệm Tạp Hóa', image: T + 't.jpg', priceVnd: 1, goPath: '/go/t'}])[0].bia, true, 'title cũng nhận ra sách');
+});
+
+test('S54 chay: tóm tắt đếm riêng bìa sách trang chủ đã tách', async () => {
+  const T = 'https://salt.tikicdn.com/ts/product/', lite = {shelves: [{id: 'books', items: [{title: 'Sách X', image: T + 'x.jpg', priceVnd: 60000, goPath: '/go/x'}, {title: 'Sách Y', image: T + 'y.jpg', priceVnd: 70000, goPath: '/go/y'}]}]};
+  const fetchImpl = async () => ({ok: true, json: async () => lite}), bia = [];
+  const query = async (sql) => /^SELECT/.test(sql) ? {results: [{key: 'deals:tiki', payload: JSON.stringify({items: [{image: T + 'z.jpg', priceVnd: 10000, goPath: '/go/z'}]})}], meta: {rows_read: 2}} : {meta: {rows_written: 2}};
+  const lam = async (url, o) => { bia.push(o.bia); return /x\.jpg/.test(url) ? {ok: true, buf: Buffer.from('RIFF'), byte: 4, w: 10, h: 14, sang: 0.5, bia: true, nho: url} : {ok: false, ly: 'nen'}; };
+  const r = await chay(query, {daGhi: 0, fetchImpl, lam, uuTien: ['https://v2.example/lite'], song: 1});
+  assert.deepEqual(r.uu_tien.sach, {mon: 2, dat: 1, loai: 1}); assert.deepEqual(bia.slice(0, 2), [true, true]); assert.equal(r.doc_d1, 2);
+});
