@@ -264,3 +264,15 @@ test('workflow vong-du-lieu-cloud.yml uses single --dry-publish candidate + AT_D
  assert.match(yml, /vong-cloud-gate\.mjs compare/);
  assert.match(yml, /vong-cloud-last\.json/);
 });
+
+test('15/12: bo kiem cong ghi chay o dau vong (truoc khi lay nguon) va van chay lai ngay truoc buoc ghi goi', async () => {
+  const {readFileSync: doc, existsSync: co} = await import('node:fs');
+  const y = doc('.github/workflows/vong-du-lieu-cloud.yml', 'utf8');
+  const vt = s => y.indexOf('- name: ' + s);
+  const dau = vt('Kiem ma dau vong'), nguon = vt('Feeds ('), dung = vt('Build candidate snapshot'), cong = vt('Kiem cong ghi goi truoc khi ghi'), ghi = vt('Publish approved candidate snapshot');
+  assert.ok(dau > 0 && dau < nguon && nguon < dung && dung < cong && cong < ghi);
+  assert.equal(y.split('node --test $CONG_GHI').length, 3);
+  assert.equal(/continue-on-error|\|\| true/.test(y.slice(dau, y.indexOf('- name: ', dau + 10))), false);
+  const ds = y.match(/CONG_GHI: (.+)/)[1].trim().split(' ');
+  assert.ok(ds.length >= 10); for (const f of ds) assert.ok(co(f), f);
+});

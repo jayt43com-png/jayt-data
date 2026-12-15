@@ -41,6 +41,7 @@ jobs:
       V: ${{ github.workspace }}/v2
       J: ${{ github.workspace }}/v2/jayt-data
       TZ: Asia/Ho_Chi_Minh
+      CONG_GHI: tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
     steps:
@@ -115,6 +116,11 @@ jobs:
           find "$J/state" "$V/state" -depth -type d -name '.tmp-cloud-private-*' -exec rm -rf {} + 2>/dev/null || true
           find "$J/state" "$V/state" -type f -name 'collector.env' -delete 2>/dev/null || true
           echo "don thu muc tam co khoa: $n"
+      # 15/12 M1 (TDH): cung bo kiem voi buoc truoc khi ghi, chay ngay dau vong va cung moi truong (trang thai + khoa da nap).
+      # Loi ma dung o day trong vai giay, khong phai sau 80 phut dung goi (vong 49425145480).
+      - name: Kiem ma dau vong (cung bo voi cong ghi goi)
+        working-directory: v2/jayt-data
+        run: node --test $CONG_GHI
       - name: D1 budget guard (kill switch + daily rows)
         id: budget
         env:
@@ -307,7 +313,7 @@ jobs:
       - name: Kiem cong ghi goi truoc khi ghi
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
         working-directory: v2/jayt-data
-        run: node --test tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
+        run: node --test $CONG_GHI
       - name: Publish approved candidate snapshot to D1 (gate passed, no second collection)
         id: snap
         if: steps.budget.outputs.run_live == 'true' && steps.gate.outputs.allow_publish == 'true'
