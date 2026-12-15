@@ -40,7 +40,7 @@ async function lanChayCuoi({repo, wf, job, runId, token}) {
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '/').split('/').pop())) {
  const now = Date.now(), event = process.env.GITHUB_EVENT_NAME || 'workflow_dispatch';
  let lanCuoi = null, loi = null;
- if (event === 'workflow_run') {
+ if (event === 'workflow_run' || event === 'schedule') {
   try { lanCuoi = await lanChayCuoi({repo: process.env.GITHUB_REPOSITORY, wf: arg('workflow'), job: arg('job', 'radar'), runId: process.env.GITHUB_RUN_ID, token: process.env.GH_TOKEN}); }
   catch (e) { loi = String(e?.message || e).slice(0, 120); }
  }
