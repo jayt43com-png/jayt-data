@@ -118,3 +118,9 @@ test('15/12: cá nhân không phải cá, xô không phải đồ ăn, sách có
  la('Dạy con quản lý tài chính cá nhân 1980Books', null, 'sach', 'Tiki'); la('Xô đựng nước gấp gọn 13L', 'Thực phẩm & đồ uống', 'bep', 'Shopee');
  la('Khô cá chỉ vàng 500g', null, 'an', 'Shopee'); la('Chậu rửa mặt gấp gọn', null, 'bep', 'Shopee');
 });
+
+test('15/12: gói ghi rõ loai khac khi tên có chữ gợi ăn vặt (để /mua không tự xếp theo tên)', () => {
+ assert.equal(ganLoai({name: 'Yêu Tiền Tiền Yêu - Kỹ Năng Quản Lý Tài Chính Cá Nhân Cho Người Trẻ', platform: 'Tiki'}).loai !== 'an', true);
+ assert.ok('loai' in ganLoai({name: 'Yêu Tiền Tiền Yêu - Kỹ Năng Quản Lý Tài Chính Cá Nhân Cho Người Trẻ', platform: 'Tiki'}));
+ assert.equal('loai' in ganLoai({name: 'Ốp lưng iPhone 15 trong suốt', platform: 'Shopee'}), false);
+});
