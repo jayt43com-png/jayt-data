@@ -203,3 +203,17 @@ test('S66 Tiki doc thang: lat het trang theo tong, loi giua chung thi giu phan d
  const l = await docTikiTrucTiep({doc: async p => { if (p === 2) throw Object.assign(new Error('x'), {http_status: 429}); return {rows: trang[1], count: 3}; }, now: () => NOW, nghi: 0, moiTrang: 2});
  assert.deepEqual([l.dung, tikiTuFeed(l.khoi, NOW).length], ['LOI_429', 2]);
 });
+
+test('15/12 giam doc D1: doc kho deals:<san> 1 dong/san thay quet bang; kho cu hon 2 gio thi quet bang', async () => {
+ const {docGanDay} = await import('../scripts/cau-noi-lazada-tiktok.mjs');
+ const now = Date.parse('2026-12-15T11:00:00Z'), sqls = [];
+ const kho = (gen) => async (sql, args) => { sqls.push(sql);
+  if (/FROM jayt_kv/.test(sql)) return {results: [{key: 'deals:lazada', generated_at: gen, payload: JSON.stringify({items: [{id: 'lazada:a', name: 'A', observed_at: '2026-12-15T10:30:00Z'}, {id: 'lazada:b', observed_at: '2026-12-13T10:30:00Z'}]})}]};
+  return {results: [{id: 'lazada:quet', platform: 'Lazada', observed_at: '2026-12-15T10:00:00Z', payload: '{}'}]}; };
+ const a = await docGanDay(kho('2026-12-15T10:10:00Z'), ['Lazada'], now);
+ assert.deepEqual(a.Lazada.map(x => x.id), ['lazada:a']); assert.equal(JSON.parse(a.Lazada[0].payload).name, 'A');
+ assert.equal(sqls.some(s => /FROM live_deals_multi/.test(s)), false);
+ sqls.length = 0;
+ const b = await docGanDay(kho('2026-12-15T07:00:00Z'), ['Lazada'], now);
+ assert.deepEqual(b.Lazada.map(x => x.id), ['lazada:quet']); assert.equal(sqls.some(s => /FROM live_deals_multi/.test(s)), true);
+});

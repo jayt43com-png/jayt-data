@@ -132,9 +132,28 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
 // Nay: món trong 24 giờ (chỉ mục observed_at) + đúng các món lượt này đọc được (khóa chính id), đủ cho chon():
 // đếm món còn sống chỉ cần <= 24 giờ, còn tra giá cũ / món đang ẩn chỉ tra theo id món vừa đọc.
 // Hai sàn cùng chạy thì đọc chung MỘT lần (chỉ mục giờ quét chung mọi sàn, đọc riêng từng sàn là quét hai lần).
+// 15/12 M1 (TĐH, cổng ngân sách đọc D1 bỏ vòng dựng gói): đọc kho deals:<sàn> (1 dòng/sàn, kv-deals-refresh ghi mỗi giờ,
+// payload live_deals_multi + observed_at) thay cho quét ~2.700 dòng/lượt. Kho cũ hơn 2 giờ hoặc hỏng thì quét bảng như cũ.
+// Kho chỉ giữ món khách đang thấy (<= 5 giờ) nên đếm món sống có thể thấp hơn -> chon() thêm món, không rớt món (luật 22).
+export const KHO_SAN = {Lazada: 'deals:lazada', TikTok: 'deals:tiktok', Tiki: 'deals:tiki'};
+export const KHO_TUOI_MS = 2 * 3600000;
 export async function docGanDay(query, platforms, now = Date.now()) {
  const tu = new Date(now - MAX_AGE_MS).toISOString(), by = Object.fromEntries(platforms.map(p => [p, []]));
  if (!platforms.length) return by;
+ const conQuet = [];
+ let kho = [];
+ try { if (platforms.every(p => KHO_SAN[p])) kho = ((await query('SELECT key, generated_at, payload FROM jayt_kv WHERE key IN (' + platforms.map(() => '?').join(',') + ')', platforms.map(p => KHO_SAN[p]))) || {}).results || []; } catch { kho = []; }
+ kho = kho.filter(x => x && typeof x.key === 'string' && x.key.startsWith('deals:'));
+ for (const p of platforms) {
+  const k = kho.find(x => x.key === KHO_SAN[p]);
+  let items = null;
+  if (k && now - Date.parse(k.generated_at) <= KHO_TUOI_MS) { try { items = JSON.parse(k.payload).items; } catch {} }
+  if (!Array.isArray(items)) { conQuet.push(p); continue; }
+  for (const it of items) if (it?.id && it.observed_at > tu) { const {observed_at, ...d} = it; by[p].push({id: it.id, observed_at, payload: JSON.stringify(d)}); }
+ }
+ docGanDay.nguon = {kho: platforms.filter(p => !conQuet.includes(p)), quet: conQuet};
+ if (!conQuet.length) return by;
+ platforms = conQuet;
  const r = (await query('SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE observed_at > ? AND platform IN (' + platforms.map(() => '?').join(',') + ')', [tu, ...platforms])).results || [];
  for (const x of r) by[x.platform]?.push({id: x.id, observed_at: x.observed_at, payload: x.payload});
  return by;
@@ -156,6 +175,7 @@ export async function chay({query, lazada, tiktok, tiki, now = Date.now(), write
  const ganDay = await docGanDay(query, [['Lazada', lazada], ['TikTok', tiktok], ['Tiki', tiki]].filter(([, d]) => d).map(([p]) => p), now);
  for (const [platform, deals, target, tuoiMs] of [['Lazada', lazada, LAZADA_TARGET, LAZADA_TUOI_MS], ['TikTok', tiktok, TIKTOK_TARGET, 3 * 3600000], ['Tiki', tiki, 0, 3 * 3600000]]) {
   if (!deals) continue; // lượt này không chạy sàn đó
+  if (platform === 'Lazada' || !out.nguon_doc) out.nguon_doc = docGanDay.nguon || null;
   const cu = await docCu(query, platform, deals, now, ganDay[platform]);
   const olds = new Map(); for (const x of cu) { try { olds.set(x.id, {observed_at: x.observed_at, d: JSON.parse(x.payload)}); } catch {} }
   const moiNhat = list => list.map(x => x.observed_at).filter(Boolean).sort().at(-1) || null;
