@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
-import {docKenh, maMon, chuyenHuongDau, kiemMon, xepRadar, giaTrongBai, monTuBai} from '../scripts/radar-deal-soc.mjs';
+import {docKenh, maMon, chuyenHuongDau, kiemMon, xepRadar, giaTrongBai, monTuBai, chonTuBai, monChoGia} from '../scripts/radar-deal-soc.mjs';
 
 const NOW = Date.parse('2026-12-15T08:00:00Z');
 const html = `<div class="tgme_widget_message_wrap"><div class="tgme_widget_message_text js-message_text" dir="auto">🔥deal áo khoát Bomber rẻ: <a href="https://s.shopee.vn/1gKxxtMYDq" target="_blank">https://s.shopee.vn/1gKxxtMYDq</a></div><time datetime="2026-12-15T07:10:06+00:00"></time></div>
@@ -56,4 +56,14 @@ test('S71: mon khong co trong AccessTrade lay gia, ten, anh tu bai; khong gia, k
  assert.equal(monTuBai({...m, ten: 'deal áo khoát Bomber rẻ', dong: 'deal áo khoát Bomber rẻ: x'}, NOW).ly_do, 'KHONG_GIA_TRONG_BAI');
  assert.equal(monTuBai({...m, ten: 'Lên sẵn đơn lụm deal SVIP 15H', dong: 'Lên sẵn đơn lụm deal SVIP 15H 99k'}, NOW).ly_do, 'KHONG_TEN_MON');
  assert.equal(monTuBai({...m, luc: '2026-12-13T07:00:00.000Z', ten: 'Áo bomber nam', dong: 'Áo bomber nam 119k'}, NOW).ly_do, 'BAI_QUA_24_GIO');
+});
+
+test('S71 vong 2: ghep gia cheo giua bai; khong gia thi cho gia, van co ten, link san, han 24 gio', () => {
+ const luc = '2026-12-15T07:10:06.000Z', m = {item: '47767997731', shop: '1561975221', luc, kenh: 'hoisanma1', ten: 'deal chảo Elmich rẻ',
+  cac: [{ten: 'deal chảo Elmich rẻ', dong: 'deal chảo Elmich rẻ: x', anh: null, luc}, {ten: 'Chảo Elmich 26cm', dong: 'Chảo Elmich 26cm chỉ 199k: x', anh: 'https://cdn5.telesco.pe/file/a.jpg', luc}]};
+ assert.equal(chonTuBai(m, NOW).d.priceVnd, 199000);
+ const k = {...m, cac: [m.cac[0]]};
+ assert.equal(chonTuBai(k, NOW).ly_do, 'KHONG_GIA_TRONG_BAI');
+ const c = monChoGia(k, '2026-12-15T08:00:00.000Z');
+ assert.equal(c.trang_thai, 'cho-gia'); assert.equal(c.priceVnd, null); assert.equal(c.name, 'chảo Elmich rẻ'); assert.equal(c.het_han, '2026-12-16T07:10:06.000Z'); assert.equal(c.sourceUrl, 'https://shopee.vn/product/1561975221/47767997731');
 });

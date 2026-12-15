@@ -77,6 +77,21 @@ export function monTuBai(m, now) {
   sourceUrl: `https://shopee.vn/product/${m.shop}/${m.item}`, image: m.anh, sourceUpdatedAt: m.luc}};
 }
 
+/** S71 vòng 2: thử mọi bài nhắc món (kênh A không ghi giá thì lấy giá kênh B, bài trong 24 giờ); ảnh lấy từ bài một link bất kỳ. */
+export function chonTuBai(m, now) {
+ const cac = m.cac?.length ? m.cac : [m], anh = cac.map(c => c.anh).find(Boolean) || null;
+ let dau = null;
+ for (const c of cac) { const b = monTuBai({...m, ...c, anh: c.anh || anh}, now); if (b.d) return b; dau ??= b; }
+ return dau;
+}
+/** Món chờ giá: có mã món, chưa có giá trong 24 giờ; vào kho kèm link JayT, không lên kệ. */
+export function monChoGia(m, iso) {
+ const ten = (m.cac || [m]).map(c => String(c.ten || '').replace(/^(deal|chốt)\s+/iu, '').trim()).filter(t => t.length >= 8 && !CHU_KHONG_PHAI_TEN.test(t)).sort((a, b) => b.length - a.length)[0] || null;
+ return {ids: ['shopee:shopee:' + m.item], platform: 'Shopee', domain: 'shopee.vn', name: ten || 'Món Shopee ' + m.item, category: null, priceVnd: null, listingPriceVnd: null, discountRate: null,
+  sourceUrl: `https://shopee.vn/product/${m.shop}/${m.item}`, image: (m.cac || [m]).map(c => c.anh).find(Boolean) || null, sourceUpdatedAt: m.luc, trang_thai: 'cho-gia', gioThay: m.luc,
+  het_han: new Date(Date.parse(m.luc) + TUOI_BAI_MS).toISOString(), nguon_phu: 'kenh-san-sale', radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten}, docLuc: iso};
+}
+
 /** Thứ tự lên kệ: nhóm ăn vặt, tiêu dùng trước, rồi món dưới 200.000đ, rồi giảm sâu. */
 export function xepRadar(ds) {
  const diem = d => (nhomRieng(d) ? 2 : 0) + (d.priceVnd < 200000 ? 1 : 0);
@@ -115,16 +130,18 @@ async function main() {
   const id = maMon(h.loc);
   if (!id) { lyDo('KHONG_PHAI_MON'); continue; }
   dem.theo_san.Shopee.ra_mon++;
-  if (!mon.has(id.item)) mon.set(id.item, {...id, ...l});
+  // S71 vòng 2: giữ mọi bài nhắc cùng món để ghép giá chéo giữa kênh/bài trong 24 giờ.
+  if (!mon.has(id.item)) mon.set(id.item, {...id, ...l, cac: []});
+  mon.get(id.item).cac.push(l);
  }
- const qua = [];
+ const qua = [], choGia = [];
  for (const m of mon.values()) {
   const r = token ? await fetchPartnerRow(`/v1/datafeeds?domain=shopee.vn&sku=${m.item}`, {token}) : {error: 'thieu_khoa'};
   if (r.error === 429) { lyDo('LOI_NGUON_GIA_429'); break; }
   const k = r.error ? {ly_do: 'LOI_NGUON_GIA_' + r.error} : kiemMon(r.row, now);
   if (!k.d) {
-   const b = monTuBai(m, now);
-   if (!b.d) { lyDo(k.ly_do + '+' + b.ly_do); continue; }
+   const b = chonTuBai(m, now);
+   if (!b.d) { lyDo(k.ly_do + '+' + b.ly_do); if (b.ly_do !== 'BAI_QUA_24_GIO') choGia.push(m); continue; }
    dem.theo_san.Shopee.tu_bai = (dem.theo_san.Shopee.tu_bai || 0) + 1;
    qua.push({...b.d, tuBai: true, radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten, anh_nguon: 'telegram:' + m.kenh}});
    continue;
@@ -150,9 +167,24 @@ async function main() {
   }
   await ghiKhoaGo(query, out, iso);
  }
+ // Món chờ giá: kho riêng jayt_kv 'radar:cho-gia' (không vào live_deals_multi vì kệ cần giá); món đã có giá ở bảng thì không chờ.
+ const cg = [];
+ for (const m of choGia) {
+  const old = olds.get('shopee:shopee:' + m.item) || (await query('SELECT payload FROM live_deals_multi WHERE id = ?', ['shopee:shopee:' + m.item])).results?.[0]?.payload;
+  const o = typeof old === 'string' ? JSON.parse(old) : old;
+  if (o && !o.hiddenReason && Number(o.priceVnd) > 0 && now - Date.parse(o.observedAt) < TUOI_BAI_MS) { lyDo('CO_GIA_O_KHO'); continue; }
+  const d = monChoGia(m, iso), g = await merge({...d, priceVnd: 0}, null, iso);
+  cg.push({...d, affiliateUrl: g.affiliateUrl, goPath: g.goPath, route: g.route, id: g.id, loai: loaiHang(d.name, null, null, 'Shopee')});
+ }
+ if (write && cg.length) {
+  await ghiKhoaGo(query, cg, iso);
+  await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at',
+   ['radar:cho-gia', JSON.stringify({schema: 1, at: iso, count: cg.length, items: cg}), iso, 'radar-deal-soc', iso]);
+ }
+ dem.cho_gia = cg.length; dem.cho_gia_link_jayt = cg.filter(d => /^\/go\//.test(d.goPath || '') && d.affiliateUrl).length;
  dem.theo_san.Shopee && (dem.theo_san.Shopee.len_ke = out.length);
  const rep = {at: iso, ghi: write, kenh, bai_24h: bai.length, ...dem, mon_khac_nhau: mon.size, len_ke: out.length,
-  tu_bai: out.filter(d => d.giaTuBai).length, co_link_jayt: out.filter(d => /^\/go\//.test(d.goPath || '') && d.route?.aff_link).length, duoi_200k: out.filter(d => d.priceVnd < 200000).length, nhom: out.reduce((o, d) => { const g = nhomRieng(d) || 'khac'; o[g] = (o[g] || 0) + 1; return o; }, {}),
+  tu_bai: out.filter(d => d.giaTuBai).length, co_link_jayt: out.filter(d => /^\/go\//.test(d.goPath || '') && d.affiliateUrl).length, duoi_200k: out.filter(d => d.priceVnd < 200000).length, nhom: out.reduce((o, d) => { const g = nhomRieng(d) || 'khac'; o[g] = (o[g] || 0) + 1; return o; }, {}),
   mau: out.slice(0, 8).map(d => `${d.discountRate}% ${d.priceVnd} ${d.name.slice(0, 50)}`)};
  await mkdir('state/out', {recursive: true});
  await writeFile('state/out/radar-deal-soc.json', JSON.stringify(rep, null, 1));
@@ -160,7 +192,7 @@ async function main() {
  // Luật 3: kênh chết (không có bài 24 giờ, bị chặn) là lỗi; đọc được món mà 0 món lên kệ cũng là lỗi.
  const chet = Object.entries(kenh).filter(([, v]) => !(v.bai_24h > 0)).map(([k, v]) => `${k} ${JSON.stringify(v)}`);
  if (chet.length) { console.log('::error::RADAR_KENH_CHET ' + chet.join(' | ')); process.exitCode = 1; }
- if (!out.length) { console.log('::error::RADAR_DEAL 0 mon len ke: ' + JSON.stringify(dem.ly_do)); process.exitCode = 2; }
+ if (!out.length && !cg.length) { console.log('::error::RADAR_DEAL 0 mon vao kho: ' + JSON.stringify(dem.ly_do)); process.exitCode = 2; }
 }
 
 if (process.argv[1]?.endsWith('radar-deal-soc.mjs')) main().catch(e => { console.error('RADAR_DEAL_FAIL', String(e?.message || e).slice(0, 160)); process.exit(1); });
