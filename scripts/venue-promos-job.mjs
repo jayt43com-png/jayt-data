@@ -15,7 +15,7 @@ import {
   parsePizzaHutHomePromos,
   parseLotteriaPromoPages,
   parseIsoDate,
-  parsePasgoDaNangPromo,
+  parsePasgoDaNangPromos,
   parsePhucLongDetail,
   parseWordPressPromos,
   preservePromoGoPaths,
@@ -218,8 +218,7 @@ export async function fetchAllPublicSources({ fetchImpl = fetch, now = Date.now(
         try {
           const vRes = await fetchPublic(vUrl, { fetchImpl, timeoutMs });
           if (!vRes.ok) continue;
-          const parsed = parsePasgoDaNangPromo(vRes.text, { pageUrl: vUrl, now });
-          if (parsed) {
+          for (const parsed of parsePasgoDaNangPromos(vRes.text, { pageUrl: vUrl, now })) {
             rawItems.push(parsed);
             count++;
           }

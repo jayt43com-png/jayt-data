@@ -477,3 +477,14 @@ test('lotteria promo pages: dated member deal kept with honest badge, undated/ex
   assert.ok(!/xem thêm|15\/07/i.test(it.title));
   assert.equal(it.expires_at, '2026-12-31');
 });
+test('15/12 M5 S44: bảng PasGo theo thứ tách từng ngày, đủ điều kiện và ngày loại trừ', async () => {
+ const { parsePasgoDaNangPromos, collectVenuePromos } = await import('../lib/venue-promos.mjs');
+ const now = Date.parse('2026-12-15T02:00:00Z'), url = 'https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615';
+ const thai = '<h1>Thai Market Restaurant - Yên Bái</h1><input name="sfDateFrom" value="02/12/2026"><div>I. Ưu đãi tặng kèm: *Ưu đãi 1: Với mọi khách hàng - Áp dụng đến hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Thực đơn chính alacarte & Thực đơn combo theo số khách quy định - 15% T2 Đặt chỗ trước ít nhất 01 tiếng Thực đơn chính alacarte & Thực đơn combo theo số khách quy định - 10% T3 - T5 Đặt chỗ trước ít nhất 01 tiếng Thực đơn chính alacarte & Thực đơn combo theo số khách quy định - 5% T6 -CN Đặt chỗ trước ít nhất 01 tiếng *Ưu đãi 2: Với hóa đơn cụ thể Tất cả menu - 12% Cả tuần</div><p>Ưu đãi không được áp dụng các ngày: Tháng 9 (Ngày 1&2); Tháng 12 (Ngày 24, 25, 31) & 10/3 Âm Lịch.</p>';
+ const ds = parsePasgoDaNangPromos(thai, { pageUrl: url, now });
+ assert.deepEqual(ds.map((x) => x.title), ['Thai Market Đà Nẵng giảm 15% thực đơn chính, thứ 2, đặt bàn trước 1 giờ', 'Thai Market Đà Nẵng giảm 10% thực đơn chính, thứ 3 đến thứ 5, đặt bàn trước 1 giờ', 'Thai Market Đà Nẵng giảm 5% thực đơn chính, thứ 6 đến chủ nhật, đặt bàn trước 1 giờ']);
+ assert.match(ds[0].conditions, /Không áp dụng ngày 1\/9, 2\/9, 24\/12, 25\/12, 31\/12\./);
+ const kq = collectVenuePromos(ds, { now }).items; assert.equal(kq.length, 3); assert.ok(kq.every((x) => x.promo_type === 'pct'));
+ const sushi = '<h1>Sushi World - Phan Bội Châu</h1><input name="sfDateFrom" value="02/12/2026"><div>II. Ưu đãi tặng kèm: *Ưu đãi: Với mọi khách hàng - Áp dụng hết 31/12/2026 Sản phẩm Ưu đãi Áp dụng Tất cả menu (Không bao gồm set lunch) - 10% Thứ 2 - Thứ 6 III. Lưu ý</div>';
+ assert.deepEqual(parsePasgoDaNangPromos(sushi, { pageUrl: url, now }).map((x) => x.title), ['Sushi World Đà Nẵng giảm 10% mọi món trừ set trưa, thứ 2 đến thứ 6, đặt bàn trước']);
+});
