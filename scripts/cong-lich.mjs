@@ -24,11 +24,14 @@ export function quyet({now, event, lanCuoi, gap, cuaSo}) {
  return cach >= gap ? {chay: true, ly_do: `cach_${Math.round(cach)}p`} : {chay: false, ly_do: `moi_${Math.round(cach)}p`};
 }
 
-async function lanChayCuoi({repo, wf, job, runId, token}) {
+// 15/12: lượt bị cổng bỏ cũng nằm trong danh sách -> đọc đủ 100 lượt, dừng khi đã cũ hơn gap (trước chỉ 12 lượt -> tưởng chưa chạy, deal-soc chạy 28 phút/lượt).
+export async function lanChayCuoi({repo, wf, job, runId, token, gap = 60, now = Date.now(), fetch = globalThis.fetch}) {
  const h = {authorization: `Bearer ${token}`, accept: 'application/vnd.github+json'};
- const r = await (await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=12`, {headers: h})).json();
+ const r = await (await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${wf}/runs?per_page=100`, {headers: h})).json();
+ if (!Array.isArray(r.workflow_runs)) throw new Error('API_RUNS');
  for (const run of r.workflow_runs || []) {
   if (String(run.id) === String(runId)) continue;
+  if (now - Date.parse(run.created_at) > (gap + 15) * 60e3) return Date.parse(run.created_at);
   if (run.event === 'workflow_dispatch') return Date.parse(run.run_started_at || run.created_at);
   const j = await (await fetch(`https://api.github.com/repos/${repo}/actions/runs/${run.id}/jobs`, {headers: h})).json();
   const k = (j.jobs || []).find(x => x.name === job);
@@ -41,7 +44,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, '
  const now = Date.now(), event = process.env.GITHUB_EVENT_NAME || 'workflow_dispatch';
  let lanCuoi = null, loi = null;
  if (event === 'workflow_run' || event === 'schedule') {
-  try { lanCuoi = await lanChayCuoi({repo: process.env.GITHUB_REPOSITORY, wf: arg('workflow'), job: arg('job', 'radar'), runId: process.env.GITHUB_RUN_ID, token: process.env.GH_TOKEN}); }
+  try { lanCuoi = await lanChayCuoi({repo: process.env.GITHUB_REPOSITORY, wf: arg('workflow'), job: arg('job', 'radar'), runId: process.env.GITHUB_RUN_ID, token: process.env.GH_TOKEN, gap: +arg('gap', 13), now}); }
   catch (e) { loi = String(e?.message || e).slice(0, 120); }
  }
  const khung = arg('khung', '') ? arg('khung').split(',').map(Number) : [];
