@@ -252,7 +252,7 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
    const r = await chay({query, tiki: ds, now: Date.now(), write});
    console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {tiki: ds.length, khoi: quet?.files ?? 0}, ...r}));
    if (r.Tiki?.goLoi) { console.log('::error::GO_ALIAS_LOI Tiki: ' + r.Tiki.goLoi); process.exitCode = 3; }
-   if (write && tu.length) await query('INSERT INTO jayt_kv (key, payload, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at', [TIKI_KHOA, JSON.stringify({at: new Date().toISOString(), mon: tu.length, trang: tt.trang, dung: tt.dung}), new Date().toISOString()]);
+   if (write && tu.length) await query('INSERT INTO jayt_kv (key, payload, generated_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at', [TIKI_KHOA, JSON.stringify({at: new Date().toISOString(), mon: tu.length, trang: tt.trang, dung: tt.dung}), new Date().toISOString(), new Date().toISOString()]);
    if (!tu.length) { console.log('::error::Tiki doc thang 0 mon: ' + tt.dung); process.exitCode = 2; }
    if (!ds.length) { console.log('::error::Tiki nhom rieng 0 mon (khoi ' + (quet?.files ?? 0) + ')'); process.exitCode = 2; }
    process.exit(process.exitCode || 0);
