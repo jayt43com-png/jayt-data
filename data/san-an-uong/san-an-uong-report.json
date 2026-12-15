@@ -2,24 +2,27 @@
   "schemaVersion": 1,
   "muc": "an",
   "mode": "full",
-  "runAt": "2026-12-09T23:42:12+07:00",
+  "runAt": "2026-12-15T19:00:33+07:00",
   "degraded": false,
   "publishBlocked": false,
   "previousCount": 0,
-  "scannedCount": 346,
+  "scannedCount": 429,
   "freshPassedCount": 0,
   "publishedCount": 0,
-  "rejectedCount": 346,
+  "rejectedCount": 429,
   "expiredRemovedCount": 0,
   "rejectionReasons": {
-    "deal_type_not_qualified": 335,
-    "missing_expires_at": 310,
-    "invalid_source_url": 230,
-    "invalid_destination_url": 230,
-    "missing_image_url": 274,
-    "copy_gate_failed": 87,
-    "discount_below_min": 1,
+    "deal_type_not_qualified": 381,
+    "missing_expires_at": 380,
+    "invalid_source_url": 291,
+    "invalid_destination_url": 291,
+    "missing_image_url": 306,
+    "copy_gate_failed": 104,
+    "expired": 27,
+    "discount_below_min": 11,
     "unsupported_bogo_ratio": 1,
+    "flat_price_above_food_limit": 2,
+    "flat_price_above_drink_limit": 3,
     "invalid_starts_at": 1
   },
   "rejectedSamples": [
@@ -243,6 +246,7 @@
       "sourceUrl": "https://thecoffeehouse.com/",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url"
       ],
       "copyViolations": []
@@ -253,6 +257,7 @@
       "sourceUrl": "https://www.highlandscoffee.com.vn/",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url"
       ],
       "copyViolations": []
@@ -263,6 +268,7 @@
       "sourceUrl": "https://danangfantasticity.com/am-thuc/reply-1988-cafe-da-nang.html",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url",
         "copy_gate_failed"
       ],
@@ -276,6 +282,7 @@
       "sourceUrl": "https://trinhcoffee.com/",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url"
       ],
       "copyViolations": []
@@ -299,6 +306,7 @@
       "sourceUrl": "https://danangfantasticity.com/am-thuc/nam-house-cafe-da-nang.html",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url",
         "copy_gate_failed"
       ],
@@ -328,6 +336,7 @@
       "sourceUrl": "https://thecoffeehouse.com/",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url"
       ],
       "copyViolations": []
@@ -390,6 +399,7 @@
       "sourceUrl": "https://trinhcoffee.com/",
       "reasons": [
         "deal_type_not_qualified",
+        "expired",
         "missing_image_url"
       ],
       "copyViolations": []
@@ -427,9 +437,16 @@
     {
       "code": "SOURCE_ERROR",
       "sourceId": "lotteria",
-      "status": "blocked",
-      "httpCode": 200,
-      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked"
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked_403"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "phuc_long",
+      "status": "http_404",
+      "httpCode": 404,
+      "message": "Nguồn Phúc Long gặp lỗi trạng thái http_404"
     },
     {
       "code": "SOURCE_ERROR",
@@ -446,12 +463,14 @@
       "machine": "F1",
       "status": "ok",
       "httpCode": null,
-      "rawCount": 331,
+      "rawCount": 418,
       "matchedFiles": [
         "data/danang/cafe_28.json",
         "data/danang/cafe_40_argon.json",
+        "data/danang/foody_quan.json",
         "data/danang/landmark-photos.json",
         "data/danang/quan_an_60.json",
+        "data/san-an-uong/san-an-uong-report.json",
         "data/wallet-promos-zalopay.json",
         "state/books.status.json",
         "state/inbox/fnb-promos/lotteria-2026-12-03.json",
@@ -474,6 +493,7 @@
         "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-12.json",
         "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-08-catalog-14.json",
         "state/inbox/lazada-affiliate/lazada-portal-offers-2026-12-09-catalog-00.json",
+        "state/inbox/lazada/lazada-catalog-cloud.json",
         "state/out/at-approved-campaigns.json",
         "state/out/brand-logos-24.json",
         "state/out/coupons-optimized.json",
@@ -483,8 +503,8 @@
         "state/out/venue-promos.json",
         "state/preview-local-discovery.json"
       ],
-      "scannedFileCount": 415,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "scannedFileCount": 424,
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "telegram_shopeefood",
@@ -495,7 +515,7 @@
       "note": "HTTP 200 từ máy nhà (18 kèo giảm); đọc một hoặc nhiều URL công khai t.me/s/<kenh>",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "pizzahut",
@@ -517,7 +537,7 @@
       "renderUsed": true,
       "renderStatus": "ok",
       "renderSource": "xhr_json",
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "dominos",
@@ -540,7 +560,7 @@
       "renderUsed": false,
       "renderStatus": null,
       "renderSource": null,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "kfc",
@@ -569,54 +589,59 @@
       "renderUsed": true,
       "renderStatus": "ok",
       "renderSource": "none",
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "lotteria",
       "name": "Lotteria",
       "machine": "F2",
       "url": "https://www.lotteria.vn/promotion",
-      "status": "blocked",
-      "httpCode": 200,
+      "status": "blocked_403",
+      "httpCode": 403,
       "rawCount": 0,
       "triedUrls": [
         {
           "url": "https://www.lotteria.vn/promotion",
-          "httpCode": 200,
-          "status": "blocked",
+          "httpCode": 403,
+          "status": "blocked_403",
           "rawCount": 0,
-          "renderUsed": true
+          "renderUsed": false
         }
       ],
-      "marker": "g-recaptcha",
-      "blockType": "captcha",
-      "note": "Phát hiện dấu hiệu captcha trên trang, dừng sạch không vượt",
-      "renderUsed": true,
-      "renderStatus": "blocked",
+      "note": "Dừng đọc nguồn theo quy tắc không vượt chặn IP hay captcha",
+      "renderUsed": false,
+      "renderStatus": null,
       "renderSource": null,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "phuc_long",
       "name": "Phúc Long",
       "machine": "F2",
-      "url": "https://phuclong.com.vn/khuyen-mai",
-      "status": "ok",
-      "httpCode": 200,
-      "rawCount": 4,
+      "url": "https://phuclong.com.vn/tin-tuc",
+      "status": "http_404",
+      "httpCode": 404,
+      "rawCount": 0,
       "triedUrls": [
         {
           "url": "https://phuclong.com.vn/khuyen-mai",
-          "httpCode": 200,
-          "status": "ok",
-          "rawCount": 4,
+          "httpCode": 404,
+          "status": "http_404",
+          "rawCount": 0,
+          "renderUsed": false
+        },
+        {
+          "url": "https://phuclong.com.vn/tin-tuc",
+          "httpCode": 404,
+          "status": "http_404",
+          "rawCount": 0,
           "renderUsed": false
         }
       ],
       "renderUsed": false,
       "renderStatus": null,
       "renderSource": null,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "jollibee",
@@ -639,7 +664,7 @@
       "renderUsed": false,
       "renderStatus": null,
       "renderSource": null,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "pasgo_danang",
@@ -661,7 +686,7 @@
       "renderUsed": false,
       "renderStatus": null,
       "renderSource": null,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "highlands",
@@ -672,7 +697,7 @@
       "note": "Web chính HTTP 403 với máy, không vượt chặn; ưu đãi Highlands đọc qua F1 (tệp jayt-data)",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "grabfood",
@@ -683,7 +708,7 @@
       "note": "Đã bỏ nguồn: run 48345007709 trên GitHub Actions bị chặn (blocked), không vượt chặn",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "mcdonalds",
@@ -694,7 +719,7 @@
       "note": "HTTP 403 với máy, không vượt chặn",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "shopeefood_web",
@@ -705,7 +730,7 @@
       "note": "Trang tải bằng JS, tạm đọc qua nguồn Telegram công khai F3",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "golden_gate",
@@ -716,7 +741,7 @@
       "note": "HTTP 404 do đường dẫn khuyến mãi chưa đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "be",
@@ -727,7 +752,7 @@
       "note": "HTTP 500 khi dò nguồn, tạm dừng để tránh kéo lỗi",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "starbucks",
@@ -738,7 +763,7 @@
       "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "gong_cha",
@@ -749,7 +774,7 @@
       "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "the_coffee_house",
@@ -760,7 +785,7 @@
       "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "pizza_4ps",
@@ -771,7 +796,7 @@
       "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     },
     {
       "id": "katinat",
@@ -782,7 +807,7 @@
       "note": "Trang chủ 200 chưa có dấu hiệu khuyến mãi, cần URL trang khuyến mãi đúng",
       "httpCode": null,
       "rawCount": 0,
-      "checkedAt": "2026-12-09T23:42:12+07:00"
+      "checkedAt": "2026-12-15T19:00:33+07:00"
     }
   ]
 }

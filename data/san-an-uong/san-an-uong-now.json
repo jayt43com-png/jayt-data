@@ -2,15 +2,15 @@
   "schemaVersion": 1,
   "muc": "an",
   "mode": "full",
-  "checkedAt": "2026-12-09T23:42:12+07:00",
-  "sweptAt": "2026-12-09T23:42:12+07:00",
+  "checkedAt": "2026-12-15T19:00:33+07:00",
+  "sweptAt": "2026-12-15T19:00:33+07:00",
   "timezone": "Asia/Ho_Chi_Minh",
   "degraded": false,
   "publishBlocked": false,
   "summary": {
-    "scanned": 346,
+    "scanned": 429,
     "passed": 0,
-    "rejected": 346,
+    "rejected": 429,
     "published": 0,
     "expiredRemoved": 0,
     "expiringSoon": 0,
@@ -40,9 +40,16 @@
     {
       "code": "SOURCE_ERROR",
       "sourceId": "lotteria",
-      "status": "blocked",
-      "httpCode": 200,
-      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked"
+      "status": "blocked_403",
+      "httpCode": 403,
+      "message": "Nguồn Lotteria gặp lỗi trạng thái blocked_403"
+    },
+    {
+      "code": "SOURCE_ERROR",
+      "sourceId": "phuc_long",
+      "status": "http_404",
+      "httpCode": 404,
+      "message": "Nguồn Phúc Long gặp lỗi trạng thái http_404"
     },
     {
       "code": "SOURCE_ERROR",
