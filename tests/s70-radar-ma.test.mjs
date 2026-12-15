@@ -150,3 +150,15 @@ test('TĐH 15/12: mã TikTok phạm vi chương trình/Flash Sale không giữ s
  if (it.pham_vi === 'chuong_trinh') assert.equal(it.scope, 'chuong_trinh');
  else assert.equal(it.pham_vi, 'toan_san');
 });
+
+test('Chủ tịch 15/12: bài nhắc lại không ghi giờ theo hạn khung của bài trước (mã 17h ẩn lúc 18h)', () => {
+ const bai = (id, at, dong) => bocBai({id, at, dong: [dong], text: dong}, {id: 'k', san: 'shopee'}).ma;
+ const D = '2026-12-15T', L1 = '🔥 17h: Mã mới giảm 30% max 300k/0đ áp toàn sàn.', L2 = '🔥 Bào lẹ mã mới 30% max 300k/0đ áp toàn sàn.';
+ const b1 = bai('k/1', D + '09:29:25.000Z', L1), b2 = bai('k/2', D + '10:00:09.000Z', L2);
+ const han = (ds, now) => tim(gopMa(ds, {now: Date.parse(D + now)}), 'shopee', 'PERCENT', 30, 300000, 0)[0]?.het;
+ assert.equal(han([...b1, ...b2], '10:30:00Z'), Date.parse(D + '11:00:00Z'));
+ assert.equal(han([...b2, ...b1], '10:30:00Z'), Date.parse(D + '11:00:00Z'), 'không phụ thuộc thứ tự đọc');
+ assert.equal(han([...b1, ...b2], '11:00:01Z'), undefined, 'sau 18h phải ẩn');
+ assert.equal(han([...b1, ...bai('k/3', D + '12:10:00.000Z', L2)], '12:20:00Z'), Date.parse(D + '14:00:00Z'), 'nhắc lại lúc 19:10 -> hết khung 21h');
+ assert.equal(han([...b2, ...bai('k/4', D + '10:05:00.000Z', L2)], '10:30:00Z'), Date.parse(D + '16:59:59Z'), 'không bài nào ghi giờ -> hết ngày');
+});
