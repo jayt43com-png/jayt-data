@@ -103,10 +103,18 @@ test('giá cuối: mã kênh 1 nguồn không được tính, 2 nguồn thì đ�
   assert.equal(chon({radar: undefined, ma_ngay: undefined, so_nguon: undefined}).gia_sau_du_kien, 140000);
 });
 test('TĐH 16/12: ô nổi bật = toàn sàn còn hạn + (2 nguồn | máy xác nhận | nguồn chính thức)', async () => {
-  const {datNoiBat, themPhamVi} = await import('../lib/ma-pham-vi.mjs');
+  const {datNoiBat, themPhamVi, phamVi} = await import('../lib/ma-pham-vi.mjs');
   const now = Date.parse('2026-12-16T02:00:00Z'), con = '2026-12-16T16:00:00Z';
   const g = x => datNoiBat({pham_vi: 'toan_san', status: 'AVAILABLE', expiresAt: con, ...x}, now);
-  assert.equal(g({}), true, 'nguồn chính thức');
+  const ng = (platform, label, url = 'https://shopee.vn/x') => g({platform, source: {label, url}});
+  for (const [p, l] of [['shopee', 'shopee.vn'], ['lazada', 'lazada.vn'], ['tiki', 'tiki.vn'], ['tiktokshop', 'shop.tiktok.com'], ['cellphones', 'cellphones.com.vn']]) assert.equal(ng(p, l), true, l);
+  for (const [p, l] of [['shopee', 'bloggiamgia.vn (tổng hợp)'], ['shopee', 'shopee.vn (tổng hợp)'], ['shopee', 'magiamgia.com'], ['shopee', 't.me/magiamgiashopee'], ['lazada', 'iprice.vn'], ['lazada', 'dealngon.vn'], ['tiki', 'iprice.vn (tổng hợp)'], ['lazada', 'shopee.vn'], ['shopee', 'shopee.vn.vidu.com'], ['shopee', '']]) assert.equal(ng(p, l), false, l);
+  assert.equal(g({}), false, 'không ghi nguồn');
+  assert.equal(g({nguon_chinh_thuc: true}), true, 'API đối tác chính thức');
+  assert.equal(g({so_nguon: 2, terms: 'Mã áp gần toàn sàn Shopee. Mỗi tài khoản dùng 1 lần.'}), false, 'nguồn ghi gần toàn sàn');
+  assert.equal(g({platform: 'lazada', source: {label: 'iprice.vn'}, so_nguon: 2}), true);
+  assert.equal(phamVi({platform: 'cellphones', title: '[Nam Á Bank] Voucher CellphoneS giảm 5% tối đa 1 Triệu cho đơn hàng từ 10 Triệu', scope: 'platform_wide', kind: 'PERCENT', value: 5}), 'chuong_trinh');
+  assert.equal(phamVi({platform: 'lazada', title: 'Voucher Lazada Max giảm 10% tối đa 75K đơn hàng từ 250K', scope: 'platform_wide', kind: 'PERCENT', value: 10}), 'toan_san');
   assert.equal(g({radar: true, so_nguon: 1}), false);
   assert.equal(g({radar: true, so_nguon: 2}), true);
   assert.equal(g({ma_ngay: true, so_nguon: 1, may_xac_nhan: true}), true);

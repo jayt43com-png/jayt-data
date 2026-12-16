@@ -261,7 +261,9 @@ export function parsePortalVoucherRow(row, {
   ? `Mã ${cfg.displayName} ${rawCode} (${programLabel}) · ${benefitText} ${minText}`
   : `Mã ${cfg.displayName} ${rawCode} · ${benefitText} ${minText}`;
  // Keep original condition wording intact so customers see exact applicability.
- const rawCondition = longDesc || note || `Áp cho nhóm ${programLabel} trên ${cfg.displayName}.`;
+ // 16/12 M2: nguồn ghi "gần toàn sàn" ở note riêng thì phải giữ cho khách, không để mất khi đã có longDescription.
+ const ganToanSan = /gần toàn sàn/iu.test(note) && !/gần toàn sàn/iu.test(longDesc) ? note.replace(/\.+$/, '') + '. ' : '';
+ const rawCondition = ganToanSan && longDesc ? ganToanSan + longDesc : longDesc || note || `Áp cho nhóm ${programLabel} trên ${cfg.displayName}.`;
  const cleanTerms = /hsd|hạn\s+\d/iu.test(rawCondition)
   ? rawCondition.replace(/\.\.+/g, '.').trim()
   : `${rawCondition} Hạn ${fmtDateVn(expMs)}.`.replace(/\.\.+/g, '.').trim();
