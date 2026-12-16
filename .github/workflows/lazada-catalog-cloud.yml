@@ -14,7 +14,7 @@ on:
 
 permissions:
   contents: write
-  actions: read
+  actions: write # 16/12 M1: goi cau noi sau khi day catalog
 
 concurrency:
   group: lazada-catalog-cloud
@@ -49,6 +49,7 @@ jobs:
         if: steps.nhip.outputs.can == 'true'
         run: node scripts/lazada-catalog-cloud.mjs --min-pct "$MIN_PCT" --queries 18 --max-runtime-ms 600000
       - name: Commit inbox result with push retry
+        id: day
         if: steps.nhip.outputs.can == 'true'
         run: |
           set -euo pipefail
@@ -66,9 +67,16 @@ jobs:
             cp /tmp/lazada-catalog-cloud.json state/inbox/lazada/lazada-catalog-cloud.json
             git add state/inbox/lazada/lazada-catalog-cloud.json
             git commit -qm "chore(lazada): refresh public catalog deals" || exit 0
-            if git push origin "HEAD:$GITHUB_REF_NAME"; then exit 0; fi
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "day=1" >> "$GITHUB_OUTPUT"; exit 0; fi
             echo "Push catalog Lazada va cham, thu lai lan $attempt"
             sleep $((attempt * 7))
           done
           echo "::error::Khong day duoc inbox catalog Lazada sau 4 lan thu"
           exit 1
+      # 16/12 M1 (TDH P0 Lazada 134 mon duoi 3 gio): luot do M2 nhip-chung goi bang GITHUB_TOKEN thi KHONG kich workflow_run,
+      # cau noi khong chay sau catalog moi (02:20Z day 173 mon tuoi, cau noi 02:17 doc ban cu). Luot nhu vay tu goi cau noi; luot cron de workflow_run lo.
+      - name: Goi cau noi Lazada sau khi day catalog
+        if: steps.day.outputs.day == '1' && github.event_name != 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run cau-noi-lazada-tiktok.yml -R "$GITHUB_REPOSITORY" --ref main
