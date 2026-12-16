@@ -107,8 +107,19 @@ export async function clickFreshness(query, now = new Date()) {
   return {lastDay: last, ok: !!last && last >= yesterday, rule: 'click_daily phai co dong ngay ' + yesterday + ' tro ve sau'};
 }
 
-export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false} = {}) {
-  const since = new Date(now.getTime() - 24 * 3600e3).toISOString();
+// 17/12 M3 (TĐH B2, ngân sách đọc D1): lượt đủ (deal 24 giờ + dòng cũ LIKE) chỉ ở giờ UTC chia hết cho 3, hoặc --full.
+// Lượt nhẹ các giờ khác chỉ soát deal ghi trong 90 phút (cron mỗi giờ, dư 30 phút cho lệch), không quét LIKE dòng cũ.
+// Trước: ~35 x 3.800 + 63 x 2.000 dòng/ngày. Lượt nhẹ không được đóng Issue (chỉ lượt đủ mới nói được "100% lại").
+export const GIO_DU = 3, CUA_SO_NHE_PHUT = 90;
+export function cheDoSoat(now, ep = false) {
+  const du = ep || now.getUTCHours() % GIO_DU === 0;
+  const since = new Date(now.getTime() - (du ? 24 * 60 : CUA_SO_NHE_PHUT) * 60e3).toISOString();
+  const cut24 = new Date(now.getTime() - 24 * 3600e3).toISOString();
+  return {du, since, cut24};
+}
+
+export async function runAudit({query, fetchHtml = null, pages = [], now = new Date(), fix = false, full = false} = {}) {
+  const {du, since, cut24} = cheDoSoat(now, full);
   const liveRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || [];
   const snapRow = ((await query('SELECT generated_at, payload FROM site_snapshot_current WHERE id = 1', [])).results || [])[0];
   let snapshot = null; try { snapshot = snapRow ? JSON.parse(snapRow.payload) : null; } catch {}
@@ -126,11 +137,12 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
     snapshot = ghepPhu(snapshot, phuMoi);
   }
   // /go tra ca dong da an / cu (khach bam lai the cu, link da chia se): kiem va sua ca dong ngoai 24 gio con thieu chien dich.
-  const oldRows = (await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [since, '%deep_link/' + PUB + '?url=%'])).results || [];
+  const oldRows = du ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [cut24, '%deep_link/' + PUB + '?url=%'])).results || []) : [];
   const fixedLive = fix ? await fixLiveDeals(query, [...liveRows, ...oldRows], now.toISOString()) : 0;
   const liveAfter = fixedLive ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [since])).results || []) : liveRows;
   const entries = collectFromD1({liveRows: liveAfter, snapshot});
-  const oldLeft = fix ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [since, '%deep_link/' + PUB + '?url=%'])).results || []) : oldRows;
+  // Chỉ đọc lại dòng cũ khi lượt này có sửa (trước đây đọc lại mọi lượt --fix, kể cả khi không sửa gì).
+  const oldLeft = du && fix && fixedLive ? ((await query('SELECT id, payload FROM live_deals_multi WHERE observed_at <= ? AND payload LIKE ?', [cut24, '%deep_link/' + PUB + '?url=%'])).results || []) : oldRows;
   for (const e of collectFromD1({liveRows: oldLeft})) entries.push({...e, source: 'deal-cu-an'});
   const html = {};
   if (fetchHtml) for (const p of pages) {
@@ -139,7 +151,7 @@ export async function runAudit({query, fetchHtml = null, pages = [], now = new D
   const t = tally(entries);
   // 10/12 M3-A: dem luot bam /go chet tu 10/11 ma khong ai biet. click_daily theo ngay VN: hom nay hoac hom qua phai co dong.
   const demBam = await clickFreshness(query, now);
-  return {generatedAt: now.toISOString(), ...t, demBam, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
+  return {generatedAt: now.toISOString(), luotDu: du, ...t, demBam, fixedLive, fixedSnapshot, html, snapshotRows: snapshot?.routes?.length ?? 0, liveRows: liveRows.length};
 }
 
 async function main() {
@@ -148,7 +160,7 @@ async function main() {
   const query = d1Client({...process.env, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
   const site = process.env.JAYT_SITE || 'https://jayt43.com';
   const fetchHtml = async (p) => { const r = await fetch(site + p, {headers: {'user-agent': 'jayt-affiliate-audit/1 (+M3-A)'}, redirect: 'follow'}); if (!r.ok) throw new Error('http ' + r.status); return r.text(); };
-  const r = await runAudit({query, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix')});
+  const r = await runAudit({query, fetchHtml, pages: ['/', '/ma', '/da-nang', '/deal'], fix: process.argv.includes('--fix'), full: process.argv.includes('--full')});
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
   console.log(`dem-bam: click_daily cuoi ${r.demBam.lastDay} -> ${r.demBam.ok ? 'ok' : 'CHET (khong co dong moi trong 24 gio)'}`);

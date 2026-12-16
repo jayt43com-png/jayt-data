@@ -43,3 +43,25 @@ test('dem-bam: bao chet khi click_daily khong co dong hom nay/hom qua (gio VN)',
   assert.equal((await clickFreshness(q('2026-12-09'), now)).ok, true);
   assert.equal((await clickFreshness(q('2026-12-10'), now)).ok, true);
 });
+// 17/12 M3 (TĐH B2): lượt đủ mỗi 3 giờ UTC, lượt nhẹ chỉ deal 90 phút, không quét LIKE dòng cũ.
+import {cheDoSoat, runAudit} from '../scripts/affiliate-audit.mjs';
+test('B2 doc D1: che do soat theo gio UTC', () => {
+  const du = cheDoSoat(new Date('2026-12-17T03:23:00Z'));
+  assert.equal(du.du, true); assert.equal(du.since, '2026-12-16T03:23:00.000Z');
+  const nhe = cheDoSoat(new Date('2026-12-17T04:23:00Z'));
+  assert.equal(nhe.du, false); assert.equal(nhe.since, '2026-12-17T02:53:00.000Z'); assert.equal(nhe.cut24, '2026-12-16T04:23:00.000Z');
+  assert.equal(cheDoSoat(new Date('2026-12-17T05:59:59Z')).du, false);
+  assert.equal(cheDoSoat(new Date('2026-12-17T04:23:00Z'), true).du, true); // --full
+});
+const giaD1 = (sqls) => async (sql, params) => { sqls.push([sql, params]); return {results: []}; };
+test('B2 doc D1: luot nhe khong quet LIKE dong cu, luot du co', async () => {
+  const nhe = []; const r1 = await runAudit({query: giaD1(nhe), now: new Date('2026-12-17T04:23:00Z'), fix: true});
+  assert.equal(r1.luotDu, false);
+  assert.equal(nhe.filter(([s]) => s.includes('LIKE')).length, 0);
+  assert.deepEqual(nhe.find(([s]) => s.includes('observed_at > ?'))[1], ['2026-12-17T02:53:00.000Z']);
+  const du = []; const r2 = await runAudit({query: giaD1(du), now: new Date('2026-12-17T06:23:00Z'), fix: true});
+  assert.equal(r2.luotDu, true);
+  // khong sua gi thi khong doc lai dong cu lan hai
+  assert.equal(du.filter(([s]) => s.includes('LIKE')).length, 1);
+  assert.equal(du.find(([s]) => s.includes('LIKE'))[1][0], '2026-12-16T06:23:00.000Z');
+});

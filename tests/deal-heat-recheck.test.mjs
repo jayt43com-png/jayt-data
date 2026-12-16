@@ -135,3 +135,17 @@ test('partnerPath nhan id vong du lieu shopee:shopee:<itemid> va link san', () =
   assert.equal(partnerPath({platform: 'Shopee', id: 'x', sourceUrl: 'https://shopee.vn/product/52686604/53105560758'}), '/v1/datafeeds?domain=shopee.vn&sku=53105560758');
   assert.equal(partnerPath({platform: 'Shopee', id: 'gom_123456'}), '/v1/datafeeds?domain=shopee.vn&sku=123456');
 });
+// 17/12 M3 (TĐH B2): chỉ đọc món quan sát trong 26 giờ (khách chỉ thấy món <= 24 giờ), không quét cả bảng.
+import {CUA_SO_SOAT_GIO, moc_soat} from '../scripts/deal-heat-recheck.mjs';
+test('B2 doc D1: runHeatRecheck chi doc mon trong 26 gio, khong con moc 2000', async () => {
+  const sqls = [];
+  const query = async (sql, params) => { sqls.push([sql, params]); return {results: []}; };
+  await runHeatRecheck({query, fetcher: async () => ({state: 'read'}), now: new Date('2026-12-17T03:00:00Z')});
+  assert.equal(CUA_SO_SOAT_GIO, 26);
+  assert.deepEqual(sqls[0][1], ['2026-12-16T01:00:00.000Z']);
+  assert.notEqual(sqls[0][1][0], '2000-01-01T00:00:00.000Z');
+  // bien: dung 24 gio truoc (cua so kv-deals-refresh) van nam trong cua so soat; 27 gio thi ngoai
+  const now = new Date('2026-12-17T03:00:00Z');
+  assert.ok(new Date(now - 24 * 3600000).toISOString() > moc_soat(now));
+  assert.ok(new Date(now - 27 * 3600000).toISOString() <= moc_soat(now));
+});

@@ -20,7 +20,10 @@ export function canGhiSoat(s, deal, nowMs) {
   return ['verifiedBasis', 'stock_left', 'sold'].some((k) => k in s && s[k] !== deal[k]);
 }
 export const HOT_COUNT = 60, ROTATE_SLICES = 8, SLOT_MS = 30 * 60000;
-const HIDDEN_CUT = '2000-01-01T00:00:00.000Z';
+// 17/12 M3 (TĐH B2, ngân sách đọc D1): trước đây đọc mọi dòng chưa ẩn (observed_at > 2000, ~4.500 dòng x 48 lượt/ngày).
+// Khách chỉ thấy món quan sát trong 24 giờ (kv-deals-refresh FRESH_HOURS) hoặc 6 giờ (Worker quét bảng); dư 2 giờ cho cron lệch.
+export const CUA_SO_SOAT_GIO = 26;
+export const moc_soat = (now) => new Date(now.getTime() - CUA_SO_SOAT_GIO * 3600000).toISOString();
 const DROP = new Set(['het-ban', 'het-hang', 'gia-tang', 'gia-goc-doi']);
 
 // Chon mon can soat luot nay: tat ca mon nong + mot lat mon con lai (xoay theo khung 30 phut).
@@ -83,7 +86,7 @@ export function pickPartner(rows, pageResults, nowMs, {cap = PARTNER_PER_RUN} = 
 }
 
 export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(), concurrency = 4, timeoutMs = 15000, dryRun = false, partnerToken = null, partnerFetch = fetchPartnerRow} = {}) {
-  const res = await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [HIDDEN_CUT]);
+  const res = await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [moc_soat(now)]);
   const rows = [];
   for (const r of res.results || []) { try { rows.push({id: r.id, deal: JSON.parse(r.payload)}); } catch {} }
   const {hot, slice, slot, restTotal} = pickBatch(rows, now.getTime());
