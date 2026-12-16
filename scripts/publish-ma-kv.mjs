@@ -129,6 +129,13 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  return {job: 'ma-kv', status: Object.keys(written).length || Object.keys(khongDoi).length ? 'OK' : 'HELD', written, khong_doi: khongDoi, dong_ghi_kv: Object.keys(written).length + (nhip ? 1 : 0), held, prev: prevCount, ...(ghiGo ? {go} : {})};
 }
 
+// 17/12 TĐH B1: dừng vì trần ghi D1 là việc đúng, không phải lỗi: ghi rõ lý do, giữ ma:<san> cũ, exit 0.
+export function dungViTranGhi(ghi) {
+ if (ghi?.ghi !== false) return null;
+ const so = Number.isFinite(ghi.rows) ? ` ${ghi.rows}/${ghi.tran}` : '';
+ return {exit: 0, dong: [`::warning::${ghi.job || 'ma-kv'} dung vi tran ghi D1 (${ghi.ly}${so}), giu ma:<san> cu`, 'MA_KV ' + JSON.stringify({job: 'ma-kv', status: 'DUNG_TRAN_GHI', ly: ghi.ly, rows: ghi.rows ?? null, tran: ghi.tran ?? null})]};
+}
+
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const file = process.argv[2];
  if (!file) { console.error('usage: node scripts/publish-ma-kv.mjs <bundle.json>'); process.exit(64); }
@@ -138,8 +145,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const databaseId = config.match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
  const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: databaseId, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
  // 16/12 M2 (TĐH): dữ liệu khách thấy được ghi tới 97.000 dòng D1/ngày; quá trần thì dừng trước khi ghi, báo đỏ kèm lý do, giữ bản cũ.
- const ghi = await (await import('../lib/tran-ghi-d1.mjs')).xetGhi({job: 'kv-ma-refresh'});
- if (ghi.ghi === false) { console.log('::error::kv-ma-refresh khong ghi: ' + ghi.ly); process.exit(1); }
+ const {xetGhi, tenJob} = await import('../lib/tran-ghi-d1.mjs');
+ const ghi = await xetGhi({job: tenJob() || 'kv-ma-refresh'});
+ const dung = dungViTranGhi(ghi);
+ if (dung) { for (const d of dung.dong) console.log(d); process.exit(dung.exit); }
  const si = process.argv.indexOf('--sources');
  let sources = null;
  if (si > 0) { try { sources = JSON.parse(await readFile(process.argv[si + 1], 'utf8')); } catch { sources = null; } }
