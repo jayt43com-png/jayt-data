@@ -51,7 +51,9 @@ jobs:
       - name: Lam moi ve re o rap
         id: rap
         continue-on-error: true
-        run: node dao-keo/rap-goi.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -o pipefail
+          node dao-keo/rap-goi.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ghi vao snapshot D1 (goi qua 3 ngay thi do)
         run: |
           node dao-keo/them-thuong-hieu.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
