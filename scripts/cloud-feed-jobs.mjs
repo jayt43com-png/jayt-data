@@ -185,16 +185,24 @@ export function bookCandidateLinkRows(books, {now = Date.now()} = {}) {
   });
 }
 
+// Món trượt kiểm link theo sàn, lý do và host bước cuối (ip_sensitive = máy GitHub bị chặn mà bản kiểm máy nhà còn hạn).
+export function theoSanTruot(rows, results = []) {
+ const ra = {};
+ for (const x of results || []) { const k = [rows[x.index]?.platform ?? '?', x.reason ?? '?', x.last_step_host ?? x.host ?? '?', x.http_status ?? '-', x.ip_sensitive ? 'ip_sensitive' : ''].filter(Boolean).join(' '); ra[k] = (ra[k] || 0) + 1; }
+ return ra;
+}
 export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = null, knownLinks = [], gateOptions = {}) {
  const now = gateOptions.now ?? Date.now();
  const known = new Set((Array.isArray(knownLinks) ? knownLinks : []).map(link => link?.aff_link).filter(Boolean));
  const pending = candidateLinkRecords(catalogRecords, tiktokWatch, known);
  const watchIds = new Set((Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : Array.isArray(tiktokWatch) ? tiktokWatch : [])
   .map(row => row?.id).filter(Boolean));
- const catalogPending = pending.filter(row => !watchIds.has(row.id) && row.platform !== 'tiktokshop');
+ const catalogAll = pending.filter(row => !watchIds.has(row.id) && row.platform !== 'tiktokshop');
+ // 17/12 M1: món AT deep deals kiểm riêng từng món (tungMon), link trượt chỉ bỏ đúng món đó, không kéo cả kho chính.
+ const atDeepPending = catalogAll.filter(row => row.source === 'at-deep-deals'), catalogPending = catalogAll.filter(row => row.source !== 'at-deep-deals');
  const watchPending = pending.filter(row => watchIds.has(row.id) || row.platform === 'tiktokshop');
 
- const runBucket = async (bucket, label) => {
+ const runBucket = async (bucket, label, them = {}) => {
   if (!bucket.length) return {verified: new Set(), snapshotLinks: [], reasons: {}};
   const eligible = [], guardDropped = [], staleDropped = [];
   // 04/12 TĐH: dòng thiếu/quá 72 giờ/hết hạn bị loại riêng tại đây; trước đây một dòng như vậy làm publicationGate giữ CẢ LÔ (CLOUD_HONESTY_GATE_HELD, 344 ứng viên rơi).
@@ -210,24 +218,24 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
   if (eligible.length) {
    try {
     gates = await publicationGate({records: eligible, guard: guardFeed(eligible, {now}), total_rows: eligible.length},
-     {...gateOptions, now, minimumRecords: 1});
+     {...gateOptions, now, minimumRecords: 1, ...them});
    } catch (error) {
     console.error(`CANDIDATE_LINKS_HELD:${label} ` + String(error.message).slice(0, 80) + ' ' +
      JSON.stringify({pending: eligible.length, ...(error.detail ? {reasons: error.detail.reasons, redirectChecked: error.detail.redirectChecked} : {})}));
    }
   }
   const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
-  if (gates) console.error(`CANDIDATE_LINKS:${label} ` + JSON.stringify({pending: eligible.length, verified: verified.size, guardDropped: guardDropped.length, reasons: gates.reasons}));
+  if (gates) console.error(`CANDIDATE_LINKS:${label} ` + JSON.stringify({pending: eligible.length, verified: verified.size, guardDropped: guardDropped.length, reasons: gates.reasons, theoSan: theoSanTruot(eligible, gates.results)}));
   return {verified, snapshotLinks: gates?.snapshotLinks ?? [], reasons: gates?.reasons ?? {}};
  };
 
- const [catRes, watchRes] = await Promise.all([runBucket(catalogPending, 'catalog'), runBucket(watchPending, 'watch')]);
- const catDropped = new Set(catalogPending.filter(r => !catRes.verified.has(r.id)).map(r => r.id));
+ const [catRes, watchRes, deepRes] = await Promise.all([runBucket(catalogPending, 'catalog'), runBucket(watchPending, 'watch'), runBucket(atDeepPending, 'at-deep', {tungMon: true})]);
+ const catDropped = new Set([...catalogPending.filter(r => !catRes.verified.has(r.id)), ...atDeepPending.filter(r => !deepRes.verified.has(r.id))].map(r => r.id));
  const watchDropped = new Set(watchPending.filter(r => !watchRes.verified.has(r.id)).map(r => r.id));
  return {
   catalogRecords: catalogRecords.filter(r => !catDropped.has(r?.id)),
   tiktokWatchRecords: (Array.isArray(tiktokWatch?.records) ? tiktokWatch.records : []).filter(r => !watchDropped.has(r?.id)),
-  snapshotLinks: [...catRes.snapshotLinks, ...watchRes.snapshotLinks]
+  snapshotLinks: [...catRes.snapshotLinks, ...watchRes.snapshotLinks, ...deepRes.snapshotLinks]
  };
 }
 
@@ -273,7 +281,7 @@ async function rememberRedirects(file, entries, now) {
 // A persisted partner Retry-After (AccessTrade, usually 60 s) is waited out inside the 40-minute local budget instead of deferring the whole job (SHIELD_DEFERRED).
 export const LOCAL_MAX_WAIT_MS = 120000;
 export async function publicationGate({records, guard, total_rows, purpose}, {http, now = Date.now(), clock = Date.now, budgetMs = 6 * 60000,
- cache = {}, localCache = {}, cacheFile, local = false, minimumRecords = 20,
+ cache = {}, localCache = {}, cacheFile, local = false, minimumRecords = 20, tungMon = false,
  wait = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
  need(guard?.status === 'AVAILABLE' && records?.length > 0 && total_rows >= records.length, 'CLOUD_TRUTH_GUARD_HELD');
  need(records.every(row => row.fixtureOnly !== true && Date.parse(row.observed_at) <= now &&
@@ -348,7 +356,8 @@ export async function publicationGate({records, guard, total_rows, purpose}, {ht
  rejected.sort((a, b) => a.index - b.index);
  const detail = {redirectChecked: checked, rejected: rejected.length, reasons: {}, ip_sensitive: rejected.some(row => row.ip_sensitive), results: rejected};
  for (const row of rejected) detail.reasons[row.reason] = (detail.reasons[row.reason] ?? 0) + 1;
- if (purpose !== 'price-observation' && (checked < minimumRecords || checked / records.length < 0.6)) {
+ // 17/12 M1 (TĐH P0, lặp lần 2 sau 14/12): tungMon = lô AT deep deals, link trượt kiểm chỉ bỏ đúng món đó; ngưỡng 60% giữ cho kho chính.
+ if (purpose !== 'price-observation' && !tungMon && (checked < minimumRecords || checked / records.length < 0.6)) {
   const error = Error(checked === 0 && detail.reasons.CLOUD_AFFILIATE_CHECK_BUDGET_HELD ? 'CLOUD_AFFILIATE_CHECK_BUDGET_HELD' : 'CLOUD_AFFILIATE_REDIRECT_HELD');
   error.detail = {...rejected[0], ...detail, minimum_records: minimumRecords, minimum_ratio: 0.6}; throw error;
  }
