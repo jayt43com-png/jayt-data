@@ -7273,6 +7273,11 @@ export async function exportStudioBundle({
   // 08/12 TĐH: thêm mã toàn sàn/freeship của đủ 5 sàn (liveCouponsMulti) vào kho tính giá; trước chỉ có 47 mã shop Shopee.
   const liveStackCoupons = liveCouponsMulti.map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
   const finalPricePool = {...(snapshot.voucherHub ?? {}), vouchers: [...(Array.isArray(snapshot.voucherHub?.vouchers) ? snapshot.voucherHub.vouchers : []), ...liveStackCoupons]};
+  // 16/12 M2 (TĐH): gói khách thấy cũng mang cờ ô nổi bật như khóa ma:<sàn> (cùng hàm datNoiBat của lib/ma-pham-vi.mjs).
+  {
+    const {datNoiBat, phamVi} = await import('../lib/ma-pham-vi.mjs');
+    for (const sh of snapshot.shelves) if (/^vouchers-/.test(sh?.id || '')) for (const it of sh.items || []) if (it && typeof it === 'object') it.dat_noi_bat = datNoiBat({...it, pham_vi: it.pham_vi ?? phamVi(it)}, now);
+  }
   snapshot.shelves = attachFinalPriceViews(snapshot.shelves, finalPricePool, walletPromos, stackingRules, now)
    .map(sh => (sh && ['deals', 'books'].includes(sh.id) && Array.isArray(sh.items))
     ? {...sh, items: attachSingleOfferFinalPriceViews(sh.items, now)}
