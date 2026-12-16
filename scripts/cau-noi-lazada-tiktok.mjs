@@ -12,6 +12,8 @@ import {publishGoAliases} from './publish-live-deals-multi.mjs';
 import {ghiGioDoc, docGioDoc, ganGio, SQL_NOI_DUNG, LAM_MOI_GIO} from '../lib/ghi-it-dong.mjs';
 import {classifyItemCategory} from '../lib/item-category.mjs';
 import {tiktokWatchRecords} from '../lib/tiktok-watch.mjs';
+import {readFileSync} from 'node:fs';
+import {idsGhim} from '../lib/de-xuat.mjs';
 import {DEFAULT_KEYWORDS} from './tiktok-deep-deals-cloud.mjs';
 import {isChildrenBook, isExcludedJunkSku} from '../lib/hero-pick.mjs';
 import {laTenRac} from '../lib/lam-sach-deal.mjs';
@@ -24,6 +26,9 @@ const API = 'https://api.accesstrade.vn/v2/tiktokshop_product_feeds';
 const LAZADA_IMG = /^https:\/\/(?:[a-z0-9-]+\.)*(?:slatic\.net|lazcdn\.com|alicdn\.com|lazada\.vn)\//;
 const BAN = /thực phẩm chức năng|viên uống|thuốc|giảm cân|sinh lý|kích dục|bao cao su|người lớn|18\+|rượu|vape|cá cược|bảo hiểm|(?:^|\s)(?:cũ|test|demo|trưng bày)(?:\s|$)/iu;
 
+// 16/12 M1 (luật 24): món của lời đề xuất (data/de-xuat.json) đọc được thì luôn ghi, ngoài mức đích của sàn; kèm tên shop từ dòng gốc.
+const DE_XUAT = JSON.parse(readFileSync(new URL('../data/de-xuat.json', import.meta.url), 'utf8')), GHIM = new Set(idsGhim(DE_XUAT));
+export const tenGhimTiktok = (doc = DE_XUAT) => [...new Set((doc.de_xuat || []).flatMap(m => [m.chon, ...(m.so_voi || [])]).filter(x => x?.platform === 'tiktokshop').map(x => x.title))];
 const nhom = name => classifyItemCategory(name)?.category || null;
 
 /** Món Lazada đã đọc trên trang công khai -> dạng chung, kèm giờ đọc thật. */
@@ -58,11 +63,12 @@ export function tiktokDeals(products, now = Date.now(), trungVi = {}) {
 }
 
 /** Kế hoạch đọc TikTok mỗi lượt: bán chạy, 6 từ khóa xoay vòng theo nửa giờ, rồi tìm lại từng món đang bày (cũ nhất trước) theo tên. */
-export function keHoachTiktok({dangBay = [], trungVi = {}, now = Date.now(), soTim = 70} = {}) {
+// ghim (16/12 M1, luật 24): tên các món trong lời đề xuất, luôn tìm lại trước mọi món khác để giá không quá hạn.
+export function keHoachTiktok({dangBay = [], trungVi = {}, ghim = [], now = Date.now(), soTim = 70} = {}) {
  const luot = Math.floor(now / 1800000), tuKhoa = Array.from({length: 6}, (_, i) => DEFAULT_KEYWORDS[(luot * 6 + i) % DEFAULT_KEYWORDS.length]);
  // Món giảm sâu so giá thường tìm trước (tối đa 40, sâu nhất trước), rồi món đang bày cũ nhất.
  const sau = Object.values(trungVi).sort((a, b) => a.price_vnd / a.median_vnd - b.price_vnd / b.median_vnd).slice(0, 40).map(x => ({name: x.name}));
- const tim = [...sau, ...dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, Math.max(30, soTim - sau.length))]
+ const tim = [...ghim.map(name => ({name})), ...sau, ...dangBay.filter(x => now - Date.parse(x.observed_at) > 3600000).sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at)).slice(0, Math.max(30, soTim - sau.length))]
   .map(x => String(x.name || '').replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean).slice(0, 6).join(' ')).filter(x => x.length >= 6);
  return [...[...new Set(tim)].map(tk => ({loai: 'tim_lai', tk, trang: 1})), {loai: 'ban_chay', tk: '', trang: 20}, ...tuKhoa.map(tk => ({loai: 'tu_khoa', tk, trang: 4}))]; // 12/12: han muc AccessTrade chung cho moi may, 429 giua chung thi mon dang bay da duoc doc truoc
 }
@@ -88,7 +94,7 @@ export async function docTiktok({token, keHoach, pauseMs = 1300, toiDaGoi = Infi
  return {rows: [...byId.values()], goi, dong, dung: dung || 'xong'}; // du_phan: hết phần gọi của lượt này, lượt sau đọc tiếp món cũ nhất
 }
 /** Chọn dòng cần ghi: món đang bày được đọc lại thì làm mới đúng giờ đọc; món mới chỉ thêm khi sàn còn dưới mức đích. */
-export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, tuoiMs = MAX_AGE_MS}) {
+export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, tuoiMs = MAX_AGE_MS, ghim = GHIM}) {
  const dong = [], so = {doc: deals.length, lamMoi: 0, them: 0, giaDoi: 0, daMoiHon: 0, dangAn: 0};
  // Đếm món còn tươi sau lượt này (đang tươi, hoặc vừa đọc lại). Món cũ không tìm lại được thì vẫn bày tới 24 giờ, nhưng có món mới bù vào.
  // 13/12 M1 (TĐH: Lazada sắp về 0): chỉ món ĐỌC LẠI trong tuoiMs mới tính là còn tươi. Trước đây catalog cộng dồn 24 giờ cũng được tính,
@@ -107,7 +113,7 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
   if (song && Date.parse(hit.observed_at) >= Date.parse(d.docLuc)) { so.daMoiHon++; continue; }
   if (!song) {
    // Deal giảm thật so giá thường luôn được thêm, ngoài 150 suất (luật 22: chỉ nới).
-   if (!d.trungVi) {
+   if (!d.trungVi && !d.ids.some(i => ghim.has(i))) {
     if (d.shop) { const n = shops.get(d.shop) || 0; if (n >= perShop) continue; shops.set(d.shop, n + 1); }
     const nhomR = nhomRieng(d);
     if (nhomR && phongNhom[nhomR] > 0) { phongNhom[nhomR]--; so.themNhom++; room--; }
@@ -115,7 +121,7 @@ export async function chon(deals, olds, {now = Date.now(), target, perShop = 2, 
    }
    so.them++;
   } else { so.lamMoi++; if (Number(old.priceVnd) !== d.priceVnd) so.giaDoi++; }
-  const p = {...await merge(d, old, d.docLuc), ...d.extra};
+  const p = {...await merge(d, old, d.docLuc), ...d.extra, ...(d.shop && d.ids.some(i => ghim.has(i)) ? {shop_name: d.shop} : {})};
   if (d.trungVi) {
    const tv = d.trungVi;
    Object.assign(p, {listingPriceVnd: tv.median_vnd, price_original: tv.median_vnd, discountRate: d.discountRate, unverifiedDiscount: false, price_scope: 'SELF_OBSERVED_MEDIAN_30D',
@@ -296,7 +302,7 @@ if (process.argv[1]?.endsWith('cau-noi-lazada-tiktok.mjs')) {
   const tep = process.argv.includes('--tep') ? JSON.parse(await readFile(process.argv[process.argv.indexOf('--tep') + 1], 'utf8')) : null;
   const luc = tep ? Date.parse(tep.at) : null;
   if (tep && !(luc <= now && now - luc < 3600000)) throw new Error('tep quet cu hon 1 gio');
-  const tt = tep ? {rows: tep.products, goi: 0, dung: 'tep'} : can.tiktok && token ? await docTiktok({token, pauseMs: 2500, toiDaGoi: 80, keHoach: keHoachTiktok({now, trungVi, dangBay: (await docDangBay(query, now)).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
+  const tt = tep ? {rows: tep.products, goi: 0, dung: 'tep'} : can.tiktok && token ? await docTiktok({token, pauseMs: 2500, toiDaGoi: 80, keHoach: keHoachTiktok({now, trungVi, ghim: tenGhimTiktok(), dangBay: (await docDangBay(query, now)).map(x => ({observed_at: x.observed_at, name: JSON.parse(x.payload).name}))})}) : {rows: [], goi: 0, dung: 'thieu_khoa'};
   const res = await chay({query, lazada: can.lazada ? lazadaDeals(lz, now) : null, tiktok: can.tiktok ? tiktokDeals(tt.rows, luc ?? Date.now(), trungVi) : null, now: Date.now(), write});
   console.log('CAU_NOI ' + JSON.stringify({ghi: write, nguon: {lazada: lz.length, tiktok: tt.rows.length, tiktok_goi: tt.goi, tiktok_dung: tt.dung, tiktok_gia_thuong: Object.keys(trungVi).length, tiktok_loai: tiktokWatchRecords(tt.rows, {limit: 1000, perShop: 1000}).held}, ...res}));
   for (const [san, x] of Object.entries(res)) if (x.goLoi) { console.log('::error::GO_ALIAS_LOI ' + san + ': ' + x.goLoi); process.exitCode = 3; }

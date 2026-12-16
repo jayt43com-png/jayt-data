@@ -42,7 +42,7 @@ jobs:
       V: ${{ github.workspace }}/v2
       J: ${{ github.workspace }}/v2/jayt-data
       TZ: Asia/Ho_Chi_Minh
-      CONG_GHI: tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
+      CONG_GHI: tests/de-xuat.test.mjs tests/de-xuat-goi.test.mjs tests/lam-sach-deal.test.mjs tests/giu-san-hut.test.mjs tests/m2-snapshot-write-gate.test.mjs tests/m2-goi-phu.test.mjs tests/vong-cloud-dry-publish.test.mjs tests/d1-enrich-truoc-ghi.test.mjs tests/sach-gia-danh-sach.test.mjs tests/books-ban-chay.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_DATABASE_ID: ${{ vars.CLOUDFLARE_DATABASE_ID || 'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f' }}
     steps:
@@ -337,7 +337,7 @@ jobs:
             node scripts/live-deal-verify.mjs "$B" state/cloud/live-deal-verify.json 2>&1 | tail -n 2 || true
             node scripts/tiki-product-coupons.mjs "$B" state/cloud/tiki-product-coupons.json 2>&1 | tail -n 1 || true
             set +e; node scripts/publish-d1-enrich.mjs "$B" --d1-file "$P" --out "$P.enriched" > /tmp/enrich.log 2>&1; c=$?; set -e
-            tail -c 600 /tmp/enrich.log; co=$(grep -o 'GOI_CO [0-9/]* [0-9.]*%' /tmp/enrich.log | tail -n 1 || true)
+            tail -c 600 /tmp/enrich.log; grep '^DE_XUAT ' /tmp/enrich.log | tee -a "$GITHUB_STEP_SUMMARY" || true; co=$(grep -o 'GOI_CO [0-9/]* [0-9.]*%' /tmp/enrich.log | tail -n 1 || true)
             if [ $c = 0 ] && [ -s "$P.enriched" ]; then mv "$P.enriched" "$P"; if [ -f "$P.enriched.phu" ]; then mv "$P.enriched.phu" "$P.phu"; fi; echo "ENRICH_TRUOC_GHI ok"
             elif [ $c = 2 ]; then dung "gói quá cỡ ($co)"
             else dung "bước gắn deal lỗi (exit $c)"; fi

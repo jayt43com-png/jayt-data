@@ -4,6 +4,8 @@
 // Dùng: node scripts/publish-d1-enrich.mjs <site-snapshot-bundle.json> [--dry-run] [--d1-file <payload.json>]
 // Env: CLOUDFLARE_API_TOKEN(_V3), CLOUDFLARE_ACCOUNT_ID; database_id đọc từ wrangler.toml. Không in khóa.
 import {tachPhu, docPhu, ghiPhu} from '../lib/goi-phu.mjs';
+import {docDeXuat, docDongGhim, ghimMon, docShop, ganVaoKe, LAZADA_FILE} from '../lib/de-xuat-goi.mjs';
+import {idsGhim} from '../lib/de-xuat.mjs';
 import {snapshotTooLarge, fitSnapshotBudget, doCoGoi, SNAPSHOT_MAX_BYTES, MUC_TIEU} from '../lib/snapshot-size-budget.mjs';
 import {readFile, writeFile, mkdir, rename, rm} from 'node:fs/promises';
 import {dirname} from 'node:path';
@@ -120,6 +122,19 @@ async function main() {
    if (cur) { goiCu = snapshotStats(JSON.parse(cur)).deals; buSan = fillShortPlatforms(snap, goiCu, bundle.liveDealsMulti); r.items += buSan.added; }
   } catch (e) { buSan = {error: String(e?.code || e?.name || 'ERR')}; }
  }
+ // 16/12 M1 (luật 24): ghim món chọn và món so của 20 lời đề xuất, trước khi gắn loại, đường mua và kệ từng sàn. Lỗi thì gói vẫn đi, báo ở DE_XUAT.
+ let dx = null;
+ try {
+  const doc = await docDeXuat(), ids = idsGhim(doc), q = query || (outFile && !args.includes('--current-file') ? await moD1() : null);
+  const rows = q ? await docDongGhim(q, ids) : []; let bo = {};
+  try { const v = JSON.parse(await readFile('state/cloud/live-deal-verify.json', 'utf8')); if (nowMs - Date.parse(v.generatedAt) < 3 * 3600000) bo = v.boIds || {}; } catch {}
+  const ghim = ghimMon(snap, {doc, rows, bo, now: nowMs});
+  const co = new Set((bundle.liveDealsMulti || []).map(x => x?.id));
+  if (ghim.dong.length) bundle.liveDealsMulti = [...(bundle.liveDealsMulti || []), ...ghim.dong.filter(x => !co.has(x.id)).map(({giaLuc, ...x}) => x)];
+  if (couponDeals.ids) { const giu = new Set(ids); couponDeals.ids = couponDeals.ids.filter(x => !giu.has(x)); }
+  let lazada = []; try { lazada = JSON.parse(await readFile(LAZADA_FILE, 'utf8')).records || []; } catch {}
+  dx = {doc, ghim, shop: await docShop({doc, snap, rows, lazada})}; r.items += ghim.them;
+ } catch (e) { dx = {loi: String(e?.message || e).slice(0, 120)}; }
  // 15/12 M1 S60: món của gói chính dựng thẳng từ build-snapshot, chưa qua khâu gắn loại nên khách thấy 'Sạc Anker' không rõ loại. Gắn ở bước cuối, sau khi đã bù món.
  for (const sh of snap.shelves || []) if (sh?.id === 'deals') for (const it of sh.items || []) ganLoai(it);
  // 08/12 V1 (GOP 252): đồng bộ món Hero SSR với deals[0] trên D1 khi cùng id + cùng giá + còn hạn để không đổi ảnh giữa SSR và hydration.
@@ -153,6 +168,10 @@ async function main() {
  const tra = phuGoi ? {resolver: phuGoi} : payload;
  if (query) { try { const hist = await readHistory(query, [...snapshotStrikeItems(snap).map(x => x.id), ...catalogStrikeRows(tra).map(x => ({domain: x.domain, id: x.product_id}))]); strike = guardSnapshotStrike(snap, hist, nowMs); strike.catalog = guardCatalogStrike(tra, hist, nowMs).flagged; strike.flagged += strike.catalog; } catch (e) { strike = {flagged: 0, ids: [], error: String(e?.message || e).slice(0, 120)}; } }
  r.items += strike.flagged;
+ let deXuat = {loi: dx?.loi};
+ if (dx?.doc) { try { const b = ganVaoKe(snap, {doc: dx.doc, shop: dx.shop, now: nowMs}); deXuat = {...b, ghim: dx.ghim.them, ghim_loai: dx.ghim.loai}; r.items += b?.hien || 0; } catch (e) { deXuat = {loi: String(e?.message || e).slice(0, 120)}; } }
+ if (!dry) { try { await mkdir('state/cloud', {recursive: true}); await writeFile('state/cloud/de-xuat-bao-cao.json', JSON.stringify({luc: new Date(nowMs).toISOString(), runId: process.env.GITHUB_RUN_ID || null, ...deXuat}, null, 1) + '\n'); } catch {} }
+ process.once('exit', () => console.error('DE_XUAT ' + (deXuat.loi ? 'loi ' + deXuat.loi : deXuat.hien + '/' + deXuat.tong + ' shop ' + deXuat.co_shop + ' ' + JSON.stringify(deXuat.theo_san) + ' thieu ' + JSON.stringify((deXuat.thieu || []).map(x => x.nhu_cau + ':' + x.ly_do)))));
  const after = (snap.shelves || []).find(s => s?.id === 'deals')?.items?.filter(x => x?.best_coupon).length ?? 0;
  // 12/12 M2: thiếu mốc gói đang chạy thì không ghi khóa (không có gì để so "không ít hơn").
  if (outFile && goiCu && !args.includes('--current-file') && !dry) {
