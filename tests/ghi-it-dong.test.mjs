@@ -136,3 +136,17 @@ test('giờ soát món nóng: kết quả như cũ trong 75 phút thì không gh
  assert.equal(canGhiSoat(s, deal, T0 + 3600000), false); assert.equal(canGhiSoat({...s, stock_left: 4}, deal, T0 + 3600000), true);
  assert.equal(canGhiSoat(s, deal, T0 + 76 * 60000), true); assert.equal(canGhiSoat(s, {}, T0), true);
 });
+
+test('deal_feed: D1 bỏ qua món không đổi (dưới 1 ngày), vẫn ghi món mới, món đổi giá và món quá 1 ngày', async () => {
+  const {DatabaseSync} = await import('node:sqlite'), {publishFeedDelta} = await import('../lib/local-delta-sync.mjs');
+  const db = new DatabaseSync(':memory:'); let ghi = 0;
+  db.exec("CREATE TABLE deal_feed (domain TEXT NOT NULL, product_id TEXT NOT NULL, merchant TEXT, name TEXT NOT NULL, category TEXT, price_vnd INTEGER, listing_price_vnd INTEGER, discount_rate INTEGER, campaign TEXT, promotion TEXT, image TEXT, affiliate_url TEXT, source_updated_at TEXT, observed_at TEXT, run_id TEXT, PRIMARY KEY (domain, product_id))");
+  const query = async (sql, p = []) => { const r = db.prepare(sql).run(...p); if (sql.startsWith('INSERT INTO deal_feed')) ghi += Number(r.changes); return {results: [], meta: {changes: r.changes}}; };
+  const lo = (o, doi = 0) => Array.from({length: 20}, (_, i) => ({domain: 'tiki.vn', product_id: 'p' + i, merchant: 'tiki', name: 'Mon ' + i, category: 'x', price_vnd: i < doi ? 90000 : 100000, listing_price_vnd: 200000, discount_rate: 50, image: 'a', affiliate_url: 'u' + i, source_updated_at: o, observed_at: o}));
+  const chay = async rows => { ghi = 0; await publishFeedDelta({changed: rows, prices: [], removed: []}, query, {kind: 'deal', runId: 'r'}); return ghi; };
+  assert.equal(await chay(lo('2026-12-16T00:25:00Z')), 20);
+  assert.equal(await chay(lo('2026-12-16T00:55:00Z')), 0);
+  assert.equal(await chay(lo('2026-12-16T01:10:00Z', 3)), 3);
+  assert.equal(await chay(lo('2026-12-17T01:30:00Z', 3)), 20);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM deal_feed').get().n, 20);
+});
