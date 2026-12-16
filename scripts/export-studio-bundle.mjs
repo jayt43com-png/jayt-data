@@ -7255,8 +7255,12 @@ export async function exportStudioBundle({
  const referencedGoPaths = new Set(JSON.stringify([snapshot, liveDealsMulti, liveCouponsMulti]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
  // 30/11 TDH: xem thu ae8ce41e co 4/8 link mua 404 (hero + luoi deal): snapshot tro /go/ moi trong khi snapshot-routes.json chua co (lech nhip khi export).
  // Chot: moi link mua tham chieu phai co route; thieu -> dung export (giu goi cu, vong-du-lieu bao FAIL), khong day link chet len.
- { const have = new Set(slimRoutes.map(r => r.goPath)); const missing = [...referencedGoPaths].filter(p => !have.has(p));
-   if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`); }
+ // 17/12 TĐH B1: khâu chỉ ghi mã (kv-ma-refresh, coupon-shopee-hourly) chỉ chặn link /go của mã; phần khác thiếu route thì cảnh báo.
+ { const {soatGoRoute} = await import('../lib/soat-go-route.mjs'), {tenJob} = await import('../lib/tran-ghi-d1.mjs');
+   const maRefs = JSON.stringify([(snapshot.shelves || []).filter(s => /^vouchers-/.test(String(s?.id))), liveCouponsMulti]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || [];
+   const r = soatGoRoute({referenced: [...referencedGoPaths], maRefs, have: new Set(slimRoutes.map(x => x.goPath)), job: tenJob()});
+   if (r.ngoai_ma.length) console.error(`BUNDLE_GO_ROUTE_MISSING_NGOAI_MA ${r.ngoai_ma.length}: ${r.ngoai_ma.slice(0, 5).join(', ')}`);
+   if (r.loi) throw new Error(r.loi); }
  // 02/12 TĐH (nối B2): ưu đãi ví thật từ data/wallet-promos-*.json (job src/app-offers/*). Thiếu tệp thì rỗng, không bịa.
  let walletPromos = [];
  const walletRawSources = [];
@@ -7445,9 +7449,10 @@ export async function exportStudioBundle({
   const venueGoRefs = new Set(JSON.stringify([venuePromos, snapshot?.danangContextDeals?.venuePromos ?? null]).match(/\/go\/snapshot-[0-9a-f]{24}/g) || []);
   if (venueGoRefs.size) {
    for (const p of venueGoRefs) referencedGoPaths.add(p);
-   const have = new Set(slimRoutes.map(r => r.goPath));
-   const missing = [...venueGoRefs].filter(p => !have.has(p));
-   if (missing.length) throw new Error(`BUNDLE_GO_ROUTE_MISSING ${missing.length}: ${missing.slice(0, 5).join(', ')}`);
+   const {soatGoRoute} = await import('../lib/soat-go-route.mjs'), {tenJob} = await import('../lib/tran-ghi-d1.mjs');
+   const r = soatGoRoute({referenced: [...venueGoRefs], maRefs: [], have: new Set(slimRoutes.map(x => x.goPath)), job: tenJob()});
+   if (r.ngoai_ma.length) console.error(`BUNDLE_GO_ROUTE_MISSING_NGOAI_MA ${r.ngoai_ma.length}: ${r.ngoai_ma.slice(0, 5).join(', ')}`);
+   if (r.loi) throw new Error(r.loi);
   }
  }
  // 02/12 B8: bộ mẹo săn mã có căn cứ theo loại (ca-phe, do-an, sach, cong-nghe, thoi-trang), <=22 từ, kèm go_path affiliate và hạn thật; hết hạn tự rơi.
