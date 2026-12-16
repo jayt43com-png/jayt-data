@@ -95,8 +95,8 @@ jobs:
           const prodChan=prodLoi.some(x=>/ 403 /.test(x)); const canh=[];
           if(!prod||prod.tong<0){ if(prodChan) canh.push('production chan IP runner (403): so TikTok/ma voi production do M6 do bang trinh duyet'); else loi.push('khong doc duoc /mua production de so TikTok'); }
           else if(!((mua.san.TikTok||0)>=(prod.san.TikTok||0))) loi.push('/mua TikTok '+(mua.san.TikTok||0)+' < production '+(prod.san.TikTok||0));
-          const prodMaOk=Object.keys(maProd).length===5;
-          for(const k of ['Shopee','Lazada','TikTok','Tiki','CellphoneS']){ const nguong=Math.max(10,prodMaOk?(maProd[k]||0):0); if(!((maThu[k]||0)>=nguong)) loi.push('/ma '+k+' '+(maThu[k]||0)+' < '+nguong); }
+          const prodMaOk=Object.keys(maProd).length===5&&Object.values(maProd).every(v=>Number.isFinite(v));
+          for(const k of ['Shopee','Lazada','TikTok','Tiki','CellphoneS']){ const nguong=Math.max(10,prodMaOk?(maProd[k]||0):0); if(maThu[k]===null) loi.push('/ma '+k+' do hong (khong ghi so)'); else if(!((maThu[k]||0)>=nguong)) loi.push('/ma '+k+' '+(maThu[k]||0)+' < '+nguong); }
           loi.push(...(mua.loiDoc||[]));
           if(mua.tong!==tongNut) loi.push('tieu de '+mua.tong+' khac tong nut '+tongNut);
           if(mua.hien!==mua.tong) loi.push('hien '+mua.hien+'/'+mua.tong);

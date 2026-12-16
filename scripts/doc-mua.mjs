@@ -69,5 +69,7 @@ export async function docMa(page, origin) {
   await page.waitForFunction(c => !!document.querySelector('button.jt-mg__hang[data-jt-ma-plat]') || [...document.querySelectorAll(c)].some(e => e.getBoundingClientRect().width > 0 && /\(\d+\)/.test(e.innerText || '')), CHIP, {timeout: 45000}).catch(() => {});
   await page.waitForTimeout(2500);
   const chips = await page.$$eval(CHIP, els => els.filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }).map(e => e.innerText));
-  return chonDemMa(chips, await page.evaluate(moDongMa).catch(() => [])).by;
+  // 17/12 M3 (TĐH B3): sàn đo hỏng trả null (không ghi số), người dùng phải in 'đo hỏng'.
+  const c = chonDemMa(chips, await page.evaluate(moDongMa).catch(() => []));
+  return c.nguon === 'đo hỏng' ? Object.fromEntries(SAN.map((s) => [s, null])) : {...c.by, ...Object.fromEntries(Object.keys(c.hong || {}).map((s) => [s, null]))};
 }

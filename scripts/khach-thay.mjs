@@ -100,16 +100,35 @@ export async function moDongMa(doc) {
   }
   return rows;
 }
-export function docDongMa(rows) {
-  const by = {}, nhan = {};
-  for (const r of rows || []) { const s = sanChuan(r?.san); if (!s) continue; by[s] = (by[s] || 0) + (Number(r.ve) || 0); if (Number.isFinite(r.nhan)) nhan[s] = (nhan[s] || 0) + r.nhan; }
-  return {by, nhan, tong: Object.keys(by).length ? Object.values(by).reduce((a, b) => a + b, 0) : null};
+// 17/12 M3 (TĐH B3): dòng không mở được thì máy chỉ thấy vé khối "3 mã nên dùng" (1 vé/sàn) và từng ghi "1 mã mỗi sàn".
+// Dòng chưa mở, hoặc nhãn ghi N mã mà đếm được ít hơn N (trong dòng 0 vé) = ĐO HỎNG: không ghi số cho sàn đó.
+export function dongMaHong(r) {
+  if (!r || r.mo === false) return 'dòng chưa mở';
+  if (Number.isFinite(r.nhan) && r.nhan > 0 && Number(r.trongDong) === 0 && r.nhan > (Number(r.tren) || 0)) return 'dòng mở mà 0 vé (nhãn ' + r.nhan + ')';
+  if (Number.isFinite(r.nhan) && Number(r.ve) < r.nhan) return 'đếm ' + (Number(r.ve) || 0) + '/' + r.nhan + ' vé';
+  return null;
 }
+export function docDongMa(rows) {
+  const by = {}, nhan = {}, hong = {};
+  for (const r of rows || []) {
+    const s = sanChuan(r?.san); if (!s) continue;
+    const ly = dongMaHong(r);
+    if (ly) { hong[s] = ly; continue; }
+    by[s] = (by[s] || 0) + (Number(r.ve) || 0); if (Number.isFinite(r.nhan)) nhan[s] = (nhan[s] || 0) + r.nhan;
+  }
+  for (const s of Object.keys(hong)) delete by[s];
+  const coDong = (rows || []).some(r => sanChuan(r?.san));
+  return {by, nhan, hong, coDong, tong: Object.keys(by).length ? Object.values(by).reduce((a, b) => a + b, 0) : null};
+}
+// Số mã để in: sàn đo hỏng in "đo hỏng", không in số.
+export const inMa = (ma) => Object.fromEntries(Object.entries(ma || {}).map(([s, n]) => [s, n == null ? 'đo hỏng' : n]));
 // Trang có dòng gập theo sàn thì đếm vé sau khi mở (bản thử 6d6a7a99 còn sót khối chip cũ 0x0 px ghi "Shopee (2)": khách không thấy,
 // máy cũ đọc trúng nên ra 2/2/2/1/1). Không có dòng thì đọc chip /ma cũ (chỉ chip đang hiện). Không đọc được thì hụt, không coi 0 là đạt.
 export function chonDemMa(chips, dong) {
   const d = docDongMa(dong);
-  if (d.tong != null) return {by: d.by, tong: d.tong, nhan: d.nhan, nguon: 'dòng /ma'};
+  if (d.tong != null) return {by: d.by, tong: d.tong, nhan: d.nhan, hong: d.hong, nguon: 'dòng /ma'};
+  // Có dòng mà dòng nào cũng hỏng: không quay sang đọc chip (chip cũ 0x0 từng ra 2/2/2/1/1).
+  if (d.coDong) return {by: {}, tong: null, nhan: null, hong: d.hong, nguon: 'đo hỏng'};
   const c = docChip(chips);
   if (c.tong != null) return {by: c.by, tong: c.tong, nhan: null, nguon: 'chip /ma'};
   return {by: {}, tong: null, nhan: null, nguon: 'không đọc được'};
@@ -129,8 +148,8 @@ export function cham(m, prev, now = Date.now()) {
   add('deal-moi-san-100', !thieuDeal.length, thieuDeal.length ? 'dưới 100: ' + thieuDeal.map(s => s + '=' + (m.deal[s] || 0)).join(', ') : JSON.stringify(m.deal));
   const rot = prev?.deal ? SAN.filter(s => prev.deal[s] > 0 && (m.deal[s] || 0) < prev.deal[s] * (1 - CHUAN.rotToiDa)) : [];
   add('deal-khong-rot-10', !rot.length, rot.length ? 'rớt >10%: ' + rot.map(s => s + ' ' + prev.deal[s] + '→' + (m.deal[s] || 0)).join(', ') : 'so lượt trước: ổn');
-  const thieuMa = SAN.filter(s => (m.ma[s] || 0) < CHUAN.ma);
-  add('ma-moi-san-10', DOC_DUOC_MA.has(m.maNguon) && !thieuMa.length, !DOC_DUOC_MA.has(m.maNguon) ? 'không đọc được số mã /ma' : thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : JSON.stringify(m.ma));
+  const hongMa = Object.keys(m.maHong || {}), thieuMa = SAN.filter(s => !hongMa.includes(s) && (m.ma[s] || 0) < CHUAN.ma);
+  add('ma-moi-san-10', DOC_DUOC_MA.has(m.maNguon) && !thieuMa.length && !hongMa.length, !DOC_DUOC_MA.has(m.maNguon) ? (m.maNguon === 'đo hỏng' ? 'đo hỏng mọi dòng /ma: ' + JSON.stringify(m.maHong || {}) : 'không đọc được số mã /ma') : (hongMa.length || thieuMa.length) ? [hongMa.length ? 'đo hỏng: ' + hongMa.map(s => s + ' (' + m.maHong[s] + ')').join(', ') : '', thieuMa.length ? 'dưới 10: ' + thieuMa.map(s => s + '=' + (m.ma[s] || 0)).join(', ') : ''].filter(Boolean).join(' · ') :JSON.stringify(m.ma));
   const cungCach = (m.nutCach || null) === (prev?.nutCach || null); // chỉ so với mốc đếm cùng cách; ngưỡng 50% giữ nguyên
   add('nut-chep-ma-va-mua', m.nutChepMa > 0 && !(cungCach && prev?.nutChepMa > 0 && m.nutChepMa < prev.nutChepMa * 0.5), 'số nút: ' + m.nutChepMa + (prev?.nutChepMa == null ? '' : cungCach ? ' (trước ' + prev.nutChepMa + ')' : ' (mốc ' + prev.nutChepMa + ' đếm cách cũ, không so)'));
   const tuoi = m.goiLuc ? (now - Date.parse(m.goiLuc)) / 3600000 : null;
@@ -153,7 +172,7 @@ export function thanIssue(r) {
   const dong = r.checks.map(x => '| ' + (x.ok ? 'ĐẠT' : '**HỤT**') + ' | ' + x.ten + ' | ' + String(x.chiTiet).replace(/\|/g, '/') + ' |');
   return ['Máy đo KHÁCH THẤY (production jayt43.com, 375px, qua Cloudflare) lúc ' + r.at + '.', '',
     '| | điều kiện | số đo |', '|---|---|---|', ...dong, '',
-    'Deal theo sàn: ' + JSON.stringify(r.so.deal) + ' · Mã /ma: ' + JSON.stringify(r.so.ma) + ' · Nút "Chép mã và mua": ' + r.so.nutChepMa + ' · Quán ĐN: ' + r.so.quan,
+    'Deal theo sàn: ' + JSON.stringify(r.so.deal) + ' · Mã /ma: ' + JSON.stringify(inMa(r.so.ma)) +' · Nút "Chép mã và mua": ' + r.so.nutChepMa + ' · Quán ĐN: ' + r.so.quan,
     '', 'Run: ' + (r.runUrl || '(chạy tay)'), '', 'Issue tự đóng khi đủ chuẩn. Bộ đo: scripts/khach-thay.mjs.'].join('\n');
 }
 
@@ -237,7 +256,7 @@ async function chay() {
     try { dong = await page.evaluate(moDongMa); } catch {}
     nutMa += dong.reduce((a, r) => a + (r.chep || 0), 0);
     const c = chonDemMa(chips, dong);
-    so.ma = Object.fromEntries(SAN.map(s => [s, c.by[s] || 0])); so.maTong = c.tong; so.maNguon = c.nguon; so.maNhan = c.nhan; so.maDong = dong;
+    so.ma = Object.fromEntries(SAN.map(s => [s, (c.hong && c.hong[s]) || c.nguon === 'đo hỏng' ? null : c.by[s] || 0])); so.maHong = c.hong || {}; so.maTong = c.tong; so.maNguon = c.nguon; so.maNhan = c.nhan; so.maDong = dong;
     await page.goto(BASE + '/', {waitUntil: 'load', timeout: 90000});
     await page.waitForTimeout(6000);
     const nutChu = await page.evaluate(NUT_HIEN);
