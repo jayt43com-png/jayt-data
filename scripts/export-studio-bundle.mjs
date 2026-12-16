@@ -7626,6 +7626,12 @@ export async function exportStudioBundle({
  const compactRefs = process.env.BUNDLE_COMPACT_REFS !== '0';
  const compactSeries = process.env.BUNDLE_COMPACT_SERIES !== '0';
  try { console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(slimmedBundle))); } catch { /* 10/12 M2: nhãn kênh mã cho M4, không chặn gói */ }
+ // 16/12 M2 (TĐH): best_coupon.du_can_cu cho từng món, cùng luật căn cứ với dat_noi_bat; gắn trước khi nén để mẫu mã mang theo cờ.
+ {
+  const {ganCanCu} = await import('../lib/ma-pham-vi.mjs');
+  const keMa = (slimmedBundle.snapshot?.shelves || []).filter(s => /^vouchers-/.test(s?.id || '')).flatMap(s => s.items || []);
+  console.log('DU_CAN_CU ' + JSON.stringify(ganCanCu(slimmedBundle.snapshot, keMa)));
+ }
  let outputBundle = slimmedBundle;
  if (process.env.BUNDLE_COMPACT_BODY !== '0' && slimmedBundle?.snapshot) {
   const {compactPayloadBody} = await import('../lib/payload-compact.mjs');

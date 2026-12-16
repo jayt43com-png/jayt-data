@@ -33,7 +33,8 @@ export function toApplicable(c, priceVnd, nowMs = Date.now()) {
     label: String(c.short_title || '').trim() || (shop ? 'Mã cửa hàng Tiki' : 'Mã Tiki'),
     save_vnd: save, discount_vnd: save, min_spend: min, new_user_only: newUser,
     eligible: priceVnd >= min, needs_vnd: Math.max(0, min - priceVnd),
-    expires_at: new Date(expMs).toISOString(), source: 'tiki-promotion-rules',
+    expires_at: new Date(expMs).toISOString(), source: 'tiki-promotion-rules', du_can_cu: true, // API của chính tiki.vn
+   
     checked_at: new Date(nowMs).toISOString(), ...(shop ? {shop_id: String(c.seller_id)} : {}), // 10/12 M2: the card hides a coupon without checked_at <= 24 h; a shop code needs its shop_id
     ...(newUser ? {condition_text: 'Chỉ cho tài khoản Tiki mới'} : {}),
     ...(min > priceVnd ? {condition_text: `Đơn từ ${fmtK(min)}`} : {}),

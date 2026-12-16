@@ -47,6 +47,10 @@ export function maPayloads(bundle, {d1Shelves = [], d1Routes = []} = {}) {
  return out;
 }
 
+// 16/12 M2 (TĐH): nội dung không đổi thì không ghi. So nội dung bỏ các mốc giờ; quá 2 giờ thì ghi lại để giờ kiểm không quá 3 giờ.
+export const GHI_LAI_MS = 2 * 3600000, NHIP_KEY = 'nhip:kv-ma-refresh';
+const GIO_KY = new Set(['checkedAt', 'checked_at', 'refreshedAt', 'generatedAt', 'generated_at', 'sourceAt', 'radarAt', 'observed_at']);
+export const kyNoiDung = p => JSON.stringify(p, (k, v) => GIO_KY.has(k) ? undefined : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a < b ? -1 : 1)) : v);
 export function decideMaWrite(prevCount, newCount) {
  if (!(newCount > 0)) return {write: false, why: 'EMPTY'};
  if (prevCount > 0 && newCount * 2 < prevCount) return {write: false, why: 'DROP_OVER_HALF'};
@@ -56,7 +60,7 @@ export function decideMaWrite(prevCount, newCount) {
 // sources (11/12, kv-ma-refresh 30 phút): {shopee|lazada|tiktok|tiki|cellphones: {ok, at}}. ok=false -> giữ dòng cũ (SOURCE_ERROR);
 // at = giờ đọc nguồn thật của sàn đó -> cột generated_at (không ghi giờ export là giờ nguồn).
 const live = (it, now) => String(it?.status ?? 'AVAILABLE').toUpperCase() === 'AVAILABLE' && !(Date.parse(it?.expiresAt || it?.expires_at || '') <= now);
-export async function publishMaKv(bundle, {query, now = Date.now(), source = 'jayt-data/publish-ma-kv', sources = null, only = null, maNgay = null, ghiGo = null} = {}) {
+export async function publishMaKv(bundle, {query, now = Date.now(), source = 'jayt-data/publish-ma-kv', sources = null, only = null, maNgay = null, ghiGo = null, nhip = false} = {}) {
  // Một dòng đọc: kệ + routes của gói D1 đang chạy. Lỗi đọc thì đi tiếp bằng bundle (không chặn).
  let d1Shelves = [], d1Routes = [];
  try {
@@ -69,10 +73,10 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
  const payloads = maPayloads(bundle, {d1Shelves, d1Routes});
  const keys = Object.keys(payloads);
  const prevRows = (await query(`SELECT key, payload FROM jayt_kv WHERE key IN (${keys.map(() => '?').join(',')})`, keys)).results || [];
- const prevCount = {}, prevMeta = {};
+ const prevCount = {}, prevMeta = {}, prevKy = {}, khongDoi = {};
  let ngayCu = {items: [], routes: []};
  const radarCu = {};
- for (const r of prevRows) { try { const pp = JSON.parse(r.payload); prevCount[r.key] = (pp?.items || []).length; if (r.key === 'ma:shopee') ngayCu = {items: (pp?.items || []).filter(x => x?.ma_ngay === true && x?.radar !== true), routes: pp?.routes || []}; radarCu[r.key] = {items: (pp?.items || []).filter(x => x?.radar === true && live(x, now)), routes: pp?.routes || []}; prevMeta[r.key] = {tran: Number(pp?.tran) || 0, at: Date.parse(pp?.refreshedAt || '')}; } catch { prevCount[r.key] = 0; } }
+ for (const r of prevRows) { try { const pp = JSON.parse(r.payload); prevCount[r.key] = (pp?.items || []).length; if (r.key === 'ma:shopee') ngayCu = {items: (pp?.items || []).filter(x => x?.ma_ngay === true && x?.radar !== true), routes: pp?.routes || []}; radarCu[r.key] = {items: (pp?.items || []).filter(x => x?.radar === true && live(x, now)), routes: pp?.routes || []}; prevMeta[r.key] = {tran: Number(pp?.tran) || 0, at: Date.parse(pp?.refreshedAt || '')}; prevKy[r.key] = {at: Date.parse(pp?.refreshedAt || ''), ky: kyNoiDung(pp)}; } catch { prevCount[r.key] = 0; } }
  const written = {}, held = {}, go = {};
  const nowIso = new Date(now).toISOString();
  for (const key of keys) {
@@ -110,6 +114,7 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   if (pm && pm.tran > (p.tran || 0) && (prevCount[key] || 0) > p.items.length && now - pm.at < 3 * 3600000) { held[key] = 'GIU_BAN_TRAN_LON'; continue; }
   const d = decideMaWrite(prevCount[key] || 0, p.items.length);
   if (!d.write) { held[key] = d.why; continue; }
+  if (prevKy[key] && now - prevKy[key].at < GHI_LAI_MS && prevKy[key].ky === kyNoiDung(JSON.parse(JSON.stringify(p)))) { khongDoi[key] = p.items.length; continue; }
   let body = JSON.stringify(p);
   if (Buffer.byteLength(body) >= MAX_BYTES) { held[key] = 'OVER_1MB'; continue; }
   await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, source = excluded.source, updated_at = excluded.updated_at',
@@ -119,7 +124,9 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   if (ghiGo) { try { const r = new Map(p.routes.map(x => [x.goPath, x])); go[plat] = await ghiGo(query, p.items.filter((i, k, ds) => r.get(i.goPath)?.aff_link && ds.findIndex(x => x.goPath === i.goPath) === k).map(i => ({payload: JSON.stringify({goPath: i.goPath, id: i.id, platform: i.platform, name: i.title, route: r.get(i.goPath)})})), nowIso, {don: false}); } catch (e) { go[plat] = 'LOI ' + String(e?.message || e).slice(0, 80); } }
   if (p.missing_routes) held[key + ':missing_routes'] = p.missing_routes;
  }
- return {job: 'ma-kv', status: Object.keys(written).length ? 'OK' : 'HELD', written, held, prev: prevCount, ...(ghiGo ? {go} : {})};
+ // Nhịp riêng của kv-ma-refresh: 1 dòng mỗi lượt, để ma-kv-age biết vừa kiểm xong dù không khóa nào phải ghi.
+ if (nhip) await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET payload = excluded.payload, updated_at = excluded.updated_at', [NHIP_KEY, JSON.stringify({at: nowIso}), nowIso, source, nowIso]);
+ return {job: 'ma-kv', status: Object.keys(written).length || Object.keys(khongDoi).length ? 'OK' : 'HELD', written, khong_doi: khongDoi, dong_ghi_kv: Object.keys(written).length + (nhip ? 1 : 0), held, prev: prevCount, ...(ghiGo ? {go} : {})};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -141,7 +148,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
  const {publishGoAliases} = await import('./publish-live-deals-multi.mjs');
  const {layMaNgay} = await import('../lib/ma-shopee-ngay.mjs');
  const maNgay = !only || only.includes('shopee') ? await layMaNgay() : null;
- const r = await publishMaKv(bundle, {query, sources, only, maNgay, ghiGo: publishGoAliases});
+ const r = await publishMaKv(bundle, {query, sources, only, maNgay, ghiGo: publishGoAliases, nhip: Boolean(only && !only.includes('shopee'))});
  // bộ dò: sau 9 giờ sáng mà nguồn không cho mã ngày nào thì báo lỗi trên lượt chạy (không chặn ghi các mã khác)
  if (maNgay && !maNgay.offers.length && new Date(Date.now() + 7 * 3600000).getUTCHours() >= 9) console.log('::error::Ma Shopee theo ngay: 0 ma, ly do ' + maNgay.ly_do);
  if (maNgay) console.log('MA_SHOPEE_NGAY ' + JSON.stringify({ngay: maNgay.ngay ?? null, ly_do: maNgay.ly_do, doc_duoc: maNgay.offers.length, da_them: maNgay.da_them ?? 0, bo: maNgay.bo ?? {}}));

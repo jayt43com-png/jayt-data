@@ -130,3 +130,56 @@ test('TĐH 16/12: radar-ma tính lại dat_noi_bat của mã mang theo, không g
   const r = ghepPayload({items: [cu, {...cu, id: 'b', code: 'CHINHCHU', dat_noi_bat: false, source: {label: 'shopee.vn'}}], routes: []}, []);
   assert.deepEqual(r.payload.items.map(i => [i.id, i.dat_noi_bat]), [['a', false], ['b', true]]);
 });
+
+test('TĐH 16/12: best_coupon.du_can_cu cùng luật căn cứ, không bỏ mã, không rớt món', async () => {
+  const {ganCanCu} = await import('../lib/ma-pham-vi.mjs');
+  const mon = (platform, bc) => ({id: platform + bc.voucher_id, platform, priceVnd: 100000, price_after_coupon: 90000, best_coupon: bc, coupons_applicable: [{...bc}]});
+  const snap = {shelves: [{id: 'deals', items: [
+    mon('shopee', {voucher_id: 'shopee:platform-7311250k', code: '7311250K', scope: 'platform_wide', source: {label: 'bloggiamgia.vn (tổng hợp)'}}),
+    mon('shopee', {voucher_id: 's1', code: '12CHA291', scope: 'shop', source: {label: 'shopee.vn'}}),
+    mon('lazada', {voucher_id: 'l1', scope: 'platform_wide', source: {label: 'iprice.vn'}}),
+    mon('lazada', {voucher_id: 'l2', scope: 'platform_wide', source: {label: 'iprice.vn'}}),
+    mon('tiki', {voucher_id: 'tiki:rule-1', code: 'BRITA12T', scope: 'shop', source: 'tiki-promotion-rules'}),
+    mon('tiki', {voucher_id: 't2', code: 'X', scope: 'shop', source: {label: 'tiki.vn'}}),
+    {id: 'khong-ma', platform: 'tiki', priceVnd: 1000}
+  ]}]};
+  const dem = ganCanCu(snap, [{id: 'l2', platform: 'lazada', so_nguon: 2}]);
+  const it = snap.shelves[0].items;
+  assert.equal(it.length, 7);
+  assert.deepEqual(it.map(x => x.best_coupon?.du_can_cu), [false, true, false, true, true, true, undefined]);
+  assert.ok(it.slice(0, 6).every(x => x.price_after_coupon === 90000 && x.coupons_applicable[0].du_can_cu === x.best_coupon.du_can_cu));
+  assert.deepEqual(dem, {shopee: {true: 1, false: 1}, lazada: {true: 1, false: 1}, tiki: {true: 2, false: 0}});
+});
+
+test('TĐH 16/12: ma-kv-age xét từng khóa, ma:shopee mới không che 4 khóa cũ', async () => {
+  const {xetTungKhoa, KHOA, NHIP} = await import('../scripts/ma-kv-age.mjs');
+  const now = Date.parse('2026-12-16T06:00:00Z'), truoc = m => new Date(now - m * 60000).toISOString();
+  const r = (m, nhip) => [{key: 'ma:shopee', updated_at: truoc(1)}, ...KHOA.map(k => ({key: k, updated_at: truoc(m)})), ...(nhip === undefined ? [] : [{key: NHIP, updated_at: truoc(nhip)}])];
+  assert.equal(xetTungKhoa(r(90), now).skip, false);
+  assert.equal(xetTungKhoa(r(90, 10), now).skip, true, 'vừa kiểm xong, nội dung không đổi');
+  assert.equal(xetTungKhoa(r(90, 30), now).skip, false);
+  assert.equal(xetTungKhoa(r(5), now).skip, true);
+  const le = r(5); le.find(x => x.key === 'ma:tiki').updated_at = truoc(60);
+  assert.deepEqual([xetTungKhoa(le, now).skip, xetTungKhoa(le, now).khoa_cu], [false, ['ma:tiki']]);
+  assert.equal(xetTungKhoa([], now).skip, false, 'lỗi đọc thì vẫn chạy');
+});
+
+test('TĐH 16/12: publishMaKv không ghi khi nội dung không đổi, ghi lại sau 2 giờ', async () => {
+  const {publishMaKv} = await import('../scripts/publish-ma-kv.mjs');
+  const now = Date.parse('2026-12-16T06:00:00Z'), kho = new Map(); let ghi = [];
+  const query = async (sql, p = []) => {
+    if (/^INSERT INTO jayt_kv/.test(sql)) { ghi.push(p[0]); kho.set(p[0], p[1]); return {results: []}; }
+    if (/FROM jayt_kv/.test(sql)) return {results: p.filter(k => kho.has(k)).map(k => ({key: k, payload: kho.get(k)}))};
+    return {results: []};
+  };
+  const b = (gio, title = 'Voucher Lazada giảm 10%') => ({generatedAt: gio, snapshot: {shelves: [{id: 'vouchers-lazada', items: [{id: 'a', platform: 'lazada', title, status: 'AVAILABLE', expiresAt: '2026-12-31T00:00:00Z', source: {label: 'lazada.vn', checkedAt: gio}}]}]}});
+  const chay = async (bd, t) => { ghi = []; return publishMaKv(bd, {query, now: t, only: ['lazada'], nhip: true}); };
+  await chay(b('2026-12-16T05:59:00Z'), now);
+  assert.deepEqual(ghi, ['ma:lazada', 'nhip:kv-ma-refresh']);
+  const r = await chay(b('2026-12-16T06:29:00Z'), now + 30 * 60000);
+  assert.deepEqual([ghi, r.status, r.khong_doi, r.dong_ghi_kv], [['nhip:kv-ma-refresh'], 'OK', {'ma:lazada': 1}, 1]);
+  await chay(b('2026-12-16T06:59:00Z', 'Voucher Lazada giảm 12%'), now + 60 * 60000);
+  assert.equal(ghi[0], 'ma:lazada');
+  await chay(b('2026-12-16T09:00:00Z', 'Voucher Lazada giảm 12%'), now + 181 * 60000);
+  assert.equal(ghi[0], 'ma:lazada', 'quá 2 giờ thì làm mới giờ kiểm');
+});
