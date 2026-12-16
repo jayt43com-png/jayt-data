@@ -25,6 +25,7 @@ on:
         default: false
 
 permissions:
+  actions: read # 16/12 M1: xem luot shopee-shop-ma-deals co dang chay khong
   contents: write
   issues: write
 
@@ -138,6 +139,7 @@ jobs:
         env:
           RUN_LIVE: ${{ steps.budget.outputs.run_live }}
           JAYT_OFFER_KEY: ${{ secrets.JAYT_OFFER_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set +e
           mode=--dry-run; [ "$RUN_LIVE" = "true" ] && mode=--execute
@@ -146,6 +148,9 @@ jobs:
           older() { [ ! -f "$1" ] || [ $(( $(date +%s) - $(stat -c %Y "$1") )) -ge $(( $2 * 3600 )) ]; }
           run=$(( ( $(date -u +%s) - $(date -u -d 2026-10-31 +%s) ) / 3600 / 4 ))
           cps=$(( 1 + (run * 20) % 140 )); tks=$(( 1 + (run * 20) % 900 ))
+          # 16/12 M1 (TDH P0): Shopee theo shop chay noi tiep TRONG vong, khong goi AccessTrade cung luc voi vong (429 luc 00:11Z). Luot rieng dang chay do thi cho no xong.
+          for i in $(seq 1 16); do n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow shopee-shop-ma-deals.yml --status in_progress --json databaseId --jq length 2>/dev/null); [ "${n:-0}" -gt 0 ] || break; sleep 30; done
+          if [ "$RUN_LIVE" = "true" ]; then PAUSE_MS=4000 job shopee-shop-ma node scripts/shopee-shop-ma-deals.mjs; fi
           job lazada-campaigns node "$V/qa/lazada-campaigns.mjs"
           if [ "$RUN_LIVE" = "true" ]; then job observe-prices node scripts/observe-prices-job.mjs; fi
           # 10/12 M1: coupon-shopee chạy trong bước Build (runCloudJobs, có bộ đệm trang); chạy thêm ở đây là lặp, từng ăn hết 25 phút (exit 124)

@@ -1,6 +1,6 @@
 # 12/12 M2 (TĐH duyệt phương án a): món giảm >= 30% của shop Shopee có mã chép được (Lá Tre) vào live_deals_multi.
 # Lật hết feed AccessTrade đã lọc 30-59% (luật 16), nghỉ 4 s/trang; 429 thì lưu trang dở, lượt sau đọc tiếp.
-# Mỗi giờ :05 (lượt đầu 19:46Z đọc 7/31 trang rồi 429); vòng mây chạy :35 nên không tranh nguồn. Chủ: M2. Không sửa vong-du-lieu-cloud.yml.
+# Mỗi giờ :05. 16/12 M1: vòng mây đang chạy thì lượt này nhường (vòng tự gọi cùng script, nối tiếp các việc AccessTrade khác), vì hai bên gọi cùng lúc thì nguồn trả 429. Chủ: M2. Không sửa vong-du-lieu-cloud.yml.
 name: shopee-shop-ma-deals
 on:
   schedule:
@@ -13,6 +13,7 @@ on:
         default: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: shopee-shop-ma-deals
   cancel-in-progress: false
@@ -42,7 +43,15 @@ jobs:
           { echo "ACCESSTRADE_ENV_FILE=$f"; echo "CLOUDFLARE_API_TOKEN_V3=$cf"; echo "CLOUDFLARE_API_TOKEN=$cf"; } >> "$GITHUB_ENV"
       - name: Test
         run: node --test tests/m2-shop-ma-deals.test.mjs
+      - name: Nhuong vong may (khong goi AccessTrade cung luc)
+        id: nhuong
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow vong-du-lieu-cloud.yml --status in_progress --json databaseId --jq length) || n=0
+          if [ "${n:-0}" -gt 0 ]; then echo "ban=1" >> "$GITHUB_OUTPUT"; echo "::notice::NHUONG_VONG_MAY vong dang chay, vong tu goi shopee-shop-ma-deals" | tee -a "$GITHUB_STEP_SUMMARY"; fi
       - name: Shop ma deals
+        if: steps.nhuong.outputs.ban != '1'
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: set -o pipefail; node scripts/shopee-shop-ma-deals.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"

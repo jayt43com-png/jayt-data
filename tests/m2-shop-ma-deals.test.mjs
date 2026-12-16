@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chonMon, hetMua, SHOP_DUYET, chonDeuShop, KHOANG, ghiKhoaGo} from '../scripts/shopee-shop-ma-deals.mjs';
+import {chonMon, hetMua, SHOP_DUYET, chonDeuShop, KHOANG, ghiKhoaGo, docTrang, CHO_429} from '../scripts/shopee-shop-ma-deals.mjs';
 
 const now = Date.parse('2026-12-12T03:00:00Z');
 const row = (o = {}) => ({shop_id: '199282415', product_id: '322_1234567', name: 'Bao Lì Xì Tết 2027 cao cấp hình Ông Thần Tài', price: 40000, discount: 45,
   url: 'https://shopee.vn/product/199282415/1234567', image: 'https://down-vn.img.susercontent.com/file/abc', update_time: '12-12-2026T09:00:00', cate: 'Nhà cửa', ...o});
 
+test('429: chờ không sớm hơn Retry-After, đọc lại đúng trang; quá số lần, chờ quá lâu hoặc lỗi khác thì dừng', async () => {
+  const loi = (ms, st = 429) => Object.assign(Error('x'), {http_status: st, retryAfterMs: ms}), chay = async ds => { const ngu = []; let n = 0; const so = {cho: 0, ms: 0};
+    const kq = await docTrang(async () => { const e = ds[n++]; if (e) throw e; return 'ok'; }, {ngu: async ms => { ngu.push(ms); }, so}).catch(e => 'loi' + e.http_status); return {kq, ngu, n, so}; };
+  assert.deepEqual(await chay([loi(60000), undefined]), {kq: 'ok', ngu: [60250], n: 2, so: {cho: 1, ms: 60250}});
+  assert.deepEqual((await chay([loi(1000), loi(undefined), undefined])).ngu, [5000, 10000]);
+  const het = await chay(Array(9).fill(loi(1000))); assert.equal(het.kq, 'loi429'); assert.equal(het.n, CHO_429.lan + 1);
+  assert.deepEqual((await chay([loi(600000)])).ngu, []); assert.deepEqual((await chay([loi(80000), loi(80000)])).ngu, [80250]); assert.deepEqual((await chay([loi(0, 500)])).n, 1);
+});
 test('chỉ shop được duyệt (Lá Tre); Vũ Gia bị loại', () => {
   assert.deepEqual(Object.keys(SHOP_DUYET), ['199282415']);
   assert.ok(chonMon(row(), now));

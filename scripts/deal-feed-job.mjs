@@ -131,7 +131,7 @@ export async function rawGet(url, token, fetchImpl, now, {sleep = ms => new Prom
    if ((error instanceof TypeError && /fetch failed/i.test(error.message) || error?.message === 'DEAL_SOURCE_TIMEOUT' || [502, 503, 504].includes(error?.http_status)) && attempt < tries) { await sleep(2000 * attempt); continue; }
    // 20/11: after the 5 quick tries a local crawl may wait longer (extraWaits, e.g. 15 s, 30 s, 60 s) on the SAME page; the real HTTP status is kept on the error so a held run says 429 or 5xx instead of one generic code.
    if (error?.message === 'DEAL_SOURCE_RATE_LIMITED' && attempt >= tries && extra < extraWaits.length) { await sleep(extraWaits[extra++]); attempt--; continue; }
-   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Object.assign(Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message), error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? {http_status: 429} : error?.http_status ? {http_status: error.http_status} : {});
+   if (error?.message !== 'DEAL_SOURCE_RATE_LIMITED' || attempt >= tries) throw Object.assign(Error(error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? 'DEAL_SOURCE_HTTP_FAILED' : error?.message), error?.message === 'DEAL_SOURCE_RATE_LIMITED' ? {http_status: 429, retryAfterMs: error.retryAfterMs} : error?.http_status ? {http_status: error.http_status} : {});
    await sleep(Math.min(5000, (error.retryAfterMs ?? 1000) + 250));
   }
  }

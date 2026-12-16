@@ -1,7 +1,7 @@
 // shopee-shop-ma-deals.mjs (12/12 M2, TĐH duyệt phương án a): thêm món giảm >= 30% của shop Shopee CÓ MÃ CHÉP ĐƯỢC
 // vào live_deals_multi, dùng lại toDeal/merge của gom-deal (cùng dạng món, cùng link JayT). Chỉ shop trong SHOP_DUYET.
-// - Lật hết feed AccessTrade đã lọc giảm 30-59% (luật 16), nghỉ 4 giây/trang. Gặp 429: dừng, lưu trang dở vào jayt_kv,
-//   lượt sau đọc tiếp; báo pages/total và vòng đã phủ đủ chưa.
+// - Lật hết feed AccessTrade đã lọc giảm 30-59% (luật 16), nghỉ 4 giây/trang. Gặp 429: chờ ĐÚNG Retry-After của nguồn rồi đọc lại đúng trang đó;
+//   nguồn vẫn từ chối sau CHO_429.lan lần, hoặc bắt chờ quá lâu, thì dừng, lưu trang dở vào jayt_kv, lượt sau đọc tiếp; báo pages/total và vòng đã phủ đủ chưa.
 // - Mỗi món ghi het_mua (luật 19i): món Noel rút sau 25/12, món còn lại rút sau mùa Tết. Hết mùa: xóa khỏi live_deals_multi.
 // - Mã ghép, giá sau mã, live-deal-verify do các bước sẵn có làm (mã chỉ gắn khi giá >= đơn tối thiểu).
 // Không đổi lược đồ D1. Không in khóa.
@@ -68,6 +68,19 @@ export function chonNhomRieng(rows, now, {tu = 30} = {}) {
   return [...ra.values()];
 }
 
+// 16/12 M1 (TĐH P0, Shopee còn 1 món): lượt 49680932794 dừng ngay ở 429 đầu tiên khi vòng mây cùng gọi AccessTrade. Nay chờ đúng giờ nguồn yêu cầu,
+// không sớm hơn; thêm toiThieuMs để không gọi dồn. Không đổi khóa, không đổi cách gọi.
+export const CHO_429 = {lan: 4, toiThieuMs: 5000, toiDaMs: 90000, tongMs: 150000}; // tổng chờ <= 150 giây: vòng mây cắt việc ở 600 giây, cắt giữa chừng là mất món đã đọc
+export async function docTrang(goi, {ngu = ms => new Promise(r => setTimeout(r, ms)), so = {cho: 0, ms: 0}} = {}) {
+  for (let lan = 1; ; lan++) {
+    try { return await goi(); } catch (e) {
+      const ms = Math.max(CHO_429.toiThieuMs * lan, (Number(e?.retryAfterMs) || 0) + 250);
+      if (e?.http_status !== 429 || lan > CHO_429.lan || ms > CHO_429.toiDaMs || so.ms + ms > CHO_429.tongMs) throw e;
+      so.cho++; so.ms += ms; await ngu(ms);
+    }
+  }
+}
+
 async function main() {
   const now = Date.now(), iso = new Date(now).toISOString();
   const db = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
@@ -79,10 +92,10 @@ async function main() {
   const startPage = cur.page, khoangDau = KHOANG[cur.khoang] ? cur.khoang : 0;
   let k = khoangDau;
   let page = startPage, count = null, pages = 0, stop = 'PAGE_CAP', doc = 0;
-  const mon = new Map(), dongDoc = KHOANG.map(() => []), tongTheoKhoang = {};
+  const mon = new Map(), dongDoc = KHOANG.map(() => []), tongTheoKhoang = {}, cho429 = {cho: 0, ms: 0};
   for (let i = 0; i < 80; i++) {
     let x;
-    try { x = await rawGet(`${ORIGIN}/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}${KHOANG[k].q}`, token, fetch, () => Date.now(), {tries: 1}); }
+    try { x = await docTrang(() => rawGet(`${ORIGIN}/v1/datafeeds?domain=shopee.vn&limit=50&page=${page}${KHOANG[k].q}`, token, fetch, () => Date.now(), {tries: 1}), {so: cho429}); }
     catch (e) { stop = 'FETCH_' + (e?.http_status || String(e?.message || e).slice(0, 40)); break; }
     let body; try { body = JSON.parse(x.text.replace(/:\s*NaN\b/g, ': null')); } catch { stop = 'JSON_INVALID'; break; }
     const e = envelope(body); pages++; doc += e.rows.length;
@@ -130,7 +143,7 @@ async function main() {
   const next = phuDu ? {khoang: 0, page: 1, vong: cur.vong + 1, mon_vong: 0, vong_truoc: {xong: iso, mon: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length}} : {...cur, khoang: k, page, mon_vong: cur.mon_vong + out.filter(d => d.nguon_phu === NGUON).length};
   if (!thu) await query('INSERT INTO jayt_kv (key, payload, generated_at, source, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT (key) DO UPDATE SET payload = excluded.payload, generated_at = excluded.generated_at, updated_at = excluded.updated_at',
     [CURSOR_KEY, JSON.stringify(next), iso, 'shopee-shop-ma-deals', iso]);
-  const rep = {at: iso, nhom_rieng: nhom.reduce((o, d) => ({...o, [d.nhom_rieng]: (o[d.nhom_rieng] || 0) + 1}), {}), ...(thu ? {chay_thu: true} : {}), shops: Object.values(SHOP_DUYET), khoang_tu: KHOANG[khoangDau].tu, khoang_den: KHOANG[k].tu, tong_theo_khoang: tongTheoKhoang, trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length, deu_shop: {shop: new Set(deu.map(d => d.shop_id)).size, chon: deu.length, ghi: out.filter(d => !d.nguon_phu || d.nguon_phu !== NGUON).length},
+  const rep = {at: iso, nhom_rieng: nhom.reduce((o, d) => ({...o, [d.nhom_rieng]: (o[d.nhom_rieng] || 0) + 1}), {}), ...(thu ? {chay_thu: true} : {}), shops: Object.values(SHOP_DUYET), khoang_tu: KHOANG[khoangDau].tu, khoang_den: KHOANG[k].tu, tong_theo_khoang: tongTheoKhoang, trang_tu: startPage, trang_doc: pages, trang_den: page, tong_trang: tongTrang, total: count, stop, cho_429: cho429, phu_du_vong: phuDu, dong_doc: doc, mon_ghi: out.length, deu_shop: {shop: new Set(deu.map(d => d.shop_id)).size, chon: deu.length, ghi: out.filter(d => !d.nguon_phu || d.nguon_phu !== NGUON).length},
     mon_noel: out.filter(d => d.het_mua === HET_NOEL).length, rut_het_mua: rut};
   await mkdir('state/out', {recursive: true});
   await writeFile('state/out/shopee-shop-ma-deals.json', JSON.stringify(rep, null, 1));
