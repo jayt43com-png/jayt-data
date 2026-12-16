@@ -58,6 +58,13 @@ jobs:
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
         run: node scripts/banner-trang-chu-do.mjs --issue
+      # 16/12 M1 (luat 24): dem nhu cau de xuat khach thay / 20, thieu -> Issue de-xuat. Khong them lich.
+      - name: Bo do loi de xuat JayT
+        if: ${{ needs.ngan-sach.outputs.chay != 'false' }}
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+        run: node scripts/de-xuat-do.mjs --issue
       # 09/12 Hai mục săn, Bước 1: tích giá Shopee, Lazada, TikTok vào deal_history (chỉ khi giá đổi
       # hoặc dòng cuối cũ quá 20 giờ). Cùng lượt chạy, không thêm lịch, không thêm bảng. Đỏ khi 0 món hoặc ghi lỗi.
       - name: San tich gia (deal_history Shopee, Lazada, TikTok)

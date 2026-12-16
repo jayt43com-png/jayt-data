@@ -46,3 +46,9 @@ test('tệp đã duyệt: 20 nhu cầu đủ 5 sàn; đọc D1 đúng các món 
  const sql = []; await docDongGhim(async (s, p) => { sql.push([s, p.length]); return {results: []}; }, idsGhim(t));
  assert.equal(sql.length, 1); assert.match(sql[0][0], /WHERE id IN/); assert.ok(sql[0][1] <= 90);
 });
+test('bộ dò: đếm nhu cầu khách thấy, thiếu thì nêu tên và lý do', async () => {
+ const {soatDeXuat} = await import('../scripts/de-xuat-do.mjs');
+ const g = x => ({snapshot: {generatedAt: gio(0), shelves: [{id: 'deals', items: [x]}]}});
+ assert.equal(soatDeXuat(g({id: A, de_xuat: {nhu_cau: 'Dầu gội', vi_sao: 'y'}}), doc, [], NOW).hien, 1);
+ const r = soatDeXuat(g({id: 'k'}), doc, [{id: A, giaLuc: gio(26)}], NOW); assert.equal(r.hien, 0); assert.match(r.thieu[0].vi, /26 giờ trước; món so không có ở kho/);
+});
