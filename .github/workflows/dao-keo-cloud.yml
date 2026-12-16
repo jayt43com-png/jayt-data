@@ -47,6 +47,11 @@ jobs:
           if [ -s /tmp/goi.json ]; then echo "nguon=D1 dang co" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0; fi
           git fetch -q --depth=1 origin +refs/heads/dn-keo-luu:refs/remotes/origin/dn-keo-luu && git show origin/dn-keo-luu:dn-keo.json > /tmp/goi.json
           test -s /tmp/goi.json && echo "nguon=nhanh dn-keo-luu (D1 mat dnKeo)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # 16/12 M5 (luat 19i): ve re o rap doc trang chinh thuc cua rap, lam moi rieng (rap_luc) du vouchersan chan
+      - name: Lam moi ve re o rap
+        id: rap
+        continue-on-error: true
+        run: node dao-keo/rap-goi.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Ghi vao snapshot D1 (goi qua 3 ngay thi do)
         run: |
           node dao-keo/them-thuong-hieu.mjs /tmp/goi.json | tee -a "$GITHUB_STEP_SUMMARY"
@@ -58,3 +63,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cp /tmp/goi.json dn-keo.json && git add dn-keo.json && git commit -q -m "data: goi uu dai Da Nang $(date -u +%FT%TZ)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dn-keo-luu
+      - name: Bo do ve re o rap qua han
+        if: steps.rap.outcome == 'failure'
+        run: |
+          echo '::error::DN_KEO_RAP_QUA_HAN: ve re o rap qua 3 ngay chua doc lai duoc tu trang rap, khach khong thay dong Ve re o rap'
+          exit 1
