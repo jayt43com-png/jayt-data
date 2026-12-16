@@ -102,3 +102,16 @@ test('giá cuối: mã kênh 1 nguồn không được tính, 2 nguồn thì đ�
   assert.equal(chon({radar: undefined, so_nguon: undefined}), null, 'mã theo ngày chưa có nguồn thứ hai');
   assert.equal(chon({radar: undefined, ma_ngay: undefined, so_nguon: undefined}).gia_sau_du_kien, 140000);
 });
+test('TĐH 16/12: ô nổi bật = toàn sàn còn hạn + (2 nguồn | máy xác nhận | nguồn chính thức)', async () => {
+  const {datNoiBat, themPhamVi} = await import('../lib/ma-pham-vi.mjs');
+  const now = Date.parse('2026-12-16T02:00:00Z'), con = '2026-12-16T16:00:00Z';
+  const g = x => datNoiBat({pham_vi: 'toan_san', status: 'AVAILABLE', expiresAt: con, ...x}, now);
+  assert.equal(g({}), true, 'nguồn chính thức');
+  assert.equal(g({radar: true, so_nguon: 1}), false);
+  assert.equal(g({radar: true, so_nguon: 2}), true);
+  assert.equal(g({ma_ngay: true, so_nguon: 1, may_xac_nhan: true}), true);
+  assert.equal(g({expiresAt: '2026-12-16T01:00:00Z'}), false, 'hết hạn');
+  assert.equal(datNoiBat({pham_vi: 'rieng_shop', expiresAt: con}, now), false);
+  const r = themPhamVi([{id: 'a', platform: 'lazada', title: 'Giảm 10%', terms: 'Áp toàn sàn', scope: 'platform_wide', status: 'AVAILABLE', expiresAt: '2099-01-01T00:00:00Z', kind: 'PERCENT', value: 10, max_discount: 20000, min_spend: 0}], {deals: []});
+  assert.equal(typeof r.items[0].dat_noi_bat, 'boolean');
+});
