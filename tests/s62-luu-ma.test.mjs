@@ -29,7 +29,7 @@ test('S62 dương: ưu đãi Lazada không mã -> phải lưu mã, KHÔNG auto_a
 });
 
 test('S62 dương: TikTok không mã, không ghi gì -> mặc định phải lưu mã (không đoán là tự trừ)', () => {
-  const r = ghep(mon('tiktokshop'), [uuDai({id: 'tiktokshop:x', platform: 'tiktokshop', title: 'Giảm 50.000đ toàn sàn', terms: ''})]);
+  const r = ghep(mon('tiktokshop'), [uuDai({id: 'tiktokshop:x', platform: 'tiktokshop', title: 'Giảm 50.000đ toàn sàn', terms: '', source: {label: 'shop.tiktok.com', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO}})]);
   assert.equal(r.best_coupon.auto_apply, false);
   assert.equal(r.best_coupon.needs_save, true);
   assert.match(r.best_coupon.cach_dung, /TikTok Shop/);

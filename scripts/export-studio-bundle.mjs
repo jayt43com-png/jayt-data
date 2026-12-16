@@ -7271,8 +7271,10 @@ export async function exportStudioBundle({
  const stackingRules = await loadStackingRulesOnce();
  if (Array.isArray(snapshot?.shelves)) {
   // 08/12 TĐH: thêm mã toàn sàn/freeship của đủ 5 sàn (liveCouponsMulti) vào kho tính giá; trước chỉ có 47 mã shop Shopee.
-  const liveStackCoupons = liveCouponsMulti.map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
-  const finalPricePool = {...(snapshot.voucherHub ?? {}), vouchers: [...(Array.isArray(snapshot.voucherHub?.vouchers) ? snapshot.voucherHub.vouchers : []), ...liveStackCoupons]};
+  const {duCanCuGia} = await import('../lib/can-cu-gia.mjs'); // 16/12 M2 (TĐH): mã chưa đủ căn cứ không vào kho tính giá
+  const liveStackCoupons = liveCouponsMulti.filter(duCanCuGia).map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
+  const locHub = v => Array.isArray(v) ? v.filter(duCanCuGia) : v;
+  const finalPricePool = {...(snapshot.voucherHub ?? {}), ...(snapshot.voucherHub?.segments ? {segments: Object.fromEntries(Object.entries(snapshot.voucherHub.segments).map(([k, v]) => [k, locHub(v)]))} : {}), vouchers: [...(locHub(snapshot.voucherHub?.vouchers) ?? []), ...liveStackCoupons]};
   // 16/12 M2 (TĐH): gói khách thấy cũng mang cờ ô nổi bật như khóa ma:<sàn> (cùng hàm datNoiBat của lib/ma-pham-vi.mjs).
   {
     const {datNoiBat, phamVi} = await import('../lib/ma-pham-vi.mjs');
@@ -7345,7 +7347,8 @@ export async function exportStudioBundle({
   for (const it of snapshot?.listingOffers ?? []) indexItem(it);
   // 08/12 TĐH (Chủ tịch: "mã sàn tốt nhất và áp thêm nhiều mã khác"): kho deal chính trước chỉ có đường 1 mã đơn lẻ.
   // Chạy thêm bộ ghép theo luật sàn (mã shop + mã sàn + freeship khi sàn đã xác minh) và giữ cách bớt nhiều nhất.
-  const ldStackPool = liveCouponsMulti.map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
+  const {duCanCuGia: duGia} = await import('../lib/can-cu-gia.mjs');
+  const ldStackPool = liveCouponsMulti.filter(duGia).map(c => liveCouponToStackCoupon(c, now)).filter(Boolean);
   for (const row of liveDealsMulti) {
    const k = row?.id ? String(row.id) : '';
    if (!row.final_price_view) {
@@ -7626,11 +7629,10 @@ export async function exportStudioBundle({
  const compactRefs = process.env.BUNDLE_COMPACT_REFS !== '0';
  const compactSeries = process.env.BUNDLE_COMPACT_SERIES !== '0';
  try { console.error('COUPON_CHANNELS ' + JSON.stringify(tagCouponChannels(slimmedBundle))); } catch { /* 10/12 M2: nhãn kênh mã cho M4, không chặn gói */ }
- // 16/12 M2 (TĐH): best_coupon.du_can_cu cho từng món, cùng luật căn cứ với dat_noi_bat; gắn trước khi nén để mẫu mã mang theo cờ.
+ // 16/12 M2 (TĐH): lưới cuối, không món nào xuất ra với giá tính từ mã chưa đủ căn cứ (giu = còn giá sau mã, chan = về giá sàn).
  {
-  const {ganCanCu} = await import('../lib/ma-pham-vi.mjs');
-  const keMa = (slimmedBundle.snapshot?.shelves || []).filter(s => /^vouchers-/.test(s?.id || '')).flatMap(s => s.items || []);
-  console.log('DU_CAN_CU ' + JSON.stringify(ganCanCu(slimmedBundle.snapshot, keMa)));
+  const {chanGiaChuaChac} = await import('../lib/can-cu-gia.mjs');
+  console.log('GIA_SAU_MA ' + JSON.stringify(chanGiaChuaChac(slimmedBundle.snapshot)));
  }
  let outputBundle = slimmedBundle;
  if (process.env.BUNDLE_COMPACT_BODY !== '0' && slimmedBundle?.snapshot) {

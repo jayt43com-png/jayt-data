@@ -55,6 +55,6 @@ test('Shopee (luật đã xác minh) có giá sau mã toàn sàn; sàn chưa xá
 });
 test('export-studio-bundle nạp liveCouponsMulti vào kho tính giá', () => {
  const src = readFileSync(new URL('../scripts/export-studio-bundle.mjs', import.meta.url), 'utf8');
- assert.match(src, /liveCouponsMulti\.map\(c => liveCouponToStackCoupon\(c, now\)\)/);
+ assert.match(src, /liveCouponsMulti\.filter\(duCanCuGia\)\.map\(c => liveCouponToStackCoupon\(c, now\)\)/);
  assert.match(src, /attachFinalPriceViews\(snapshot\.shelves, finalPricePool,/);
 });

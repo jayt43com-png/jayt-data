@@ -18,7 +18,7 @@ test('FSV- chỉ được nhận như freeship khi bật includeFreeship', () =>
 });
 
 test('mã thường cùng dữ liệu vẫn ghép được (không chặn nhầm)', () => {
- const out = matchItemCoupons(item, [{...fsv, code: 'SHOPEE20K'}], {now});
+ const out = matchItemCoupons(item, [{...fsv, code: 'SHOPEE20K', source: {...fsv.source, label: 'shopee.vn'}}], {now});
  assert.equal(out.best_coupon?.code, 'SHOPEE20K');
  assert.equal(out.price_after_coupon, 280000);
 });

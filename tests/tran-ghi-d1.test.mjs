@@ -100,7 +100,7 @@ test('giá cuối: mã kênh 1 nguồn không được tính, 2 nguồn thì đ�
   assert.equal(chon({}), null);
   assert.equal(chon({so_nguon: 2}).gia_sau_du_kien, 140000);
   assert.equal(chon({radar: undefined, so_nguon: undefined}), null, 'mã theo ngày chưa có nguồn thứ hai');
-  assert.equal(chon({radar: undefined, ma_ngay: undefined, so_nguon: undefined}).gia_sau_du_kien, 140000);
+  assert.equal(chon({radar: undefined, ma_ngay: undefined, so_nguon: undefined, source: {...ma().source, label: 'shopee.vn'}}).gia_sau_du_kien, 140000);
 });
 test('TĐH 16/12: ô nổi bật = toàn sàn còn hạn + (2 nguồn | máy xác nhận | nguồn chính thức)', async () => {
   const {datNoiBat, themPhamVi, phamVi} = await import('../lib/ma-pham-vi.mjs');
@@ -129,26 +129,6 @@ test('TĐH 16/12: radar-ma tính lại dat_noi_bat của mã mang theo, không g
   const cu = {id: 'a', platform: 'shopee', code: '7311250K', status: 'AVAILABLE', expiresAt: '2099-01-01T00:00:00Z', pham_vi: 'toan_san', dat_noi_bat: true, source: {label: 'bloggiamgia.vn (tổng hợp)'}};
   const r = ghepPayload({items: [cu, {...cu, id: 'b', code: 'CHINHCHU', dat_noi_bat: false, source: {label: 'shopee.vn'}}], routes: []}, []);
   assert.deepEqual(r.payload.items.map(i => [i.id, i.dat_noi_bat]), [['a', false], ['b', true]]);
-});
-
-test('TĐH 16/12: best_coupon.du_can_cu cùng luật căn cứ, không bỏ mã, không rớt món', async () => {
-  const {ganCanCu} = await import('../lib/ma-pham-vi.mjs');
-  const mon = (platform, bc) => ({id: platform + bc.voucher_id, platform, priceVnd: 100000, price_after_coupon: 90000, best_coupon: bc, coupons_applicable: [{...bc}]});
-  const snap = {shelves: [{id: 'deals', items: [
-    mon('shopee', {voucher_id: 'shopee:platform-7311250k', code: '7311250K', scope: 'platform_wide', source: {label: 'bloggiamgia.vn (tổng hợp)'}}),
-    mon('shopee', {voucher_id: 's1', code: '12CHA291', scope: 'shop', source: {label: 'shopee.vn'}}),
-    mon('lazada', {voucher_id: 'l1', scope: 'platform_wide', source: {label: 'iprice.vn'}}),
-    mon('lazada', {voucher_id: 'l2', scope: 'platform_wide', source: {label: 'iprice.vn'}}),
-    mon('tiki', {voucher_id: 'tiki:rule-1', code: 'BRITA12T', scope: 'shop', source: 'tiki-promotion-rules'}),
-    mon('tiki', {voucher_id: 't2', code: 'X', scope: 'shop', source: {label: 'tiki.vn'}}),
-    {id: 'khong-ma', platform: 'tiki', priceVnd: 1000}
-  ]}]};
-  const dem = ganCanCu(snap, [{id: 'l2', platform: 'lazada', so_nguon: 2}]);
-  const it = snap.shelves[0].items;
-  assert.equal(it.length, 7);
-  assert.deepEqual(it.map(x => x.best_coupon?.du_can_cu), [false, true, false, true, true, true, undefined]);
-  assert.ok(it.slice(0, 6).every(x => x.price_after_coupon === 90000 && x.coupons_applicable[0].du_can_cu === x.best_coupon.du_can_cu));
-  assert.deepEqual(dem, {shopee: {true: 1, false: 1}, lazada: {true: 1, false: 1}, tiki: {true: 2, false: 0}});
 });
 
 test('TĐH 16/12: ma-kv-age xét từng khóa, ma:shopee mới không che 4 khóa cũ', async () => {

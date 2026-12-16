@@ -17,7 +17,7 @@ test('thieu don: noi con thieu bao nhieu, khong co gia sau ma', () => {
  assert.equal(chonMaChoMon(mon({priceVnd: 60000}), [ma()], now).thieu, null); // thiếu quá nửa giá món thì không gợi ý
 });
 test('Lazada, TikTok: luu ma trong app, khong dua ma chep', () => {
- for (const platform of ['lazada', 'TikTok', 'tiktokshop']) { const r = chonMaChoMon(mon({platform}), [ma()], now); assert.equal(r.chon.cach, 'luu_trong_app'); assert.equal(r.chon.code, null); }
+ for (const platform of ['lazada', 'TikTok', 'tiktokshop']) { const r = chonMaChoMon(mon({platform}), [ma({source: {label: platform === 'lazada' ? 'lazada.vn' : 'shop.tiktok.com', checkedAt: gio(1), goPath: '/go/a'}})], now); assert.equal(r.chon.cach, 'luu_trong_app'); assert.equal(r.chon.code, null); }
 });
 test('uu dai theo the ngan hang: chi ghi dieu kien, khong chon san', () => {
  const r = chonMaChoMon(mon({platform: 'CellphoneS', priceVnd: 5000000}), [ma({title: 'Giảm 600.000đ khi thanh toán bằng thẻ Techcombank', pham_vi: 'chuong_trinh', don_toi_thieu: 4000000}), ma({id: 'i', title: 'Giảm 1 triệu iPhone 18 Pro bằng thẻ Vikki Bank', don_toi_thieu: 4000000})], now);

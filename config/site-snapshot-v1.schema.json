@@ -245,7 +245,7 @@
     "platform": {"enum": ["shopee", "tiktokshop", "lazada", "tiki", "cellphones"]},
     "scope": {"enum": ["platform_wide", "shop", "category"]},
     "shop_id": {"$ref": "#/$defs/text"},
-    "auto_apply": {"type": "boolean"}, "needs_save": {"type": "boolean"}, "cach_dung": {"$ref": "#/$defs/text"}, "can_the": {"type": "boolean"},
+    "auto_apply": {"type": "boolean"}, "needs_save": {"type": "boolean"}, "chua_xac_nhan": {"type": "boolean"}, "du_can_cu": {"type": "boolean"}, "cach_dung": {"$ref": "#/$defs/text"}, "can_the": {"type": "boolean"},
     "offer_kind": {"enum": ["COPY_CODE", "BANK_CARD", "AUTO_APPLY", "SAVE_IN_APP", "FREESHIP"]},
     "label": {"$ref": "#/$defs/text"},
     "freeship": {"type": "boolean"},

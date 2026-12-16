@@ -107,7 +107,7 @@ test('ghep-ma-mon (bien & ty le >=80%): min_spend === gia dat, min_spend === gia
   best_coupon: {code: 'STALE', discount_vnd: 99999} // must be cleared on items that don't qualify
  }));
  const coupons = [
-  mkCoupon({id: 'tiki:wide1', platform: 'tiki', code: 'TIKI10K', min_spend: 100000, value: 10000, expires_at: new Date(NOW + 1).toISOString()}),
+  mkCoupon({id: 'tiki:wide1', platform: 'tiki', source: {label: 'tiki.vn'}, code: 'TIKI10K', min_spend: 100000, value: 10000, expires_at: new Date(NOW + 1).toISOString()}),
   mkCoupon({id: 'tiki:exp0', platform: 'tiki', code: 'TIKIEXACT', min_spend: 0, value: 30000, expires_at: new Date(NOW).toISOString()})
  ];
  const stats = attachItemCoupons(deals, coupons, {now: NOW});
@@ -225,7 +225,7 @@ test('phu-ma TikTok Shop: ghep uu dai toan san co min_spend/max_discount that, l
    platform: 'tiktokshop', code: null, kind: 'PERCENT', scope: 'platform_wide',
    value: 30, max_discount: 120000, min_spend: 100000, status: 'AVAILABLE',
    expiresAt: new Date(NOW + 10 * DAY).toISOString(),
-   goPath: GO, source: {label: 'riokupon.com', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
+   goPath: GO, source: {label: 'shop.tiktok.com', checkedAt: new Date(NOW - HOUR).toISOString(), goPath: GO},
    terms: 'Áp dụng trên TikTok Shop cho đơn từ 100.000đ, giảm 30% tối đa 120.000đ.'
   },
   {
