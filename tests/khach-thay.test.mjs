@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cham, docChip, demTheoSan, sanChuan, SAN} from '../scripts/khach-thay.mjs';
+import {cham, mauGoTrong, docChip, demTheoSan, sanChuan, SAN} from '../scripts/khach-thay.mjs';
 
 const du = n => Object.fromEntries(SAN.map(s => [s, n]));
 const tot = () => ({deal: du(150), ma: du(20), maNguon: 'chip /ma', nutChepMa: 40, goiLuc: new Date(Date.now() - 3600e3).toISOString(),
@@ -111,4 +111,21 @@ test('dauVetKe: ghi asOf, dự phòng, giữ nguồn, đầu x-jayt và giờ qu
 test('dauVetKe: kệ rỗng / không đầu trả về vẫn trả khung, không ném lỗi', () => {
   const v = _dv(null, null);
   assert.deepEqual(v.giuNguon, []); assert.equal(v.duPhong, null); assert.deepEqual(v.quanSatMoiNhat, {});
+});
+
+// 16/12 M3: run 49662166474 Lazada 0 món bị ghi "go-302 Lazada:0" trong khi /go các sàn khác đều 302.
+test('cham: sàn 0 món -> go-khong-co-mau hụt, go-302 vẫn đạt', () => {
+  const m = tot(); m.deal.Lazada = 0; m.go = m.go.map(g => g.san === 'Lazada' ? mauGoTrong('Lazada', []) : g);
+  const hut = cham(m, null).filter(x => !x.ok);
+  assert.deepEqual(hut.map(x => x.ten).sort(), ['deal-moi-san-100', 'go-khong-co-mau']);
+  assert.match(hut.find(x => x.ten === 'go-khong-co-mau').chiTiet, /Lazada/);
+});
+test('cham: có món nhưng không món nào có link /go -> vẫn hụt go-302', () => {
+  const m = tot(); m.go = m.go.map(g => g.san === 'Lazada' ? mauGoTrong('Lazada', [{platform: 'Lazada'}]) : g);
+  const r = cham(m, null); assert.equal(r.find(x => x.ten === 'go-302').ok, false); assert.ok(!r.some(x => x.ten === 'go-khong-co-mau'));
+});
+test('cham: sàn 0 món không che /go hỏng ở sàn khác; cả 5 sàn 0 món thì go-302 không được đạt', () => {
+  const m = tot(); m.go = m.go.map(g => g.san === 'Lazada' ? mauGoTrong('Lazada', []) : g.san === 'Shopee' ? {...g, status: 404} : g);
+  assert.equal(cham(m, null).find(x => x.ten === 'go-302').ok, false);
+  assert.equal(cham({...tot(), go: SAN.map(s => mauGoTrong(s, []))}, null).find(x => x.ten === 'go-302').ok, false);
 });

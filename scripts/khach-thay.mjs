@@ -117,6 +117,10 @@ export function chonDemMa(chips, dong) {
 export const CACH_DEM_NUT = 'sau-khi-mo-dong';
 export const DOC_DUOC_MA = new Set(['chip /ma', 'dòng /ma']);
 
+export function mauGoTrong(san, deals) {
+  return (deals || []).some(x => sanChuan(x.platform || x.merchant) === san) ? {san, status: 0, thieuLink: true} : {san, status: null, khongMau: true};
+}
+
 // m: số đo lượt này; prev: số đo lượt trước (hoặc null). Trả danh sách điều kiện.
 export function cham(m, prev, now = Date.now()) {
   const c = [];
@@ -134,8 +138,11 @@ export function cham(m, prev, now = Date.now()) {
   // 11/12 M3: 403 không có dấu Worker (X-Frame-Options) là tường lửa Cloudflare chặn máy, không phải /go hỏng -> bộ đo hỏng, không tính là khách hụt.
   const goWaf = (m.go || []).filter(g => g.waf);
   if (goWaf.length) throw Object.assign(Error('BO_DO_HONG: tường lửa chặn máy đo ở /go ' + goWaf.map(g => g.san).join(', ')), {boDoHong: {roi: 'waf-go'}});
-  const goHong = (m.go || []).filter(g => g.status !== 302);
-  add('go-302', (m.go || []).length > 0 && !goHong.length, (m.go || []).map(g => g.san + ':' + g.status).join(', ') || 'không có /go mẫu');
+  // 16/12 M3 (TĐH): sàn 0 món thì không có link để thử: ghi go-khong-co-mau (vẫn HỤT), không gọi là /go hỏng. Có món mà không món nào có link thì vẫn là go-302.
+  const goTrong = (m.go || []).filter(g => g.khongMau), goThu = (m.go || []).filter(g => !g.khongMau);
+  const goHong = goThu.filter(g => g.status !== 302);
+  add('go-302', goThu.length > 0 && !goHong.length, goThu.map(g => g.san + ':' + (g.thieuLink ? 'có món, không có link' : g.status)).join(', ') || 'không có /go mẫu');
+  if (goTrong.length) add('go-khong-co-mau', false, 'không thử được /go vì sàn 0 món: ' + goTrong.map(g => g.san).join(', '));
   add('quan-da-nang', m.quan > 0 && !(prev?.quan > 0 && m.quan < prev.quan * (1 - CHUAN.rotToiDa)), 'số quán: ' + m.quan + (prev?.quan != null ? ' (trước ' + prev.quan + ')' : ''));
   const liveCu = (m.live || []).filter(l => l.tuoiPhut == null || l.tuoiPhut > CHUAN.livePhut);
   add('live-20-phut', !liveCu.length && m.liveNguon !== 'khong-doc-duoc', m.liveNguon === 'khong-doc-duoc' ? 'không đọc được liveFeed /studio-api/san/now' : (m.live || []).length ? (m.live.length + ' phiên đang phát' + (liveCu.length ? ', cũ: ' + liveCu.map(l => l.san + ' ' + l.tuoiPhut + 'p').join(', ') : ', đều mới')) : 'không có phiên đang phát');
@@ -205,7 +212,7 @@ async function chay() {
   so.go = [];
   for (const s of SAN) {
     const d = deals.find(x => sanChuan(x.platform || x.merchant) === s && x.goPath);
-    if (!d) { so.go.push({san: s, status: 0}); continue; }
+    if (!d) { so.go.push(mauGoTrong(s, deals)); continue; }
     const r = await qua(d.goPath, {method: 'HEAD'});
     so.go.push({san: s, status: r.status, waf: r.status === 403 && !r.headers.get('x-frame-options'), toi: (() => { try { return new URL(r.headers.get('location')).hostname; } catch { return null; } })()});
   }
