@@ -31,7 +31,7 @@ test('vượt trần giờ: hoãn lần lượt anh-cat, pdp-enrich, flash-multi
 
 test('trần ngày 90.000 cho mọi job; dữ liệu khách thấy tới 97.000', () => {
   for (const job of [...HOAN, 'san-live-price-m2', 'feed-jobs', '']) { assert.equal(quyetGhi({rows: 90000, job, gio: 23}).ghi, false, job); assert.equal(quyetGhi({rows: 89999, job, gio: 23}).ghi, true, job); }
-  for (const job of ['radar-ma', 'kv-ma-refresh', 'coupon-shopee-hourly', 'kv-deals-refresh', 'vong-du-lieu-cloud']) { assert.equal(quyetGhi({rows: 96999, job, gio: 1}).ghi, true, job); assert.equal(quyetGhi({rows: 97000, job, gio: 23}).ghi, false, job); }
+  for (const job of ['kv-deals-refresh', 'vong-du-lieu-cloud']) { assert.equal(quyetGhi({rows: 96999, job, gio: 1}).ghi, true, job); assert.equal(quyetGhi({rows: 97000, job, gio: 23}).ghi, false, job); }
 });
 
 test('không có số: ghi = null kèm câu nói rõ; hoãn luôn có lý do, không in khóa', async () => {
@@ -162,4 +162,13 @@ test('TĐH 16/12: publishMaKv không ghi khi nội dung không đổi, ghi lại
   assert.equal(ghi[0], 'ma:lazada');
   await chay(b('2026-12-16T09:00:00Z', 'Voucher Lazada giảm 12%'), now + 181 * 60000);
   assert.equal(ghi[0], 'ma:lazada', 'quá 2 giờ thì làm mới giờ kiểm');
+});
+
+test('17/12 TĐH: job ghi D1 của M2 dừng ở 95.000, job khách khác vẫn tới 97.000', async () => {
+  const {quyetGhi} = await import('../lib/tran-ghi-d1.mjs');
+  for (const job of ['radar-ma', 'kv-ma-refresh', 'coupon-shopee-hourly']) {
+    assert.equal(quyetGhi({rows: 94999, job, gio: 17}).ghi, true);
+    assert.equal(quyetGhi({rows: 95000, job, gio: 17}).ghi, false);
+  }
+  assert.equal(quyetGhi({rows: 96000, job: 'vong-du-lieu-cloud', gio: 17}).ghi, true);
 });
