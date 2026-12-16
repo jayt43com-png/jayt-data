@@ -7,7 +7,7 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {docTelegram, bocBai, docLich, bocLich, gopMa, docChuyenHuong, thanhMa, kyHieu} from '../lib/radar-ma.mjs';
-import {themPhamVi} from '../lib/ma-pham-vi.mjs';
+import {themPhamVi, datNoiBat} from '../lib/ma-pham-vi.mjs';
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const KEY = {shopee: 'ma:shopee', lazada: 'ma:lazada', tiktokshop: 'ma:tiktok', tiki: 'ma:tiki'};
@@ -92,7 +92,9 @@ export function ghepPayload(prev, moi, {now = Date.now(), giuCu = false, ngay = 
  const giuItems = conLai.filter(i => !bo.has(i));
  const nhap = [...bo].length;
  // 16/12 (TĐH): mã từ kênh công khai chỉ được tính giá cuối và đứng chỗ nổi bật khi >= 2 nguồn độc lập cùng ghi; 1 nguồn vẫn liệt kê ở /ma.
- p.items = [...giuItems, ...radarItems].map(i => i?.radar === true || i?.ma_ngay === true ? {...i, du_2_nguon: Number(i.so_nguon) >= 2} : i);
+ p.items = [...giuItems, ...radarItems].map(i => i?.radar === true || i?.ma_ngay === true ? {...i, du_2_nguon: Number(i.so_nguon) >= 2} : i)
+  // cờ ô nổi bật tính lại cho MỌI mã mang theo, không giữ cờ cũ của lượt dựng gói trước
+  .map(i => i && i.pham_vi !== undefined ? {...i, dat_noi_bat: datNoiBat(i, now)} : i);
  const can = new Set(p.items.map(i => i?.goPath).filter(Boolean)), seen = new Set();
  p.routes = [...routes, ...ds.map(x => x.route).filter(Boolean)].filter(r => r?.goPath && can.has(r.goPath) && !seen.has(r.goPath) && seen.add(r.goPath));
  p.count = p.items.length;

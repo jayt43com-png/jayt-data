@@ -123,3 +123,10 @@ test('TĐH 16/12: ô nổi bật = toàn sàn còn hạn + (2 nguồn | máy xá
   const r = themPhamVi([{id: 'a', platform: 'lazada', title: 'Giảm 10%', terms: 'Áp toàn sàn', scope: 'platform_wide', status: 'AVAILABLE', expiresAt: '2099-01-01T00:00:00Z', kind: 'PERCENT', value: 10, max_discount: 20000, min_spend: 0}], {deals: []});
   assert.equal(typeof r.items[0].dat_noi_bat, 'boolean');
 });
+
+test('TĐH 16/12: radar-ma tính lại dat_noi_bat của mã mang theo, không giữ cờ cũ, không rơi mã', async () => {
+  const {ghepPayload} = await import('../scripts/radar-ma.mjs');
+  const cu = {id: 'a', platform: 'shopee', code: '7311250K', status: 'AVAILABLE', expiresAt: '2099-01-01T00:00:00Z', pham_vi: 'toan_san', dat_noi_bat: true, source: {label: 'bloggiamgia.vn (tổng hợp)'}};
+  const r = ghepPayload({items: [cu, {...cu, id: 'b', code: 'CHINHCHU', dat_noi_bat: false, source: {label: 'shopee.vn'}}], routes: []}, []);
+  assert.deepEqual(r.payload.items.map(i => [i.id, i.dat_noi_bat]), [['a', false], ['b', true]]);
+});
