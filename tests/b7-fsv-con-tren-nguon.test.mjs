@@ -32,7 +32,7 @@ test('âm: chỉ FSV hạn giả của AccessTrade; mã câu lạc bộ, mã sho
 });
 
 test('chuỗi 2038 không bao giờ ra gói', () => {
-  const r = fsvConTrenNguon([rec({title: 'Đơn hàng từ 45K đến 2038'})], NOW);
+  const r = fsvConTrenNguon([rec({title: 'Đơn hàng từ 45K đến 2038'})], NOW, BAT);
   const h = hanConTrenNguon(r[0].observed_at);
   assert.doesNotMatch(JSON.stringify({...r[0], ...h}), /2038/);
   assert.equal(h.han_that, false);
