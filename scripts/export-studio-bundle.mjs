@@ -4191,6 +4191,14 @@ export async function exportStudioBundle({
  }
 
  const dealShopIds = new Set(dealsShelf.items.filter(d => d.platform === 'shopee' && d.shop_id).map(d => String(d.shop_id)));
+ // 17/12 TÄH B7: FSV cá»§a AccessTrade ghi háº¡n giáº£ 2038 -> chá»‰ vĂ o gĂ³i khi lÆ°á»£t Ä‘á»c AccessTrade <= 3 giá» cĂ²n tháº¥y mĂ£ (lib/fsv-con-tren-nguon.mjs).
+ {
+  const {fsvConTrenNguon} = await import('../lib/fsv-con-tren-nguon.mjs');
+  const gatesFsv = await readJsonOptional(join(sourceRoot, 'state/cloud/results/coupon-shopee-gates.json'));
+  const fsvRows = fsvConTrenNguon(gatesFsv?.acceptedRecords, now);
+  extraRawShopeeCoupons.push(...fsvRows);
+  console.log('FSV_CON_TREN_NGUON ' + JSON.stringify({doc: Array.isArray(gatesFsv?.acceptedRecords) ? gatesFsv.acceptedRecords.length : null, fsv: fsvRows.length}));
+ }
  const rawOptCoupons = [...extraRawShopeeCoupons, ...(Array.isArray(couponsOptData?.coupons) ? couponsOptData.coupons : [])];
  const optCoupons = [...rawOptCoupons].sort((a, b) => {
   const fsvA = (a?.freeshipHighlight === true && (!a?.shop_id || a?.scope === 'platform_wide')) ? 0 : 1;
@@ -4230,9 +4238,10 @@ export async function exportStudioBundle({
    const realEndMs = shopeeEndById.get(String(c.id || ''));
    const rawExpMs = parseTimeMs(c.expires_at);
    const candidateExpMs = Number.isFinite(realEndMs) && realEndMs > now + DAY_MS ? realEndMs : rawExpMs;
-   const expMs = snapSyntheticExpiryMs(candidateExpMs, now);
    const obsMs = parseTimeMs(c.observed_at);
-   if (!Number.isFinite(expMs) || expMs <= now + DAY_MS || !withinAge(obsMs, now, maxSourceAgeMs)) continue;
+   const conTren = c.han_kieu === 'con_tren_nguon'; // FSV háº¡n giáº£: sá»‘ng 3 giá» tá»« lÆ°á»£t Ä‘á»c AccessTrade, khĂ´ng bao giá» mang nÄƒm 2038
+   const expMs = conTren ? obsMs + 3 * 3600e3 : snapSyntheticExpiryMs(candidateExpMs, now);
+   if (!Number.isFinite(expMs) || (conTren ? expMs <= now : expMs <= now + DAY_MS) || !withinAge(obsMs, now, maxSourceAgeMs)) continue;
    const route = extractRouteForRecord(c, routeMap);
    if (!route) continue;
    const checkedAt = new Date(obsMs).toISOString(); // 11/12 M2: giờ AccessTrade trả mã, không phải giờ export
@@ -4252,7 +4261,7 @@ export async function exportStudioBundle({
     ? 'shop'
     : (c.scope === 'category' ? 'category' : 'platform_wide');
    const shSourceUrl = isValidSnapshotDestUrl(route.destination_url) ? route.destination_url : 'https://shopee.vn';
-   if (((discVal > 0 && minSpend !== null && minSpend > 0 && discVal < minSpend) || (isFreeshipRow && minSpend !== null && minSpend <= 500000 && discVal > 0)) && hubNumeric.length < 95) {
+   if (!conTren && ((discVal > 0 && minSpend !== null && minSpend > 0 && discVal < minSpend) || (isFreeshipRow && minSpend !== null && minSpend <= 500000 && discVal > 0)) && hubNumeric.length < 95) {
     hubNumeric.push({
      voucher_id: unifiedId,
      code,
@@ -4316,7 +4325,8 @@ export async function exportStudioBundle({
      min_spend: minSpend,
      min_known: minKnown,
      ...(isFreeshipRow ? {kind: 'FREESHIP', discount_type: 'freeship', max_discount: discVal} : (discVal > 0 ? {kind: 'AMOUNT', discount_type: 'amount', value: discVal, discount_vnd: discVal} : {})),
-     freeshipHighlight: isFreeshipRow
+     freeshipHighlight: isFreeshipRow,
+     ...(conTren ? {han_kieu: 'con_tren_nguon', han_that: false, xem_lai_luc: checkedAt} : {})
     });
    }
   }

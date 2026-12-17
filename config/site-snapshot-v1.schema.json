@@ -391,7 +391,7 @@
    "type": "object", "additionalProperties": false,
    "required": ["id", "rank", "title", "platform", "image", "source", "expiresAt", "reason", "status", "statusReason", "goPath", "priceVnd", "terms", "code"],
    "properties": {
-    "id": {"$ref": "#/$defs/text"}, "pham_vi": {"enum": ["toan_san", "freeship", "nganh_hang", "chuong_trinh", "rieng_shop"]}, "dat_noi_bat": {"type": "boolean"}, "so_nhom_nguon": {"type": "integer", "minimum": 1}, "can_cu_cheo": {"type": "object", "additionalProperties": false, "properties": {"nhom": {"type": "array", "items": {"enum": ["chinh_thuc", "telegram", "tong_hop"]}}, "khop_voi": {"type": "array", "items": {"type": ["string", "null"]}}}}, "rank": {"type": "number", "minimum": 1},
+    "id": {"$ref": "#/$defs/text"}, "pham_vi": {"enum": ["toan_san", "freeship", "nganh_hang", "chuong_trinh", "rieng_shop"]}, "dat_noi_bat": {"type": "boolean"}, "han_kieu": {"enum": ["con_tren_nguon"]}, "han_that": {"type": "boolean"}, "xem_lai_luc": {"type": "string", "format": "date-time"}, "so_nhom_nguon": {"type": "integer", "minimum": 1}, "can_cu_cheo": {"type": "object", "additionalProperties": false, "properties": {"nhom": {"type": "array", "items": {"enum": ["chinh_thuc", "telegram", "tong_hop"]}}, "khop_voi": {"type": "array", "items": {"type": ["string", "null"]}}}}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
     "address": {"type": "string", "minLength": 3, "maxLength": 140, "pattern": "^[^<>\\r\\n]+$"},
     "place_type": {"type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[^<>\\r\\n]+$"},
