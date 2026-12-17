@@ -7281,9 +7281,13 @@ export async function exportStudioBundle({
   const finalPricePool = {...(snapshot.voucherHub ?? {}), ...(snapshot.voucherHub?.segments ? {segments: Object.fromEntries(Object.entries(snapshot.voucherHub.segments).map(([k, v]) => [k, locHub(v)]))} : {}), vouchers: [...(locHub(snapshot.voucherHub?.vouchers) ?? []), ...liveStackCoupons]};
   // 16/12 M2 (TĐH): gói khách thấy cũng mang cờ ô nổi bật như khóa ma:<sàn> (cùng hàm datNoiBat của lib/ma-pham-vi.mjs).
   {
-    const {datNoiBat, phamVi, xepNoiBat, tomToanSan} = await import('../lib/ma-pham-vi.mjs');
+    const {datNoiBat, phamVi, xepNoiBat, tomToanSan, phamViNhan, moTa} = await import('../lib/ma-pham-vi.mjs');
     for (const sh of snapshot.shelves) if (/^vouchers-/.test(sh?.id || '')) {
-     for (const it of sh.items || []) if (it && typeof it === 'object') { it.pham_vi = it.pham_vi ?? phamVi(it); it.dat_noi_bat = datNoiBat(it, now); }
+     for (const it of sh.items || []) if (it && typeof it === 'object') {
+      it.pham_vi = it.pham_vi ?? phamVi(it); it.dat_noi_bat = datNoiBat(it, now);
+      // 17/12 B7: mã toàn sàn chưa có căn cứ không mang câu "dùng mọi shop" từ khóa ma:<san> cũ.
+      if (it.pham_vi === 'toan_san' && !it.dat_noi_bat) { if ('pham_vi_nhan' in it) it.pham_vi_nhan = phamViNhan(it, 'toan_san'); if ('mo_ta' in it) it.mo_ta = moTa(it, 'toan_san'); }
+     }
      // 17/12 TĐH B7: mã toàn sàn có căn cứ giảm nhiều nhất đứng đầu kệ; kệ mang tóm tắt toàn sàn cho cửa sổ mã/dải vé/banner.
      if (Array.isArray(sh.items)) { sh.items = xepNoiBat(sh.items); sh.toan_san = tomToanSan(sh.items); }
     }
