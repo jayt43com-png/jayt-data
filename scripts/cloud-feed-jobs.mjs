@@ -188,7 +188,7 @@ export function bookCandidateLinkRows(books, {now = Date.now()} = {}) {
 // Món trượt kiểm link theo sàn, lý do và host bước cuối (ip_sensitive = máy GitHub bị chặn mà bản kiểm máy nhà còn hạn).
 export function theoSanTruot(rows, results = []) {
  const ra = {};
- for (const x of results || []) { const k = [rows[x.index]?.platform ?? '?', x.reason ?? '?', x.last_step_host ?? x.host ?? '?', x.http_status ?? '-', x.ip_sensitive ? 'ip_sensitive' : ''].filter(Boolean).join(' '); ra[k] = (ra[k] || 0) + 1; }
+ for (const x of results || []) { const k = [rows[x.index]?.platform ?? '?', x.reason ?? '?', x.last_step_host ?? x.host ?? '?', x.http_status ?? '-', (() => { try { return '-> ' + new URL(x.steps?.at(-1)?.location ?? x.location ?? x.next_url).hostname; } catch { return ''; } })(), x.ip_sensitive ? 'ip_sensitive' : ''].filter(Boolean).join(' '); ra[k] = (ra[k] || 0) + 1; }
  return ra;
 }
 export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = null, knownLinks = [], gateOptions = {}) {
