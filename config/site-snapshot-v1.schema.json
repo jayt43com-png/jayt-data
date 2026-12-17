@@ -391,7 +391,7 @@
    "type": "object", "additionalProperties": false,
    "required": ["id", "rank", "title", "platform", "image", "source", "expiresAt", "reason", "status", "statusReason", "goPath", "priceVnd", "terms", "code"],
    "properties": {
-    "id": {"$ref": "#/$defs/text"}, "pham_vi": {"enum": ["toan_san", "freeship", "nganh_hang", "chuong_trinh", "rieng_shop"]}, "dat_noi_bat": {"type": "boolean"}, "rank": {"type": "number", "minimum": 1},
+    "id": {"$ref": "#/$defs/text"}, "pham_vi": {"enum": ["toan_san", "freeship", "nganh_hang", "chuong_trinh", "rieng_shop"]}, "dat_noi_bat": {"type": "boolean"}, "so_nhom_nguon": {"type": "integer", "minimum": 1}, "can_cu_cheo": {"type": "object", "additionalProperties": false, "properties": {"nhom": {"type": "array", "items": {"enum": ["chinh_thuc", "telegram", "tong_hop"]}}, "khop_voi": {"type": "array", "items": {"type": ["string", "null"]}}}}, "rank": {"type": "number", "minimum": 1},
     "title": {"$ref": "#/$defs/text"}, "platform": {"$ref": "#/$defs/text"},
     "address": {"type": "string", "minLength": 3, "maxLength": 140, "pattern": "^[^<>\\r\\n]+$"},
     "place_type": {"type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[^<>\\r\\n]+$"},
@@ -585,7 +585,7 @@
    "properties": {
     "id": {"enum": ["deals", "vouchers-shopee", "vouchers-tiktokshop", "vouchers-lazada", "vouchers-tiki", "vouchers-cellphones", "danang-places", "danang-cinemas", "danang-events", "danang-coffee", "books", "countdown11", "quick-picks", "my-cabinet"]},
     "title": {"$ref": "#/$defs/text"}, "status": {"enum": ["READY", "EMPTY"]},
-    "emptyReason": {"$ref": "#/$defs/nullableText"}, "toan_san": {"type": "object", "additionalProperties": false, "properties": {"so_ma": {"type": "integer", "minimum": 0}, "co_can_cu": {"type": "integer", "minimum": 0}, "dau_id": {"type": ["string", "null"]}, "dau_code": {"type": ["string", "null"]}, "giam_toi_da": {"type": ["number", "null"]}}},
+    "emptyReason": {"$ref": "#/$defs/nullableText"}, "toan_san": {"type": "object", "additionalProperties": false, "properties": {"so_ma": {"type": "integer", "minimum": 0}, "co_can_cu": {"type": "integer", "minimum": 0}, "dau_id": {"type": ["string", "null"]}, "dau_code": {"type": ["string", "null"]}, "giam_toi_da": {"type": ["number", "null"]}, "so_freeship_can_cu": {"type": "integer", "minimum": 0}, "loai_dau": {"enum": ["giam", "freeship", null]}, "nhan_dau": {"type": ["string", "null"], "maxLength": 80}}},
       "items": {"type": "array", "items": {"$ref": "#/$defs/item"}}
    }
   }

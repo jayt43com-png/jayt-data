@@ -112,11 +112,15 @@ test('TĐH 16/12: ô nổi bật = toàn sàn còn hạn + (2 nguồn | máy xá
   assert.equal(g({}), false, 'không ghi nguồn');
   assert.equal(g({nguon_chinh_thuc: true}), true, 'API đối tác chính thức');
   assert.equal(g({so_nguon: 2, terms: 'Mã áp gần toàn sàn Shopee. Mỗi tài khoản dùng 1 lần.'}), false, 'nguồn ghi gần toàn sàn');
-  assert.equal(g({platform: 'lazada', source: {label: 'iprice.vn'}, so_nguon: 2}), true);
+  // 17/12 TĐH B7: so_nguon đếm cả trang tổng hợp chép nhau -> không còn đủ; cần 2 NHÓM nguồn khớp đủ 5 trường (so_nhom_nguon).
+  assert.equal(g({platform: 'lazada', source: {label: 'iprice.vn'}, so_nguon: 2}), false);
+  assert.equal(g({platform: 'lazada', source: {label: 'iprice.vn'}, so_nhom_nguon: 2}), true);
   assert.equal(phamVi({platform: 'cellphones', title: '[Nam Á Bank] Voucher CellphoneS giảm 5% tối đa 1 Triệu cho đơn hàng từ 10 Triệu', scope: 'platform_wide', kind: 'PERCENT', value: 5}), 'chuong_trinh');
   assert.equal(phamVi({platform: 'lazada', title: 'Voucher Lazada Max giảm 10% tối đa 75K đơn hàng từ 250K', scope: 'platform_wide', kind: 'PERCENT', value: 10}), 'toan_san');
   assert.equal(g({radar: true, so_nguon: 1}), false);
-  assert.equal(g({radar: true, so_nguon: 2}), true);
+  // 17/12 TĐH B7: radar gộp nhiều kênh Telegram theo bộ số (cùng một nhóm, không so tên) -> so_nguon 2 không còn đủ.
+  assert.equal(g({radar: true, so_nguon: 2}), false);
+  assert.equal(g({radar: true, so_nhom_nguon: 2}), true);
   assert.equal(g({ma_ngay: true, so_nguon: 1, may_xac_nhan: true}), true);
   assert.equal(g({expiresAt: '2026-12-16T01:00:00Z'}), false, 'hết hạn');
   assert.equal(datNoiBat({pham_vi: 'rieng_shop', expiresAt: con}, now), false);

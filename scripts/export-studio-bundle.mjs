@@ -7282,7 +7282,10 @@ export async function exportStudioBundle({
   // 16/12 M2 (TĐH): gói khách thấy cũng mang cờ ô nổi bật như khóa ma:<sàn> (cùng hàm datNoiBat của lib/ma-pham-vi.mjs).
   {
     const {datNoiBat, phamVi, xepNoiBat, tomToanSan, phamViNhan, moTa} = await import('../lib/ma-pham-vi.mjs');
+    const {danhCanCuCheo} = await import('../lib/can-cu-cheo.mjs');
     for (const sh of snapshot.shelves) if (/^vouchers-/.test(sh?.id || '')) {
+     // 17/12 TĐH B7 việc 2: căn cứ chéo 2 nhóm nguồn (lib/can-cu-cheo.mjs), tính lại mỗi vòng từ mã đang có trong gói.
+     if (Array.isArray(sh.items)) { for (const it of sh.items) if (it && typeof it === 'object') it.pham_vi = it.pham_vi ?? phamVi(it); danhCanCuCheo(sh.items); }
      for (const it of sh.items || []) if (it && typeof it === 'object') {
       it.pham_vi = it.pham_vi ?? phamVi(it); it.dat_noi_bat = datNoiBat(it, now);
       // 17/12 B7: mã toàn sàn chưa có căn cứ không mang câu "dùng mọi shop" từ khóa ma:<san> cũ.

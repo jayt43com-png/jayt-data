@@ -20,7 +20,7 @@ test('mã toàn sàn có căn cứ giảm nhiều nhất đứng đầu, trướ
 test('không có mã toàn sàn có căn cứ: không mã nào gắn nổi bật, tóm tắt nói rõ 0', () => {
   const r = themPhamVi([yeu, shop]);
   assert.ok(r.items.every(x => x.dat_noi_bat === false));
-  assert.deepEqual(r.toan_san, {so_ma: 1, co_can_cu: 0, dau_id: null, dau_code: null, giam_toi_da: null});
+  assert.deepEqual(r.toan_san, {so_ma: 1, co_can_cu: 0, so_freeship_can_cu: 0, loai_dau: null, dau_id: null, dau_code: null, giam_toi_da: null, nhan_dau: null});
 });
 
 test('ô "dùng mọi shop" của lợi nhất cho giỏ chỉ lấy mã toàn sàn có căn cứ', () => {
@@ -33,7 +33,7 @@ test('ô "dùng mọi shop" của lợi nhất cho giỏ chỉ lấy mã toàn s
 test('xepNoiBat: chỉ kéo mã nổi bật lên đầu theo mức giảm, giữ nguyên thứ tự phần còn lại, đánh lại rank', () => {
   const items = [{id: 'x', rank: 1}, {id: 'n1', dat_noi_bat: true, giam_toi_da: 10000, rank: 2}, {id: 'z', rank: 3}, {id: 'n2', dat_noi_bat: true, discount_vnd: 30000, kind: 'AMOUNT', rank: 4}];
   assert.deepEqual(xepNoiBat(items).map(x => [x.id, x.rank]), [['n2', 1], ['n1', 2], ['x', 3], ['z', 4]]);
-  assert.deepEqual(tomToanSan([{pham_vi: 'toan_san', dat_noi_bat: true, id: 'n', code: 'C', giam_toi_da: 5}, {pham_vi: 'toan_san'}, {pham_vi: 'rieng_shop'}]), {so_ma: 2, co_can_cu: 1, dau_id: 'n', dau_code: 'C', giam_toi_da: 5});
+  assert.deepEqual(tomToanSan([{pham_vi: 'toan_san', dat_noi_bat: true, id: 'n', code: 'C', giam_toi_da: 5}, {pham_vi: 'toan_san'}, {pham_vi: 'rieng_shop'}]), {so_ma: 2, co_can_cu: 1, so_freeship_can_cu: 0, loai_dau: 'giam', dau_id: 'n', dau_code: 'C', giam_toi_da: 5, nhan_dau: null});
 });
 
 test('gói khách thấy: export xếp lại kệ vouchers-* và gắn tóm tắt toan_san; ma:<san> mang tóm tắt', async () => {

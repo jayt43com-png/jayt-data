@@ -39,7 +39,9 @@ test('mã đủ căn cứ thắng mã giảm nhiều hơn nhưng chưa chắc; m
 });
 test('mã toàn sàn không ghi nguồn không được coi là nguồn sàn', () => {
   assert.equal(duCanCuGia({platform: 'shopee', scope: 'platform_wide', code: 'X'}), false);
-  assert.equal(duCanCuGia({platform: 'shopee', scope: 'platform_wide', so_nguon: 2, source: {label: 't.me/a, t.me/b'}}), true);
+  // 17/12 TĐH B7: hai kênh Telegram là CÙNG một nhóm nguồn -> không đủ; cần 2 nhóm khác nhau khớp đủ 5 trường (so_nhom_nguon).
+  assert.equal(duCanCuGia({platform: 'shopee', scope: 'platform_wide', so_nguon: 2, source: {label: 't.me/a, t.me/b'}}), false);
+  assert.equal(duCanCuGia({platform: 'shopee', scope: 'platform_wide', so_nhom_nguon: 2, source: {label: 't.me/a'}}), true);
   assert.equal(duCanCuGia({platform: 'tiki', scope: 'shop', source: 'tiki-promotion-rules'}), true);
 });
 test('lưới cuối: bỏ giá chưa chắc, giữ món, giữ mã', () => {
