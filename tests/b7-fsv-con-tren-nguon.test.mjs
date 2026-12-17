@@ -6,28 +6,29 @@ import {themPhamVi} from '../lib/ma-pham-vi.mjs';
 
 // 17/12 TĐH B7: FSV AccessTrade (hạn giả 2038) chỉ đạt khi lượt đọc AccessTrade <= 3 giờ còn thấy mã; không bao giờ ra năm 2038.
 const NOW = Date.now();
+const BAT = {bat: true};
 const rec = (extra = {}) => ({id: '395347604684800', code: 'FSV-395347604684800', merchant: 'shopee', title: 'Đơn hàng từ 45K', description: 'Áp dụng cho shop có Freeship Xtra. HSD 18/01/2038', minimum_spend: 45000, discount_value: 15000, max_value: null, scope: 'toan_san', shop_id: null, expiry_known: false, expires_at: null, observed_at: new Date(NOW - 3600e3).toISOString(), affiliate_url: 'https://go.isclix.com/deep_link/1?url=https%3A%2F%2Fshopee.vn%2Fx', source_url: 'https://shopee.vn/x', ...extra});
 
 test('dương: lượt đọc AccessTrade 1 giờ trước còn thấy mã -> vào gói, hạn kiểu còn trên nguồn', () => {
-  const r = fsvConTrenNguon([rec()], NOW);
+  const r = fsvConTrenNguon([rec()], NOW, BAT);
   assert.equal(r.length, 1);
   assert.equal(r[0].han_kieu, 'con_tren_nguon');
   assert.equal(r[0].expires_at, null);
 });
 
 test('biên: lượt đọc cũ hơn 3 giờ thì không; đúng 3 giờ vẫn đạt', () => {
-  assert.equal(fsvConTrenNguon([rec({observed_at: new Date(NOW - 3 * 3600e3 - 60e3).toISOString()})], NOW).length, 0);
-  assert.equal(fsvConTrenNguon([rec({observed_at: new Date(NOW - 3 * 3600e3 + 60e3).toISOString()})], NOW).length, 1);
+  assert.equal(fsvConTrenNguon([rec({observed_at: new Date(NOW - 3 * 3600e3 - 60e3).toISOString()})], NOW, BAT).length, 0);
+  assert.equal(fsvConTrenNguon([rec({observed_at: new Date(NOW - 3 * 3600e3 + 60e3).toISOString()})], NOW, BAT).length, 1);
 });
 
 test('âm: mất khỏi nguồn (lượt đọc không còn mã) thì không có gì', () => {
-  assert.deepEqual(fsvConTrenNguon([], NOW), []);
-  assert.deepEqual(fsvConTrenNguon(undefined, NOW), []);
+  assert.deepEqual(fsvConTrenNguon([], NOW, BAT), []);
+  assert.deepEqual(fsvConTrenNguon(undefined, NOW, BAT), []);
 });
 
 test('âm: chỉ FSV hạn giả của AccessTrade; mã câu lạc bộ, mã shop, mã có hạn thật, thiếu link, thiếu đơn tối thiểu thì không', () => {
   for (const x of [{code: 'SHOPEE50K'}, {title: 'Shopee Home Club'}, {title: 'Thành viên mới Beauty Club'}, {shop_id: '123', scope: 'shop'}, {expiry_known: true}, {affiliate_url: null}, {minimum_spend: null}])
-    assert.equal(fsvConTrenNguon([rec(x)], NOW).length, 0, JSON.stringify(x));
+    assert.equal(fsvConTrenNguon([rec(x)], NOW, BAT).length, 0, JSON.stringify(x));
 });
 
 test('chuỗi 2038 không bao giờ ra gói', () => {
@@ -50,4 +51,10 @@ test('ô nổi bật: freeship còn trên nguồn nhóm chính thức đạt; ng
   assert.equal(r.toan_san.nhan_dau, 'Freeship đơn từ 45.000đ');
   assert.equal(r.items[0].pham_vi_nhan, 'áp ở shop có Freeship Xtra trên Shopee');
   assert.doesNotMatch(JSON.stringify(r), /mọi shop|2038/);
+});
+
+test('CỜ TẮT (mặc định): 0 mã FSV vào gói dù lượt đọc mới', () => {
+  assert.equal(process.env.JAYT_FSV_CON_TREN_NGUON === '1', false, 'môi trường test không được bật cờ');
+  assert.deepEqual(fsvConTrenNguon([rec()], NOW), []);
+  assert.deepEqual(fsvConTrenNguon([rec()], NOW, {bat: false}), []);
 });
