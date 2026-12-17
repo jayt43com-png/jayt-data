@@ -1,34 +1,49 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-17T19:50:58.832Z",
+ "at": "2026-12-17T20:04:54.774Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 561,
- "pages": 561,
- "rows": 10859,
- "total": 4389,
- "errors": 0,
- "deep30": 0,
- "deep50": 0,
+ "last_page": 525,
+ "pages": 525,
+ "rows": 10069,
+ "total": 4681,
+ "errors": 2,
+ "deep30": 1,
+ "deep50": 1,
  "diagnostics": {
-  "keyword_group": 3,
-  "v2_unique_valid": 4389,
-  "v2_query_rows_expected": 10799,
-  "v2_query_rows_fetched": 10859,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
-  "v2_api_errors": 0,
+  "keyword_group": 0,
+  "v2_unique_valid": 4681,
+  "v2_query_rows_expected": 10299,
+  "v2_query_rows_fetched": 10069,
+  "v2_queries_complete": 41,
+  "v2_queries_truncated": 2,
+  "v2_truncated_detail": [
+   {
+    "kw": "bàn phím",
+    "rows": 220,
+    "total": 301,
+    "pages": 12,
+    "ly_do": "http_0"
+   },
+   {
+    "kw": "trà",
+    "rows": 80,
+    "total": 289,
+    "pages": 5,
+    "ly_do": "http_0"
+   }
+  ],
+  "v2_api_errors": 2,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 4389,
-  "v2_sales_equals_original_count": 9441,
+  "v2_single_price_observations": 4681,
+  "v2_sales_equals_original_count": 8232,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 0,
+  "history_deep30": 1,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 67948,
-  "history_days_ready_7": 2889,
+  "history_days_products": 68057,
+  "history_days_ready_7": 2964,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -40,5 +55,28 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": []
+ "items": [
+  {
+   "domain": "tiktok.com",
+   "product_id": "1731644554589997492",
+   "name": "Mặt Nạ Dưỡng Ẩm, Sáng Da, Hỗ Trợ Phục Hồi Da Chiết Xuất Ngọc Trai Self Power Marine Luminous Pearl Deep Moisture Mask 25ml Skincare",
+   "price_original": 93895,
+   "price_vnd": 39000,
+   "pct": 58,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/3989cd3f6721444a90c04b4df465d507~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1731644554589997492?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731644554589997492%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "SELFPOWER.Vietnam",
+   "update_time": "2026-12-17T20:04:54.774Z",
+   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
+   "discount_evidence": {
+    "median_vnd": 93895,
+    "points": 7,
+    "from": "2026-12-11",
+    "to": "2026-12-17",
+    "below_usual_days": 5
+   }
+  }
+ ]
 }
