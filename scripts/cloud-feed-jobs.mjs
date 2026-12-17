@@ -204,13 +204,14 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
 
  const runBucket = async (bucket, label, them = {}) => {
   if (!bucket.length) return {verified: new Set(), snapshotLinks: [], reasons: {}};
-  const eligible = [], guardDropped = [], staleDropped = [];
+  const eligible = [], guardDropped = [], staleDropped = [], lyDoBo = {};
   // 04/12 TĐH: dòng thiếu/quá 72 giờ/hết hạn bị loại riêng tại đây; trước đây một dòng như vậy làm publicationGate giữ CẢ LÔ (CLOUD_HONESTY_GATE_HELD, 344 ứng viên rơi).
   const fresh = row => { const at = Date.parse(row?.observed_at); return row?.fixtureOnly !== true && Number.isFinite(at) && at <= now && now - at <= 72 * 3600000 && (row.expires_at == null || Date.parse(row.expires_at) > now); };
   for (const row of bucket) {
    if (!fresh(row)) staleDropped.push(row?.id);
-   if (fresh(row) && guardRecord(row, {now}).status === 'AVAILABLE') eligible.push(row);
-   else guardDropped.push(row.id);
+   const g = fresh(row) ? guardRecord(row, {now}) : null;
+   if (g?.status === 'AVAILABLE') eligible.push(row);
+   else { guardDropped.push(row.id); const k = [row?.platform ?? '?', row?.source ?? '-', g ? (g.reasons ?? []).slice(0, 2).join('+') || g.status : 'STALE'].join(' '); lyDoBo[k] = (lyDoBo[k] || 0) + 1; }
   }
   // 04/12 TĐH (soát chéo làn pro3): dòng cũ bị loại không còn im lặng; cả lô cũ hiện thành số thay cho tín hiệu giữ lô trước đây.
   if (staleDropped.length) console.warn(`CANDIDATE_LINKS_STALE_DROPPED:${label} ${staleDropped.length}/${bucket.length}`);
@@ -225,7 +226,8 @@ export async function verifyCandidateLinks(catalogRecords = [], tiktokWatch = nu
    }
   }
   const verified = new Set((gates?.acceptedRecords ?? []).map(record => record.id));
-  if (gates) console.error(`CANDIDATE_LINKS:${label} ` + JSON.stringify({pending: eligible.length, verified: verified.size, guardDropped: guardDropped.length, reasons: gates.reasons, theoSan: theoSanTruot(eligible, gates.results)}));
+  if (gates) console.error(`CANDIDATE_LINKS:${label} ` + JSON.stringify({pending: eligible.length, verified: verified.size, guardDropped: guardDropped.length, lyDoBo, reasons: gates.reasons, theoSan: theoSanTruot(eligible, gates.results)}));
+  if (!gates && guardDropped.length) console.error(`CANDIDATE_LINKS_GUARD:${label} ` + JSON.stringify({guardDropped: guardDropped.length, lyDoBo}));
   return {verified, snapshotLinks: gates?.snapshotLinks ?? [], reasons: gates?.reasons ?? {}};
  };
 
