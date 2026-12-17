@@ -7281,8 +7281,12 @@ export async function exportStudioBundle({
   const finalPricePool = {...(snapshot.voucherHub ?? {}), ...(snapshot.voucherHub?.segments ? {segments: Object.fromEntries(Object.entries(snapshot.voucherHub.segments).map(([k, v]) => [k, locHub(v)]))} : {}), vouchers: [...(locHub(snapshot.voucherHub?.vouchers) ?? []), ...liveStackCoupons]};
   // 16/12 M2 (TĐH): gói khách thấy cũng mang cờ ô nổi bật như khóa ma:<sàn> (cùng hàm datNoiBat của lib/ma-pham-vi.mjs).
   {
-    const {datNoiBat, phamVi} = await import('../lib/ma-pham-vi.mjs');
-    for (const sh of snapshot.shelves) if (/^vouchers-/.test(sh?.id || '')) for (const it of sh.items || []) if (it && typeof it === 'object') it.dat_noi_bat = datNoiBat({...it, pham_vi: it.pham_vi ?? phamVi(it)}, now);
+    const {datNoiBat, phamVi, xepNoiBat, tomToanSan} = await import('../lib/ma-pham-vi.mjs');
+    for (const sh of snapshot.shelves) if (/^vouchers-/.test(sh?.id || '')) {
+     for (const it of sh.items || []) if (it && typeof it === 'object') { it.pham_vi = it.pham_vi ?? phamVi(it); it.dat_noi_bat = datNoiBat(it, now); }
+     // 17/12 TĐH B7: mã toàn sàn có căn cứ giảm nhiều nhất đứng đầu kệ; kệ mang tóm tắt toàn sàn cho cửa sổ mã/dải vé/banner.
+     if (Array.isArray(sh.items)) { sh.items = xepNoiBat(sh.items); sh.toan_san = tomToanSan(sh.items); }
+    }
   }
   snapshot.shelves = attachFinalPriceViews(snapshot.shelves, finalPricePool, walletPromos, stackingRules, now)
    .map(sh => (sh && ['deals', 'books'].includes(sh.id) && Array.isArray(sh.items))

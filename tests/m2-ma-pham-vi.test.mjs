@@ -29,7 +29,8 @@ test('thu tu: toan san/freeship truoc, rieng shop sau; flash khong co ma xuong s
 });
 
 test('loi nhat cho gio: tach dung moi shop va rieng shop, co nhan pham vi; % khong tran thi khong hua', () => {
- const r = themPhamVi([shop, toanSan, flash]);
+ // 17/12 B7: ô "dùng mọi shop" chỉ nhận mã toàn sàn có căn cứ (ở đây: máy xác nhận).
+ const r = themPhamVi([shop, {...toanSan, may_xac_nhan: true}, flash]);
  const g300 = r.loi_nhat_gio.find(g => g.gio === 300000);
  assert.equal(g300.dung_moi_shop.nhan, '−90.000đ · TikTok · dùng mọi shop');
  assert.equal(g300.rieng_shop.nhan, '−200.000đ · Shopee · chỉ shop Orico Official Mall.VN');

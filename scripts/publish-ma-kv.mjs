@@ -104,7 +104,7 @@ export async function publishMaKv(bundle, {query, now = Date.now(), source = 'ja
   p.items = p.items.filter(it => live(it, now));
   // 11/12 Chủ tịch qua TĐH: phạm vi từng mã, mô tả, thứ tự (toàn sàn/freeship/hợp giỏ trước, riêng shop sau), lợi nhất cho giỏ kèm phạm vi
   const pv = themPhamVi(p.items, {deals: dealsOf(bundle)});
-  p.items = pv.items; p.loi_nhat_gio = pv.loi_nhat_gio; p.dem_pham_vi = pv.dem_pham_vi; p.gan_mon_shop = pv.gan_mon_shop; p.nhom_freeship = pv.nhom_freeship;
+  p.items = pv.items; p.loi_nhat_gio = pv.loi_nhat_gio; p.dem_pham_vi = pv.dem_pham_vi; p.gan_mon_shop = pv.gan_mon_shop; p.nhom_freeship = pv.nhom_freeship; p.toan_san = pv.toan_san;
   p.count = p.items.length;
   if (sources?.[plat]?.at) p.sourceAt = sources[plat].at;
   p.refreshedAt = nowIso; // giờ ghi khóa, tách riêng; checkedAt từng mã giữ giờ nguồn
