@@ -163,3 +163,10 @@ test('18/12 P0: quan Foody cung qua han -> ke khong roi, khong in gia cu; gia la
  assert.equal(ganKe(s, n, {giaSoat}), 0); // chay lai khong nhan doi
  assert.equal(quanConGiu(q('x', 'X', 'danang-places', 1000), n + 40 * 864e5), null); // qua 30 ngay thi bo han
 });
+
+test('18/12 chonQuanOsm: quan trung ten voi quan sap gan thi nhuong cho, tong so khong doi theo gio', async () => {
+ const {tenKe} = await import('../lib/dn-ke-hop-tui.mjs');
+ const vs = ['Highlands Coffee', 'Bánh mì Bà Lan', 'Quán B', 'Quán C', 'Quán D'].map((name, i) => ({id: 'v' + i, name, hours: {closesAt: 'x'}}));
+ const k = chonQuanOsm(vs, () => 'danang-places', 3, new Set([tenKe('Bánh mì Bà Lan - 62 Trưng Nữ Vương'), tenKe('Highlands Coffee')]))['danang-places'].map(v => v.name);
+ assert.deepEqual(k, ['Highlands Coffee', 'Quán B', 'Quán C']); // chuoi co gia chinh hang van giu cho
+});
