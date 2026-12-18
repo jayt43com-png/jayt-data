@@ -1,0 +1,47 @@
+name: M6 Dung san goi du lieu cho jayt43.com
+# 19/12 M6 (TĐH 18/12 23:53): dung cac goi dung-san:* trong jayt_kv ngoai Worker, 30 phut/lan va sau vong du lieu. Khach chi doc ban cat.
+# Bo dung doc tu D1 (bo-dung:<sha>), so sha256 ghim trong scripts/dung-goi-web.mjs. Khong in ma, khong artifact, khong cache, khong pull_request.
+# Khong qua cong-d1-phu: dung goi ma dung thi Worker phai tu dung, ton D1 hon (mot luot o day ~1.000-4.500 dong doc).
+# Bo do tuoi goi > 90 phut: buoc "Bo do goi dung san" trong deal-floor-check.yml. Luot cron bi bo: nhip-chung.yml tu goi bu.
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    types: [completed]
+    workflows:
+      - 'JayT vong du lieu cloud'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dung-goi-web
+  cancel-in-progress: false
+
+jobs:
+  dung:
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/dung-goi-web.mjs
+            scripts/dung-goi-web-do.mjs
+            tests/dung-goi-web.test.mjs
+            .github/workflows/dung-goi-web.yml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test hop dong
+        run: node --test tests/dung-goi-web.test.mjs
+      - name: Dung va ghi goi
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
+        run: node scripts/dung-goi-web.mjs
