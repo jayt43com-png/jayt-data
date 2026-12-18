@@ -156,9 +156,9 @@ test('18/12 P0: quan Foody cung qua han -> ke khong roi, khong in gia cu; gia la
   danangMenu: [m('a', 'Cơm Gà A'), m('b', 'Bếp Hên'), m('c', 'Chưa Soát Giá'), m('d', 'Nguồn Cũ', {reference_only: true}), m('e', 'Quá Hạn', {expires_at: '2026-12-18T07:30:00Z'})]};
  ganKe(s, n, {giaSoat});
  const pl = s.shelves[1].items;
- assert.deepEqual(pl.map(i => i.title), ['Cơm Gà A', 'Quán Một', 'Bếp Hên']);
- assert.deepEqual(pl.map(i => i.price_range?.min_vnd ?? null), [25000, null, null]);
- assert.equal(pl[0].source.checkedAt, '2026-12-18T07:00:00Z'); assert.equal(pl[0].price_range.max_vnd, null);
+ assert.deepEqual(pl.map(i => i.title), ['Quán Một', 'Cơm Gà A', 'Bếp Hên']); // co anh truoc
+ assert.deepEqual(pl.map(i => i.price_range?.min_vnd ?? null), [null, 25000, null]);
+ assert.equal(pl[1].source.checkedAt, '2026-12-18T07:00:00Z'); assert.equal(pl[1].price_range.max_vnd, null);
  assert.equal(s.shelves[0].items.length, 1);
  assert.equal(ganKe(s, n, {giaSoat}), 0); // chay lai khong nhan doi
  assert.equal(quanConGiu(q('x', 'X', 'danang-places', 1000), n + 40 * 864e5), null); // qua 30 ngay thi bo han
