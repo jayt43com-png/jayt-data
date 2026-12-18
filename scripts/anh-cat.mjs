@@ -7,7 +7,7 @@ import {mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {BYTE_TRAN, CANH, KHOA_BANG, TRAN_GHI_NGAY, bangGon, cat, coKhach, docBang, dongAnh, ghiKetQua, keHoach, keUuTien, khoBanner, khoaAnh, nho, sha1, xoaKhoi} from '../lib/anh-cat.mjs';
+import {BYTE_TRAN, CANH, KHOA_BANG, TRAN_GHI_NGAY, bangGon, cat, coKhach, docBang, dongAnh, ghiKetQua, keHoach, keUuTien, khoBanner, khoaAnh, loaiTayVao, nho, sha1, xoaKhoi} from '../lib/anh-cat.mjs';
 import {docSoGhi} from '../lib/tran-ghi-d1.mjs';
 export {docSoGhi};
 
@@ -58,7 +58,7 @@ export async function docUuTien(urls, {fetchImpl = fetch} = {}) {
   return {items, nguon};
 }
 
-export async function chay(query, {dry = false, now = Date.now(), daGhi = null, fetchImpl = fetch, giai = 'convert', song = 6, lam = lamAnh, uuTien = []} = {}) {
+export async function chay(query, {dry = false, now = Date.now(), daGhi = null, fetchImpl = fetch, giai = 'convert', song = 6, lam = lamAnh, uuTien = [], loaiTay = {}} = {}) {
   const doc = await query("SELECT key, payload FROM jayt_kv WHERE (key >= 'deals:' AND key < 'deals;') OR key = ?", [KHOA_BANG]), rows = doc.results || [];
   const ut = await docUuTien(uuTien, {fetchImpl});
   const items = [...ut.items], san = {}; let bangCu = null;
@@ -69,7 +69,8 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   }
   const kho = khoBanner(items);
   if (!kho.length) return {ok: false, ly: items.length ? 'KHO_RONG' : 'KHONG_CO_DEALS', san};
-  const kh = keHoach(kho, docBang(bangCu, now), now, {daGhi: dry ? 0 : daGhi});
+  const bangDau = docBang(bangCu, now), xoaTay = loaiTayVao(bangDau, kho, loaiTay, now);
+  const kh = keHoach(kho, bangDau, now, {daGhi: dry ? 0 : Number.isFinite(daGhi) ? daGhi + 2 * xoaTay.length : daGhi});
   const bang = kh.bang, dem = {dat: 0, loai: 0, loi: 0, chan: 0}, theoSan = {}, loaiLy = {}, chan = new Set(), dong = [], boCu = []; let byte = 0, lamLai = 0, yCu = 0;
   const viec = [...kh.moi];
   await Promise.all(Array.from({length: song}, async () => {
@@ -89,7 +90,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   if (!dry && kh.ly !== 'KHONG_DOC_DUOC_SO_GHI' && kh.ly !== 'HET_TRAN_GHI') {
     const iso = new Date(now).toISOString();
     for (const [key, p] of dong) dem1(await query(GHI_KV, [key, JSON.stringify(p), iso, NGUON, iso]));
-    for (const key of boCu) dem1(await query('DELETE FROM jayt_kv WHERE key = ?', [key])); // đạt theo luật cũ, nay loại
+    for (const key of [...boCu, ...xoaTay]) dem1(await query('DELETE FROM jayt_kv WHERE key = ?', [key])); // đạt theo luật cũ, nay loại
     for (const x of kh.xoa) if (x.dong) dem1(await query('DELETE FROM jayt_kv WHERE key = ?', ['anh-cat:' + x.h]));
     xoaKhoi(bang, kh.xoa);
     dem1(await query(GHI_KV, [KHOA_BANG, JSON.stringify(bangGon(bang, now)), iso, NGUON, iso]));
@@ -101,7 +102,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   // luật 3: nguồn đọc được mà không có cuốn nào trong kệ books = lỗi nguồn, không phải "0 việc" (tấm "Sách bán chạy" mất bìa tách nền)
   if (ut.nguon.some((n) => n.mon >= 0 && !n.loi) && !ut.nguon.some((n) => n.sach > 0)) uu_tien.sach.canh_bao = 'NGUON_KHONG_CO_KE_BOOKS';
   return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
-    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, lam_lai: lamLai, y_cu: yCu, bo_cu: boCu.length, con_cu: Object.values(bang.anh).filter((e) => e.cu).length, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
+    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, lam_lai: lamLai, y_cu: yCu, bo_cu: boCu.length, loai_tay: xoaTay.length, con_cu: Object.values(bang.anh).filter((e) => e.cu).length, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -112,7 +113,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const {readFileSync} = await import('node:fs');
   const cfg = JSON.parse(readFileSync(new URL('../config/anh-cat.json', import.meta.url), 'utf8'));
   const uuTien = [...new Set([...String(process.env.ANH_CAT_UU_TIEN || '').split(/[\s,]+/).filter((u) => /^https:\/\//.test(u)), ...(cfg.uu_tien || [])])];
-  const r = await chay(d1Client(env), {dry, daGhi, uuTien, giai: process.env.JAYT_IMAGE_DECODER || (process.platform === 'win32' ? 'magick' : 'convert')});
+  const r = await chay(d1Client(env), {dry, daGhi, uuTien, loaiTay: cfg.loai_tay || {}, giai: process.env.JAYT_IMAGE_DECODER || (process.platform === 'win32' ? 'magick' : 'convert')});
   console.log('ANH_CAT ' + JSON.stringify(r));
   if (r.uu_tien?.sach?.canh_bao) console.log(`::warning title=anh-cat::${r.uu_tien.sach.canh_bao}: ban lite trang chu khong co ke books (${JSON.stringify(r.uu_tien.nguon)}); tam Sach ban chay se thieu bia tach nen`);
   if (r.ok && r.ly === 'KHONG_DOC_DUOC_SO_GHI') console.log('bo qua ghi: khong doc duoc so dong D1 da ghi hom nay (khong co so = khong ghi)');

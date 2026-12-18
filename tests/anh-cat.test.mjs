@@ -212,12 +212,36 @@ test('cat biên "nhieu": mảng thứ hai từ 12% mảng lớn mới tính là 
   assert.equal(cat(bo, 100, 130, {bia: true}).ok, true);
 });
 
-test('docBang đổi luật 1 -> 2: luật mới chỉ siết nên ảnh loại giữ nguyên, ảnh đạt còn hiện trong lúc chờ làm lại (banner không trống)', () => {
-  const b = docBang({luat: 1, anh: {a: {t: 'dat', w: 5, h: 5}, b: {t: 'loai', ly: 'nen'}, c: {}}}, NOW);
+test('docBang từ luật 1: ảnh loại giữ nguyên trừ "dai", ảnh đạt còn hiện trong lúc chờ làm lại (banner không trống)', () => {
+  const b = docBang({luat: 1, anh: {a: {t: 'dat', w: 5, h: 5}, b: {t: 'loai', ly: 'nen'}, c: {}, d: {t: 'loai', ly: 'dai'}}}, NOW);
   assert.equal(b.luat, LUAT); assert.deepEqual(b.anh, {a: {t: 'dat', w: 5, h: 5, cu: true}, b: {t: 'loai', ly: 'nen'}});
   assert.deepEqual(docBang(b, NOW).anh, b.anh, 'lượt sau vẫn nhớ món chưa làm lại');
   const kho = khoBanner([it(1), it(2), it(3), it(4, {__uu: true})]), c = docBang({luat: 1, anh: {[sha1(kho[0].url)]: {t: 'dat'}, [sha1(kho[1].url)]: {t: 'loai', ly: 'nen'}, [sha1(kho[3].url)]: {t: 'dat'}}}, NOW);
   assert.deepEqual(keHoach(kho, c, NOW, {daGhi: 0}).moi.map((k) => k.url.match(/(\d+)\.jpg/)[1]), ['4', '1', '3'], 'món trang chủ làm lại trước, ảnh đã loại không tải lại');
+});
+
+test('cat "dai" (LUAT 3): bàn phím ngang tới 3 lần cao là món thật (ảnh gốc Dareu LK185) -> đạt; dài hơn 3 lần vẫn loại', () => {
+  const k = cat(gocThat('3e7dfb280cdd'), 300, 300, {}); assert.equal(k.ok, true, k.ly); assert.ok(k.w / k.h > 2.4 && k.w / k.h <= 3);
+  const thanh = (w, h) => anh(200, 100, (x, y) => (x >= 10 && x < 10 + w && y >= 10 && y < 10 + h && !(x < 20 && y < 10 + h / 2 && h > 20) ? [30, 30, 30] : null));
+  assert.notEqual(cat(thanh(150, 50), 200, 100, {}).ly, 'dai'); // đúng 3,0
+  assert.equal(cat(thanh(160, 50), 200, 100, {}).ly, 'dai'); // 3,2
+});
+
+test('docBang từ luật 2: chỉ nới "dai" nên ảnh đạt không làm lại, ảnh loại "dai" được làm lại', () => {
+  assert.deepEqual(docBang({luat: 2, anh: {a: {t: 'dat', w: 1}, b: {t: 'dat', w: 2, cu: true}, c: {t: 'loai', ly: 'dai'}, d: {t: 'loai', ly: 'nhieu'}}}, NOW).anh, {a: {t: 'dat', w: 1}, b: {t: 'dat', w: 2, cu: true}, d: {t: 'loai', ly: 'nhieu'}});
+});
+
+test('loại tay: ảnh trong config bị loại dù cat() đạt, xóa dòng ảnh một lần; lượt sau không xóa lại; mọi mục đúng 12 hex và có lý do', async () => {
+  const h = sha1(it(1).image), e = {t: 'dat', sang: 0.5, w: 5, h: 5, thay: new Date(NOW).toISOString()}; let bang = {luat: LUAT, anh: {[h]: e, [sha1(it(2).image)]: e}}; const goi = [];
+  const query = async (sql, p) => { if (sql.startsWith('SELECT')) return {results: [{key: 'deals:tiki', payload: JSON.stringify({items: [it(1), it(2), it(3)]})}, {key: 'anh-cat:bang', payload: JSON.stringify(bang)}]}; goi.push([sql.split(' ')[0], p[0]]); if (p[0] === 'anh-cat:bang') bang = JSON.parse(p[1]); return {meta: {rows_written: 2}}; };
+  const tai = [], lam = async (u) => { tai.push(u); return {ok: false, ly: 'nen'}; }, loaiTay = {[h.slice(0, 12)]: 'hình minh họa đè lên món', [sha1(it(3).image).slice(0, 12)]: 'x'};
+  const r = await chay(query, {now: NOW, daGhi: 0, lam, song: 1, loaiTay});
+  assert.deepEqual(goi, [['DELETE', khoaAnh(it(1).image)], ['INSERT', 'anh-cat:bang']]); assert.deepEqual(tai, [], 'ảnh mới nằm trong danh sách thì không tải');
+  assert.equal(bang.anh[h].ly, 'tay'); assert.equal(bang.anh[sha1(it(2).image)].t, 'dat'); assert.equal(r.loai_tay, 1);
+  goi.length = 0; await chay(query, {now: NOW, daGhi: 0, lam, song: 1, loaiTay}); assert.deepEqual(goi, [['INSERT', 'anh-cat:bang']]);
+  goi.length = 0; bang.anh[h] = e; await chay(query, {now: NOW, daGhi: null, lam, song: 1, loaiTay}); assert.deepEqual(goi, [], 'không đọc được số ghi thì không ghi');
+  const cfg = JSON.parse(readFileSync(new URL('../config/anh-cat.json', import.meta.url), 'utf8'));
+  for (const [k, ly] of Object.entries(cfg.loai_tay)) { assert.match(k, /^[0-9a-f]{12}$/); assert.ok(ly.length > 10); }
 });
 
 test('chay đổi luật: đạt lại y như cũ thì không ghi dòng ảnh; đạt cũ nay loại thì xóa dòng; lỗi mạng giữ bản cũ để lượt sau làm', async () => {
