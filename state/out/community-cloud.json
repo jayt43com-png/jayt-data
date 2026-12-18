@@ -1,28 +1,29 @@
 {
   "schema_version": "community-cloud.v1",
-  "generated_at": "2026-12-18T01:22:08.277Z",
+  "generated_at": "2026-12-18T13:12:17.298Z",
   "runner": "github-actions",
   "go_route_base": "/go",
   "summary": {
     "sources_configured": 57,
     "sources_enabled": 27,
     "sources_invalid": 0,
-    "sources_ok": 26,
+    "sources_ok": 27,
     "sources_blocked": 0,
-    "sources_error": 1,
+    "sources_error": 0,
     "pages_fetched": 54,
-    "deals_count": 146,
-    "codes_count": 0,
-    "codes_cu_bo": 57,
+    "deals_count": 133,
+    "codes_count": 1,
+    "codes_cu_bo": 46,
     "deep_codes_count": 0,
-    "deals_that": 8,
+    "deals_that": 0,
     "deals_bo": {
-      "BAI_BAO_MA": 101,
+      "BAI_BAO_MA": 92,
+      "GIA_KHONG_KHOP": 4,
       "QUA_7_NGAY": 34,
       "THIEU_GIA_GOC": 3
     },
     "deep_codes_moi": 0,
-    "fnb_count": 47,
+    "fnb_count": 62,
     "targets": {
       "deals_min": 50,
       "deep_codes_min": 20,
@@ -188,14 +189,14 @@
       "category": "fnb",
       "kind": "html",
       "url": "https://www.galaxycine.vn/khuyen-mai/",
-      "ok": false,
+      "ok": true,
       "blocked": false,
-      "http": 302,
+      "http": 200,
       "pages_fetched": 1,
       "deals": 0,
       "codes": 0,
-      "fnb": 0,
-      "error": "TOO_MANY_REDIRECTS"
+      "fnb": 16,
+      "error": null
     },
     {
       "id": "thecoffeehouse-fnb",
@@ -312,7 +313,7 @@
       "blocked": false,
       "http": 200,
       "pages_fetched": 4,
-      "deals": 266,
+      "deals": 273,
       "codes": 19,
       "fnb": 0,
       "error": null
@@ -327,8 +328,8 @@
       "blocked": false,
       "http": 200,
       "pages_fetched": 4,
-      "deals": 24,
-      "codes": 11,
+      "deals": 14,
+      "codes": 1,
       "fnb": 0,
       "error": null
     },
@@ -434,29 +435,11 @@
       "pages_fetched": 1,
       "deals": 0,
       "codes": 0,
-      "fnb": 21,
+      "fnb": 20,
       "error": null
     }
   ],
   "deals": [
-    {
-      "id": "deal_b693732aa13e",
-      "title": "🔥 Back mã 26% ShopeeVIP (sẵn ví)",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/5AupDMN6sG",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F5AupDMN6sG&platform=shopee&src=tg-magiamgiashopee&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 100000,
-      "original_price_vnd": 2000000,
-      "discount_pct": 95,
-      "source_id": "tg-magiamgiashopee",
-      "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62497",
-      "published_at": "2026-12-15T03:16:00+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
     {
       "id": "deal_69d0e49f8b1b",
       "title": "🔥 Back mã 26% ShopeeVIP (sẵn ví)",
@@ -471,7 +454,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62497",
       "published_at": "2026-12-15T03:16:00+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -489,7 +472,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62497",
       "published_at": "2026-12-15T03:16:00+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -507,7 +490,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62497",
       "published_at": "2026-12-15T03:16:00+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -525,7 +508,25 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62497",
       "published_at": "2026-12-15T03:16:00+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
+    },
+    {
+      "id": "deal_b693732aa13e",
+      "title": "🔥 Back mã 26% ShopeeVIP (sẵn ví)",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/5AupDMN6sG",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F5AupDMN6sG&platform=shopee&src=tg-magiamgiashopee&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 100000,
+      "original_price_vnd": 2000000,
+      "discount_pct": 95,
+      "source_id": "tg-magiamgiashopee",
+      "source_name": "Telegram Mã Giảm Giá Shopee",
+      "source_url": "https://t.me/magiamgiashopee/62497",
+      "published_at": "2026-12-15T03:16:00+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -543,43 +544,115 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62508",
       "published_at": "2026-12-15T09:04:06+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_22b13d1531de",
-      "title": "🔥 LÊN ĐƠN CANH MÃ MUA KÍNH LILY KÌA MN",
+      "id": "deal_1ed9917c53c9",
+      "title": "🔥 NHỚ LÊN ĐƠN DEAL SVIP NGÀY 20.12 KÌA MN ƠI",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/7Afy90xELl",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F7Afy90xELl&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/5fpVvJtv6I",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F5fpVvJtv6I&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 50000,
-      "original_price_vnd": 750000,
-      "discount_pct": 93,
+      "price_vnd": 20120,
+      "original_price_vnd": 399000,
+      "discount_pct": 95,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288161",
-      "published_at": "2026-12-17T13:49:18+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/hoisanma1/288321",
+      "published_at": "2026-12-18T09:29:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "GIA_KHONG_KHOP"
+    },
+    {
+      "id": "deal_8afd0052bd9e",
+      "title": "🔥 NHỚ LÊN ĐƠN DEAL SVIP NGÀY 20.12 KÌA MN ƠI",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/8V9hIWjTfD",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F8V9hIWjTfD&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 20120,
+      "original_price_vnd": 399000,
+      "discount_pct": 95,
+      "source_id": "tg-hoisanma1",
+      "source_name": "Telegram Hội Săn Mã",
+      "source_url": "https://t.me/hoisanma1/288321",
+      "published_at": "2026-12-18T09:29:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "GIA_KHONG_KHOP"
+    },
+    {
+      "id": "deal_c53aa760c830",
+      "title": "🔥 NHỚ LÊN ĐƠN DEAL SVIP NGÀY 20.12 KÌA MN ƠI",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/6fi379pq2L",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F6fi379pq2L&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 20120,
+      "original_price_vnd": 399000,
+      "discount_pct": 95,
+      "source_id": "tg-hoisanma1",
+      "source_name": "Telegram Hội Săn Mã",
+      "source_url": "https://t.me/hoisanma1/288321",
+      "published_at": "2026-12-18T09:29:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "GIA_KHONG_KHOP"
+    },
+    {
+      "id": "deal_1810f7acc6b2",
+      "title": "🔥 NHỚ LÊN ĐƠN DEAL SVIP NGÀY 20.12 KÌA MN ƠI",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/9fNKHd1rII",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F9fNKHd1rII&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 20120,
+      "original_price_vnd": 399000,
+      "discount_pct": 95,
+      "source_id": "tg-hoisanma1",
+      "source_name": "Telegram Hội Săn Mã",
+      "source_url": "https://t.me/hoisanma1/288321",
+      "published_at": "2026-12-18T09:29:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "GIA_KHONG_KHOP"
+    },
+    {
+      "id": "deal_08cabf60b2f8",
+      "title": "✊ Còn Mã 30% max 80K/120K, 50K/80K Shop Triệu Đơn",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/4qI3OWnt83",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4qI3OWnt83&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 7000,
+      "original_price_vnd": 120000,
+      "discount_pct": 94,
+      "source_id": "tg-hoisanma1",
+      "source_name": "Telegram Hội Săn Mã",
+      "source_url": "https://t.me/hoisanma1/288353",
+      "published_at": "2026-12-18T12:12:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_765557e1f167",
-      "title": "🔥 LÊN ĐƠN CANH MÃ MUA KÍNH LILY KÌA MN",
+      "id": "deal_6df126ddabe2",
+      "title": "✊ Còn Mã 30% max 80K/120K, 50K/80K Shop Triệu Đơn",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/4qI3Mj7UKQ",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4qI3Mj7UKQ&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/BVK8krY7k",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2FBVK8krY7k&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 50000,
-      "original_price_vnd": 750000,
-      "discount_pct": 93,
+      "price_vnd": 7000,
+      "original_price_vnd": 120000,
+      "discount_pct": 94,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288161",
-      "published_at": "2026-12-17T13:49:18+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/hoisanma1/288353",
+      "published_at": "2026-12-18T12:12:23+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -597,7 +670,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -615,7 +688,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -633,7 +706,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -651,7 +724,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -669,7 +742,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -687,7 +760,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -705,7 +778,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -723,7 +796,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/mung-sinh-nhat-lazada-20-29-03-voi-top-brand-lazmall/",
       "published_at": "2021-03-23T07:07:06",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -741,7 +814,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/lazada-sale-tung-hoanh-11-11-chuong-trinh-sale-keo-dai-11-ngay-co-nhung-gi/",
       "published_at": "2021-10-20T18:18:51",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -759,7 +832,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -777,7 +850,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -795,7 +868,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -813,7 +886,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -831,7 +904,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -849,7 +922,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -867,7 +940,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -885,7 +958,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62525",
       "published_at": "2026-12-16T07:53:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -903,63 +976,9 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/cach-xem-tong-tien-shopee-va-so-luong-don-da-dat-hang/",
       "published_at": "2021-05-23T07:44:34",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
-    },
-    {
-      "id": "deal_7e7b02eb2673",
-      "title": "🔥 LỤM MÃ SHOPEE HOME KÌA MN",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/2gDVjWRph3",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F2gDVjWRph3&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 400000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 87,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288203",
-      "published_at": "2026-12-17T17:09:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_cf5de3fc2466",
-      "title": "🔥 LỤM MÃ SHOPEE HOME KÌA MN",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/3qPT7fNK42",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3qPT7fNK42&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 400000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 87,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288203",
-      "published_at": "2026-12-17T17:09:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_6377d098d133",
-      "title": "🔥 LỤM MÃ SHOPEE HOME KÌA MN",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/4B2JWHNMMz",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4B2JWHNMMz&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 400000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 87,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288203",
-      "published_at": "2026-12-17T17:09:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_468644fd5dc6",
@@ -975,7 +994,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -993,7 +1012,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1011,7 +1030,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1029,7 +1048,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1047,7 +1066,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1065,7 +1084,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1083,7 +1102,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62468",
       "published_at": "2026-12-12T13:42:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1101,128 +1120,81 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62527",
       "published_at": "2026-12-16T08:34:08+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_236751b3f3ac",
-      "title": "🔥 19h loạt deal 9K",
+      "id": "deal_ed33b5769de5",
+      "title": "🔥 Back loạt mã 24%, 22% thời trang mn",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/20xrqqASOp",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F20xrqqASOp&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/4qI1K6vlGN",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4qI1K6vlGN&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
+      "price_vnd": 100000,
+      "original_price_vnd": 450000,
       "discount_pct": 78,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
+      "source_url": "https://t.me/hoisanma1/288316",
+      "published_at": "2026-12-18T09:00:07+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_3145648b535d",
-      "title": "🔥 19h loạt deal 9K",
+      "id": "deal_43923aa72f1b",
+      "title": "🔥 Back loạt mã 24%, 22% thời trang mn",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/2gDYe48C3Y",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F2gDYe48C3Y&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/3g63vy5Uoq",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3g63vy5Uoq&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
+      "price_vnd": 100000,
+      "original_price_vnd": 450000,
       "discount_pct": 78,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
+      "source_url": "https://t.me/hoisanma1/288316",
+      "published_at": "2026-12-18T09:00:07+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_e59dc79fa8b7",
-      "title": "🔥 19h loạt deal 9K",
+      "id": "deal_b67ee3b2a8b5",
+      "title": "🔥 Back loạt mã 24%, 22% thời trang mn",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/1W1bFvBk1p",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F1W1bFvBk1p&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/30qN8k86Qy",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F30qN8k86Qy&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
+      "price_vnd": 100000,
+      "original_price_vnd": 450000,
       "discount_pct": 78,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
+      "source_url": "https://t.me/hoisanma1/288316",
+      "published_at": "2026-12-18T09:00:07+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
     },
     {
-      "id": "deal_366321d162b5",
-      "title": "🔥 19h loạt deal 9K",
+      "id": "deal_b185f39a4f03",
+      "title": "🔥 Back loạt mã 24%, 22% thời trang mn",
       "platform": "shopee",
-      "target_url": "https://s.shopee.vn/2BHI399Cg1",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F2BHI399Cg1&platform=shopee&src=tg-hoisanma1&kind=deal",
+      "target_url": "https://s.shopee.vn/9V3uCW61Ld",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F9V3uCW61Ld&platform=shopee&src=tg-hoisanma1&kind=deal",
       "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
+      "price_vnd": 100000,
+      "original_price_vnd": 450000,
       "discount_pct": 78,
       "source_id": "tg-hoisanma1",
       "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
-    },
-    {
-      "id": "deal_e3252ec05abd",
-      "title": "🔥 19h loạt deal 9K",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/1qeReXATLv",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F1qeReXATLv&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
-      "discount_pct": 78,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
-    },
-    {
-      "id": "deal_538d01c3ee1d",
-      "title": "🔥 19h loạt deal 9K",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/3qPW2D3gQZ",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3qPW2D3gQZ&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
-      "discount_pct": 78,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
-    },
-    {
-      "id": "deal_f12f85d9d5d4",
-      "title": "🔥 19h loạt deal 9K",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/6VQHD6tFy2",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F6VQHD6tFy2&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 2000,
-      "original_price_vnd": 9000,
-      "discount_pct": 78,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288143",
-      "published_at": "2026-12-17T11:40:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
+      "source_url": "https://t.me/hoisanma1/288316",
+      "published_at": "2026-12-18T09:00:07+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_c919eea5ed34",
@@ -1238,7 +1210,7 @@
       "source_name": "TopGia.vn",
       "source_url": "https://topgia.vn/",
       "published_at": null,
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "THIEU_GIA_GOC"
     },
@@ -1256,7 +1228,7 @@
       "source_name": "TopGia.vn",
       "source_url": "https://topgia.vn/",
       "published_at": null,
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "THIEU_GIA_GOC"
     },
@@ -1274,45 +1246,9 @@
       "source_name": "TopGia.vn",
       "source_url": "https://topgia.vn/",
       "published_at": null,
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "THIEU_GIA_GOC"
-    },
-    {
-      "id": "deal_af97b11870be",
-      "title": "🦅 HỘI SĂN MÃ pinned « 🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅ ===================== 📌 1. MÃ #SHOPEE 🔥 Mã 25% max 50k đơn 99k sẵn ví: https://s.shopee.vn/2LaiPHV",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/2LaiPHVqDv",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F2LaiPHVqDv&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 50000,
-      "original_price_vnd": 200000,
-      "discount_pct": 75,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288183",
-      "published_at": "2026-12-17T15:22:44+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_c36f740213d9",
-      "title": "🦅 HỘI SĂN MÃ pinned « 🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅ ===================== 📌 1. MÃ #SHOPEE 🔥 Mã 25% max 50k đơn 99k sẵn ví: https://s.shopee.vn/2LaiPHV",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/3VkfUH7pG4",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3VkfUH7pG4&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 50000,
-      "original_price_vnd": 200000,
-      "discount_pct": 75,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288183",
-      "published_at": "2026-12-17T15:22:44+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_8f0461c562da",
@@ -1328,7 +1264,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-6-6-dai-tiec-giua-nam/",
       "published_at": "2021-06-02T16:38:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1346,7 +1282,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-6-6-dai-tiec-giua-nam/",
       "published_at": "2021-06-02T16:38:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1364,7 +1300,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-6-6-dai-tiec-giua-nam/",
       "published_at": "2021-06-02T16:38:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1382,7 +1318,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-6-6-dai-tiec-giua-nam/",
       "published_at": "2021-06-02T16:38:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1400,7 +1336,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-6-6-dai-tiec-giua-nam/",
       "published_at": "2021-06-02T16:38:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1418,7 +1354,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62531",
       "published_at": "2026-12-17T17:02:19+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1436,7 +1372,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62533",
       "published_at": "2026-12-17T17:08:29+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1454,27 +1390,9 @@
       "source_name": "Mã giảm giá Tiki WP-JSON",
       "source_url": "https://magiamgiatiki.vn/dang-ky-tikicard/",
       "published_at": "2021-12-22T15:18:15",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
-    },
-    {
-      "id": "deal_6654f8c92695",
-      "title": "🔥 Mã ShopeePay 45k/99k sẵn ví. Áp list: https://s.shopee.vn/1qeJTyZgiY",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/1qeJTyZgiY",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F1qeJTyZgiY&platform=shopee&src=tg-magiamgiashopee&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 45000,
-      "original_price_vnd": 99000,
-      "discount_pct": 55,
-      "source_id": "tg-magiamgiashopee",
-      "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62456",
-      "published_at": "2026-12-12T08:44:20+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_e06c7c365c8a",
@@ -1490,7 +1408,7 @@
       "source_name": "Mã giảm giá Tiki WP-JSON",
       "source_url": "https://magiamgiatiki.vn/bookcare-la-gi/",
       "published_at": "2021-12-22T05:53:35",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1508,7 +1426,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/lazada-6-6-wow-sale-he-cuc-boc/",
       "published_at": "2023-06-02T05:28:39",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1526,7 +1444,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/chuong-trinh-sale-mua-thu-8-8-lazada-2021/",
       "published_at": "2021-08-07T16:22:53",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1544,7 +1462,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/chuong-trinh-sale-mua-thu-8-8-lazada-2021/",
       "published_at": "2021-08-07T16:22:53",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1562,7 +1480,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/chuong-trinh-sale-mua-thu-8-8-lazada-2021/",
       "published_at": "2021-08-07T16:22:53",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1580,7 +1498,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/chuong-trinh-sale-mua-thu-8-8-lazada-2021/",
       "published_at": "2021-08-07T16:22:53",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1598,7 +1516,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/chuong-trinh-sale-mua-thu-8-8-lazada-2021/",
       "published_at": "2021-08-07T16:22:53",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1616,7 +1534,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1634,7 +1552,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1652,7 +1570,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1670,7 +1588,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1688,7 +1606,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1706,7 +1624,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1724,7 +1642,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1742,7 +1660,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/shopee-flash-sale-re-vo-dich-tu-22-02-den-08-03/",
       "published_at": "2021-02-23T06:45:01",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1760,7 +1678,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/don-shopee-sale-11-thang-11-tung-bung-sieu-giam-gia/",
       "published_at": "2020-10-28T15:22:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1778,7 +1696,7 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/don-shopee-sale-11-thang-11-tung-bung-sieu-giam-gia/",
       "published_at": "2020-10-28T15:22:46",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
     },
@@ -1796,27 +1714,9 @@
       "source_name": "MGG.vn WP-JSON",
       "source_url": "https://mgg.vn/huong-dan-mo-the-shopee-vpbank-hoan-tien-freeship-ca-nam/",
       "published_at": "2020-10-02T08:26:02",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "QUA_7_NGAY"
-    },
-    {
-      "id": "deal_fca6a685569d",
-      "title": "🔥 Mã Săn Shopee Lúc 20H",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/3VmbmAmWoF",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3VmbmAmWoF&platform=shopee&src=tg-magiamgiashopee&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 50000,
-      "original_price_vnd": 12000000,
-      "discount_pct": 50,
-      "source_id": "tg-magiamgiashopee",
-      "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62516",
-      "published_at": "2026-12-15T12:47:47+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_1468a08387f6",
@@ -1832,7 +1732,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1850,7 +1750,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1868,7 +1768,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1886,7 +1786,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1904,7 +1804,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1922,7 +1822,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62517",
       "published_at": "2026-12-15T16:51:07+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1940,7 +1840,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62519",
       "published_at": "2026-12-16T04:55:43+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1958,7 +1858,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62519",
       "published_at": "2026-12-16T04:55:43+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1976,7 +1876,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62519",
       "published_at": "2026-12-16T04:55:43+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -1994,7 +1894,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62519",
       "published_at": "2026-12-16T04:55:43+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2012,7 +1912,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62519",
       "published_at": "2026-12-16T04:55:43+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2030,7 +1930,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62528",
       "published_at": "2026-12-16T10:32:19+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2048,7 +1948,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2066,7 +1966,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2084,7 +1984,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2102,7 +2002,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2120,7 +2020,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2138,13 +2038,31 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62529",
       "published_at": "2026-12-17T16:45:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "deal_that": false,
+      "ly_do_bo": "BAI_BAO_MA"
+    },
+    {
+      "id": "deal_fca6a685569d",
+      "title": "🔥 Mã Săn Shopee Lúc 18H",
+      "platform": "shopee",
+      "target_url": "https://s.shopee.vn/3VmbmAmWoF",
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3VmbmAmWoF&platform=shopee&src=tg-magiamgiashopee&kind=deal",
+      "is_shortlink": true,
+      "price_vnd": 50000,
+      "original_price_vnd": 12000000,
+      "discount_pct": 50,
+      "source_id": "tg-magiamgiashopee",
+      "source_name": "Telegram Mã Giảm Giá Shopee",
+      "source_url": "https://t.me/magiamgiashopee/62513",
+      "published_at": "2026-12-15T10:44:55+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_40d19847131d",
-      "title": "🔥 Nhớ canh săn mã 9h mn ơi",
+      "title": "🔥 Mã Săn Shopee Lúc 18H",
       "platform": "shopee",
       "target_url": "https://s.shopee.vn/6L6n9GvLM6",
       "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F6L6n9GvLM6&platform=shopee&src=tg-magiamgiashopee&kind=deal",
@@ -2154,15 +2072,15 @@
       "discount_pct": 50,
       "source_id": "tg-magiamgiashopee",
       "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62496",
-      "published_at": "2026-12-15T01:55:27+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/magiamgiashopee/62513",
+      "published_at": "2026-12-15T10:44:55+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_178acaf70a8e",
-      "title": "🔥 Nhớ canh săn mã 9h mn ơi",
+      "title": "🔥 Mã Săn Shopee Lúc 18H",
       "platform": "shopee",
       "target_url": "https://s.shopee.vn/8fUhvdB2M0",
       "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F8fUhvdB2M0&platform=shopee&src=tg-magiamgiashopee&kind=deal",
@@ -2172,9 +2090,9 @@
       "discount_pct": 50,
       "source_id": "tg-magiamgiashopee",
       "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62496",
-      "published_at": "2026-12-15T01:55:27+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/magiamgiashopee/62513",
+      "published_at": "2026-12-15T10:44:55+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2192,7 +2110,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62495",
       "published_at": "2026-12-15T01:45:04+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2210,7 +2128,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62499",
       "published_at": "2026-12-15T04:33:45+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2228,7 +2146,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62495",
       "published_at": "2026-12-15T01:45:04+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2246,13 +2164,13 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62506",
       "published_at": "2026-12-15T07:49:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_54101af66c1e",
-      "title": "🔥 Nhớ săn mã 9h mn ơi",
+      "title": "🔥 Mã Săn Shopee Lúc 12H",
       "platform": "shopee",
       "target_url": "https://s.shopee.vn/7AfqLoun5A",
       "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F7AfqLoun5A&platform=shopee&src=tg-magiamgiashopee&kind=deal",
@@ -2262,15 +2180,15 @@
       "discount_pct": 50,
       "source_id": "tg-magiamgiashopee",
       "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62476",
-      "published_at": "2026-12-13T01:55:49+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/magiamgiashopee/62477",
+      "published_at": "2026-12-13T04:08:32+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_6a1d85e7e0e0",
-      "title": "🔥 Nhớ săn mã 9h mn ơi",
+      "title": "🔥 Mã Săn Shopee Lúc 12H",
       "platform": "shopee",
       "target_url": "https://s.shopee.vn/4Vf5Ac8HoC",
       "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4Vf5Ac8HoC&platform=shopee&src=tg-magiamgiashopee&kind=deal",
@@ -2280,15 +2198,15 @@
       "discount_pct": 50,
       "source_id": "tg-magiamgiashopee",
       "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62476",
-      "published_at": "2026-12-13T01:55:49+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/magiamgiashopee/62477",
+      "published_at": "2026-12-13T04:08:32+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
     {
       "id": "deal_f294adc1d325",
-      "title": "🔥 Nhớ săn mã 9h mn ơi",
+      "title": "🔥 Mã Săn Shopee Lúc 12H",
       "platform": "shopee",
       "target_url": "https://shp.ee/tns6hdde1ib",
       "click_url": "/go?url=https%3A%2F%2Fshp.ee%2Ftns6hdde1ib&platform=shopee&src=tg-magiamgiashopee&kind=deal",
@@ -2298,9 +2216,9 @@
       "discount_pct": 50,
       "source_id": "tg-magiamgiashopee",
       "source_name": "Telegram Mã Giảm Giá Shopee",
-      "source_url": "https://t.me/magiamgiashopee/62476",
-      "published_at": "2026-12-13T01:55:49+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "source_url": "https://t.me/magiamgiashopee/62477",
+      "published_at": "2026-12-13T04:08:32+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2318,7 +2236,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62481",
       "published_at": "2026-12-13T16:41:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2336,7 +2254,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62481",
       "published_at": "2026-12-13T16:41:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2354,7 +2272,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62481",
       "published_at": "2026-12-13T16:41:36+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2372,7 +2290,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62482",
       "published_at": "2026-12-14T04:43:31+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2390,7 +2308,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62482",
       "published_at": "2026-12-14T04:43:31+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2408,7 +2326,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62489",
       "published_at": "2026-12-14T16:11:50+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2426,7 +2344,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62489",
       "published_at": "2026-12-14T16:11:50+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2444,7 +2362,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62489",
       "published_at": "2026-12-14T16:11:50+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2462,7 +2380,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62495",
       "published_at": "2026-12-15T01:45:04+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2480,7 +2398,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62495",
       "published_at": "2026-12-15T01:45:04+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2498,7 +2416,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62461",
       "published_at": "2026-12-12T10:29:55+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2516,7 +2434,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62461",
       "published_at": "2026-12-12T10:29:55+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2534,7 +2452,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62462",
       "published_at": "2026-12-12T10:55:19+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2552,7 +2470,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62462",
       "published_at": "2026-12-12T10:55:19+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2570,152 +2488,9 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62469",
       "published_at": "2026-12-12T13:47:22+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_ed8b44c9a7a6",
-      "title": "🔥 Lưu mã shop giảm đến 50% chốt deal thời trang: https://s.shopee.vn/AKcjEEjQJz",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/AKcjEEjQJz",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2FAKcjEEjQJz&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": null,
-      "original_price_vnd": null,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288206",
-      "published_at": "2026-12-17T17:16:06+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_7beb65074c3e",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/3qNiMQAp0c",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F3qNiMQAp0c&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_b3e8661c1a42",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/5fpMXo7hWC",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F5fpMXo7hWC&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_08cabf60b2f8",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/4qI3OWnt83",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F4qI3OWnt83&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_cd4bb107433b",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/AKc6FREqUh",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2FAKc6FREqUh&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_6df126ddabe2",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/BVK8krY7k",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2FBVK8krY7k&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_dcb064cd3cb6",
-      "title": "🌈 MÃ NGÀY 18.12 MỚI SHOPEE LAZADA ✅",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/5LCKR1lxGy",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F5LCKR1lxGy&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 1000,
-      "original_price_vnd": 3000000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288181",
-      "published_at": "2026-12-17T15:22:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": false,
-      "ly_do_bo": "BAI_BAO_MA"
-    },
-    {
-      "id": "deal_da42226b3c6a",
-      "title": "SIEUHOIHAPPYDAY17 giảm 50% max 100K/200K lọc acc - siêu hội",
-      "platform": "shopee",
-      "target_url": "https://s.shopee.vn/113InBX5iB",
-      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F113InBX5iB&platform=shopee&src=tg-hoisanma1&kind=deal",
-      "is_shortlink": true,
-      "price_vnd": 100000,
-      "original_price_vnd": 200000,
-      "discount_pct": 50,
-      "source_id": "tg-hoisanma1",
-      "source_name": "Telegram Hội Săn Mã",
-      "source_url": "https://t.me/hoisanma1/288155",
-      "published_at": "2026-12-17T13:04:32+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
-      "deal_that": true
     },
     {
       "id": "deal_dce52c6ee7ae",
@@ -2731,7 +2506,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62522",
       "published_at": "2026-12-16T05:25:28+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2749,7 +2524,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62522",
       "published_at": "2026-12-16T05:25:28+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2767,7 +2542,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62507",
       "published_at": "2026-12-15T08:30:05+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2785,7 +2560,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62507",
       "published_at": "2026-12-15T08:30:05+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2803,7 +2578,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62507",
       "published_at": "2026-12-15T08:30:05+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2821,7 +2596,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62503",
       "published_at": "2026-12-15T05:11:06+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2839,7 +2614,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62504",
       "published_at": "2026-12-15T05:24:12+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2857,7 +2632,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62492",
       "published_at": "2026-12-14T17:07:38+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2875,7 +2650,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62509",
       "published_at": "2026-12-15T09:29:25+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2893,7 +2668,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62479",
       "published_at": "2026-12-13T08:08:24+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2911,7 +2686,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62484",
       "published_at": "2026-12-14T08:18:35+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2929,7 +2704,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2947,7 +2722,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2965,7 +2740,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -2983,7 +2758,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -3001,7 +2776,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -3019,7 +2794,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -3037,7 +2812,7 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     },
@@ -3055,12 +2830,35 @@
       "source_name": "Telegram Mã Giảm Giá Shopee",
       "source_url": "https://t.me/magiamgiashopee/62471",
       "published_at": "2026-12-12T14:33:30+00:00",
-      "fetched_at": "2026-12-18T01:22:08.277Z",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
       "deal_that": false,
       "ly_do_bo": "BAI_BAO_MA"
     }
   ],
-  "codes": [],
+  "codes": [
+    {
+      "id": "code_92f0c870475b",
+      "code": "AFFDEBUTDEC3",
+      "platform": "shopee",
+      "discount_pct": null,
+      "discount_vnd": null,
+      "min_order_vnd": null,
+      "max_discount_vnd": null,
+      "is_deep": false,
+      "note": "Enchanteur tặng kèm túi sữa tắm rẻ: https://s.shopee.vn/6fjSZxET8y 📍 Áp kèm mã: AFFDEBUTDEC3",
+      "target_url": "https://s.shopee.vn/6fjSZxET8y",
+      "has_direct_product_link": true,
+      "click_url": "/go?url=https%3A%2F%2Fs.shopee.vn%2F6fjSZxET8y&platform=shopee&src=tg-hoisanma1&kind=code",
+      "source_id": "tg-hoisanma1",
+      "source_name": "Telegram Hội Săn Mã",
+      "source_url": "https://t.me/hoisanma1/288313",
+      "published_at": "2026-12-18T08:42:29+00:00",
+      "fetched_at": "2026-12-18T13:12:17.298Z",
+      "sources": [
+        "tg-hoisanma1"
+      ]
+    }
+  ],
   "fnb_offers": [
     {
       "id": "fnb_df75c1e2b0e7",
@@ -3077,7 +2875,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_073c616c9dab",
@@ -3094,7 +2892,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_ee0e96b3a406",
@@ -3111,7 +2909,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_6f02353ae6a7",
@@ -3128,7 +2926,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_fdbeb844d1d1",
@@ -3145,7 +2943,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_fdd7f925a352",
@@ -3162,7 +2960,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_5d1533e5ed43",
@@ -3179,7 +2977,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_87c4bc080bfd",
@@ -3196,7 +2994,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_ff3aa0ee650d",
@@ -3213,7 +3011,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_cac34288500d",
@@ -3230,7 +3028,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_b119e3f23ee0",
@@ -3247,7 +3045,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_657a53e82558",
@@ -3264,7 +3062,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_3fc80cba8a05",
@@ -3281,7 +3079,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_795367f6ff85",
@@ -3298,7 +3096,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_2017ede73098",
@@ -3315,7 +3113,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_3e8062656464",
@@ -3332,7 +3130,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_4fa1ccb41a4d",
@@ -3349,7 +3147,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_84d948f6702d",
@@ -3366,7 +3164,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_7826b039a5a2",
@@ -3383,7 +3181,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_43922b239b44",
@@ -3400,7 +3198,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_d30bf405be3f",
@@ -3417,7 +3215,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_f9e3ceea8882",
@@ -3434,7 +3232,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_c179e615ada5",
@@ -3451,7 +3249,7 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_64f23e7187ce",
@@ -3468,7 +3266,279 @@
       "source_id": "zalopay-fnb",
       "source_name": "ZaloPay ưu đãi ăn uống giải trí",
       "source_url": "https://zalopay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_ee4f077537ac",
+      "title": "Khuyến mãi mới",
+      "summary": "Khuyến m&atilde;i mới sẽ bao gồm c&aacute;c b&agrave;i viết giới thiệu những ưu đ&atilde;i, khuyến m&atilde;i, qu&agrave; tặng, v&ocirc; c&ugrave;ng hấp dẫn cho kh&aacute;ch h&agrave;ng như giảm gi&aa",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/khuyen-mai",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fkhuyen-mai&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_0f2005e48a34",
+      "title": "Mừng Khai Trương Galaxy Cine+ AEON Mall Hạ Long: Miễn Phí Nước – Tặng Quà “Tân Gia”",
+      "summary": "Mừng Khai Trương Galaxy Cine+ AEON Mall Hạ Long: Miễn Phí Nước – Tặng Quà “Tân Gia”",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/mung-khai-truong-galaxy-cine-aeon-mall-ha-long-mien-phi-nuoc--tang-qua-tan-gia",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fmung-khai-truong-galaxy-cine-aeon-mall-ha-long-mien-phi-nuoc--tang-qua-tan-gia&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_e2a0ec55979c",
+      "title": "Đặt Vé Phim Trên Zalopay, Giảm 50% Cho Bạn Mới",
+      "summary": "Đặt Vé Phim Trên Zalopay, Giảm 50% Cho Bạn Mới",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": 50,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/dat-ve-phim-tren-zalopay-dong-gia-chi-tu-45k-cho-ban-moi",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fdat-ve-phim-tren-zalopay-dong-gia-chi-tu-45k-cho-ban-moi&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_a776b1702bf6",
+      "title": "Voucher ShopeePay Giảm Đến 30K Dành Tặng Các Stars",
+      "summary": "Voucher ShopeePay Giảm Đến 30K Dành Tặng Các Stars",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/voucher-giam-khung-danh-tang-cac-stars",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fvoucher-giam-khung-danh-tang-cac-stars&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_66988495708d",
+      "title": "Ưu Đãi Thành Viên Galaxy Cinema 2026",
+      "summary": "Ưu Đãi Thành Viên Galaxy Cinema 2026",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/uu-dai-thanh-vien-galaxy-cinema-2026",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fuu-dai-thanh-vien-galaxy-cinema-2026&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_f91e830ac961",
+      "title": "​​​​​​​Thể Lệ Chương Trình Khuyến Mại Tặng Phiếu Giảm Giá Samsung x Galaxy",
+      "summary": "​​​​​​​Thể Lệ Chương Trình Khuyến Mại Tặng Phiếu Giảm Giá Samsung x Galaxy",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/the-le-chuong-trinh-khuyen-mai-tang-phieu-giam-gia-samsung-x-galaxy",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fthe-le-chuong-trinh-khuyen-mai-tang-phieu-giam-gia-samsung-x-galaxy&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_90f96331b076",
+      "title": "Hỏi đáp – Đặt vé, thanh toán, thành viên | Galaxy Cinema",
+      "summary": "Giải đáp các câu hỏi thường gặp khi đặt vé xem phim online, thanh toán, đổi trả vé, combo bắp nước và quyền lợi thành viên G-Star tại Galaxy Cinema",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_e6bcd212cb08",
+      "title": "Góp ý – Gửi phản hồi cho Galaxy Cinema",
+      "summary": "Gửi góp ý về chất lượng phòng chiếu, dịch vụ tại rạp, đặt vé online và chương trình khuyến mãi để Galaxy Cinema phục vụ bạn tốt hơn mỗi ngày",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_f1e5887bd29c",
+      "title": "Sale & Service – Quảng cáo, thuê rạp | Galaxy Cinema",
+      "summary": "Dịch vụ doanh nghiệp tại Galaxy Cinema: quảng cáo tại rạp, cho thuê phòng hội nghị, ticket voucher, gift voucher và vé nhóm với giá ưu đãi",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_8ba5cbfb177b",
+      "title": "Khuyến mãi vé xem phim Galaxy Cinema tháng {{month}}/{{year}}",
+      "summary": "Tổng hợp chương trình khuyến mãi vé xem phim, combo bắp nước và ưu đãi thành viên tại Galaxy Cinema. Cập nhật ưu đãi mới nhất mỗi tháng",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_1e5e88fdfa21",
+      "title": "{{name}} – Mô hình, quà tặng phim",
+      "summary": "Bộ sưu tập {{name}} tại Galaxy Cinema: mô hình, đồ chơi và quà tặng từ các bộ phim yêu thích. Xem giá và đặt mua online ngay hôm nay",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_b0d834ce044c",
+      "title": "Mừng Khai Trương Galaxy Cine+ AEON Mall Hạ Long: Miễn Phí Nước – Tặng Quà “Tân Gia”",
+      "summary": "Mừng Khai Trương Galaxy Cine+ AEON Mall Hạ Long: Miễn Phí Nước – Tặng Quà “Tân Gia”",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/mung-khai-truong-galaxy-cine-aeon-mall-ha-long-mien-phi-nuoc--tang-qua-tan-gia/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fmung-khai-truong-galaxy-cine-aeon-mall-ha-long-mien-phi-nuoc--tang-qua-tan-gia%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_771dbcb91106",
+      "title": "Đặt Vé Phim Trên Zalopay, Giảm 50% Cho Bạn Mới",
+      "summary": "Đặt Vé Phim Trên Zalopay, Giảm 50% Cho Bạn Mới",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": 50,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/dat-ve-phim-tren-zalopay-dong-gia-chi-tu-45k-cho-ban-moi/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fdat-ve-phim-tren-zalopay-dong-gia-chi-tu-45k-cho-ban-moi%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_5f0c263753b2",
+      "title": "Voucher ShopeePay Giảm Đến 30K Dành Tặng Các Stars",
+      "summary": "Voucher ShopeePay Giảm Đến 30K Dành Tặng Các Stars",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/voucher-giam-khung-danh-tang-cac-stars/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fvoucher-giam-khung-danh-tang-cac-stars%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_ac8665324d1b",
+      "title": "Ưu Đãi Thành Viên Galaxy Cinema 2026",
+      "summary": "Ưu Đãi Thành Viên Galaxy Cinema 2026",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/uu-dai-thanh-vien-galaxy-cinema-2026/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fuu-dai-thanh-vien-galaxy-cinema-2026%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_287e93e7d259",
+      "title": "​​​​​​​Thể Lệ Chương Trình Khuyến Mại Tặng Phiếu Giảm Giá Samsung x Galaxy",
+      "summary": "​​​​​​​Thể Lệ Chương Trình Khuyến Mại Tặng Phiếu Giảm Giá Samsung x Galaxy",
+      "brand": "Galaxy Cinema",
+      "platform": "fnb",
+      "fnb_type": "cinema",
+      "price_vnd": null,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://www.galaxycine.vn/khuyen-mai/the-le-chuong-trinh-khuyen-mai-tang-phieu-giam-gia-samsung-x-galaxy/",
+      "click_url": "/go?url=https%3A%2F%2Fwww.galaxycine.vn%2Fkhuyen-mai%2Fthe-le-chuong-trinh-khuyen-mai-tang-phieu-giam-gia-samsung-x-galaxy%2F&platform=fnb&src=galaxycine-fnb&kind=fnb",
+      "source_id": "galaxycine-fnb",
+      "source_name": "Galaxy Cinema khuyến mãi",
+      "source_url": "https://www.galaxycine.vn/khuyen-mai/",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_8d5b61bfdec0",
@@ -3485,7 +3555,7 @@
       "source_id": "gongcha-fnb",
       "source_name": "Gong Cha tin tức ưu đãi",
       "source_url": "https://gongcha.com.vn/tin-tuc-uu-dai/",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_de2494182d45",
@@ -3502,7 +3572,7 @@
       "source_id": "gongcha-fnb",
       "source_name": "Gong Cha tin tức ưu đãi",
       "source_url": "https://gongcha.com.vn/tin-tuc-uu-dai/",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_686eeff62c03",
@@ -3519,7 +3589,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_f554cee09e32",
@@ -3536,24 +3606,24 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
-      "id": "fnb_f4874c3d9f1c",
-      "title": "Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
-      "summary": "Dịp cuối năm là thời điểm nhu cầu mua sắm, chuẩn bị quà tặng và làm mới phong cách cá nhân ngày càng gia tăng. Với hệ thống thương hiệu và sản phẩm đa dạng, trung tâm thương mại Takashimaya mang đến n",
+      "id": "fnb_f9c00c30ea22",
+      "title": "Chủ động đặt vé xe về quê Tết Dương lịch 2027 ngay trên ứng dụng ngân hàng",
+      "summary": "Không cần đợi sát ngày nghỉ mới tìm vé xe về quê, khách hàng có thể chủ động lựa chọn chuyến đi, đặt trước chỗ ngồi và nhận ưu đãi tới 150.000 đồng ngay trên ứng dụng ngân hàng và ứng dụng VNPAY",
       "brand": "VNPAY",
       "platform": "fnb",
       "fnb_type": "wallet_promo",
-      "price_vnd": 200000,
+      "price_vnd": 150000,
       "discount_pct": null,
       "code": null,
-      "target_url": "https://vnpay.vn/giam-200k-takashimaya-vnpay-qr",
-      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-200k-takashimaya-vnpay-qr&platform=fnb&src=vnpay-fnb&kind=fnb",
+      "target_url": "https://vnpay.vn/dat-ve-xe-tet-duong-lich-2027-app-ngan-hang",
+      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fdat-ve-xe-tet-duong-lich-2027-app-ngan-hang&platform=fnb&src=vnpay-fnb&kind=fnb",
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_dfd3432d06b8",
@@ -3570,7 +3640,24 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_f4874c3d9f1c",
+      "title": "Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
+      "summary": "Dịp cuối năm là thời điểm nhu cầu mua sắm, chuẩn bị quà tặng và làm mới phong cách cá nhân ngày càng gia tăng. Với hệ thống thương hiệu và sản phẩm đa dạng, trung tâm thương mại Takashimaya mang đến n",
+      "brand": "VNPAY",
+      "platform": "fnb",
+      "fnb_type": "wallet_promo",
+      "price_vnd": 200000,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://vnpay.vn/giam-200k-takashimaya-vnpay-qr",
+      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-200k-takashimaya-vnpay-qr&platform=fnb&src=vnpay-fnb&kind=fnb",
+      "source_id": "vnpay-fnb",
+      "source_name": "VNPAY khuyến mãi ăn uống xem phim",
+      "source_url": "https://vnpay.vn/khuyen-mai",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_4f1a59ad6e3c",
@@ -3587,7 +3674,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_f7321615e40b",
@@ -3604,7 +3691,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_ed562eaf7ece",
@@ -3621,7 +3708,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_059f0742f227",
@@ -3638,7 +3725,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_08eaff02428e",
@@ -3655,7 +3742,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_b890aee6639a",
@@ -3672,24 +3759,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
-    },
-    {
-      "id": "fnb_15835b46adc9",
-      "title": "Ưu đãi đến 666.000 đồng khi mua sắm thiết bị điện tử, điện máy tại Điện máy HC và HACOM",
-      "summary": "Nhu cầu nâng cấp thiết bị điện tử, điện máy phục vụ công việc và đời sống thường gắn với những khoản chi tiêu có giá trị lớn. Do đó, các chương trình ưu đãi thanh toán là một trong những lợi ích thiết",
-      "brand": "VNPAY",
-      "platform": "fnb",
-      "fnb_type": "wallet_promo",
-      "price_vnd": 666000,
-      "discount_pct": null,
-      "code": null,
-      "target_url": "https://vnpay.vn/giam-666k-dien-may-hc-hacom-vnpay-qr",
-      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-666k-dien-may-hc-hacom-vnpay-qr&platform=fnb&src=vnpay-fnb&kind=fnb",
-      "source_id": "vnpay-fnb",
-      "source_name": "VNPAY khuyến mãi ăn uống xem phim",
-      "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_45162b5bbf96",
@@ -3706,24 +3776,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
-    },
-    {
-      "id": "fnb_c41bfb1f512a",
-      "title": "16/12/2026 VNPAY-QR Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
-      "summary": "16/12/2026 VNPAY-QR Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
-      "brand": "VNPAY",
-      "platform": "fnb",
-      "fnb_type": "wallet_promo",
-      "price_vnd": 200000,
-      "discount_pct": null,
-      "code": null,
-      "target_url": "https://vnpay.vn/giam-200k-takashimaya-vnpay-qr-0ab92bsspoik",
-      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-200k-takashimaya-vnpay-qr-0ab92bsspoik&platform=fnb&src=vnpay-fnb&kind=fnb",
-      "source_id": "vnpay-fnb",
-      "source_name": "VNPAY khuyến mãi ăn uống xem phim",
-      "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_71e0ee098159",
@@ -3740,7 +3793,24 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
+    },
+    {
+      "id": "fnb_c41bfb1f512a",
+      "title": "16/12/2026 VNPAY-QR Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
+      "summary": "16/12/2026 VNPAY-QR Ưu đãi đến 200.000 đồng khi mua sắm và thanh toán VNPAY-QR tại Takashimaya",
+      "brand": "VNPAY",
+      "platform": "fnb",
+      "fnb_type": "wallet_promo",
+      "price_vnd": 200000,
+      "discount_pct": null,
+      "code": null,
+      "target_url": "https://vnpay.vn/giam-200k-takashimaya-vnpay-qr-0ab92bsspoik",
+      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-200k-takashimaya-vnpay-qr-0ab92bsspoik&platform=fnb&src=vnpay-fnb&kind=fnb",
+      "source_id": "vnpay-fnb",
+      "source_name": "VNPAY khuyến mãi ăn uống xem phim",
+      "source_url": "https://vnpay.vn/khuyen-mai",
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_c3387c222a51",
@@ -3757,7 +3827,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_17a8cd4519af",
@@ -3774,7 +3844,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_489e11ff54a7",
@@ -3791,7 +3861,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_84f2b3c56475",
@@ -3808,7 +3878,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_ec8f81966b94",
@@ -3825,7 +3895,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     },
     {
       "id": "fnb_1491721c0c94",
@@ -3842,24 +3912,7 @@
       "source_id": "vnpay-fnb",
       "source_name": "VNPAY khuyến mãi ăn uống xem phim",
       "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
-    },
-    {
-      "id": "fnb_bfca8aee012d",
-      "title": "16/12/2026 VNPAY-QR Ưu đãi đến 666.000 đồng khi mua sắm thiết bị điện tử, điện máy tại Điện máy HC và HACOM",
-      "summary": "16/12/2026 VNPAY-QR Ưu đãi đến 666.000 đồng khi mua sắm thiết bị điện tử, điện máy tại Điện máy HC và HACOM",
-      "brand": "VNPAY",
-      "platform": "fnb",
-      "fnb_type": "wallet_promo",
-      "price_vnd": 666000,
-      "discount_pct": null,
-      "code": null,
-      "target_url": "https://vnpay.vn/giam-666k-dien-may-hc-hacom-vnpay-qr-0nysp49mjvm",
-      "click_url": "/go?url=https%3A%2F%2Fvnpay.vn%2Fgiam-666k-dien-may-hc-hacom-vnpay-qr-0nysp49mjvm&platform=fnb&src=vnpay-fnb&kind=fnb",
-      "source_id": "vnpay-fnb",
-      "source_name": "VNPAY khuyến mãi ăn uống xem phim",
-      "source_url": "https://vnpay.vn/khuyen-mai",
-      "fetched_at": "2026-12-18T01:22:08.277Z"
+      "fetched_at": "2026-12-18T13:12:17.298Z"
     }
   ]
 }
