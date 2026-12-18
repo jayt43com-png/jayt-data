@@ -10,23 +10,33 @@ const XH = {...H, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/jso
 const LISTS = [['cafe', ''], ['cafe', '&st=5'], ['quan-an', ''], ['quan-an', '&st=5'], ['an-vat-via-he', '']];
 const PAGES = 5, MAX_DETAIL = 140;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function get(url, headers, json) {
+// 18/12 M5 (P0): tu 10/12 toi 17/12 Foody hong 25/25 trang ma job van xanh, khong ai biet vi sao -> dem ma HTTP;
+// 403 / 429 / trang doi xac minh la nguon chan: DUNG ca luot, khong thu lai, khong vuot.
+export const biChan = (status, than = '') => status === 403 || status === 429 || /captcha|cf-challenge|just a moment/i.test(String(than).slice(0, 4000));
+async function get(url, headers, json, so) {
+ const dem = k => { so.ma[k] = (so.ma[k] ?? 0) + 1; };
  for (let k = 0; k < 3; k++) {
-  try { const r = await fetch(url, {headers, signal: AbortSignal.timeout(12000)}); if (r.ok) return json ? await r.json() : await r.text(); if (r.status < 500 && r.status !== 429) return null; } catch { }
+  if (so.chan) return null;
+  try {
+   const r = await fetch(url, {headers, signal: AbortSignal.timeout(12000)}), t = await r.text(); dem(r.status);
+   if (biChan(r.status, r.ok && !json ? '' : t)) { so.chan = r.status; return null; }
+   if (r.ok) { if (!json) return t; try { return JSON.parse(t); } catch { dem('khong_phai_json'); return null; } }
+   if (r.status < 500) return null;
+  } catch (e) { dem(e?.name === 'TimeoutError' ? 'qua_gio' : 'loi_mang'); }
   await sleep(1500 * (k + 1));
  }
  return null;
 }
 
 export async function run({now = new Date().toISOString()} = {}) {
- const seen = new Map(), loi = {};
+ const seen = new Map(), loi = {}, so = {ma: {}, chan: 0};
  let pages = 0, pageFail = 0;
  for (const [cat, sort] of LISTS) for (let p = 1; p <= PAGES; p++) {
-  const j = await get(`${FOODY}/da-nang/${cat}?ajax=true&page=${p}${sort}`, XH, true); pages++;
+  const j = await get(`${FOODY}/da-nang/${cat}?ajax=true&page=${p}${sort}`, XH, true, so); pages++;
   const items = Array.isArray(j?.searchItems) ? j.searchItems : null;
-  if (!items) { pageFail++; continue; }
+  if (!items) { pageFail++; if (so.chan) break; await sleep(2000); continue; }
   for (const it of items) if (it?.Id && !seen.has(it.Id)) seen.set(it.Id, it);
-  await sleep(300);
+  await sleep(2000);
  }
  // lọc ở mức danh sách trước khi mở trang quán (bớt lượt gọi)
  const pre = [...seen.values()].filter(it => districtOf(it.District) && Number(it.TotalReview) >= MIN_REVIEWS && Number(it.AvgRatingOriginal ?? it.AvgRating) >= MIN_RATING_10)
@@ -34,17 +44,17 @@ export async function run({now = new Date().toISOString()} = {}) {
  const rows = [], hetGio = Date.now() + 6 * 60000; // 10/12: Foody chậm (555 giây) làm job quá 10 phút, mất cả lượt ghi; hết 6 phút thì chọn từ những quán đã đọc
  let catGio = 0;
  for (const it of pre) {
-  if (Date.now() > hetGio) { catGio++; continue; }
-  const html = await get(FOODY + it.DetailUrl, H, false);
+  if (so.chan || Date.now() > hetGio) { catGio++; continue; }
+  const html = await get(FOODY + it.DetailUrl, H, false, so);
   const r = html ? foodyRow(it, html, now) : {loi: 'trang_quan'};
   if (r.row) rows.push(r.row); else loi[r.loi] = (loi[r.loi] ?? 0) + 1;
-  await sleep(250);
+  await sleep(2000);
  }
  const chon = chonQuan(rows, {perKind: 15});
  const gate = selectVenueQuality(chon, {now: Date.parse(now), maxTotal: 30, maxPerKind: 15});
  const keep = new Set(gate.venues.map(v => v.id));
  const items = chon.filter(r => keep.has(r.id));
- const report = {luc: now, nguon: FOODY, trang_danh_sach: pages, trang_loi: pageFail, quan_doc: seen.size, mo_trang_quan: pre.length, dat_du_lieu: rows.length, cat_vi_het_gio: catGio, loai: loi,
+ const report = {luc: now, nguon: FOODY, trang_danh_sach: pages, trang_loi: pageFail, ma_http: so.ma, bi_chan: so.chan, quan_doc: seen.size, mo_trang_quan: pre.length, dat_du_lieu: rows.length, cat_vi_het_gio: catGio, loai: loi,
   chon: items.length, an_uong: items.filter(r => r.shelf === 'danang-places').length, ca_phe: items.filter(r => r.shelf === 'danang-coffee').length, cong: gate.report.rejectedByReason};
  return {luc: now, nguon: 'Foody', items, report};
 }

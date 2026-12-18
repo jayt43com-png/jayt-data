@@ -66,3 +66,9 @@ test('cổng giữ ngưỡng cũ cho thang 5, thang 10 cần >= 7/10 và >= 50 l
  assert.equal(selectVenueQuality([{...row, rating_scale: undefined, rating_avg: 7.6}], {now: Date.parse(NOW)}).venues.length, 1);
  assert.equal(selectVenueQuality([{...row, rating_scale: undefined, rating_avg: 4.0}], {now: Date.parse(NOW)}).venues.length, 0);
 });
+
+test('Foody chặn (403, 429, trang xác minh) thì job biết là bị chặn, 404 và 500 thì không', async () => {
+ const {biChan} = await import('../scripts/danang-foody-job.mjs');
+ assert.equal(biChan(403), true); assert.equal(biChan(429), true); assert.equal(biChan(200, '<title>Just a moment...</title>'), true);
+ assert.equal(biChan(404), false); assert.equal(biChan(500), false); assert.equal(biChan(200, '{"searchItems":[]}'), false);
+});
