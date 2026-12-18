@@ -26,7 +26,7 @@ test('xanh mà không ghi gói nào là HỎNG', () => {
 });
 
 test('bộ dò: thiếu hoặc quá 90 phút thì báo, đủ thì im', () => {
-  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 30);
+  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 34);
   assert.deepEqual(xetTuoi(du, now), []); assert.equal(xetTuoi(du.slice(1), now).length, 1); assert.match(xetTuoi(du, now + 2 * 60000)[0], /cũ 91 phút/);
 });
 

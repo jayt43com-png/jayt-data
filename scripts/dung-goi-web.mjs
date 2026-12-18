@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 
 // Lên bản web mới có đổi dữ liệu thì nạp dòng bo-dung mới rồi đổi hai số này trong cùng một commit.
-export const GHIM = { sha: 'd37e18ea58ecf8a804d4c45e5e4f287215a9810d', sha256: 'aa83492f07079689babecb74ad2ea34b33b364e68349863b0c562ae4a324afe9' };
+export const GHIM = { sha: '70cc92310bb75a2d84de6dd8ab6ceb11aad25e51', sha256: 'abb44c648bca0062cc53f7544807b97726a49b67b332a9c06558e47f2b68e25f' };
 const CHO_QUA = /^(?:dem=(?:true|false) \/|GOI dung-san:|GO (?:link=|hong:)|KIEM_CHEO |SITEMAP_MUC_LUC_LECH |D1 doc \d|THIEU TEP |jayt-ban-tot-giu-cu |jayt-dung-san)/;
 export const locDong = (d) => CHO_QUA.test(d) ? d.replace(/[A-Za-z0-9_-]{32,}/g, '***').slice(0, 420) : null;
 export function moGoi(chu, ghim = GHIM) {
