@@ -58,7 +58,9 @@ test('gói dnQuan: <= 30 quán, đủ ảnh, giá, giờ, quận, còn hạn m�
  assert.equal(quanDat({luc: NOW, items: rows}, now), '');
  assert.equal(quanDat({luc: NOW, items: rows.slice(0, 5)}, now), 'it quan');
  assert.match(quanDat({luc: NOW, items: [...rows.slice(1), {...rows[0], image: ''}]}, now), /thieu truong/);
- assert.equal(quanDat({luc: NOW, items: rows}, Date.parse(NOW) + 9 * 864e5), 'goi cu');
+ // 18/12: quá hạn đọc lại thì còn 30 ngày không kèm giá (Foody chặn 403); quá nữa là gói cũ
+ assert.equal(quanDat({luc: NOW, items: rows}, Date.parse(NOW) + 9 * 864e5), '');
+ assert.equal(quanDat({luc: NOW, items: rows}, Date.parse(NOW) + 38 * 864e5), 'goi cu');
 });
 test('cổng giữ ngưỡng cũ cho thang 5, thang 10 cần >= 7/10 và >= 50 lượt', () => {
  const {row} = foodyRow(item(), page(), NOW);

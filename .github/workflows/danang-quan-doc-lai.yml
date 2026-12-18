@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/danang-quan-doc-lai.test.mjs tests/danang-foody.test.mjs tests/dn-keo-d1.test.mjs tests/quy-doi-da-nang.test.mjs
+      - run: node --test tests/danang-quan-doc-lai.test.mjs tests/danang-quan-han.test.mjs tests/danang-foody.test.mjs tests/dn-keo-d1.test.mjs tests/quy-doi-da-nang.test.mjs
       - run: node scripts/danang-quan-doc-lai.mjs
       # 10/12 M5: nguon quan moi (Foody: anh, gia, gio tung khung, diem co so luot) -> <= 30 quan qua cong chat luong; nguon hong thi giu ban cu
       - name: Doc quan Foody
@@ -52,3 +52,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
         run: node scripts/dn-keo-d1.mjs data/danang/foody_quan.json --key dnQuan | tee -a "$GITHUB_STEP_SUMMARY"
+      # 18/12 M5 (P0): bao som 7 ngay truoc khi ke quan het han, dat cuoi de du lieu da luu
+      - name: Chuong bao ke quan sap het han
+        if: always()
+        run: node scripts/danang-quan-han.mjs

@@ -7,7 +7,7 @@ import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.m
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
-import {ganKe, giaTuCafe28, boDiemFoody} from '../lib/dn-ke-hop-tui.mjs';
+import {ganKe, giaTuCafe28, boDiemFoody, quanConGiu, GIU_QUA_HAN_NGAY} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 6 || !g.cua) return 'it uu dai';
@@ -21,9 +21,10 @@ const https = u => /^https:\/\//.test(String(u ?? ''));
 export function quanDat(g, now = Date.now()) {
  if (!g || !Array.isArray(g.items) || g.items.length < 12) return 'it quan';
  if (g.items.length > 30) return 'qua 30 quan';
- if (!(now - Date.parse(g.luc) < 8 * 864e5)) return 'goi cu';
- const bad = g.items.find(o => !o.id || !o.name || !/^danang-(places|coffee)$/.test(o.shelf) || !https(o.image) || !https(o.imageSource) ||
-  !(o.price_range?.min_vnd > 0) || !Array.isArray(o.hours) || !o.hours.length || !o.district || !(Date.parse(o.expires_at) > now));
+ // 18/12 M5: qua han doc lai thi con 30 ngay khong kem gia (lib/dn-ke-hop-tui.mjs quanConGiu); qua nua thi la goi cu
+ if (!(now - Date.parse(g.luc) < (7 + GIU_QUA_HAN_NGAY) * 864e5)) return 'goi cu';
+ const bad = g.items.map(o => quanConGiu(o, now) ?? o).find(o => !o.id || !o.name || !/^danang-(places|coffee)$/.test(o.shelf) || !https(o.image) || !https(o.imageSource) ||
+  !(o.price_range?.min_vnd > 0 || o.gia_qua_han) || !Array.isArray(o.hours) || !o.hours.length || !o.district || !(Date.parse(o.expires_at) > now));
  if (bad) return 'thieu truong ' + (bad.id || '?');
  if (Buffer.byteLength(JSON.stringify(g)) > 120e3) return 'goi qua nang';
  return '';
@@ -69,7 +70,7 @@ async function main() {
  let giaChuoi = []; try { giaChuoi = giaTuCafe28(JSON.parse(await readFile('data/danang/cafe_28.json', 'utf8'))); } catch {}
  const doiKe = ganKe(payload.snapshot ?? payload, Date.now(), {giaChuoi});
  if (!doiGoi && !doiKe) { console.log(JSON.stringify({status: 'SAME', key})); return; }
- const keDem = ['danang-places', 'danang-coffee'].map(id => { const sh = (payload.snapshot ?? payload).shelves; const k = Array.isArray(sh) ? sh.find(r => r?.id === id) : sh?.[id]; return k?.items ? `${id}=${k.items.length}(dnq ${k.items.filter(i => i.dn_quan).length})` : id + '=0'; }).join(' ');
+ const keDem = ['danang-places', 'danang-coffee'].map(id => { const sh = (payload.snapshot ?? payload).shelves; const k = Array.isArray(sh) ? sh.find(r => r?.id === id) : sh?.[id]; return k?.items ? `${id}=${k.items.length}(dnq ${k.items.filter(i => i.dn_quan).length}, menu ${k.items.filter(i => i.dn_menu).length}, gia ${k.items.filter(i => +i.priceVnd > 0 || +i.price_range?.min_vnd > 0).length})` : id + '=0'; }).join(' ');
  console.log('DN_KE ' + keDem);
  // 11/12 M5: qua tran 3,3 MiB thi dung bac cat chung (lich su gia, catalog; giu mon dang tren ke), khong bo goi Da Nang
  if (snapshotTooLarge(JSON.stringify(payload))) { const f = fitSnapshotBudget(payload); console.log('DN_FIT ' + JSON.stringify({before: f.before, after: f.after, steps: f.steps})); }
