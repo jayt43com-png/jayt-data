@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cat, nho, coKhach, khoBanner, keHoach, keUuTien, xoaVong, bangRong, docBang, ghiKetQua, xoaKhoi, bangGon, sha1, khoaAnh, LUAT, TOI_DA} from '../lib/anh-cat.mjs';
+import {readFileSync} from 'node:fs';
+import {brotliDecompressSync} from 'node:zlib';
 import {chay, docUuTien} from '../scripts/anh-cat.mjs';
 
 // Ảnh RGBA nền trắng; ve(x, y) trả [r,g,b] hoặc null (nền).
@@ -186,4 +188,47 @@ test('S54 chay: tóm tắt đếm riêng bìa sách trang chủ đã tách', asy
   assert.deepEqual(r.uu_tien.nguon, [{u: 'https://v2.example/lite', mon: 2, sach: 2}]);
   const r2 = await chay(query, {dry: true, daGhi: 0, fetchImpl: async () => ({ok: true, json: async () => ({generatedAt: '2026-12-15T03:31:28.805Z', ...lite})}), lam, uuTien: ['https://v2.example/lite'], song: 1});
   assert.equal(r2.uu_tien.nguon[0].goi, '2026-12-15T03:31:28.805Z'); assert.equal(r2.uu_tien.sach.canh_bao, undefined);
+});
+
+// 18/12 (TĐH P0 banner go-live-3): ảnh ghép nhiều món tách ra thành nhiều mảng, banner hiện món bẩn. Bốn ảnh gốc thật của tấm "Đồ sinh viên",
+// bản 300x300 job đã tải; lưu 3 mặt màu R, G, B dạng hiệu với điểm bên trái, nén brotli (không cần ImageMagick khi test).
+function gocThat(k) {
+  const b = brotliDecompressSync(readFileSync(new URL('./fixtures/anh-cat/' + k + '.rgb.br', import.meta.url))), n = b.length / 3, px = new Uint8ClampedArray(n * 4).fill(255);
+  for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) px[i * 4 + c] = (b[c * n + i] + (i % 300 ? px[i * 4 + c - 4] : 0)) & 255;
+  return px;
+}
+test('cat ảnh thật: túi + mũ, hộp + chuột -> "nhieu"; tai nghe, 2 bình chồng nhau (1 mảng) vẫn đạt', () => {
+  for (const k of ['8af04bdb1d98', '7906d0903f9c']) assert.equal(cat(gocThat(k), 300, 300, {}).ly, 'nhieu', k);
+  for (const k of ['3811a71d911f', '7d27a8a94d92']) assert.equal(cat(gocThat(k), 300, 300, {}).ok, true, k);
+});
+
+test('cat biên "nhieu": mảng thứ hai từ 12% mảng lớn mới tính là món; dính liền là một món; bìa sách giữ như cũ', () => {
+  const hai = (r, cx = 78) => anh(100, 100, (x, y) => tron(35, 50, 28, [200, 30, 30])(x, y) || tron(cx, 50, r, [20, 60, 160])(x, y));
+  assert.equal(cat(hai(12), 100, 100, {}).ly, 'nhieu'); // 18%
+  assert.equal(cat(hai(7), 100, 100, {}).ok, true); // 6%: mảnh nhỏ, bỏ khỏi ảnh như cũ
+  assert.equal(cat(hai(14, 70), 100, 100, {}).ok, true, 'hai món chạm nhau = 1 mảng');
+  const bo = anh(100, 130, (x, y) => (y > 5 && y < 125 && ((x > 8 && x < 48) || (x > 51 && x < 91)) ? [180, 40 + (y % 40), 60] : null));
+  assert.equal(cat(bo, 100, 130, {}).ly, 'nhieu');
+  assert.equal(cat(bo, 100, 130, {bia: true}).ok, true);
+});
+
+test('docBang đổi luật 1 -> 2: luật mới chỉ siết nên ảnh loại giữ nguyên, ảnh đạt còn hiện trong lúc chờ làm lại (banner không trống)', () => {
+  const b = docBang({luat: 1, anh: {a: {t: 'dat', w: 5, h: 5}, b: {t: 'loai', ly: 'nen'}, c: {}}}, NOW);
+  assert.equal(b.luat, LUAT); assert.deepEqual(b.anh, {a: {t: 'dat', w: 5, h: 5, cu: true}, b: {t: 'loai', ly: 'nen'}});
+  assert.deepEqual(docBang(b, NOW).anh, b.anh, 'lượt sau vẫn nhớ món chưa làm lại');
+  const kho = khoBanner([it(1), it(2), it(3), it(4, {__uu: true})]), c = docBang({luat: 1, anh: {[sha1(kho[0].url)]: {t: 'dat'}, [sha1(kho[1].url)]: {t: 'loai', ly: 'nen'}, [sha1(kho[3].url)]: {t: 'dat'}}}, NOW);
+  assert.deepEqual(keHoach(kho, c, NOW, {daGhi: 0}).moi.map((k) => k.url.match(/(\d+)\.jpg/)[1]), ['4', '1', '3'], 'món trang chủ làm lại trước, ảnh đã loại không tải lại');
+});
+
+test('chay đổi luật: đạt lại y như cũ thì không ghi dòng ảnh; đạt cũ nay loại thì xóa dòng; lỗi mạng giữ bản cũ để lượt sau làm', async () => {
+  const e = {t: 'dat', sang: 0.5, w: 5, h: 5, thay: new Date(NOW).toISOString()}, goi = [];
+  const bang = {luat: 1, anh: Object.fromEntries([1, 2, 3, 4].map((i) => [sha1(it(i).image), {...e}]))};
+  const query = async (sql, p) => { if (sql.startsWith('SELECT')) return {results: [{key: 'deals:tiki', payload: JSON.stringify({items: [it(1), it(2), it(3), it(4)]})}, {key: 'anh-cat:bang', payload: JSON.stringify(bang)}]}; goi.push([sql.split(' ')[0], ...p]); return {meta: {rows_written: 2}}; };
+  const ok = {ok: true, buf: Buffer.from('RIFF'), byte: 4000, w: 5, h: 5, sang: 0.5};
+  const lam = async (u) => { if (u.endsWith('3.jpg')) throw Error('mang'); return u.endsWith('2.jpg') ? {ok: false, ly: 'nhieu'} : u.endsWith('4.jpg') ? {...ok, w: 9} : ok; };
+  const r = await chay(query, {now: NOW, daGhi: 0, lam, song: 1});
+  assert.deepEqual(goi.map((g) => [g[0], g[1]]), [['INSERT', khoaAnh(it(4).image)], ['DELETE', khoaAnh(it(2).image)], ['INSERT', 'anh-cat:bang']]);
+  const b = JSON.parse(goi[2][2]);
+  assert.equal(b.luat, LUAT); assert.equal(b.anh[sha1(it(2).image)].ly, 'nhieu'); assert.equal(b.anh[sha1(it(1).image)].cu, undefined); assert.equal(b.anh[sha1(it(3).image)].cu, true);
+  assert.equal(r.lam_lai, 4); assert.equal(r.con_cu, 1); assert.equal(r.bo_cu, 1);
 });

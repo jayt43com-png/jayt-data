@@ -31,7 +31,7 @@ export async function lamAnh(url, {bia = false, fetchImpl = fetch, giai = 'conve
     const data = await goi(giai, [vao + '[0]', '-resize', `${w}x${h}!`, '-colorspace', 'sRGB', '-depth', '8', 'rgba:-']);
     if (data.length !== w * h * 4) return {ok: false, ly: 'doc'};
     let k = cat(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), w, h, {});
-    if (!k.ok && k.ly === 'nen' && bia) k = cat(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), w, h, {bia: true});
+    if (!k.ok && (k.ly === 'nen' || k.ly === 'nhieu') && bia) k = cat(new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), w, h, {bia: true});
     if (!k.ok) return {ok: false, ly: k.ly};
     const tho = join(dir, 'mon.rgba'); await writeFile(tho, Buffer.from(k.px.buffer, k.px.byteOffset, k.px.length));
     for (const [q, co] of [[86, 100], [76, 100], [70, 84], [62, 70]]) {
@@ -70,17 +70,18 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   const kho = khoBanner(items);
   if (!kho.length) return {ok: false, ly: items.length ? 'KHO_RONG' : 'KHONG_CO_DEALS', san};
   const kh = keHoach(kho, docBang(bangCu, now), now, {daGhi: dry ? 0 : daGhi});
-  const bang = kh.bang, dem = {dat: 0, loai: 0, loi: 0, chan: 0}, theoSan = {}, loaiLy = {}, chan = new Set(), dong = []; let byte = 0;
+  const bang = kh.bang, dem = {dat: 0, loai: 0, loi: 0, chan: 0}, theoSan = {}, loaiLy = {}, chan = new Set(), dong = [], boCu = []; let byte = 0, lamLai = 0, yCu = 0;
   const viec = [...kh.moi];
   await Promise.all(Array.from({length: song}, async () => {
     for (let k; (k = viec.shift());) {
       const host = new URL(k.url).host; if (chan.has(host)) { dem.chan++; continue; }
       try {
         const r = await lam(k.url, {bia: k.bia, fetchImpl, giai});
+        const cu = bang.anh[sha1(k.url)]; if (cu?.cu) lamLai++;
         ghiKetQua(bang, k.url, r, now);
         const ts = theoSan[k.san] || (theoSan[k.san] = {dat: 0, loai: 0}); ts[r.ok ? 'dat' : 'loai']++;
-        if (r.ok) { dem.dat++; byte += r.byte; dong.push([khoaAnh(k.url), dongAnh(k.url, r, now)]); } else { dem.loai++; loaiLy[r.ly] = (loaiLy[r.ly] || 0) + 1; }
-      } catch (e) { if (e.chan) { chan.add(host); dem.chan++; } else dem.loi++; }
+        if (r.ok) { dem.dat++; byte += r.byte; if (cu?.cu && cu.w === r.w && cu.h === r.h && cu.sang === r.sang) yCu++; else dong.push([khoaAnh(k.url), dongAnh(k.url, r, now)]); } else { if (cu?.cu) boCu.push(khoaAnh(k.url)); dem.loai++; loaiLy[r.ly] = (loaiLy[r.ly] || 0) + 1; }
+      } catch (e) { if (bang.anh[sha1(k.url)]?.cu) lamLai++; if (e.chan) { chan.add(host); dem.chan++; } else dem.loi++; }
     }
   }));
   let ghi = 0;
@@ -88,6 +89,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   if (!dry && kh.ly !== 'KHONG_DOC_DUOC_SO_GHI' && kh.ly !== 'HET_TRAN_GHI') {
     const iso = new Date(now).toISOString();
     for (const [key, p] of dong) dem1(await query(GHI_KV, [key, JSON.stringify(p), iso, NGUON, iso]));
+    for (const key of boCu) dem1(await query('DELETE FROM jayt_kv WHERE key = ?', [key])); // đạt theo luật cũ, nay loại
     for (const x of kh.xoa) if (x.dong) dem1(await query('DELETE FROM jayt_kv WHERE key = ?', ['anh-cat:' + x.h]));
     xoaKhoi(bang, kh.xoa);
     dem1(await query(GHI_KV, [KHOA_BANG, JSON.stringify(bangGon(bang, now)), iso, NGUON, iso]));
@@ -99,7 +101,7 @@ export async function chay(query, {dry = false, now = Date.now(), daGhi = null, 
   // luật 3: nguồn đọc được mà không có cuốn nào trong kệ books = lỗi nguồn, không phải "0 việc" (tấm "Sách bán chạy" mất bìa tách nền)
   if (ut.nguon.some((n) => n.mon >= 0 && !n.loi) && !ut.nguon.some((n) => n.sach > 0)) uu_tien.sach.canh_bao = 'NGUON_KHONG_CO_KE_BOOKS';
   return {ok: true, ly: kh.ly, san, kho: kho.length, ngoai_cdn: kh.ngoai, cho: kh.cho, lam: kh.moi.length, ...dem, theo_san: theoSan, loai_ly: loaiLy, doc_d1: Number(doc?.meta?.rows_read) || null, chan_host: [...chan],
-    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
+    kb_tb: dem.dat ? Math.round(byte / dem.dat / 102.4) / 10 : 0, lam_lai: lamLai, y_cu: yCu, bo_cu: boCu.length, con_cu: Object.values(bang.anh).filter((e) => e.cu).length, xoa: kh.xoa.length, ghi_d1: ghi, da_ghi_hom_nay: daGhi, tran_ghi: TRAN_GHI_NGAY, bang: so, uu_tien, dry};
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
