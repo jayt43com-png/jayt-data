@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '20 21 * * 1,4'
   workflow_dispatch:
+    inputs:
+      bo_foody:
+        description: 'Khong goi Foody (nguon dang chan 403)'
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -26,6 +31,7 @@ jobs:
       - run: node scripts/danang-quan-doc-lai.mjs
       # 10/12 M5: nguon quan moi (Foody: anh, gia, gio tung khung, diem co so luot) -> <= 30 quan qua cong chat luong; nguon hong thi giu ban cu
       - name: Doc quan Foody
+        if: inputs.bo_foody != true
         run: node scripts/danang-foody-job.mjs 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
       # 14/12 TĐH: giá ly cà phê, tô mì Quảng... từ quán ĐN có nguồn (trung vị, >= 3 mẫu) để quy đổi số tiền bớt; lỗi thì giữ bản cũ
       - name: Quy doi gia Da Nang

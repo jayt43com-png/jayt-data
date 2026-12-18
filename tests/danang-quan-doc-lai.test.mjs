@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pageText, refresh, stillListed} from '../scripts/danang-quan-doc-lai.mjs';
+import {pageText, refresh, stillListed, giaTrenTrang} from '../scripts/danang-quan-doc-lai.mjs';
 import {menuShelfRows} from '../lib/danang-menu.mjs';
 
 const now = Date.parse('2026-12-09T00:00:00Z');
@@ -18,4 +18,16 @@ test('quan ca phe qua han doc: con 30 ngay chi giu ten, dia chi, gio, khong gia'
  assert.equal(kept[0].row.price_range, undefined);
  assert.ok(Date.parse(kept[0].options.expiresAt) > now);
  assert.equal(menuShelfRows({cafeArgon: [cafe]}, [], now + 40 * 86400000).length, 0);
+});
+test('18/12 gia phai con tren trang nguon moi co moc gio do gia: so nha, gia quan khac khong tinh', () => {
+ const q = {...row, price_per_person_max_vnd: 40000}, co = (h, khac) => giaTrenTrang(q, pageText(h), khac);
+ assert.equal(co('Mì Quảng Cô A, 12 Lê Lợi. Giá: 25.000đ - 40.000đ'), true);
+ assert.equal(co('Mì Quảng Cô A giá 25k đến 40k'), true);
+ assert.equal(co('Mì Quảng Cô A giá 25 - 40.000 đồng'), true);
+ assert.equal(co('Mì Quảng Cô A, 25 Lê Lợi, giá 40.000đ'), false);
+ assert.equal(co('Mì Quảng Cô A, 12 Lê Lợi'), false);
+ assert.equal(co('Mì Quảng Cô A, 12 Lê Lợi. Bún Bà Tư giá 25.000đ - 40.000đ', ['bun ba tu']), false);
+ const p = h => refresh([{...q, price_checked_at: 'cu'}], new Map([['https://a.vn/x', pageText(h)]]), now).rows[0];
+ assert.equal(p('Mì Quảng Cô A, 12 Lê Lợi giá 25.000đ - 40.000đ').price_checked_at, new Date(now).toISOString());
+ assert.equal('price_checked_at' in p('Mì Quảng Cô A, 12 Lê Lợi'), false);
 });
