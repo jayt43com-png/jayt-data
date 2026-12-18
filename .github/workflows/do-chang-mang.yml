@@ -1,0 +1,57 @@
+name: do-chang-mang
+
+# 18/12 M6 (TĐH 20:10). Công cụ ĐO TAY, không có lịch chạy. Chủ: M3. Đo từng chặng mạng tới web (nối mạng, TLS, byte đầu, tổng) từ ngoài máy nhà,
+# để biết lượt chờ hơn 20 giây thấy ở máy nhà là do đường mạng nhà hay do phía máy chủ. Gọi lần lượt, cách 1 giây, không chống đệm.
+# Địa chỉ bản xem thử nhập lúc chạy và được che trong nhật ký; không ghi vào repo công khai này.
+on:
+  workflow_dispatch:
+    inputs:
+      goc:
+        description: "Địa chỉ gốc bản cần đo (https://...), được che trong nhật ký"
+        required: true
+      so_luot:
+        description: "Số lượt mỗi đích (tối đa 100)"
+        default: "50"
+
+permissions: {}
+concurrency:
+  group: do-chang-mang
+  cancel-in-progress: false
+
+jobs:
+  do:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Do tung chang
+        shell: bash
+        run: |
+          set -uo pipefail
+          GOC=$(jq -r '.inputs.goc // ""' "$GITHUB_EVENT_PATH"); GOC=${GOC%/}
+          N=$(jq -r '.inputs.so_luot // "50"' "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$GOC"; echo "::add-mask::${GOC#https://}"
+          [[ "$GOC" =~ ^https://([a-z0-9-]+\.)*(jayt43\.com|jayt-studio-preview\.pages\.dev)$ ]] || { echo "dia chi khong hop le"; exit 1; }
+          [[ "$N" =~ ^[0-9]+$ ]] && (( N >= 1 && N <= 100 )) || { echo "so luot khong hop le"; exit 1; }
+          echo "gio_utc|dich|ma|noi_mang|tls|byte_dau|tong|tram|thoat" > kq.txt
+          do_dich() {
+            local ten=$1 url=$2 i d ra tram
+            for ((i = 1; i <= N; i++)); do
+              d=$(date -u +%H:%M:%S)
+              ra=$(curl -s -o /dev/null -D dau.txt --max-time 45 -A 'Mozilla/5.0 (compatible; do-chang-mang)' -w '%{http_code}|%{time_connect}|%{time_appconnect}|%{time_starttransfer}|%{time_total}|%{exitcode}' "$url" || true)
+              tram=$(tr -d '\r' < dau.txt | awk -F': ' 'tolower($1)=="cf-ray"{n=split($2,a,"-"); print a[n]}' | tail -1)
+              IFS='|' read -r ma noi tls dau tong thoat <<< "$ra"
+              echo "$d|$ten|$ma|$noi|$tls|$dau|$tong|${tram:--}|$thoat" | tee -a kq.txt
+              : > dau.txt; sleep 1
+            done
+          }
+          do_dich 'ban-thu robots.txt' "$GOC/robots.txt"
+          do_dich 'ban-thu san/now' "$GOC/studio-api/san/now?gon=1"
+          do_dich 'jayt43.com robots.txt' 'https://jayt43.com/robots.txt'
+          echo '=== TONG KET (giay)'
+          for ten in 'ban-thu robots.txt' 'ban-thu san/now' 'jayt43.com robots.txt'; do
+            awk -F'|' -v t="$ten" '$2==t{print $7}' kq.txt | sort -n > s.txt
+            awk -F'|' -v t="$ten" -v giua="$(awk '{a[NR]=$1} END{print a[int((NR+1)/2)]}' s.txt)" '
+              $2==t{n++; if($7>max)max=$7; if($7>6)cham++; if($3!="200")khac++; if($4>mn)mn=$4; if($5-$4>mt)mt=$5-$4; if($6>0&&$6-$5>mc)mc=$6-$5; tr[$8]++}
+              END{s=""; for(k in tr)s=s" "k"x"tr[k]; printf "%s: n=%d giua=%s lau_nhat=%.3f qua_6_giay=%d khac_200=%d | chang lau nhat: noi_mang=%.3f tls=%.3f cho_byte_dau=%.3f | tram:%s\n",t,n,giua,max,cham+0,khac+0,mn,mt,mc,s}' kq.txt
+          done | tee tong.txt
+          { echo '```'; cat tong.txt; echo; awk -F'|' 'NR==1||$7>2' kq.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
