@@ -1,34 +1,42 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-18T15:56:03.352Z",
+ "at": "2026-12-18T16:40:35.412Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 647,
- "pages": 647,
- "rows": 12512,
- "total": 5998,
+ "last_page": 666,
+ "pages": 666,
+ "rows": 12903,
+ "total": 7369,
  "errors": 0,
- "deep30": 0,
- "deep50": 0,
+ "deep30": 2,
+ "deep50": 2,
  "diagnostics": {
-  "keyword_group": 3,
-  "v2_unique_valid": 5998,
-  "v2_query_rows_expected": 12452,
-  "v2_query_rows_fetched": 12512,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
+  "keyword_group": 0,
+  "v2_unique_valid": 7369,
+  "v2_query_rows_expected": 13009,
+  "v2_query_rows_fetched": 12903,
+  "v2_queries_complete": 42,
+  "v2_queries_truncated": 1,
+  "v2_truncated_detail": [
+   {
+    "kw": "trà",
+    "rows": 160,
+    "total": 326,
+    "pages": 9,
+    "ly_do": "trang_rong"
+   }
+  ],
   "v2_api_errors": 0,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 5998,
-  "v2_sales_equals_original_count": 12248,
+  "v2_single_price_observations": 7369,
+  "v2_sales_equals_original_count": 12683,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 0,
+  "history_deep30": 2,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 91472,
-  "history_days_ready_7": 3236,
+  "history_days_products": 92125,
+  "history_days_ready_7": 3238,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -40,5 +48,50 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": []
+ "items": [
+  {
+   "domain": "tiktok.com",
+   "product_id": "1731644554589997492",
+   "name": "Mặt Nạ Dưỡng Ẩm, Sáng Da, Hỗ Trợ Phục Hồi Da Chiết Xuất Ngọc Trai Self Power Marine Luminous Pearl Deep Moisture Mask 25ml Skincare",
+   "price_original": 93895,
+   "price_vnd": 39000,
+   "pct": 58,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/3989cd3f6721444a90c04b4df465d507~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1731644554589997492?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731644554589997492%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "SELFPOWER.Vietnam",
+   "update_time": "2026-12-18T16:40:35.412Z",
+   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
+   "discount_evidence": {
+    "median_vnd": 93895,
+    "points": 7,
+    "from": "2026-12-11",
+    "to": "2026-12-17",
+    "below_usual_days": 5
+   }
+  },
+  {
+   "domain": "tiktok.com",
+   "product_id": "1733905060289283233",
+   "name": "Ba lô MAH YANG HOUSE thương hiệu chính hãng, thân thiện với môi trường, chống nước, chất liệu denim co giãn nhẹ (không co giãn), dành cho nam và nữ",
+   "price_original": 2200100,
+   "price_vnd": 1073800,
+   "pct": 51,
+   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/27f1e035bb0c4606b929e1db05e5610f~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1733905060289283233?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733905060289283233%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "zhangjieming 8888 sport store",
+   "update_time": "2026-12-18T16:40:35.412Z",
+   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
+   "discount_evidence": {
+    "median_vnd": 2200100,
+    "points": 8,
+    "from": "2026-12-10",
+    "to": "2026-12-17",
+    "below_usual_days": 8
+   }
+  }
+ ]
 }
