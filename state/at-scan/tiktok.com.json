@@ -1,33 +1,41 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-18T15:05:13.346Z",
+ "at": "2026-12-18T15:34:15.337Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 733,
- "pages": 733,
- "rows": 14224,
- "total": 6124,
+ "last_page": 628,
+ "pages": 628,
+ "rows": 12165,
+ "total": 6028,
  "errors": 0,
- "deep30": 1,
- "deep50": 1,
+ "deep30": 0,
+ "deep50": 0,
  "diagnostics": {
-  "keyword_group": 1,
-  "v2_unique_valid": 6124,
-  "v2_query_rows_expected": 14137,
-  "v2_query_rows_fetched": 14224,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
+  "keyword_group": 2,
+  "v2_unique_valid": 6028,
+  "v2_query_rows_expected": 12258,
+  "v2_query_rows_fetched": 12165,
+  "v2_queries_complete": 42,
+  "v2_queries_truncated": 1,
+  "v2_truncated_detail": [
+   {
+    "kw": "tai nghe bluetooth",
+    "rows": 160,
+    "total": 313,
+    "pages": 9,
+    "ly_do": "trang_rong"
+   }
+  ],
   "v2_api_errors": 0,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 6124,
-  "v2_sales_equals_original_count": 14009,
+  "v2_single_price_observations": 6028,
+  "v2_sales_equals_original_count": 11949,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 1,
+  "history_deep30": 0,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 90483,
+  "history_days_products": 90775,
   "history_days_ready_7": 3236,
   "candidates_deep30": 0,
   "community_deep30": 0,
@@ -40,28 +48,5 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": [
-  {
-   "domain": "tiktok.com",
-   "product_id": "1733905060289283233",
-   "name": "Ba lô MAH YANG HOUSE thương hiệu chính hãng, thân thiện với môi trường, chống nước, chất liệu denim co giãn nhẹ (không co giãn), dành cho nam và nữ",
-   "price_original": 2200100,
-   "price_vnd": 1073800,
-   "pct": 51,
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/27f1e035bb0c4606b929e1db05e5610f~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1733905060289283233?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733905060289283233%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "zhangjieming 8888 sport store",
-   "update_time": "2026-12-18T15:05:13.346Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 2200100,
-    "points": 8,
-    "from": "2026-12-10",
-    "to": "2026-12-17",
-    "below_usual_days": 8
-   }
-  }
- ]
+ "items": []
 }
