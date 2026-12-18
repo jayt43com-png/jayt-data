@@ -2,7 +2,7 @@
 // thì gói D1 bị giữ. Job đọc lại (thứ 2, thứ 5) chạy tệp này SAU khi lưu dữ liệu: còn dưới 7 ngày là đỏ, còn kịp đổi nguồn.
 import {readFileSync} from 'node:fs';
 import {GIU_QUA_HAN_NGAY} from '../lib/dn-ke-hop-tui.mjs';
-import {menuShelfRows} from '../lib/danang-menu.mjs';
+import {menuShelfRows, giaDaSoat} from '../lib/danang-menu.mjs';
 
 export const CAN_GIA = 30; // số quán có giá soát được cần có (kệ đang cần 32, cộng 2 quán chuỗi giá chính hãng)
 export function soatHan({foody, quanAn}, now = Date.now()) {
@@ -11,7 +11,7 @@ export function soatHan({foody, quanAn}, now = Date.now()) {
  const het = han.length ? ngay(Math.min(...han) + GIU_QUA_HAN_NGAY * 864e5) : -1;
  if (het < 7) loi.push(`quán Foody chỉ còn ${het} ngày trên kệ`);
  if (!han.length || Math.min(...han) <= now) nhac.push('quán Foody đã quá hạn đọc lại, đang lên kệ không kèm giá');
- const coGia = menuShelfRows({food: quanAn ?? []}, [], now).filter(x => x.row.price_range?.checkedAt && Date.parse(x.options.expiresAt) > now);
+ const soat = giaDaSoat(quanAn), coGia = menuShelfRows({food: quanAn ?? []}, [], now).filter(x => x.row.price_range && soat.has(x.row.id) && Date.parse(x.options.expiresAt) > now);
  const con = coGia.filter(x => Date.parse(x.options.expiresAt) > now + 7 * 864e5).length;
  if (con < CAN_GIA) loi.push(`còn ${con} quán có giá soát được quá 7 ngày, cần ${CAN_GIA}`);
  return {loi, nhac, foody_con_ngay: het, quan_co_gia: coGia.length};

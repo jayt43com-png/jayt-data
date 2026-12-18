@@ -75,3 +75,11 @@ test('quan ca phe: mon goi y can nguon rieng, chi giu ten, khong gia', () => {
  assert.equal(dishes({}), undefined);
  assert.deepEqual(dishes({signature_dishes_source_url: 'https://mia.vn/b'}), [{name: 'Cà phê trứng', price_vnd: null}]);
 });
+
+test('18/12 giaDaSoat: id khop dong danangMenu, chi quan con thay gia; goi khong co truong la', async () => {
+ const {menuShelfRows: hang, giaDaSoat} = await import('../lib/danang-menu.mjs'), n = Date.parse('2026-12-18T08:00:00Z');
+ const q = {name: 'Cơm gà A', address: '1 Lê Lợi, Đà Nẵng', verified: true, source_url: 'https://mia.vn/a', observed_at: '2026-12-18T07:00:00Z', price_per_person_min_vnd: 25000, price_checked_at: '2026-12-18T07:00:00Z'};
+ const r = hang({food: [q]}, [], n)[0].row, soat = giaDaSoat([q, {...q, name: 'Quán khác', price_checked_at: undefined}]);
+ assert.equal(soat.size, 1); assert.equal(soat.get(r.id), '2026-12-18T07:00:00.000Z');
+ assert.deepEqual(Object.keys(r.price_range), ['min_vnd', 'max_vnd', 'unit', 'source_url', 'observedAt']);
+});

@@ -18,7 +18,7 @@ import {docNhuCau, dungNhuCau} from '../lib/nhu-cau-mon.mjs';
 import nhuCauMon from '../config/nhu-cau-mon.json' with {type: 'json'};
 import {guardRecord, guardVenueFact} from '../lib/truth-and-affiliate-guard.mjs';
 import {projectDanangVenues} from '../lib/danang-venues.mjs';
-import {chonQuanOsm, quanConGiu} from '../lib/dn-ke-hop-tui.mjs';
+import {chonQuanOsm} from '../lib/dn-ke-hop-tui.mjs';
 import {refreshDanangFeed} from './danang-live-job.mjs';
 import {collectDanangCards} from '../lib/danang-card-inventory.mjs';
 import {platformKey} from '../lib/fair-ranking.mjs';
@@ -1330,7 +1330,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   // 10/12 TĐH: lọc đúng như cổng DANANG_MENU_WINDOW (kể cả cửa sổ <= 35 ngày) để một quán hết hạn không chặn cả gói.
   .filter(row => time(row.observed_at) <= now && time(row.expires_at) > now && time(row.expires_at) - time(row.observed_at) <= 35 * 86400000);
  // 10/12 M5: quan chon loc qua cong chat luong (Foody, doc lai thu 2/5) di cung moi snapshot, khong phu thuoc buoc gan lai; qua 8 ngay chua doc lai thi bo
- { const fq = input.foodyQuan ?? foodyQuan; if (fq && Array.isArray(fq.items) && fq.items.length >= 12 && fq.items.length <= 30 && Date.parse(fq.luc) <= now) { const con = fq.items.map(row => quanConGiu(row, now)).filter(Boolean); if (con.length) snapshot.dnQuan = {luc: fq.luc, nguon: fq.nguon, items: con}; } }
+ { const fq = input.foodyQuan ?? foodyQuan; if (fq && Array.isArray(fq.items) && fq.items.length >= 12 && fq.items.length <= 30 && now - Date.parse(fq.luc) < 8 * 86400000 && Date.parse(fq.luc) <= now) { const con = fq.items.filter(row => Date.parse(row.expires_at) > now); if (con.length) snapshot.dnQuan = {luc: fq.luc, nguon: fq.nguon, items: con}; } }
  // 10/12 M5: uu dai chuoi con han co chi nhanh Da Nang + duong JayT (Highlands qua Zalo) di thang vao snapshot, khong cho quan trung ten chuoi
  { const ud = dnUuDaiChuoiKhoi(input.venuePromosDn, now); if (ud) snapshot.dnUuDaiChuoi = ud; }
  { const landmarks = danangLandmarksBlock(input.danangLandmarks); if (landmarks.length) snapshot.danangLandmarks = landmarks; }

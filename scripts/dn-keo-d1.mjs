@@ -7,6 +7,7 @@ import {snapshotTooLarge, fitSnapshotBudget} from '../lib/snapshot-size-budget.m
 import {readFile} from 'node:fs/promises';
 import {packPayload} from '../lib/payload-compact.mjs';
 import {assertSnapshotWrite} from '../lib/snapshot-write-gate.mjs';
+import {giaDaSoat} from '../lib/danang-menu.mjs';
 import {ganKe, giaTuCafe28, boDiemFoody, quanConGiu, GIU_QUA_HAN_NGAY} from '../lib/dn-ke-hop-tui.mjs';
 const MAX = 8.5 * 1024 * 1024;
 export function goiDat(g, now = Date.now()) {
@@ -67,8 +68,9 @@ async function main() {
  const payload = packPayload(JSON.parse(row.payload));
  const doiGoi = ganGoi(payload, g, key);
  // 11/12 M5: gan quan chon loc co gia + uu dai chuoi vao shelves (giao dien go-live-1 chi doc shelves)
+ let giaSoat = new Map(); try { giaSoat = giaDaSoat(JSON.parse(await readFile('data/danang/quan_an_60.json', 'utf8'))); } catch (e) { console.error('GIA_SOAT_LOI ' + String(e?.message || e).slice(0, 120)); }
  let giaChuoi = []; try { giaChuoi = giaTuCafe28(JSON.parse(await readFile('data/danang/cafe_28.json', 'utf8'))); } catch {}
- const doiKe = ganKe(payload.snapshot ?? payload, Date.now(), {giaChuoi});
+ const doiKe = ganKe(payload.snapshot ?? payload, Date.now(), {giaChuoi, giaSoat});
  if (!doiGoi && !doiKe) { console.log(JSON.stringify({status: 'SAME', key})); return; }
  const keDem = ['danang-places', 'danang-coffee'].map(id => { const sh = (payload.snapshot ?? payload).shelves; const k = Array.isArray(sh) ? sh.find(r => r?.id === id) : sh?.[id]; return k?.items ? `${id}=${k.items.length}(dnq ${k.items.filter(i => i.dn_quan).length}, menu ${k.items.filter(i => i.dn_menu).length}, gia ${k.items.filter(i => +i.priceVnd > 0 || +i.price_range?.min_vnd > 0).length})` : id + '=0'; }).join(' ');
  console.log('DN_KE ' + keDem);
