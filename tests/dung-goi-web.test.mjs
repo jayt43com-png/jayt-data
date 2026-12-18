@@ -15,7 +15,7 @@ test('chỉ mở bộ dựng khi sha256 đúng số ghim; đường dẫn thoát
 });
 
 test('nhật ký công khai: chỉ dòng số đo đi qua, mã và vết lỗi bị giấu, chuỗi dài bị che', () => {
-  assert.ok(locDong('GOI dung-san:lite:dl1 chu=10 da ghi')); assert.ok(locDong('D1 doc 34 dong, ghi 2 dong'));
+  assert.ok(locDong('GOI dung-san:lite:dl1 chu=10 da ghi')); assert.ok(locDong('D1 doc 34 dong, ghi 2 dong')); assert.ok(locDong('KIEM_CHEO dl1ck sitemap=40 muc-luc=1279 lech=0'));
   for (const d of ['const DS_KEY = "x";', '    at file:///tmp/a.js:1:2', 'Error: abc', '  GOI x']) assert.equal(locDong(d), null);
   assert.doesNotMatch(locDong('GO hong: ' + 'a'.repeat(40)), /a{32}/);
 });
@@ -26,7 +26,7 @@ test('xanh mà không ghi gói nào là HỎNG', () => {
 });
 
 test('bộ dò: thiếu hoặc quá 90 phút thì báo, đủ thì im', () => {
-  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 25);
+  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 30);
   assert.deepEqual(xetTuoi(du, now), []); assert.equal(xetTuoi(du.slice(1), now).length, 1); assert.match(xetTuoi(du, now + 2 * 60000)[0], /cũ 91 phút/);
 });
 

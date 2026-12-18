@@ -10,8 +10,8 @@ import { pathToFileURL } from 'node:url';
 import { brotliDecompressSync } from 'node:zlib';
 
 // Lên bản web mới có đổi dữ liệu thì nạp dòng bo-dung mới rồi đổi hai số này trong cùng một commit.
-export const GHIM = { sha: 'b7d1dbb878c6a7cce1b4c0ebac677485ce35119c', sha256: '58887746b82f9f230dee17b114ff87e31fa01225db03b21721d37cf2e1b716ab' };
-const CHO_QUA = /^(?:dem=(?:true|false) \/|GOI dung-san:|GO (?:link=|hong:)|D1 doc \d|THIEU TEP |jayt-ban-tot-giu-cu |jayt-dung-san)/;
+export const GHIM = { sha: 'd37e18ea58ecf8a804d4c45e5e4f287215a9810d', sha256: 'aa83492f07079689babecb74ad2ea34b33b364e68349863b0c562ae4a324afe9' };
+const CHO_QUA = /^(?:dem=(?:true|false) \/|GOI dung-san:|GO (?:link=|hong:)|KIEM_CHEO |SITEMAP_MUC_LUC_LECH |D1 doc \d|THIEU TEP |jayt-ban-tot-giu-cu |jayt-dung-san)/;
 export const locDong = (d) => CHO_QUA.test(d) ? d.replace(/[A-Za-z0-9_-]{32,}/g, '***').slice(0, 420) : null;
 export function moGoi(chu, ghim = GHIM) {
   if (typeof chu !== 'string' || createHash('sha256').update(chu).digest('hex') !== ghim.sha256) throw new Error('BO_DUNG_SAI_SHA256');
