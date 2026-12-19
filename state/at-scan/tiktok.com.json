@@ -1,42 +1,34 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-19T04:12:05.437Z",
+ "at": "2026-12-19T03:45:24.221Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 651,
- "pages": 651,
- "rows": 12604,
- "total": 6222,
+ "last_page": 761,
+ "pages": 761,
+ "rows": 14832,
+ "total": 6662,
  "errors": 0,
- "deep30": 1,
+ "deep30": 0,
  "deep50": 0,
  "diagnostics": {
-  "keyword_group": 2,
-  "v2_unique_valid": 6222,
-  "v2_query_rows_expected": 12609,
-  "v2_query_rows_fetched": 12604,
-  "v2_queries_complete": 42,
-  "v2_queries_truncated": 1,
-  "v2_truncated_detail": [
-   {
-    "kw": "cushion",
-    "rows": 240,
-    "total": 305,
-    "pages": 13,
-    "ly_do": "trang_rong"
-   }
-  ],
+  "keyword_group": 1,
+  "v2_unique_valid": 6662,
+  "v2_query_rows_expected": 14772,
+  "v2_query_rows_fetched": 14832,
+  "v2_queries_complete": 43,
+  "v2_queries_truncated": 0,
+  "v2_truncated_detail": [],
   "v2_api_errors": 0,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 6222,
-  "v2_sales_equals_original_count": 12322,
+  "v2_single_price_observations": 6662,
+  "v2_sales_equals_original_count": 14572,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 1,
+  "history_deep30": 0,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 98516,
-  "history_days_ready_7": 4480,
+  "history_days_products": 98055,
+  "history_days_ready_7": 4479,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -48,28 +40,5 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": [
-  {
-   "domain": "tiktok.com",
-   "product_id": "1735580509357245953",
-   "name": "Combo 2 Cáp Sạc Nhanh 20w Bọc Dù Bền Bỉ - Dành Cho iphone 6 Đến 14prm",
-   "price_original": 100000,
-   "price_vnd": 59000,
-   "pct": 41,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/37ea6243785d42528cc4dc6919a87256~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1735580509357245953?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735580509357245953%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "IMAC.pk",
-   "update_time": "2026-12-19T04:12:05.437Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 100000,
-    "points": 8,
-    "from": "2026-12-10",
-    "to": "2026-12-18",
-    "below_usual_days": 6
-   }
-  }
- ]
+ "items": []
 }
