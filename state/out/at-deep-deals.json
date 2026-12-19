@@ -2,8 +2,8 @@
  "schema": "jayt-at-deep-deals-v1",
  "job": "at-deep-deals",
  "status": "PARTIAL",
- "observed_at": "2026-12-19T21:44:39.923Z",
- "generated_at": "2026-12-19T21:44:39.923Z",
+ "observed_at": "2026-12-19T22:06:41.401Z",
+ "generated_at": "2026-12-19T22:06:41.401Z",
  "max_age_hours": 10,
  "cap_per_platform": 200,
  "min_discount_pct": 30,
@@ -22,7 +22,7 @@
    "cellphones": 80,
    "tiki": 200,
    "shopee": 0,
-   "tiktokshop": 1
+   "tiktokshop": 0
   }
  },
  "platforms": {
@@ -30,21 +30,21 @@
    "domain": "lazada.vn",
    "status": "PARTIAL",
    "files_expected": 264,
-   "files_used": 42,
-   "files_stale": 222,
+   "files_used": 41,
+   "files_stale": 223,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 65075,
-   "qualified": 63603,
+   "scanned": 62682,
+   "qualified": 61244,
    "kept": 200,
    "deep50": 198,
    "target_min_met": true,
    "latest_scan_at": "2026-12-19T21:42:20.472Z",
    "dropped": {
-    "TITLE_INVALID": 107,
-    "DISCOUNT_BELOW_THRESHOLD": 595,
+    "TITLE_INVALID": 82,
+    "DISCOUNT_BELOW_THRESHOLD": 586,
     "EXCLUDED_PRODUCT": 770,
-    "CAPPED_OVER_LIMIT": 63403
+    "CAPPED_OVER_LIMIT": 61044
    }
   },
   "cellphones": {
@@ -114,15 +114,15 @@
    "scanned": 2,
    "qualified": 2,
    "kept": 2,
-   "deep50": 1,
+   "deep50": 0,
    "target_min_met": false,
-   "latest_scan_at": "2026-12-19T21:44:39.923Z",
+   "latest_scan_at": "2026-12-19T22:06:41.401Z",
    "dropped": {}
   }
  },
  "skipped_platforms": [],
  "warnings": [
-  "Đã bỏ qua 222 tệp quét cũ hơn 10 giờ của sàn Lazada",
+  "Đã bỏ qua 223 tệp quét cũ hơn 10 giờ của sàn Lazada",
   "Đã bỏ qua 1 tệp quét cũ hơn 10 giờ của sàn Shopee",
   "Sàn Shopee hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100",
   "Sàn TikTok Shop hiện có 2 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
@@ -131,11 +131,6 @@
   "scan_dir": "state/at-scan",
   "shopee_file_ignored": false,
   "used_files": [
-   {
-    "file": "lazada.vn-b10.json",
-    "at": "2026-12-19T11:44:44.458Z",
-    "items": 2393
-   },
    {
     "file": "lazada.vn-b11.json",
     "at": "2026-12-19T12:30:45.682Z",
@@ -428,7 +423,7 @@
    },
    {
     "file": "tiktok.com.json",
-    "at": "2026-12-19T21:44:39.923Z",
+    "at": "2026-12-19T22:06:41.401Z",
     "items": 2
    }
   ],
@@ -436,1126 +431,1131 @@
    {
     "file": "lazada.vn-b0.json",
     "at": "2026-12-19T09:48:42.852Z",
-    "age_hours": 11.9
+    "age_hours": 12.3
    },
    {
     "file": "lazada.vn-b1.json",
     "at": "2026-12-19T10:42:26.480Z",
-    "age_hours": 11
+    "age_hours": 11.4
    },
    {
     "file": "lazada.vn-b2.json",
     "at": "2026-12-19T10:43:06.168Z",
-    "age_hours": 11
+    "age_hours": 11.4
    },
    {
     "file": "lazada.vn-b3.json",
     "at": "2026-12-19T10:43:45.667Z",
-    "age_hours": 11
+    "age_hours": 11.4
    },
    {
     "file": "lazada.vn-b4.json",
     "at": "2026-12-19T10:44:35.976Z",
-    "age_hours": 11
+    "age_hours": 11.4
    },
    {
     "file": "lazada.vn-b5.json",
     "at": "2026-12-19T10:45:14.800Z",
-    "age_hours": 11
+    "age_hours": 11.4
    },
    {
     "file": "lazada.vn-b6.json",
     "at": "2026-12-19T11:41:58.334Z",
-    "age_hours": 10
+    "age_hours": 10.4
    },
    {
     "file": "lazada.vn-b7.json",
     "at": "2026-12-19T11:42:39.548Z",
-    "age_hours": 10
+    "age_hours": 10.4
    },
    {
     "file": "lazada.vn-b8.json",
     "at": "2026-12-19T11:43:20.992Z",
-    "age_hours": 10
+    "age_hours": 10.4
    },
    {
     "file": "lazada.vn-b9.json",
     "at": "2026-12-19T11:44:02.130Z",
-    "age_hours": 10
+    "age_hours": 10.4
+   },
+   {
+    "file": "lazada.vn-b10.json",
+    "at": "2026-12-19T11:44:44.458Z",
+    "age_hours": 10.4
    },
    {
     "file": "lazada.vn-b52.json",
     "at": "2026-12-16T20:46:42.820Z",
-    "age_hours": 73
+    "age_hours": 73.3
    },
    {
     "file": "lazada.vn-b53.json",
     "at": "2026-12-16T20:47:40.904Z",
-    "age_hours": 72.9
+    "age_hours": 73.3
    },
    {
     "file": "lazada.vn-b54.json",
     "at": "2026-12-16T21:20:17.050Z",
-    "age_hours": 72.4
+    "age_hours": 72.8
    },
    {
     "file": "lazada.vn-b55.json",
     "at": "2026-12-16T21:21:22.032Z",
-    "age_hours": 72.4
+    "age_hours": 72.8
    },
    {
     "file": "lazada.vn-b56.json",
     "at": "2026-12-16T21:42:58.302Z",
-    "age_hours": 72
+    "age_hours": 72.4
    },
    {
     "file": "lazada.vn-b57.json",
     "at": "2026-12-16T21:43:54.252Z",
-    "age_hours": 72
+    "age_hours": 72.4
    },
    {
     "file": "lazada.vn-b58.json",
     "at": "2026-12-16T21:44:47.603Z",
-    "age_hours": 72
+    "age_hours": 72.4
    },
    {
     "file": "lazada.vn-b59.json",
     "at": "2026-12-16T21:45:48.717Z",
-    "age_hours": 72
+    "age_hours": 72.3
    },
    {
     "file": "lazada.vn-b60.json",
     "at": "2026-12-16T22:27:56.744Z",
-    "age_hours": 71.3
+    "age_hours": 71.6
    },
    {
     "file": "lazada.vn-b61.json",
     "at": "2026-12-16T22:39:27.737Z",
-    "age_hours": 71.1
+    "age_hours": 71.5
    },
    {
     "file": "lazada.vn-b62.json",
     "at": "2026-12-16T22:40:22.461Z",
-    "age_hours": 71.1
+    "age_hours": 71.4
    },
    {
     "file": "lazada.vn-b63.json",
     "at": "2026-12-16T22:41:18.644Z",
-    "age_hours": 71.1
+    "age_hours": 71.4
    },
    {
     "file": "lazada.vn-b64.json",
     "at": "2026-12-16T22:42:13.879Z",
-    "age_hours": 71
+    "age_hours": 71.4
    },
    {
     "file": "lazada.vn-b65.json",
     "at": "2026-12-16T23:19:24.385Z",
-    "age_hours": 70.4
+    "age_hours": 70.8
    },
    {
     "file": "lazada.vn-b66.json",
     "at": "2026-12-16T23:20:19.037Z",
-    "age_hours": 70.4
+    "age_hours": 70.8
    },
    {
     "file": "lazada.vn-b67.json",
     "at": "2026-12-16T23:37:36.650Z",
-    "age_hours": 70.1
+    "age_hours": 70.5
    },
    {
     "file": "lazada.vn-b68.json",
     "at": "2026-12-17T00:19:02.487Z",
-    "age_hours": 69.4
+    "age_hours": 69.8
    },
    {
     "file": "lazada.vn-b69.json",
     "at": "2026-12-17T00:59:07.643Z",
-    "age_hours": 68.8
+    "age_hours": 69.1
    },
    {
     "file": "lazada.vn-b70.json",
     "at": "2026-12-17T01:00:07.665Z",
-    "age_hours": 68.7
+    "age_hours": 69.1
    },
    {
     "file": "lazada.vn-b71.json",
     "at": "2026-12-17T01:21:23.278Z",
-    "age_hours": 68.4
+    "age_hours": 68.8
    },
    {
     "file": "lazada.vn-b72.json",
     "at": "2026-12-17T01:57:25.955Z",
-    "age_hours": 67.8
+    "age_hours": 68.2
    },
    {
     "file": "lazada.vn-b73.json",
     "at": "2026-12-17T01:58:18.327Z",
-    "age_hours": 67.8
+    "age_hours": 68.1
    },
    {
     "file": "lazada.vn-b74.json",
     "at": "2026-12-17T02:24:26.247Z",
-    "age_hours": 67.3
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b75.json",
     "at": "2026-12-17T02:50:41.997Z",
-    "age_hours": 66.9
+    "age_hours": 67.3
    },
    {
     "file": "lazada.vn-b76.json",
     "at": "2026-12-17T02:51:39.743Z",
-    "age_hours": 66.9
+    "age_hours": 67.3
    },
    {
     "file": "lazada.vn-b77.json",
     "at": "2026-12-17T02:52:38.787Z",
-    "age_hours": 66.9
+    "age_hours": 67.2
    },
    {
     "file": "lazada.vn-b78.json",
     "at": "2026-12-17T02:53:42.129Z",
-    "age_hours": 66.8
+    "age_hours": 67.2
    },
    {
     "file": "lazada.vn-b79.json",
     "at": "2026-12-17T03:22:26.780Z",
-    "age_hours": 66.4
+    "age_hours": 66.7
    },
    {
     "file": "lazada.vn-b80.json",
     "at": "2026-12-17T03:23:30.649Z",
-    "age_hours": 66.4
+    "age_hours": 66.7
    },
    {
     "file": "lazada.vn-b81.json",
     "at": "2026-12-17T03:45:05.710Z",
-    "age_hours": 66
+    "age_hours": 66.4
    },
    {
     "file": "lazada.vn-b82.json",
     "at": "2026-12-17T03:45:58.653Z",
-    "age_hours": 66
+    "age_hours": 66.3
    },
    {
     "file": "lazada.vn-b83.json",
     "at": "2026-12-17T03:46:50.062Z",
-    "age_hours": 66
+    "age_hours": 66.3
    },
    {
     "file": "lazada.vn-b84.json",
     "at": "2026-12-17T03:47:43.337Z",
-    "age_hours": 65.9
+    "age_hours": 66.3
    },
    {
     "file": "lazada.vn-b85.json",
     "at": "2026-12-17T04:24:20.403Z",
-    "age_hours": 65.3
+    "age_hours": 65.7
    },
    {
     "file": "lazada.vn-b86.json",
     "at": "2026-12-17T04:25:07.358Z",
-    "age_hours": 65.3
+    "age_hours": 65.7
    },
    {
     "file": "lazada.vn-b87.json",
     "at": "2026-12-17T04:49:18.869Z",
-    "age_hours": 64.9
+    "age_hours": 65.3
    },
    {
     "file": "lazada.vn-b88.json",
     "at": "2026-12-17T04:50:08.091Z",
-    "age_hours": 64.9
+    "age_hours": 65.3
    },
    {
     "file": "lazada.vn-b89.json",
     "at": "2026-12-17T04:50:55.401Z",
-    "age_hours": 64.9
+    "age_hours": 65.3
    },
    {
     "file": "lazada.vn-b90.json",
     "at": "2026-12-17T04:51:42.578Z",
-    "age_hours": 64.9
+    "age_hours": 65.2
    },
    {
     "file": "lazada.vn-b91.json",
     "at": "2026-12-17T04:52:30.226Z",
-    "age_hours": 64.9
+    "age_hours": 65.2
    },
    {
     "file": "lazada.vn-b92.json",
     "at": "2026-12-17T05:23:28.332Z",
-    "age_hours": 64.4
+    "age_hours": 64.7
    },
    {
     "file": "lazada.vn-b93.json",
     "at": "2026-12-17T05:49:19.253Z",
-    "age_hours": 63.9
+    "age_hours": 64.3
    },
    {
     "file": "lazada.vn-b94.json",
     "at": "2026-12-17T05:50:07.091Z",
-    "age_hours": 63.9
+    "age_hours": 64.3
    },
    {
     "file": "lazada.vn-b95.json",
     "at": "2026-12-17T06:20:33.623Z",
-    "age_hours": 63.4
+    "age_hours": 63.8
    },
    {
     "file": "lazada.vn-b96.json",
     "at": "2026-12-17T07:23:52.380Z",
-    "age_hours": 62.3
+    "age_hours": 62.7
    },
    {
     "file": "lazada.vn-b97.json",
     "at": "2026-12-17T07:24:39.630Z",
-    "age_hours": 62.3
+    "age_hours": 62.7
    },
    {
     "file": "lazada.vn-b98.json",
     "at": "2026-12-17T08:02:54.375Z",
-    "age_hours": 61.7
+    "age_hours": 62.1
    },
    {
     "file": "lazada.vn-b99.json",
     "at": "2026-12-17T08:04:14.905Z",
-    "age_hours": 61.7
+    "age_hours": 62
    },
    {
     "file": "lazada.vn-b100.json",
     "at": "2026-12-17T08:55:10.594Z",
-    "age_hours": 60.8
+    "age_hours": 61.2
    },
    {
     "file": "lazada.vn-b101.json",
     "at": "2026-12-17T08:56:09.483Z",
-    "age_hours": 60.8
+    "age_hours": 61.2
    },
    {
     "file": "lazada.vn-b102.json",
     "at": "2026-12-17T08:57:07.882Z",
-    "age_hours": 60.8
+    "age_hours": 61.2
    },
    {
     "file": "lazada.vn-b103.json",
     "at": "2026-12-17T09:04:50.001Z",
-    "age_hours": 60.7
+    "age_hours": 61
    },
    {
     "file": "lazada.vn-b104.json",
     "at": "2026-12-17T09:25:58.910Z",
-    "age_hours": 60.3
+    "age_hours": 60.7
    },
    {
     "file": "lazada.vn-b105.json",
     "at": "2026-12-17T09:29:15.502Z",
-    "age_hours": 60.3
+    "age_hours": 60.6
    },
    {
     "file": "lazada.vn-b106.json",
     "at": "2026-12-17T09:51:52.267Z",
-    "age_hours": 59.9
+    "age_hours": 60.2
    },
    {
     "file": "lazada.vn-b107.json",
     "at": "2026-12-17T09:52:43.027Z",
-    "age_hours": 59.9
+    "age_hours": 60.2
    },
    {
     "file": "lazada.vn-b108.json",
     "at": "2026-12-17T09:53:32.520Z",
-    "age_hours": 59.9
+    "age_hours": 60.2
    },
    {
     "file": "lazada.vn-b109.json",
     "at": "2026-12-17T09:54:22.659Z",
-    "age_hours": 59.8
+    "age_hours": 60.2
    },
    {
     "file": "lazada.vn-b110.json",
     "at": "2026-12-17T10:21:01.599Z",
-    "age_hours": 59.4
+    "age_hours": 59.8
    },
    {
     "file": "lazada.vn-b111.json",
     "at": "2026-12-17T10:21:52.992Z",
-    "age_hours": 59.4
+    "age_hours": 59.7
    },
    {
     "file": "lazada.vn-b112.json",
     "at": "2026-12-17T11:20:11.064Z",
-    "age_hours": 58.4
+    "age_hours": 58.8
    },
    {
     "file": "lazada.vn-b113.json",
     "at": "2026-12-17T11:21:05.446Z",
-    "age_hours": 58.4
+    "age_hours": 58.8
    },
    {
     "file": "lazada.vn-b114.json",
     "at": "2026-12-17T11:43:18.421Z",
-    "age_hours": 58
+    "age_hours": 58.4
    },
    {
     "file": "lazada.vn-b115.json",
     "at": "2026-12-17T11:44:07.982Z",
-    "age_hours": 58
+    "age_hours": 58.4
    },
    {
     "file": "lazada.vn-b116.json",
     "at": "2026-12-17T11:44:56.324Z",
-    "age_hours": 58
+    "age_hours": 58.4
    },
    {
     "file": "lazada.vn-b117.json",
     "at": "2026-12-17T12:23:47.238Z",
-    "age_hours": 57.3
+    "age_hours": 57.7
    },
    {
     "file": "lazada.vn-b118.json",
     "at": "2026-12-17T12:24:38.368Z",
-    "age_hours": 57.3
+    "age_hours": 57.7
    },
    {
     "file": "lazada.vn-b119.json",
     "at": "2026-12-17T12:52:30.062Z",
-    "age_hours": 56.9
+    "age_hours": 57.2
    },
    {
     "file": "lazada.vn-b120.json",
     "at": "2026-12-17T12:53:20.474Z",
-    "age_hours": 56.9
+    "age_hours": 57.2
    },
    {
     "file": "lazada.vn-b121.json",
     "at": "2026-12-17T12:55:01.849Z",
-    "age_hours": 56.8
+    "age_hours": 57.2
    },
    {
     "file": "lazada.vn-b122.json",
     "at": "2026-12-17T13:29:49.399Z",
-    "age_hours": 56.2
+    "age_hours": 56.6
    },
    {
     "file": "lazada.vn-b123.json",
     "at": "2026-12-17T13:30:39.308Z",
-    "age_hours": 56.2
+    "age_hours": 56.6
    },
    {
     "file": "lazada.vn-b124.json",
     "at": "2026-12-17T14:01:57.334Z",
-    "age_hours": 55.7
+    "age_hours": 56.1
    },
    {
     "file": "lazada.vn-b125.json",
     "at": "2026-12-17T14:02:57.388Z",
-    "age_hours": 55.7
+    "age_hours": 56.1
    },
    {
     "file": "lazada.vn-b126.json",
     "at": "2026-12-17T14:03:57.746Z",
-    "age_hours": 55.7
+    "age_hours": 56
    },
    {
     "file": "lazada.vn-b127.json",
     "at": "2026-12-17T14:21:38.347Z",
-    "age_hours": 55.4
+    "age_hours": 55.8
    },
    {
     "file": "lazada.vn-b128.json",
     "at": "2026-12-17T14:23:25.724Z",
-    "age_hours": 55.4
+    "age_hours": 55.7
    },
    {
     "file": "lazada.vn-b129.json",
     "at": "2026-12-17T14:52:36.838Z",
-    "age_hours": 54.9
+    "age_hours": 55.2
    },
    {
     "file": "lazada.vn-b130.json",
     "at": "2026-12-17T14:53:36.805Z",
-    "age_hours": 54.9
+    "age_hours": 55.2
    },
    {
     "file": "lazada.vn-b131.json",
     "at": "2026-12-17T14:54:50.461Z",
-    "age_hours": 54.8
+    "age_hours": 55.2
    },
    {
     "file": "lazada.vn-b132.json",
     "at": "2026-12-17T15:44:47.999Z",
-    "age_hours": 54
+    "age_hours": 54.4
    },
    {
     "file": "lazada.vn-b133.json",
     "at": "2026-12-17T15:45:53.609Z",
-    "age_hours": 54
+    "age_hours": 54.3
    },
    {
     "file": "lazada.vn-b134.json",
     "at": "2026-12-17T15:46:57.117Z",
-    "age_hours": 54
+    "age_hours": 54.3
    },
    {
     "file": "lazada.vn-b135.json",
     "at": "2026-12-17T15:47:57.265Z",
-    "age_hours": 53.9
+    "age_hours": 54.3
    },
    {
     "file": "lazada.vn-b136.json",
     "at": "2026-12-17T16:19:03.119Z",
-    "age_hours": 53.4
+    "age_hours": 53.8
    },
    {
     "file": "lazada.vn-b137.json",
     "at": "2026-12-17T16:19:56.513Z",
-    "age_hours": 53.4
+    "age_hours": 53.8
    },
    {
     "file": "lazada.vn-b138.json",
     "at": "2026-12-17T16:46:54.970Z",
-    "age_hours": 53
+    "age_hours": 53.3
    },
    {
     "file": "lazada.vn-b139.json",
     "at": "2026-12-17T16:47:50.513Z",
-    "age_hours": 52.9
+    "age_hours": 53.3
    },
    {
     "file": "lazada.vn-b140.json",
     "at": "2026-12-17T16:48:45.005Z",
-    "age_hours": 52.9
+    "age_hours": 53.3
    },
    {
     "file": "lazada.vn-b141.json",
     "at": "2026-12-17T17:20:19.604Z",
-    "age_hours": 52.4
+    "age_hours": 52.8
    },
    {
     "file": "lazada.vn-b142.json",
     "at": "2026-12-17T17:21:13.397Z",
-    "age_hours": 52.4
+    "age_hours": 52.8
    },
    {
     "file": "lazada.vn-b143.json",
     "at": "2026-12-17T17:37:31.064Z",
-    "age_hours": 52.1
+    "age_hours": 52.5
    },
    {
     "file": "lazada.vn-b144.json",
     "at": "2026-12-17T17:38:19.240Z",
-    "age_hours": 52.1
+    "age_hours": 52.5
    },
    {
     "file": "lazada.vn-b145.json",
     "at": "2026-12-17T17:39:07.319Z",
-    "age_hours": 52.1
+    "age_hours": 52.5
    },
    {
     "file": "lazada.vn-b146.json",
     "at": "2026-12-17T17:39:55.413Z",
-    "age_hours": 52.1
+    "age_hours": 52.4
    },
    {
     "file": "lazada.vn-b147.json",
     "at": "2026-12-17T17:40:44.243Z",
-    "age_hours": 52.1
+    "age_hours": 52.4
    },
    {
     "file": "lazada.vn-b148.json",
     "at": "2026-12-17T18:46:51.212Z",
-    "age_hours": 51
+    "age_hours": 51.3
    },
    {
     "file": "lazada.vn-b149.json",
     "at": "2026-12-17T18:47:46.537Z",
-    "age_hours": 50.9
+    "age_hours": 51.3
    },
    {
     "file": "lazada.vn-b150.json",
     "at": "2026-12-17T18:48:42.793Z",
-    "age_hours": 50.9
+    "age_hours": 51.3
    },
    {
     "file": "lazada.vn-b151.json",
     "at": "2026-12-17T18:49:41.527Z",
-    "age_hours": 50.9
+    "age_hours": 51.3
    },
    {
     "file": "lazada.vn-b152.json",
     "at": "2026-12-17T19:24:19.809Z",
-    "age_hours": 50.3
+    "age_hours": 50.7
    },
    {
     "file": "lazada.vn-b153.json",
     "at": "2026-12-17T19:25:19.996Z",
-    "age_hours": 50.3
+    "age_hours": 50.7
    },
    {
     "file": "lazada.vn-b154.json",
     "at": "2026-12-18T02:00:44.779Z",
-    "age_hours": 43.7
+    "age_hours": 44.1
    },
    {
     "file": "lazada.vn-b155.json",
     "at": "2026-12-18T02:51:39.046Z",
-    "age_hours": 42.9
+    "age_hours": 43.3
    },
    {
     "file": "lazada.vn-b156.json",
     "at": "2026-12-18T02:52:47.950Z",
-    "age_hours": 42.9
+    "age_hours": 43.2
    },
    {
     "file": "lazada.vn-b157.json",
     "at": "2026-12-18T03:52:06.040Z",
-    "age_hours": 41.9
+    "age_hours": 42.2
    },
    {
     "file": "lazada.vn-b158.json",
     "at": "2026-12-18T03:53:12.650Z",
-    "age_hours": 41.9
+    "age_hours": 42.2
    },
    {
     "file": "lazada.vn-b159.json",
     "at": "2026-12-18T03:54:29.016Z",
-    "age_hours": 41.8
+    "age_hours": 42.2
    },
    {
     "file": "lazada.vn-b160.json",
     "at": "2026-12-18T04:25:20.955Z",
-    "age_hours": 41.3
+    "age_hours": 41.7
    },
    {
     "file": "lazada.vn-b161.json",
     "at": "2026-12-18T04:26:15.331Z",
-    "age_hours": 41.3
+    "age_hours": 41.7
    },
    {
     "file": "lazada.vn-b162.json",
     "at": "2026-12-18T05:48:11.717Z",
-    "age_hours": 39.9
+    "age_hours": 40.3
    },
    {
     "file": "lazada.vn-b163.json",
     "at": "2026-12-18T05:49:11.792Z",
-    "age_hours": 39.9
+    "age_hours": 40.3
    },
    {
     "file": "lazada.vn-b164.json",
     "at": "2026-12-18T05:50:12.679Z",
-    "age_hours": 39.9
+    "age_hours": 40.3
    },
    {
     "file": "lazada.vn-b165.json",
     "at": "2026-12-18T07:00:57.080Z",
-    "age_hours": 38.7
+    "age_hours": 39.1
    },
    {
     "file": "lazada.vn-b166.json",
     "at": "2026-12-18T07:01:51.234Z",
-    "age_hours": 38.7
+    "age_hours": 39.1
    },
    {
     "file": "lazada.vn-b167.json",
     "at": "2026-12-18T07:02:45.037Z",
-    "age_hours": 38.7
+    "age_hours": 39.1
    },
    {
     "file": "lazada.vn-b168.json",
     "at": "2026-12-18T07:03:39.341Z",
-    "age_hours": 38.7
+    "age_hours": 39.1
    },
    {
     "file": "lazada.vn-b169.json",
     "at": "2026-12-18T08:06:19.947Z",
-    "age_hours": 37.6
+    "age_hours": 38
    },
    {
     "file": "lazada.vn-b170.json",
     "at": "2026-12-18T08:07:27.649Z",
-    "age_hours": 37.6
+    "age_hours": 38
    },
    {
     "file": "lazada.vn-b171.json",
     "at": "2026-12-18T08:08:30.071Z",
-    "age_hours": 37.6
+    "age_hours": 38
    },
    {
     "file": "lazada.vn-b172.json",
     "at": "2026-12-18T08:09:30.850Z",
-    "age_hours": 37.6
+    "age_hours": 38
    },
    {
     "file": "lazada.vn-b173.json",
     "at": "2026-12-18T08:23:08.597Z",
-    "age_hours": 37.4
+    "age_hours": 37.7
    },
    {
     "file": "lazada.vn-b174.json",
     "at": "2026-12-18T08:24:16.809Z",
-    "age_hours": 37.3
+    "age_hours": 37.7
    },
    {
     "file": "lazada.vn-b175.json",
     "at": "2026-12-18T08:56:32.256Z",
-    "age_hours": 36.8
+    "age_hours": 37.2
    },
    {
     "file": "lazada.vn-b176.json",
     "at": "2026-12-18T08:58:59.230Z",
-    "age_hours": 36.8
+    "age_hours": 37.1
    },
    {
     "file": "lazada.vn-b177.json",
     "at": "2026-12-18T09:52:15.886Z",
-    "age_hours": 35.9
+    "age_hours": 36.2
    },
    {
     "file": "lazada.vn-b178.json",
     "at": "2026-12-18T09:52:57.943Z",
-    "age_hours": 35.9
+    "age_hours": 36.2
    },
    {
     "file": "lazada.vn-b179.json",
     "at": "2026-12-18T09:53:38.484Z",
-    "age_hours": 35.9
+    "age_hours": 36.2
    },
    {
     "file": "lazada.vn-b180.json",
     "at": "2026-12-18T10:51:23.113Z",
-    "age_hours": 34.9
+    "age_hours": 35.3
    },
    {
     "file": "lazada.vn-b181.json",
     "at": "2026-12-18T11:22:24.140Z",
-    "age_hours": 34.4
+    "age_hours": 34.7
    },
    {
     "file": "lazada.vn-b182.json",
     "at": "2026-12-18T11:44:35.796Z",
-    "age_hours": 34
+    "age_hours": 34.4
    },
    {
     "file": "lazada.vn-b183.json",
     "at": "2026-12-18T11:45:20.406Z",
-    "age_hours": 34
+    "age_hours": 34.4
    },
    {
     "file": "lazada.vn-b184.json",
     "at": "2026-12-18T11:46:01.887Z",
-    "age_hours": 34
+    "age_hours": 34.3
    },
    {
     "file": "lazada.vn-b185.json",
     "at": "2026-12-18T11:46:44.142Z",
-    "age_hours": 34
+    "age_hours": 34.3
    },
    {
     "file": "lazada.vn-b186.json",
     "at": "2026-12-18T11:47:25.763Z",
-    "age_hours": 34
+    "age_hours": 34.3
    },
    {
     "file": "lazada.vn-b187.json",
     "at": "2026-12-18T11:48:07.564Z",
-    "age_hours": 33.9
+    "age_hours": 34.3
    },
    {
     "file": "lazada.vn-b188.json",
     "at": "2026-12-18T12:58:00.244Z",
-    "age_hours": 32.8
+    "age_hours": 33.1
    },
    {
     "file": "lazada.vn-b189.json",
     "at": "2026-12-18T14:00:14.218Z",
-    "age_hours": 31.7
+    "age_hours": 32.1
    },
    {
     "file": "lazada.vn-b190.json",
     "at": "2026-12-18T14:01:21.631Z",
-    "age_hours": 31.7
+    "age_hours": 32.1
    },
    {
     "file": "lazada.vn-b191.json",
     "at": "2026-12-18T14:25:15.569Z",
-    "age_hours": 31.3
+    "age_hours": 31.7
    },
    {
     "file": "lazada.vn-b192.json",
     "at": "2026-12-18T14:25:58.597Z",
-    "age_hours": 31.3
+    "age_hours": 31.7
    },
    {
     "file": "lazada.vn-b193.json",
     "at": "2026-12-18T14:51:55.966Z",
-    "age_hours": 30.9
+    "age_hours": 31.2
    },
    {
     "file": "lazada.vn-b194.json",
     "at": "2026-12-18T14:53:54.427Z",
-    "age_hours": 30.8
+    "age_hours": 31.2
    },
    {
     "file": "lazada.vn-b195.json",
     "at": "2026-12-18T14:54:39.286Z",
-    "age_hours": 30.8
+    "age_hours": 31.2
    },
    {
     "file": "lazada.vn-b196.json",
     "at": "2026-12-18T15:26:40.515Z",
-    "age_hours": 30.3
+    "age_hours": 30.7
    },
    {
     "file": "lazada.vn-b197.json",
     "at": "2026-12-18T15:44:04.990Z",
-    "age_hours": 30
+    "age_hours": 30.4
    },
    {
     "file": "lazada.vn-b198.json",
     "at": "2026-12-18T15:44:46.306Z",
-    "age_hours": 30
+    "age_hours": 30.4
    },
    {
     "file": "lazada.vn-b199.json",
     "at": "2026-12-18T15:45:27.819Z",
-    "age_hours": 30
+    "age_hours": 30.4
    },
    {
     "file": "lazada.vn-b200.json",
     "at": "2026-12-18T15:46:09.410Z",
-    "age_hours": 30
+    "age_hours": 30.3
    },
    {
     "file": "lazada.vn-b201.json",
     "at": "2026-12-18T15:46:50.304Z",
-    "age_hours": 30
+    "age_hours": 30.3
    },
    {
     "file": "lazada.vn-b202.json",
     "at": "2026-12-18T15:47:33.762Z",
-    "age_hours": 30
+    "age_hours": 30.3
    },
    {
     "file": "lazada.vn-b203.json",
     "at": "2026-12-18T16:44:14.123Z",
-    "age_hours": 29
+    "age_hours": 29.4
    },
    {
     "file": "lazada.vn-b204.json",
     "at": "2026-12-18T16:44:59.067Z",
-    "age_hours": 29
+    "age_hours": 29.4
    },
    {
     "file": "lazada.vn-b205.json",
     "at": "2026-12-18T16:45:44.482Z",
-    "age_hours": 29
+    "age_hours": 29.3
    },
    {
     "file": "lazada.vn-b206.json",
     "at": "2026-12-18T16:46:29.193Z",
-    "age_hours": 29
+    "age_hours": 29.3
    },
    {
     "file": "lazada.vn-b207.json",
     "at": "2026-12-18T16:47:12.773Z",
-    "age_hours": 29
+    "age_hours": 29.3
    },
    {
     "file": "lazada.vn-b208.json",
     "at": "2026-12-18T17:42:46.322Z",
-    "age_hours": 28
+    "age_hours": 28.4
    },
    {
     "file": "lazada.vn-b209.json",
     "at": "2026-12-18T17:43:30.370Z",
-    "age_hours": 28
+    "age_hours": 28.4
    },
    {
     "file": "lazada.vn-b210.json",
     "at": "2026-12-18T17:44:13.359Z",
-    "age_hours": 28
+    "age_hours": 28.4
    },
    {
     "file": "lazada.vn-b211.json",
     "at": "2026-12-18T18:24:02.603Z",
-    "age_hours": 27.3
+    "age_hours": 27.7
    },
    {
     "file": "lazada.vn-b212.json",
     "at": "2026-12-18T18:24:42.899Z",
-    "age_hours": 27.3
+    "age_hours": 27.7
    },
    {
     "file": "lazada.vn-b213.json",
     "at": "2026-12-18T18:25:22.898Z",
-    "age_hours": 27.3
+    "age_hours": 27.7
    },
    {
     "file": "lazada.vn-b214.json",
     "at": "2026-12-18T18:51:20.373Z",
-    "age_hours": 26.9
+    "age_hours": 27.3
    },
    {
     "file": "lazada.vn-b215.json",
     "at": "2026-12-18T18:52:03.071Z",
-    "age_hours": 26.9
+    "age_hours": 27.2
    },
    {
     "file": "lazada.vn-b216.json",
     "at": "2026-12-18T18:52:45.960Z",
-    "age_hours": 26.9
+    "age_hours": 27.2
    },
    {
     "file": "lazada.vn-b217.json",
     "at": "2026-12-18T18:53:28.201Z",
-    "age_hours": 26.9
+    "age_hours": 27.2
    },
    {
     "file": "lazada.vn-b218.json",
     "at": "2026-12-18T18:54:10.884Z",
-    "age_hours": 26.8
+    "age_hours": 27.2
    },
    {
     "file": "lazada.vn-b219.json",
     "at": "2026-12-18T19:51:32.308Z",
-    "age_hours": 25.9
+    "age_hours": 26.3
    },
    {
     "file": "lazada.vn-b220.json",
     "at": "2026-12-18T20:41:04.101Z",
-    "age_hours": 25.1
+    "age_hours": 25.4
    },
    {
     "file": "lazada.vn-b221.json",
     "at": "2026-12-18T20:41:45.019Z",
-    "age_hours": 25
+    "age_hours": 25.4
    },
    {
     "file": "lazada.vn-b222.json",
     "at": "2026-12-18T20:42:32.907Z",
-    "age_hours": 25
+    "age_hours": 25.4
    },
    {
     "file": "lazada.vn-b223.json",
     "at": "2026-12-18T20:43:15.706Z",
-    "age_hours": 25
+    "age_hours": 25.4
    },
    {
     "file": "lazada.vn-b224.json",
     "at": "2026-12-18T20:43:58.766Z",
-    "age_hours": 25
+    "age_hours": 25.4
    },
    {
     "file": "lazada.vn-b225.json",
     "at": "2026-12-19T01:02:41.992Z",
-    "age_hours": 20.7
+    "age_hours": 21.1
    },
    {
     "file": "lazada.vn-b226.json",
     "at": "2026-12-19T01:30:41.364Z",
-    "age_hours": 20.2
+    "age_hours": 20.6
    },
    {
     "file": "lazada.vn-b227.json",
     "at": "2026-12-19T02:21:01.738Z",
-    "age_hours": 19.4
+    "age_hours": 19.8
    },
    {
     "file": "lazada.vn-b228.json",
     "at": "2026-12-19T02:21:48.080Z",
-    "age_hours": 19.4
+    "age_hours": 19.7
    },
    {
     "file": "lazada.vn-b229.json",
     "at": "2026-12-19T02:50:35.052Z",
-    "age_hours": 18.9
+    "age_hours": 19.3
    },
    {
     "file": "lazada.vn-b230.json",
     "at": "2026-12-19T02:51:16.791Z",
-    "age_hours": 18.9
+    "age_hours": 19.3
    },
    {
     "file": "lazada.vn-b231.json",
     "at": "2026-12-19T02:52:58.234Z",
-    "age_hours": 18.9
+    "age_hours": 19.2
    },
    {
     "file": "lazada.vn-b232.json",
     "at": "2026-12-19T02:53:39.252Z",
-    "age_hours": 18.9
+    "age_hours": 19.2
    },
    {
     "file": "lazada.vn-b233.json",
     "at": "2026-12-19T02:54:19.481Z",
-    "age_hours": 18.8
+    "age_hours": 19.2
    },
    {
     "file": "lazada.vn-b234.json",
     "at": "2026-12-19T03:49:34.380Z",
-    "age_hours": 17.9
+    "age_hours": 18.3
    },
    {
     "file": "lazada.vn-b235.json",
     "at": "2026-12-19T03:50:23.929Z",
-    "age_hours": 17.9
+    "age_hours": 18.3
    },
    {
     "file": "lazada.vn-b236.json",
     "at": "2026-12-19T03:51:09.115Z",
-    "age_hours": 17.9
+    "age_hours": 18.3
    },
    {
     "file": "lazada.vn-b237.json",
     "at": "2026-12-19T04:30:25.967Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b238.json",
     "at": "2026-12-19T04:31:21.554Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b239.json",
     "at": "2026-12-19T05:44:38.701Z",
-    "age_hours": 16
+    "age_hours": 16.4
    },
    {
     "file": "lazada.vn-b240.json",
     "at": "2026-12-19T05:45:22.251Z",
-    "age_hours": 16
+    "age_hours": 16.4
    },
    {
     "file": "lazada.vn-b241.json",
     "at": "2026-12-19T05:46:07.075Z",
-    "age_hours": 16
+    "age_hours": 16.3
    },
    {
     "file": "lazada.vn-b242.json",
     "at": "2026-12-19T05:46:50.360Z",
-    "age_hours": 16
+    "age_hours": 16.3
    },
    {
     "file": "lazada.vn-b243.json",
     "at": "2026-12-19T05:47:33.597Z",
-    "age_hours": 16
+    "age_hours": 16.3
    },
    {
     "file": "lazada.vn-b244.json",
     "at": "2026-12-19T05:48:16.746Z",
-    "age_hours": 15.9
+    "age_hours": 16.3
    },
    {
     "file": "lazada.vn-b245.json",
     "at": "2026-12-19T06:56:16.367Z",
-    "age_hours": 14.8
+    "age_hours": 15.2
    },
    {
     "file": "lazada.vn-b246.json",
     "at": "2026-12-19T06:56:57.933Z",
-    "age_hours": 14.8
+    "age_hours": 15.2
    },
    {
     "file": "lazada.vn-b247.json",
     "at": "2026-12-19T06:57:41.446Z",
-    "age_hours": 14.8
+    "age_hours": 15.1
    },
    {
     "file": "lazada.vn-b248.json",
     "at": "2026-12-19T06:58:24.968Z",
-    "age_hours": 14.8
+    "age_hours": 15.1
    },
    {
     "file": "lazada.vn-b249.json",
     "at": "2026-12-19T06:59:06.732Z",
-    "age_hours": 14.8
+    "age_hours": 15.1
    },
    {
     "file": "lazada.vn-b250.json",
     "at": "2026-12-19T06:59:48.840Z",
-    "age_hours": 14.7
+    "age_hours": 15.1
    },
    {
     "file": "lazada.vn-b251.json",
     "at": "2026-12-19T07:19:13.726Z",
-    "age_hours": 14.4
+    "age_hours": 14.8
    },
    {
     "file": "lazada.vn-b252.json",
     "at": "2026-12-19T07:19:58.446Z",
-    "age_hours": 14.4
+    "age_hours": 14.8
    },
    {
     "file": "lazada.vn-b253.json",
     "at": "2026-12-19T07:54:16.440Z",
-    "age_hours": 13.8
+    "age_hours": 14.2
    },
    {
     "file": "lazada.vn-b254.json",
     "at": "2026-12-19T07:54:59.641Z",
-    "age_hours": 13.8
+    "age_hours": 14.2
    },
    {
     "file": "lazada.vn-b255.json",
     "at": "2026-12-19T07:56:17.319Z",
-    "age_hours": 13.8
+    "age_hours": 14.2
    },
    {
     "file": "lazada.vn-b256.json",
     "at": "2026-12-19T07:57:45.674Z",
-    "age_hours": 13.8
+    "age_hours": 14.1
    },
    {
     "file": "lazada.vn-b257.json",
     "at": "2026-12-19T08:48:39.829Z",
-    "age_hours": 12.9
+    "age_hours": 13.3
    },
    {
     "file": "lazada.vn-b258.json",
     "at": "2026-12-19T08:49:32.207Z",
-    "age_hours": 12.9
+    "age_hours": 13.3
    },
    {
     "file": "lazada.vn-b259.json",
     "at": "2026-12-19T08:50:13.546Z",
-    "age_hours": 12.9
+    "age_hours": 13.3
    },
    {
     "file": "lazada.vn-b260.json",
     "at": "2026-12-19T09:45:33.180Z",
-    "age_hours": 12
+    "age_hours": 12.4
    },
    {
     "file": "lazada.vn-b261.json",
     "at": "2026-12-19T09:46:27.378Z",
-    "age_hours": 12
+    "age_hours": 12.3
    },
    {
     "file": "lazada.vn-b262.json",
     "at": "2026-12-19T09:47:09.844Z",
-    "age_hours": 12
+    "age_hours": 12.3
    },
    {
     "file": "lazada.vn-b263.json",
     "at": "2026-12-19T09:47:48.721Z",
-    "age_hours": 11.9
+    "age_hours": 12.3
    },
    {
     "file": "shopee.vn-b3.json",
     "at": "2026-12-16T15:18:05.162Z",
-    "age_hours": 78.4
+    "age_hours": 78.8
    }
   ],
   "missing_files": [],
   "invalid_files": [],
   "dropped": {
-   "TITLE_INVALID": 107,
-   "DISCOUNT_BELOW_THRESHOLD": 741,
+   "TITLE_INVALID": 82,
+   "DISCOUNT_BELOW_THRESHOLD": 732,
    "EXCLUDED_PRODUCT": 782,
-   "CAPPED_OVER_LIMIT": 69916,
+   "CAPPED_OVER_LIMIT": 67557,
    "USED_ITEM": 760
   }
  },
@@ -1679,22 +1679,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Faacuteo-thun-nam-kieu-dep-thoi-trang-hoc-sinh-he30-i1460702131-s6051923298.html",
    "url": "https://www.lazada.vn/products/aacuteo-thun-nam-kieu-dep-thoi-trang-hoc-sinh-he30-i1460702131-s6051923298.html",
    "observed_at": "2026-12-19T12:30:45.682Z"
-  },
-  "at-lazada-476_6051945084": {
-   "id": "lazada:476_6051945084",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6051945084",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Faacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945084.html",
-   "url": "https://www.lazada.vn/products/aacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945084.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
-  "at-lazada-476_6051945087": {
-   "id": "lazada:476_6051945087",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6051945087",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Faacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945087.html",
-   "url": "https://www.lazada.vn/products/aacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945087.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_6051952170": {
    "id": "lazada:476_6051952170",
@@ -1896,14 +1880,6 @@
    "url": "https://www.lazada.vn/products/chun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1355044140-s5594742324.html",
    "observed_at": "2026-12-19T13:51:20.645Z"
   },
-  "at-lazada-476_5755034871": {
-   "id": "lazada:476_5755034871",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5755034871",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-so-mi-nam-dai-tay-cong-so-ke-soc-tuto5-thoi-trang-cao-cap-chat-dep-regularfit-shirt-khang-khuan-khu-mui-tot-it-nhan-i1389286545-s5755034871.html",
-   "url": "https://www.lazada.vn/products/ao-so-mi-nam-dai-tay-cong-so-ke-soc-tuto5-thoi-trang-cao-cap-chat-dep-regularfit-shirt-khang-khuan-khu-mui-tot-it-nhan-i1389286545-s5755034871.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_5755034886": {
    "id": "lazada:476_5755034886",
    "platform": "lazada",
@@ -2031,14 +2007,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751662.html",
    "url": "https://www.lazada.vn/products/ao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751662.html",
    "observed_at": "2026-12-19T12:53:40.352Z"
-  },
-  "at-lazada-476_5665751659": {
-   "id": "lazada:476_5665751659",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5665751659",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751659.html",
-   "url": "https://www.lazada.vn/products/ao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751659.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_497364944": {
    "id": "lazada:476_497364944",
@@ -2175,14 +2143,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhcmkem-duong-trang-datri-nam-tan-nhang-tu-han-quoc-50ml-kho-si-nhu-tuan-i1325379769-s5309720694.html",
    "url": "https://www.lazada.vn/products/hcmkem-duong-trang-datri-nam-tan-nhang-tu-han-quoc-50ml-kho-si-nhu-tuan-i1325379769-s5309720694.html",
    "observed_at": "2026-12-19T19:43:56.728Z"
-  },
-  "at-lazada-476_5206123844": {
-   "id": "lazada:476_5206123844",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5206123844",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fquan-dui-nam-chat-dep-dui-nam-sieu-mat-tham-hut-mo-hoi-i1317940504-s5206123844.html",
-   "url": "https://www.lazada.vn/products/quan-dui-nam-chat-dep-dui-nam-sieu-mat-tham-hut-mo-hoi-i1317940504-s5206123844.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_5206123845": {
    "id": "lazada:476_5206123845",
@@ -2480,14 +2440,6 @@
    "url": "https://www.lazada.vn/products/set-bo-the-thao-gia-re-phu-hop-bon-mua-se50-i1447603458-s5997473752.html",
    "observed_at": "2026-12-19T12:30:45.682Z"
   },
-  "at-lazada-476_5997504831": {
-   "id": "lazada:476_5997504831",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5997504831",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-cao-cap-thoi-trang-hoc-sinh-se40-i1447567657-s5997504831.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-cao-cap-thoi-trang-hoc-sinh-se40-i1447567657-s5997504831.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_5997507313": {
    "id": "lazada:476_5997507313",
    "platform": "lazada",
@@ -2519,22 +2471,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-dep-hiphop-sg46-i1448176293-s5999192782.html",
    "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-dep-hiphop-sg46-i1448176293-s5999192782.html",
    "observed_at": "2026-12-19T12:53:40.352Z"
-  },
-  "at-lazada-476_5999209827": {
-   "id": "lazada:476_5999209827",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5999209827",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-do-thoi-trang-nam-thoi-trang-dao-pho-an-tuong-sg60-i1448153388-s5999209827.html",
-   "url": "https://www.lazada.vn/products/set-bo-do-thoi-trang-nam-thoi-trang-dao-pho-an-tuong-sg60-i1448153388-s5999209827.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
-  "at-lazada-476_5999253754": {
-   "id": "lazada:476_5999253754",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5999253754",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-the-thao-gia-re-sg62-i1448067935-s5999253754.html",
-   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-the-thao-gia-re-sg62-i1448067935-s5999253754.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_5999253756": {
    "id": "lazada:476_5999253756",
@@ -2656,14 +2592,6 @@
    "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-ha-noi-thoi-trang-di-bien-cua-sao-han-ca89-i1448590390-s6001315972.html",
    "observed_at": "2026-12-19T12:52:59.321Z"
   },
-  "at-lazada-476_6001347612": {
-   "id": "lazada:476_6001347612",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001347612",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-ha-noi-day-dan-tham-mo-hoi-tot-ca75-i1448587381-s6001347612.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-ha-noi-day-dan-tham-mo-hoi-tot-ca75-i1448587381-s6001347612.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6001361666": {
    "id": "lazada:476_6001361666",
    "platform": "lazada",
@@ -2696,14 +2624,6 @@
    "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-han-quoc-phong-cach-thoi-trang-di-bien-ca81-i1448644051-s6001369573.html",
    "observed_at": "2026-12-19T12:53:40.352Z"
   },
-  "at-lazada-476_6001372703": {
-   "id": "lazada:476_6001372703",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001372703",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-gia-re-trung-quoc-thoi-trang-xuong-pho-ca79-i1448508924-s6001372703.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-gia-re-trung-quoc-thoi-trang-xuong-pho-ca79-i1448508924-s6001372703.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6001372705": {
    "id": "lazada:476_6001372705",
    "platform": "lazada",
@@ -2720,22 +2640,6 @@
    "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-dai-mau-thoi-trang-dao-pho-dep-ca85-i1448604291-s6001379330.html",
    "observed_at": "2026-12-19T12:52:59.321Z"
   },
-  "at-lazada-476_6001393514": {
-   "id": "lazada:476_6001393514",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001393514",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-mua-he-thoi-trang-di-bien-nam-ca66-i1448549632-s6001393514.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-mua-he-thoi-trang-di-bien-nam-ca66-i1448549632-s6001393514.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
-  "at-lazada-476_6001396423": {
-   "id": "lazada:476_6001396423",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001396423",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-dep-ha-noi-ca62-i1448560522-s6001396423.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-dep-ha-noi-ca62-i1448560522-s6001396423.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6001400595": {
    "id": "lazada:476_6001400595",
    "platform": "lazada",
@@ -2744,14 +2648,6 @@
    "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-cao-cap-thoi-trang-di-bien-nha-trang-ca71-i1448643061-s6001400595.html",
    "observed_at": "2026-12-19T12:54:21.732Z"
   },
-  "at-lazada-476_6001403264": {
-   "id": "lazada:476_6001403264",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001403264",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-ha-noi-do-bo-thoi-trang-dao-pho-ca73-i1448544625-s6001403264.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-ha-noi-do-bo-thoi-trang-dao-pho-ca73-i1448544625-s6001403264.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6001407435": {
    "id": "lazada:476_6001407435",
    "platform": "lazada",
@@ -2759,14 +2655,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-den-chat-luong-vai-tot-ca77-i1448634128-s6001407435.html",
    "url": "https://www.lazada.vn/products/set-bo-the-thao-den-chat-luong-vai-tot-ca77-i1448634128-s6001407435.html",
    "observed_at": "2026-12-19T12:30:45.682Z"
-  },
-  "at-lazada-476_6001424160": {
-   "id": "lazada:476_6001424160",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6001424160",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-do-bo-thoi-trang-dao-pho-ca63-i1448525779-s6001424160.html",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-do-bo-thoi-trang-dao-pho-ca63-i1448525779-s6001424160.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_6001436232": {
    "id": "lazada:476_6001436232",
@@ -2944,14 +2832,6 @@
    "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-thoi-trang-di-choi-bien-bo-do-nam-leta-store-sa72-i1451068168-s6014500854.html",
    "observed_at": "2026-12-19T12:30:45.682Z"
   },
-  "at-lazada-476_6014506360": {
-   "id": "lazada:476_6014506360",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6014506360",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-cac-phong-cach-thoi-trang-dao-pho-bo-do-nam-leta-store-sa74-i1450987730-s6014506360.html",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-cac-phong-cach-thoi-trang-dao-pho-bo-do-nam-leta-store-sa74-i1450987730-s6014506360.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6014507571": {
    "id": "lazada:476_6014507571",
    "platform": "lazada",
@@ -2959,14 +2839,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-dep-phong-cach-bo-do-nam-leta-store-sa42-i1451016547-s6014507571.html",
    "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-dep-phong-cach-bo-do-nam-leta-store-sa42-i1451016547-s6014507571.html",
    "observed_at": "2026-12-19T12:52:59.321Z"
-  },
-  "at-lazada-476_6014510784": {
-   "id": "lazada:476_6014510784",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6014510784",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-hiphop-bo-do-nam-leta-store-sa60-i1450973804-s6014510784.html",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-hiphop-bo-do-nam-leta-store-sa60-i1450973804-s6014510784.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_6014531486": {
    "id": "lazada:476_6014531486",
@@ -3000,14 +2872,6 @@
    "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-hiphop-bo-do-nam-leta-store-sa45-i1451067236-s6014565364.html",
    "observed_at": "2026-12-19T12:54:21.732Z"
   },
-  "at-lazada-476_6014566596": {
-   "id": "lazada:476_6014566596",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6014566596",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-thoi-trang-di-bien-2021-bo-do-nam-leta-store-sa61-i1451088110-s6014566596.html",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-thoi-trang-di-bien-2021-bo-do-nam-leta-store-sa61-i1451088110-s6014566596.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
-  },
   "at-lazada-476_6014575339": {
    "id": "lazada:476_6014575339",
    "platform": "lazada",
@@ -3031,14 +2895,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-dep-mau-den-bo-do-nam-leta-store-sa75-i1451076150-s6014591059.html",
    "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-dep-mau-den-bo-do-nam-leta-store-sa75-i1451076150-s6014591059.html",
    "observed_at": "2026-12-19T12:30:45.682Z"
-  },
-  "at-lazada-476_6014592056": {
-   "id": "lazada:476_6014592056",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_6014592056",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-day-dan-tham-mo-hoi-tot-bo-do-nam-leta-store-sa67-i1451002570-s6014592056.html",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-day-dan-tham-mo-hoi-tot-bo-do-nam-leta-store-sa67-i1451002570-s6014592056.html",
-   "observed_at": "2026-12-19T11:44:44.458Z"
   },
   "at-lazada-476_6014592057": {
    "id": "lazada:476_6014592057",
@@ -3159,6 +3015,150 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-han-quoc-thoi-trang-di-du-lich-bien-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-sg74-i1452985804-s6019000566.html",
    "url": "https://www.lazada.vn/products/ao-the-thao-nam-han-quoc-thoi-trang-di-du-lich-bien-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-sg74-i1452985804-s6019000566.html",
    "observed_at": "2026-12-19T12:52:59.321Z"
+  },
+  "at-lazada-476_6019030200": {
+   "id": "lazada:476_6019030200",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6019030200",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-nam-coc-dep-bo-quan-ao-thun-nam-leta-store-2021-sg73-i1453102264-s6019030200.html",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-nam-coc-dep-bo-quan-ao-thun-nam-leta-store-2021-sg73-i1453102264-s6019030200.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6019030263": {
+   "id": "lazada:476_6019030263",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6019030263",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg47-i1453036582-s6019030263.html",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg47-i1453036582-s6019030263.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6019047182": {
+   "id": "lazada:476_6019047182",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6019047182",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-dep-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg65-i1453000862-s6019047182.html",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-dep-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg65-i1453000862-s6019047182.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6019073176": {
+   "id": "lazada:476_6019073176",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6019073176",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-trung-quoc-thoi-trang-xuong-pho-bo-quan-ao-thun-nam-leta-store-2021-sg48-i1453109223-s6019073176.html",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-trung-quoc-thoi-trang-xuong-pho-bo-quan-ao-thun-nam-leta-store-2021-sg48-i1453109223-s6019073176.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026342860": {
+   "id": "lazada:476_6026342860",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026342860",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se44-i1455710364-s6026342860.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se44-i1455710364-s6026342860.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026377846": {
+   "id": "lazada:476_6026377846",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026377846",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-mau-den-ao-ngo-nghinh-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se16-i1455751107-s6026377846.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-mau-den-ao-ngo-nghinh-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se16-i1455751107-s6026377846.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026396730": {
+   "id": "lazada:476_6026396730",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026396730",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se07-i1455735238-s6026396730.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se07-i1455735238-s6026396730.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026409801": {
+   "id": "lazada:476_6026409801",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026409801",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-kaki-ao-thun-thoi-trang-dao-pho-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-se39-i1455649629-s6026409801.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-kaki-ao-thun-thoi-trang-dao-pho-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-se39-i1455649629-s6026409801.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026437803": {
+   "id": "lazada:476_6026437803",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026437803",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437803.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437803.html",
+   "observed_at": "2026-12-19T12:53:40.352Z"
+  },
+  "at-lazada-476_6026437804": {
+   "id": "lazada:476_6026437804",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026437804",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437804.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437804.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026441610": {
+   "id": "lazada:476_6026441610",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026441610",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-thoi-trang-nha-ngheo-bo-quan-ao-thun-nam-leta-store-2021-se36-i1455762030-s6026441610.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-thoi-trang-nha-ngheo-bo-quan-ao-thun-nam-leta-store-2021-se36-i1455762030-s6026441610.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026452452": {
+   "id": "lazada:476_6026452452",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026452452",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se21-i1455678484-s6026452452.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se21-i1455678484-s6026452452.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
+  },
+  "at-lazada-476_6026458681": {
+   "id": "lazada:476_6026458681",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026458681",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se20-i1455620868-s6026458681.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se20-i1455620868-s6026458681.html",
+   "observed_at": "2026-12-19T12:53:40.352Z"
+  },
+  "at-lazada-476_6026462399": {
+   "id": "lazada:476_6026462399",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026462399",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-thoi-trang-dao-pho-cua-gioi-tre-bo-quan-ao-thun-nam-leta-store-2021-se01-i1455642696-s6026462399.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-thoi-trang-dao-pho-cua-gioi-tre-bo-quan-ao-thun-nam-leta-store-2021-se01-i1455642696-s6026462399.html",
+   "observed_at": "2026-12-19T12:53:40.352Z"
+  },
+  "at-lazada-476_6026466489": {
+   "id": "lazada:476_6026466489",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026466489",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se02-i1455679496-s6026466489.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se02-i1455679496-s6026466489.html",
+   "observed_at": "2026-12-19T12:52:59.321Z"
+  },
+  "at-lazada-476_6026476376": {
+   "id": "lazada:476_6026476376",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026476376",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-mau-den-ao-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se12-i1455680487-s6026476376.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-mau-den-ao-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se12-i1455680487-s6026476376.html",
+   "observed_at": "2026-12-19T12:52:59.321Z"
+  },
+  "at-lazada-476_6026488308": {
+   "id": "lazada:476_6026488308",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026488308",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ca-quan-va-ao-thoi-trang-hoc-sinh-bo-quan-ao-thun-nam-leta-store-2021-se17-i1455662549-s6026488308.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ca-quan-va-ao-thoi-trang-hoc-sinh-bo-quan-ao-thun-nam-leta-store-2021-se17-i1455662549-s6026488308.html",
+   "observed_at": "2026-12-19T12:54:21.732Z"
+  },
+  "at-lazada-476_6026494416": {
+   "id": "lazada:476_6026494416",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_6026494416",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se35-i1455715288-s6026494416.html",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se35-i1455715288-s6026494416.html",
+   "observed_at": "2026-12-19T12:30:45.682Z"
   },
   "at-tiki-62_207398357": {
    "id": "tiki:62_207398357",
@@ -4335,14 +4335,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fnoi-com-dien-tu-1-2l-paveden-pr-1255sw.html",
    "url": "https://cellphones.com.vn/noi-com-dien-tu-1-2l-paveden-pr-1255sw.html",
    "observed_at": "2026-12-19T20:27:40.322Z"
-  },
-  "at-tiktokshop-1733905060289283233": {
-   "id": "tiktokshop:1733905060289283233",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1733905060289283233",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733905060289283233%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1733905060289283233?region=VN&local=en",
-   "observed_at": "2026-12-19T21:44:39.923Z"
   },
   "at-tiki-62_130327320": {
    "id": "tiki:62_130327320",
@@ -6352,13 +6344,13 @@
    "url": "https://cellphones.com.vn/camera-ngoai-troi-3mp-tp-link-tapo-c510w.html",
    "observed_at": "2026-12-19T20:25:36.321Z"
   },
-  "at-tiktokshop-1738727569415374155": {
-   "id": "tiktokshop:1738727569415374155",
+  "at-tiktokshop-1735580509357245953": {
+   "id": "tiktokshop:1735580509357245953",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738727569415374155",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738727569415374155%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738727569415374155?region=VN&local=en",
-   "observed_at": "2026-12-19T21:44:39.923Z"
+   "go_link": "/go/at-tiktokshop-1735580509357245953",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735580509357245953%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1735580509357245953?region=VN&local=en",
+   "observed_at": "2026-12-19T22:06:41.401Z"
   },
   "at-lazada-476_962916263": {
    "id": "lazada:476_962916263",
@@ -6375,6 +6367,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsach-nhon-sang-min-da-bo-2-tuyp-sua-rua-mat-gao-civic-rice-milk-thai-lan-180ml-x-2-giup-sach-nhon-ngua-mun-an-toan-cho-da-tuoi-shop-i1486832064-s6205637702.html",
    "url": "https://www.lazada.vn/products/sach-nhon-sang-min-da-bo-2-tuyp-sua-rua-mat-gao-civic-rice-milk-thai-lan-180ml-x-2-giup-sach-nhon-ngua-mun-an-toan-cho-da-tuoi-shop-i1486832064-s6205637702.html",
    "observed_at": "2026-12-19T15:43:39.379Z"
+  },
+  "at-tiktokshop-1731948276939590458": {
+   "id": "tiktokshop:1731948276939590458",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1731948276939590458",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731948276939590458%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1731948276939590458?region=VN&local=en",
+   "observed_at": "2026-12-19T22:06:41.401Z"
   }
  },
  "records": [
@@ -6886,74 +6886,6 @@
     "scan_file": "lazada.vn-b11.json",
     "observed_at": "2026-12-19T12:30:45.682Z",
     "source_updated_at": "2026-12-19T12:30:45.682Z"
-   }
-  },
-  {
-   "id": "lazada:476_6051945084",
-   "product_id": "476_6051945084",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "&Aacuteo thun nam kiểu đẹp in thời trang nam - HE26",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 79000,
-   "sale_pct_declared": 88,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 88%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/HE26-1628328675.jpg",
-   "url": "https://www.lazada.vn/products/aacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945084.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Faacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945084.html",
-   "go_id": "at-lazada-476_6051945084",
-   "go_link": "/go/at-lazada-476_6051945084",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
-   "id": "lazada:476_6051945087",
-   "product_id": "476_6051945087",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "&Aacuteo thun nam kiểu đẹp in thời trang nam - HE26",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 79000,
-   "sale_pct_declared": 88,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 88%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/HE26-1628328675.jpg",
-   "url": "https://www.lazada.vn/products/aacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945087.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Faacuteo-thun-nam-kieu-dep-in-thoi-trang-nam-he26-i1460700141-s6051945087.html",
-   "go_id": "at-lazada-476_6051945087",
-   "go_link": "/go/at-lazada-476_6051945087",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -7807,40 +7739,6 @@
    }
   },
   {
-   "id": "lazada:476_5755034871",
-   "product_id": "476_5755034871",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Áo sơ mi nam dài tay công sở kẻ sọc TUTO5 thời trang cao cấp chất đẹp Regularfit Shirt kháng khuẩn khử mùi tốt ít nhăn.",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 99000,
-   "price_original": 630000,
-   "sale_pct_declared": 84,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 84%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/2667e1e9f3a88792a4199d41875c7e77.jpg",
-   "url": "https://www.lazada.vn/products/ao-so-mi-nam-dai-tay-cong-so-ke-soc-tuto5-thoi-trang-cao-cap-chat-dep-regularfit-shirt-khang-khuan-khu-mui-tot-it-nhan-i1389286545-s5755034871.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-so-mi-nam-dai-tay-cong-so-ke-soc-tuto5-thoi-trang-cao-cap-chat-dep-regularfit-shirt-khang-khuan-khu-mui-tot-it-nhan-i1389286545-s5755034871.html",
-   "go_id": "at-lazada-476_5755034871",
-   "go_link": "/go/at-lazada-476_5755034871",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_5755034886",
    "product_id": "476_5755034886",
    "platform": "lazada",
@@ -8382,40 +8280,6 @@
     "scan_file": "lazada.vn-b13.json",
     "observed_at": "2026-12-19T12:53:40.352Z",
     "source_updated_at": "2026-12-19T12:53:40.352Z"
-   }
-  },
-  {
-   "id": "lazada:476_5665751659",
-   "product_id": "476_5665751659",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Áo thun nam form rộng tay lỡ áo thun in màu GIA ĐÌNH NARUTO áo thun tay ngắn sành điệu áo thun sành điệu đi phượt chất liệu 75% cotton thích hợp cho cả nam và nữ",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 4484,
-   "price_original": 29503,
-   "sale_pct_declared": 84,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 84%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/93126058f40588ef3e64d26441ea934d.jpg",
-   "url": "https://www.lazada.vn/products/ao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751659.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-thun-nam-form-rong-tay-lo-ao-thun-in-mau-gia-dinh-naruto-ao-thun-tay-ngan-sanh-dieu-ao-thun-sanh-dieu-di-phuot-chat-lieu-75-cotton-thich-hop-cho-ca-nam-va-nu-i1369200676-s5665751659.html",
-   "go_id": "at-lazada-476_5665751659",
-   "go_link": "/go/at-lazada-476_5665751659",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -8994,40 +8858,6 @@
     "scan_file": "lazada.vn-b40.json",
     "observed_at": "2026-12-19T19:43:56.728Z",
     "source_updated_at": "2026-12-19T19:43:56.728Z"
-   }
-  },
-  {
-   "id": "lazada:476_5206123844",
-   "product_id": "476_5206123844",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Quần Đũi Nam Chất đẹp Đùi Nam Siêu mát thấm hút mồ hôi",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 71839,
-   "price_original": 400000,
-   "sale_pct_declared": 82,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 82%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/mdc/fddcaa8fab64adcd346a4b0706245c91.jpg",
-   "url": "https://www.lazada.vn/products/quan-dui-nam-chat-dep-dui-nam-sieu-mat-tham-hut-mo-hoi-i1317940504-s5206123844.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fquan-dui-nam-chat-dep-dui-nam-sieu-mat-tham-hut-mo-hoi-i1317940504-s5206123844.html",
-   "go_id": "at-lazada-476_5206123844",
-   "go_link": "/go/at-lazada-476_5206123844",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -10289,40 +10119,6 @@
    }
   },
   {
-   "id": "lazada:476_5997504831",
-   "product_id": "476_5997504831",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam cao cấp thời trang học sinh - SE40",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/SE40-1626751036.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-cao-cap-thoi-trang-hoc-sinh-se40-i1447567657-s5997504831.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-cao-cap-thoi-trang-hoc-sinh-se40-i1447567657-s5997504831.html",
-   "go_id": "at-lazada-476_5997504831",
-   "go_link": "/go/at-lazada-476_5997504831",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_5997507313",
    "product_id": "476_5997507313",
    "platform": "lazada",
@@ -10456,74 +10252,6 @@
     "scan_file": "lazada.vn-b13.json",
     "observed_at": "2026-12-19T12:53:40.352Z",
     "source_updated_at": "2026-12-19T12:53:40.352Z"
-   }
-  },
-  {
-   "id": "lazada:476_5999209827",
-   "product_id": "476_5999209827",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ đồ thời trang nam thời trang dạo phố ấn tượng - SG60",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/SG60-1627191184.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-do-thoi-trang-nam-thoi-trang-dao-pho-an-tuong-sg60-i1448153388-s5999209827.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-do-thoi-trang-nam-thoi-trang-dao-pho-an-tuong-sg60-i1448153388-s5999209827.html",
-   "go_id": "at-lazada-476_5999209827",
-   "go_link": "/go/at-lazada-476_5999209827",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
-   "id": "lazada:476_5999253754",
-   "product_id": "476_5999253754",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ ComBo áo và quần thể thao giá rẻ - SG62",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/SG62-1627191280.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-the-thao-gia-re-sg62-i1448067935-s5999253754.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-the-thao-gia-re-sg62-i1448067935-s5999253754.html",
-   "go_id": "at-lazada-476_5999253754",
-   "go_link": "/go/at-lazada-476_5999253754",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -11037,40 +10765,6 @@
    }
   },
   {
-   "id": "lazada:476_6001347612",
-   "product_id": "476_6001347612",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam hà nội dày dặn thấm mồ hôi tốt - CA75",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA75-1-1627785722.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-ha-noi-day-dan-tham-mo-hoi-tot-ca75-i1448587381-s6001347612.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-ha-noi-day-dan-tham-mo-hoi-tot-ca75-i1448587381-s6001347612.html",
-   "go_id": "at-lazada-476_6001347612",
-   "go_link": "/go/at-lazada-476_6001347612",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6001361666",
    "product_id": "476_6001361666",
    "platform": "lazada",
@@ -11207,40 +10901,6 @@
    }
   },
   {
-   "id": "lazada:476_6001372703",
-   "product_id": "476_6001372703",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam giá rẻ trung quốc thời trang xuống phố - CA79",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA79-1-1627785849.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-gia-re-trung-quoc-thoi-trang-xuong-pho-ca79-i1448508924-s6001372703.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-gia-re-trung-quoc-thoi-trang-xuong-pho-ca79-i1448508924-s6001372703.html",
-   "go_id": "at-lazada-476_6001372703",
-   "go_link": "/go/at-lazada-476_6001372703",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6001372705",
    "product_id": "476_6001372705",
    "platform": "lazada",
@@ -11309,74 +10969,6 @@
    }
   },
   {
-   "id": "lazada:476_6001393514",
-   "product_id": "476_6001393514",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam mùa hè thời trang đi biển nam - CA66",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA66-1-1627785483.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-mua-he-thoi-trang-di-bien-nam-ca66-i1448549632-s6001393514.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-mua-he-thoi-trang-di-bien-nam-ca66-i1448549632-s6001393514.html",
-   "go_id": "at-lazada-476_6001393514",
-   "go_link": "/go/at-lazada-476_6001393514",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
-   "id": "lazada:476_6001396423",
-   "product_id": "476_6001396423",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam đẹp hà nội - CA62",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA62-1-1627785306.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-dep-ha-noi-ca62-i1448560522-s6001396423.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-dep-ha-noi-ca62-i1448560522-s6001396423.html",
-   "go_id": "at-lazada-476_6001396423",
-   "go_link": "/go/at-lazada-476_6001396423",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6001400595",
    "product_id": "476_6001400595",
    "platform": "lazada",
@@ -11411,40 +11003,6 @@
    }
   },
   {
-   "id": "lazada:476_6001403264",
-   "product_id": "476_6001403264",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam hà nội đồ bộ thời trang dạo phố - CA73",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA73-1-1627785669.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-ha-noi-do-bo-thoi-trang-dao-pho-ca73-i1448544625-s6001403264.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-ha-noi-do-bo-thoi-trang-dao-pho-ca73-i1448544625-s6001403264.html",
-   "go_id": "at-lazada-476_6001403264",
-   "go_link": "/go/at-lazada-476_6001403264",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6001407435",
    "product_id": "476_6001407435",
    "platform": "lazada",
@@ -11476,40 +11034,6 @@
     "scan_file": "lazada.vn-b11.json",
     "observed_at": "2026-12-19T12:30:45.682Z",
     "source_updated_at": "2026-12-19T12:30:45.682Z"
-   }
-  },
-  {
-   "id": "lazada:476_6001424160",
-   "product_id": "476_6001424160",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thể thao nam đồ bộ thời trang dạo phố - CA63",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/CA63-1-1627785332.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-the-thao-nam-do-bo-thoi-trang-dao-pho-ca63-i1448525779-s6001424160.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-the-thao-nam-do-bo-thoi-trang-dao-pho-ca63-i1448525779-s6001424160.html",
-   "go_id": "at-lazada-476_6001424160",
-   "go_link": "/go/at-lazada-476_6001424160",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -12261,40 +11785,6 @@
    }
   },
   {
-   "id": "lazada:476_6014506360",
-   "product_id": "476_6014506360",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thun tập gym các phong cách thời trang dạo phố bộ đồ nam LETA STORE - SA74",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/38-01-1627913566.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-cac-phong-cach-thoi-trang-dao-pho-bo-do-nam-leta-store-sa74-i1450987730-s6014506360.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-cac-phong-cach-thoi-trang-dao-pho-bo-do-nam-leta-store-sa74-i1450987730-s6014506360.html",
-   "go_id": "at-lazada-476_6014506360",
-   "go_link": "/go/at-lazada-476_6014506360",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6014507571",
    "product_id": "476_6014507571",
    "platform": "lazada",
@@ -12326,40 +11816,6 @@
     "scan_file": "lazada.vn-b12.json",
     "observed_at": "2026-12-19T12:52:59.321Z",
     "source_updated_at": "2026-12-19T12:52:59.321Z"
-   }
-  },
-  {
-   "id": "lazada:476_6014510784",
-   "product_id": "476_6014510784",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thun tập gym hiphop bộ đồ nam LETA STORE - SA60",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/1-01-1627913862.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-hiphop-bo-do-nam-leta-store-sa60-i1450973804-s6014510784.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-hiphop-bo-do-nam-leta-store-sa60-i1450973804-s6014510784.html",
-   "go_id": "at-lazada-476_6014510784",
-   "go_link": "/go/at-lazada-476_6014510784",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -12499,40 +11955,6 @@
    }
   },
   {
-   "id": "lazada:476_6014566596",
-   "product_id": "476_6014566596",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thun tập gym thời trang đi biển 2021 bộ đồ nam LETA STORE - SA61",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/24-01-1627913846.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-thoi-trang-di-bien-2021-bo-do-nam-leta-store-sa61-i1451088110-s6014566596.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-thoi-trang-di-bien-2021-bo-do-nam-leta-store-sa61-i1451088110-s6014566596.html",
-   "go_id": "at-lazada-476_6014566596",
-   "go_link": "/go/at-lazada-476_6014566596",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
-   }
-  },
-  {
    "id": "lazada:476_6014575339",
    "product_id": "476_6014575339",
    "platform": "lazada",
@@ -12632,40 +12054,6 @@
     "scan_file": "lazada.vn-b11.json",
     "observed_at": "2026-12-19T12:30:45.682Z",
     "source_updated_at": "2026-12-19T12:30:45.682Z"
-   }
-  },
-  {
-   "id": "lazada:476_6014592056",
-   "product_id": "476_6014592056",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Set Bộ thun tập gym dày dặn thấm mồ hôi tốt bộ đồ nam LETA STORE - SA67",
-   "category": "thoi_trang_nam",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 9000,
-   "price_original": 49000,
-   "sale_pct_declared": 81,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 81%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://langyeu.online/uploads/31-01-1627913728.jpg",
-   "url": "https://www.lazada.vn/products/set-bo-thun-tap-gym-day-dan-tham-mo-hoi-tot-bo-do-nam-leta-store-sa67-i1451002570-s6014592056.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-thun-tap-gym-day-dan-tham-mo-hoi-tot-bo-do-nam-leta-store-sa67-i1451002570-s6014592056.html",
-   "go_id": "at-lazada-476_6014592056",
-   "go_link": "/go/at-lazada-476_6014592056",
-   "observed_at": "2026-12-19T11:44:44.458Z",
-   "source_updated_at": "2026-12-19T11:44:44.458Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b10.json",
-    "observed_at": "2026-12-19T11:44:44.458Z",
-    "source_updated_at": "2026-12-19T11:44:44.458Z"
    }
   },
   {
@@ -13176,6 +12564,618 @@
     "scan_file": "lazada.vn-b12.json",
     "observed_at": "2026-12-19T12:52:59.321Z",
     "source_updated_at": "2026-12-19T12:52:59.321Z"
+   }
+  },
+  {
+   "id": "lazada:476_6019030200",
+   "product_id": "476_6019030200",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Áo thể thao nam nam cộc đẹp bộ quần áo thun nam LETA STORE 2021- SG73",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/30-01-1628043240.jpg",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-nam-coc-dep-bo-quan-ao-thun-nam-leta-store-2021-sg73-i1453102264-s6019030200.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-nam-coc-dep-bo-quan-ao-thun-nam-leta-store-2021-sg73-i1453102264-s6019030200.html",
+   "go_id": "at-lazada-476_6019030200",
+   "go_link": "/go/at-lazada-476_6019030200",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6019030263",
+   "product_id": "476_6019030263",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Áo thể thao nam tay lỡ phom rộng bộ quần áo thun nam LETA STORE 2021- SG47",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/4-01-1628042782.jpg",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg47-i1453036582-s6019030263.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg47-i1453036582-s6019030263.html",
+   "go_id": "at-lazada-476_6019030263",
+   "go_link": "/go/at-lazada-476_6019030263",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6019047182",
+   "product_id": "476_6019047182",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Áo thể thao nam dep tay lỡ phom rộng bộ quần áo thun nam LETA STORE 2021- SG65",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/4-01-1628043137.jpg",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-dep-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg65-i1453000862-s6019047182.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-dep-tay-lo-phom-rong-bo-quan-ao-thun-nam-leta-store-2021-sg65-i1453000862-s6019047182.html",
+   "go_id": "at-lazada-476_6019047182",
+   "go_link": "/go/at-lazada-476_6019047182",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6019073176",
+   "product_id": "476_6019073176",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Áo thể thao nam trung quốc thời trang xuống phố bộ quần áo thun nam LETA STORE 2021- SG48",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/5-01-1628042792.jpg",
+   "url": "https://www.lazada.vn/products/ao-the-thao-nam-trung-quoc-thoi-trang-xuong-pho-bo-quan-ao-thun-nam-leta-store-2021-sg48-i1453109223-s6019073176.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fao-the-thao-nam-trung-quoc-thoi-trang-xuong-pho-bo-quan-ao-thun-nam-leta-store-2021-sg48-i1453109223-s6019073176.html",
+   "go_id": "at-lazada-476_6019073176",
+   "go_link": "/go/at-lazada-476_6019073176",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026342860",
+   "product_id": "476_6026342860",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo áo và quần fashion nam bộ quần áo thun nam LETA STORE 2021- SE44",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/SE44-1-1628042412.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se44-i1455710364-s6026342860.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se44-i1455710364-s6026342860.html",
+   "go_id": "at-lazada-476_6026342860",
+   "go_link": "/go/at-lazada-476_6026342860",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026377846",
+   "product_id": "476_6026377846",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger màu đen áo ngộ nghĩnh fashion nam bộ quần áo thun nam LETA STORE 2021- SE16",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he14-01-1628041783.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-mau-den-ao-ngo-nghinh-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se16-i1455751107-s6026377846.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-mau-den-ao-ngo-nghinh-fashion-nam-bo-quan-ao-thun-nam-leta-store-2021-se16-i1455751107-s6026377846.html",
+   "go_id": "at-lazada-476_6026377846",
+   "go_link": "/go/at-lazada-476_6026377846",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026396730",
+   "product_id": "476_6026396730",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger ulzzang thể thao nam bộ quần áo thun nam LETA STORE 2021- SE07",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he30-01-1628041631.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se07-i1455735238-s6026396730.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se07-i1455735238-s6026396730.html",
+   "go_id": "at-lazada-476_6026396730",
+   "go_link": "/go/at-lazada-476_6026396730",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026409801",
+   "product_id": "476_6026409801",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo quần kaki áo thun thời trang dạo phố cho nam bộ quần áo thun nam LETA STORE 2021- SE39",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/HE10-01-1628041979.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-kaki-ao-thun-thoi-trang-dao-pho-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-se39-i1455649629-s6026409801.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-kaki-ao-thun-thoi-trang-dao-pho-cho-nam-bo-quan-ao-thun-nam-leta-store-2021-se39-i1455649629-s6026409801.html",
+   "go_id": "at-lazada-476_6026409801",
+   "go_link": "/go/at-lazada-476_6026409801",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026437803",
+   "product_id": "476_6026437803",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger ulzzang thời trang đường phố trung quốc bộ quần áo thun nam LETA STORE 2021- SE41",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he17-01-1628042095.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437803.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437803.html",
+   "go_id": "at-lazada-476_6026437803",
+   "go_link": "/go/at-lazada-476_6026437803",
+   "observed_at": "2026-12-19T12:53:40.352Z",
+   "source_updated_at": "2026-12-19T12:53:40.352Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b13.json",
+    "observed_at": "2026-12-19T12:53:40.352Z",
+    "source_updated_at": "2026-12-19T12:53:40.352Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026437804",
+   "product_id": "476_6026437804",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger ulzzang thời trang đường phố trung quốc bộ quần áo thun nam LETA STORE 2021- SE41",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he17-01-1628042095.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437804.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-thoi-trang-duong-pho-trung-quoc-bo-quan-ao-thun-nam-leta-store-2021-se41-i1455685465-s6026437804.html",
+   "go_id": "at-lazada-476_6026437804",
+   "go_link": "/go/at-lazada-476_6026437804",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026441610",
+   "product_id": "476_6026441610",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo quần jogger kaki áo thun ngộ nghĩnh thời trang nhà nghèo bộ quần áo thun nam LETA STORE 2021- SE36",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he19-01-1628041944.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-thoi-trang-nha-ngheo-bo-quan-ao-thun-nam-leta-store-2021-se36-i1455762030-s6026441610.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-thoi-trang-nha-ngheo-bo-quan-ao-thun-nam-leta-store-2021-se36-i1455762030-s6026441610.html",
+   "go_id": "at-lazada-476_6026441610",
+   "go_link": "/go/at-lazada-476_6026441610",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026452452",
+   "product_id": "476_6026452452",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo áo và quần ngầu đét bộ quần áo thun nam LETA STORE 2021- SE21",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/HE04-01-1628041901.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se21-i1455678484-s6026452452.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se21-i1455678484-s6026452452.html",
+   "go_id": "at-lazada-476_6026452452",
+   "go_link": "/go/at-lazada-476_6026452452",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026458681",
+   "product_id": "476_6026458681",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger ulzzang thể thao nam bộ quần áo thun nam LETA STORE 2021- SE20",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/HE06-01-1628041837.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se20-i1455620868-s6026458681.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-ulzzang-the-thao-nam-bo-quan-ao-thun-nam-leta-store-2021-se20-i1455620868-s6026458681.html",
+   "go_id": "at-lazada-476_6026458681",
+   "go_link": "/go/at-lazada-476_6026458681",
+   "observed_at": "2026-12-19T12:53:40.352Z",
+   "source_updated_at": "2026-12-19T12:53:40.352Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b13.json",
+    "observed_at": "2026-12-19T12:53:40.352Z",
+    "source_updated_at": "2026-12-19T12:53:40.352Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026462399",
+   "product_id": "476_6026462399",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo áo và quần thời trang dạo phố của giới trẻ bộ quần áo thun nam LETA STORE 2021- SE01",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he28-01-1628041518.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ao-va-quan-thoi-trang-dao-pho-cua-gioi-tre-bo-quan-ao-thun-nam-leta-store-2021-se01-i1455642696-s6026462399.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ao-va-quan-thoi-trang-dao-pho-cua-gioi-tre-bo-quan-ao-thun-nam-leta-store-2021-se01-i1455642696-s6026462399.html",
+   "go_id": "at-lazada-476_6026462399",
+   "go_link": "/go/at-lazada-476_6026462399",
+   "observed_at": "2026-12-19T12:53:40.352Z",
+   "source_updated_at": "2026-12-19T12:53:40.352Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b13.json",
+    "observed_at": "2026-12-19T12:53:40.352Z",
+    "source_updated_at": "2026-12-19T12:53:40.352Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026466489",
+   "product_id": "476_6026466489",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo quần jogger kaki áo thun ngộ nghĩnh thể thao giá rẻ bộ quần áo thun nam LETA STORE 2021- SE02",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he26-01-1628041581.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se02-i1455679496-s6026466489.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se02-i1455679496-s6026466489.html",
+   "go_id": "at-lazada-476_6026466489",
+   "go_link": "/go/at-lazada-476_6026466489",
+   "observed_at": "2026-12-19T12:52:59.321Z",
+   "source_updated_at": "2026-12-19T12:52:59.321Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b12.json",
+    "observed_at": "2026-12-19T12:52:59.321Z",
+    "source_updated_at": "2026-12-19T12:52:59.321Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026476376",
+   "product_id": "476_6026476376",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo jogger màu đen áo ngộ nghĩnh thể thao giá rẻ bộ quần áo thun nam LETA STORE 2021- SE12",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he35-01-1628041730.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-jogger-mau-den-ao-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se12-i1455680487-s6026476376.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-jogger-mau-den-ao-ngo-nghinh-the-thao-gia-re-bo-quan-ao-thun-nam-leta-store-2021-se12-i1455680487-s6026476376.html",
+   "go_id": "at-lazada-476_6026476376",
+   "go_link": "/go/at-lazada-476_6026476376",
+   "observed_at": "2026-12-19T12:52:59.321Z",
+   "source_updated_at": "2026-12-19T12:52:59.321Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b12.json",
+    "observed_at": "2026-12-19T12:52:59.321Z",
+    "source_updated_at": "2026-12-19T12:52:59.321Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026488308",
+   "product_id": "476_6026488308",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo cả quần và áo thời trang học sinh bộ quần áo thun nam LETA STORE 2021- SE17",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/HE11-01-1628041794.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-ca-quan-va-ao-thoi-trang-hoc-sinh-bo-quan-ao-thun-nam-leta-store-2021-se17-i1455662549-s6026488308.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-ca-quan-va-ao-thoi-trang-hoc-sinh-bo-quan-ao-thun-nam-leta-store-2021-se17-i1455662549-s6026488308.html",
+   "go_id": "at-lazada-476_6026488308",
+   "go_link": "/go/at-lazada-476_6026488308",
+   "observed_at": "2026-12-19T12:54:21.732Z",
+   "source_updated_at": "2026-12-19T12:54:21.732Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b14.json",
+    "observed_at": "2026-12-19T12:54:21.732Z",
+    "source_updated_at": "2026-12-19T12:54:21.732Z"
+   }
+  },
+  {
+   "id": "lazada:476_6026494416",
+   "product_id": "476_6026494416",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Set Bộ ComBo quần jogger kaki áo thun ngộ nghĩnh ngầu đét bộ quần áo thun nam LETA STORE 2021- SE35",
+   "category": "thoi_trang_nam",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 9000,
+   "price_original": 49000,
+   "sale_pct_declared": 81,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 81%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://langyeu.online/uploads/he24-01-1628041929.jpg",
+   "url": "https://www.lazada.vn/products/set-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se35-i1455715288-s6026494416.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fset-bo-combo-quan-jogger-kaki-ao-thun-ngo-nghinh-ngau-det-bo-quan-ao-thun-nam-leta-store-2021-se35-i1455715288-s6026494416.html",
+   "go_id": "at-lazada-476_6026494416",
+   "go_link": "/go/at-lazada-476_6026494416",
+   "observed_at": "2026-12-19T12:30:45.682Z",
+   "source_updated_at": "2026-12-19T12:30:45.682Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b11.json",
+    "observed_at": "2026-12-19T12:30:45.682Z",
+    "source_updated_at": "2026-12-19T12:30:45.682Z"
    }
   },
   {
@@ -18174,47 +18174,6 @@
     "scan_file": "cellphones.com.vn-b1.json",
     "observed_at": "2026-12-19T20:27:40.322Z",
     "source_updated_at": "2026-12-19T20:27:40.322Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1733905060289283233",
-   "product_id": "1733905060289283233",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Ba lô MAH YANG HOUSE thương hiệu chính hãng, thân thiện với môi trường, chống nước, chất liệu denim co giãn nhẹ (không co giãn), dành cho nam và nữ",
-   "category": null,
-   "shop_name": "zhangjieming 8888 sport store",
-   "currency": "VND",
-   "price_vnd": 1073800,
-   "price_original": 2182600,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_A_SELF_HISTORY",
-   "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 50%",
-   "price_note": "So giá thường 10 ngày JayT theo dõi (2026-12-10 đến 2026-12-19)",
-   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
-   "discount_evidence": {
-    "median_vnd": 2182600,
-    "points": 10,
-    "from": "2026-12-10",
-    "to": "2026-12-19",
-    "below_usual_days": 8
-   },
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/27f1e035bb0c4606b929e1db05e5610f~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1733905060289283233?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1733905060289283233%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1733905060289283233",
-   "go_link": "/go/at-tiktokshop-1733905060289283233",
-   "observed_at": "2026-12-19T21:44:39.923Z",
-   "source_updated_at": "2026-12-19T21:44:39.923Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-19T21:44:39.923Z",
-    "source_updated_at": "2026-12-19T21:44:39.923Z"
    }
   },
   {
@@ -26752,44 +26711,44 @@
    }
   },
   {
-   "id": "tiktokshop:1738727569415374155",
-   "product_id": "1738727569415374155",
+   "id": "tiktokshop:1735580509357245953",
+   "product_id": "1735580509357245953",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Túi Đeo Chéo Nữ Siêu Nhẹ Chống Nước 3 Cách Dùng Đựng Vừa iPad 11 inch Quai Điều Chỉnh Đi Làm Đi Học LUGGIFY",
+   "title": "Combo 2 Cáp Sạc Nhanh 20w Bọc Dù Bền Bỉ - Dành Cho iphone 6 Đến 14prm",
    "category": null,
-   "shop_name": "LUGGIFY Vietnam",
+   "shop_name": "IMAC.pk",
    "currency": "VND",
-   "price_vnd": 278247,
-   "price_original": 463745,
-   "sale_pct_declared": 40,
+   "price_vnd": 59000,
+   "price_original": 100000,
+   "sale_pct_declared": 41,
    "price_tier": "B",
    "price_evidence_tier": "TIER_A_SELF_HISTORY",
    "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 40%",
-   "price_note": "So giá thường 7 ngày JayT theo dõi (2026-12-11 đến 2026-12-19)",
+   "discount_label": "Thấp hơn giá thường 41%",
+   "price_note": "So giá thường 9 ngày JayT theo dõi (2026-12-10 đến 2026-12-19)",
    "price_scope": "SELF_OBSERVED_MEDIAN_30D",
    "discount_evidence": {
-    "median_vnd": 463745,
-    "points": 7,
-    "from": "2026-12-11",
+    "median_vnd": 100000,
+    "points": 9,
+    "from": "2026-12-10",
     "to": "2026-12-19",
-    "below_usual_days": 5
+    "below_usual_days": 6
    },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1ec356e307cf4aabae1f0d704c956ef1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738727569415374155?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738727569415374155%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738727569415374155",
-   "go_link": "/go/at-tiktokshop-1738727569415374155",
-   "observed_at": "2026-12-19T21:44:39.923Z",
-   "source_updated_at": "2026-12-19T21:44:39.923Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/37ea6243785d42528cc4dc6919a87256~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1735580509357245953?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735580509357245953%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1735580509357245953",
+   "go_link": "/go/at-tiktokshop-1735580509357245953",
+   "observed_at": "2026-12-19T22:06:41.401Z",
+   "source_updated_at": "2026-12-19T22:06:41.401Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-19T21:44:39.923Z",
-    "source_updated_at": "2026-12-19T21:44:39.923Z"
+    "observed_at": "2026-12-19T22:06:41.401Z",
+    "source_updated_at": "2026-12-19T22:06:41.401Z"
    }
   },
   {
@@ -26858,6 +26817,47 @@
     "scan_file": "lazada.vn-b27.json",
     "observed_at": "2026-12-19T15:43:39.379Z",
     "source_updated_at": "2026-12-19T15:43:39.379Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1731948276939590458",
+   "product_id": "1731948276939590458",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "[Bluestone] Máy Xay Đa Năng BlueStone BLB-5348 500W - Xay Sinh Tố & Thịt - Tiện Dụng & An Toàn - Bảo Hành 2 Năm - Bao Sale Giữa Tháng Chốt Deal Cực Choáng",
+   "category": null,
+   "shop_name": "BlueStoneVN",
+   "currency": "VND",
+   "price_vnd": 1299000,
+   "price_original": 1899000,
+   "sale_pct_declared": 31,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 31%",
+   "price_note": "So giá thường 8 ngày JayT theo dõi (2026-12-11 đến 2026-12-19)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 1899000,
+    "points": 8,
+    "from": "2026-12-11",
+    "to": "2026-12-19",
+    "below_usual_days": 5
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/eee54783aad8494db1b577f3d66fbd0b~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1731948276939590458?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731948276939590458%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1731948276939590458",
+   "go_link": "/go/at-tiktokshop-1731948276939590458",
+   "observed_at": "2026-12-19T22:06:41.401Z",
+   "source_updated_at": "2026-12-19T22:06:41.401Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2026-12-19T22:06:41.401Z",
+    "source_updated_at": "2026-12-19T22:06:41.401Z"
    }
   }
  ]
