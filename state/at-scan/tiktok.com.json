@@ -1,34 +1,42 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-20T15:55:44.667Z",
+ "at": "2026-12-20T17:22:26.484Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 668,
- "pages": 668,
- "rows": 12969,
- "total": 6015,
- "errors": 0,
- "deep30": 0,
+ "last_page": 724,
+ "pages": 724,
+ "rows": 14065,
+ "total": 6211,
+ "errors": 1,
+ "deep30": 1,
  "deep50": 0,
  "diagnostics": {
-  "keyword_group": 3,
-  "v2_unique_valid": 6015,
-  "v2_query_rows_expected": 12909,
-  "v2_query_rows_fetched": 12969,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
-  "v2_api_errors": 0,
+  "keyword_group": 1,
+  "v2_unique_valid": 6211,
+  "v2_query_rows_expected": 14143,
+  "v2_query_rows_fetched": 14065,
+  "v2_queries_complete": 42,
+  "v2_queries_truncated": 1,
+  "v2_truncated_detail": [
+   {
+    "kw": "áo khoác gió",
+    "rows": 200,
+    "total": 338,
+    "pages": 11,
+    "ly_do": "http_0"
+   }
+  ],
+  "v2_api_errors": 1,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 6015,
-  "v2_sales_equals_original_count": 12668,
+  "v2_single_price_observations": 6211,
+  "v2_sales_equals_original_count": 13778,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 0,
+  "history_deep30": 1,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 119065,
-  "history_days_ready_7": 6716,
+  "history_days_products": 119574,
+  "history_days_ready_7": 7259,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -40,5 +48,28 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": []
+ "items": [
+  {
+   "domain": "tiktok.com",
+   "product_id": "1738727569415374155",
+   "name": "Túi Đeo Chéo Nữ Siêu Nhẹ Chống Nước 3 Cách Dùng Đựng Vừa iPad 11 inch Quai Điều Chỉnh Đi Làm Đi Học LUGGIFY",
+   "price_original": 453745,
+   "price_vnd": 278247,
+   "pct": 39,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/1ec356e307cf4aabae1f0d704c956ef1~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738727569415374155?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738727569415374155%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "LUGGIFY Vietnam",
+   "update_time": "2026-12-20T17:22:26.484Z",
+   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
+   "discount_evidence": {
+    "median_vnd": 453745,
+    "points": 8,
+    "from": "2026-12-11",
+    "to": "2026-12-20",
+    "below_usual_days": 5
+   }
+  }
+ ]
 }
