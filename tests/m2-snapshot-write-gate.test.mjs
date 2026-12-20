@@ -49,3 +49,25 @@ test('12/12 M1: snapshot-probe dealDrop so goi cuoi voi goi truoc vong theo san'
  assert.deepEqual(dealDrop(s(10, 5), s(12, 5)), []);
  assert.deepEqual(dealDrop(s(10, 5), s(12, 4)), ['deal tiktokshop 4 < 5']);
 });
+
+test('20/12 TĐH: danang-events da ket thuc duoc tru khoi muc so; su kien con han rot van bi chan', () => {
+ const mkEv = (events, generatedAt) => ({snapshot: {generatedAt, shelves: [{id: 'danang-events', items: events}]}});
+ const cur = mkEv([
+  {id: 'e1', end_date: '2026-12-19', expiresAt: '2026-12-19T16:59:00.000Z'},
+  {id: 'e2', end_date: '2026-12-19', expiresAt: '2026-12-19T16:59:00.000Z'},
+  {id: 'e3', end_date: '2026-12-20', expiresAt: '2026-12-20T16:59:00.000Z'},
+  {id: 'e4', end_date: '2026-12-22', expiresAt: '2026-12-22T13:33:00.000Z'}
+ ], '2026-12-19T14:05:00.000Z');
+ const next2 = mkEv([
+  {id: 'e3', end_date: '2026-12-20', expiresAt: '2026-12-20T16:59:00.000Z'},
+  {id: 'e4', end_date: '2026-12-22', expiresAt: '2026-12-22T13:33:00.000Z'}
+ ], '2026-12-20T09:15:00.000Z');
+ const gOk = snapshotWriteGate({next: next2, current: cur, max: 1e6});
+ assert.equal(gOk.ok, true);
+ assert.ok(gOk.warn.some(w => /danang-events bo 2 su kien da het han/.test(w)));
+ // Neu su kien con han cung rot (1 < 2) van phai chan!
+ const next1 = mkEv([{id: 'e4', end_date: '2026-12-22', expiresAt: '2026-12-22T13:33:00.000Z'}], '2026-12-20T09:15:00.000Z');
+ const gFail = snapshotWriteGate({next: next1, current: cur, max: 1e6});
+ assert.equal(gFail.ok, false);
+ assert.ok(gFail.why.includes('ke danang-events 1 < 2'));
+});

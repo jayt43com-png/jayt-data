@@ -129,3 +129,21 @@ test('cham: sàn 0 món không che /go hỏng ở sàn khác; cả 5 sàn 0 món
   assert.equal(cham(m, null).find(x => x.ten === 'go-302').ok, false);
   assert.equal(cham({...tot(), go: SAN.map(s => mauGoTrong(s, []))}, null).find(x => x.ten === 'go-302').ok, false);
 });
+
+// 20/12 TĐH: Bản 17 chuyển sang liveDealsCot (liveDeals rỗng) -> moCotDeals / keRoi / dauVetKe phải đọc đủ 5 sàn, không báo đỏ giả.
+test('moCotDeals + keRoi + dauVetKe đọc chuẩn liveDealsCot khi liveDeals rỗng', async () => {
+  const {moCotDeals, keRoi, dauVetKe} = await import('../scripts/khach-thay.mjs');
+  const plats = ['shopee', 'lazada', 'tiktok', 'tiki', 'cellphones'];
+  const n = 150;
+  const colP = Array.from({length: n}, (_, i) => plats[i % 5]);
+  const colT = Array.from({length: n}, (_, i) => i % 2 === 0 ? '2026-12-20T08:00:00Z' : '2026-12-20T09:15:00Z');
+  const colG = Array.from({length: n}, (_, i) => '/go/snapshot-' + String(i).padStart(24, '0'));
+  const ke = {asOf: '2026-12-20T09:20:00Z', liveDeals: [], liveDealsCot: {n, k: ['platform', 'observedAt', 'goPath'], c: [colP, colT, colG]}};
+  const deals = moCotDeals(ke);
+  assert.equal(deals.length, 150);
+  assert.equal(deals[0].goPath, '/go/snapshot-' + '0'.repeat(24));
+  assert.deepEqual(demTheoSan(deals), {Shopee: 30, Lazada: 30, TikTok: 30, Tiki: 30, CellphoneS: 30});
+  assert.equal(keRoi(ke, 'MSP'), null, 'trạm MSP đủ 150 món/5 sàn không được báo kệ rơi');
+  const dv = dauVetKe(ke, new Headers({'x-jayt-nguon': 'ke=dung-san-tram'}));
+  assert.equal(dv.quanSatMoiNhat.Shopee, '2026-12-20T09:15:00.000Z');
+});

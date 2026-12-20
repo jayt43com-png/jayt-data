@@ -37,9 +37,22 @@ export function demLive(lf, lich, nowMs = Date.now()) {
 }
 // Trạm Cloudflare gần khách Việt Nam: số đo ở đây là số khách thấy, kể cả khi thấp (FAIL thật).
 export const TRAM_KHACH = new Set(['SIN', 'HKG', 'HAN', 'SGN', 'BKK', 'KUL', 'CGK', 'MNL', 'TPE', 'NRT', 'KIX', 'ICN']);
+// 20/12 TĐH: Bản 17 trở đi /studio-api/studio/commerce/shelf/deals trả mảng nén cột liveDealsCot (để liveDeals trống).
+// Giải nén cả hai dạng (liveDeals cũ lẫn liveDealsCot mới) để không báo đỏ giả "kệ 0 món" mỗi giờ.
+export function moCotDeals(ke) {
+  if (Array.isArray(ke?.liveDeals) && ke.liveDeals.length) return ke.liveDeals;
+  const t = ke?.liveDealsCot;
+  if (!t || !Array.isArray(t.k) || !Array.isArray(t.c) || !(t.n > 0)) return [];
+  const out = Array.from({length: t.n}, () => ({}));
+  for (let j = 0; j < t.k.length; j++) {
+    const key = t.k[j], col = t.c[j] || [];
+    for (let i = 0; i < t.n; i++) if (col[i] != null) out[i][key] = col[i];
+  }
+  return out;
+}
 // Kệ rơi về dự phòng: Worker tự đánh dấu, hoặc ở trạm xa có sàn = 0 / tổng < 100. Trả lý do, hoặc null khi kệ đủ.
 export function keRoi(ke, colo) {
-  const by = demTheoSan(ke?.liveDeals), tong = Object.values(by).reduce((a, b) => a + b, 0);
+  const by = demTheoSan(moCotDeals(ke)), tong = Object.values(by).reduce((a, b) => a + b, 0);
   const co = ke?.report?.commerceFallback || (ke?.report?.sourcesHeld || []).some(x => /D1_(UNAVAILABLE|TIMEOUT)/.test(String(x?.reason || '')));
   const thap = tong < 100 || SAN.some(s => !by[s]);
   if (TRAM_KHACH.has(String(colo || '').toUpperCase())) return null;
@@ -51,7 +64,7 @@ export function dauVetKe(ke, headers) {
   const h = {};
   try { for (const [k, v] of headers || []) if (/^(x-jayt|age$|cf-cache-status$|cache-control$)/i.test(k)) h[k.toLowerCase()] = String(v).slice(0, 200); } catch {}
   const moi = {};
-  for (const d of ke?.liveDeals || []) { const s = sanChuan(d.platform || d.merchant), t = Date.parse(d.observedAt || d.observed_at || d.checkedAt || d.source?.checkedAt || ''); if (s && Number.isFinite(t) && (!moi[s] || t > moi[s])) moi[s] = t; }
+  for (const d of moCotDeals(ke)) { const s = sanChuan(d.platform || d.merchant), t = Date.parse(d.observedAt || d.observed_at || d.checkedAt || d.source?.checkedAt || ''); if (s && Number.isFinite(t) && (!moi[s] || t > moi[s])) moi[s] = t; }
   const r = ke?.report || {};
   return {asOf: ke?.asOf || null, dauTraVe: h, giuNguon: (r.sourcesHeld || []).map(x => String(x?.reason || x?.source || '')).slice(0, 10),
     duPhong: r.commerceFallback || null, doTuoi: r.freshness?.deals || null,
@@ -209,7 +222,7 @@ async function chay() {
   const r1 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}});
   if (r1.status !== 200) throw Error('/studio-api/studio/commerce/shelf/deals HTTP ' + r1.status);
   const colo = String(r1.headers.get('cf-ray') || '').split('-')[1] || null;
-  const ke = await r1.json(), deals = Array.isArray(ke.liveDeals) ? ke.liveDeals : [];
+  const ke = await r1.json(), deals = moCotDeals(ke);
   const lan1 = {deal: demTheoSan(deals), tram: colo, roi: keRoi(ke, colo)};
   if (lan1.roi) console.log('ke roi lan 1 (van cham so nay): ' + lan1.roi);
   if (!deals.length) throw Error('kệ deal rỗng (bộ đo hoặc API hỏng)');
@@ -219,7 +232,7 @@ async function chay() {
   so.dealLan1 = lan1.deal; so.tramLan1 = lan1.tram; so.keRoiLan1 = lan1.roi || null;
   // 15/12 M3 (TĐH P0): kệ rơi 24 món ở IAD 20:29Z và 00:18Z mà không giữ được dấu vết. Ghi nguồn kệ để truy gốc lần sau (không đổi ngưỡng).
   so.keDauVet = dauVetKe(ke, r1.headers);
-  try { await new Promise(x => setTimeout(x, 20000)); const r2 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}}); so.tramLan2 = String(r2.headers.get('cf-ray') || '').split('-')[1] || null; so.dealLan2 = r2.status === 200 ? demTheoSan((await r2.json()).liveDeals) : null; } catch { so.dealLan2 = null; }
+  try { await new Promise(x => setTimeout(x, 20000)); const r2 = await qua('/studio-api/studio/commerce/shelf/deals', {headers: {accept: 'application/json'}}); so.tramLan2 = String(r2.headers.get('cf-ray') || '').split('-')[1] || null; so.dealLan2 = r2.status === 200 ? demTheoSan(moCotDeals(await r2.json())) : null; } catch { so.dealLan2 = null; }
   so.dealSau30 = demTheoSan(deals.filter(d => { const x = Number(d.discountRate); return x >= 30 || (x > 0 && x < 1 && x >= 0.3); }));
   const nowMs = Date.now();
   // 12/12 M3 (TĐH, gốc M4 tìm): snapshot.liveSchedule chỉ là lịch (toàn UPCOMING) -> "live 0" sai. Số live khách thấy ở /san là
