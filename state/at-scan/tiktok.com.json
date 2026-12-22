@@ -1,34 +1,112 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-22T19:14:54.564Z",
+ "at": "2026-12-22T19:59:17.937Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 778,
- "pages": 778,
- "rows": 15138,
- "total": 6716,
+ "last_page": 131,
+ "pages": 131,
+ "rows": 1843,
+ "total": 751,
  "errors": 0,
- "deep30": 2,
- "deep50": 2,
+ "deep30": 0,
+ "deep50": 0,
  "diagnostics": {
-  "keyword_group": 1,
-  "v2_unique_valid": 6716,
-  "v2_query_rows_expected": 15078,
-  "v2_query_rows_fetched": 15138,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
+  "keyword_group": 2,
+  "v2_unique_valid": 751,
+  "v2_query_rows_expected": 4830,
+  "v2_query_rows_fetched": 1843,
+  "v2_queries_complete": 32,
+  "v2_queries_truncated": 11,
+  "v2_truncated_detail": [
+   {
+    "kw": "giá đỡ điện thoại",
+    "rows": 120,
+    "total": 680,
+    "pages": 7,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "tai nghe bluetooth",
+    "rows": 20,
+    "total": 320,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "đèn led",
+    "rows": 140,
+    "total": 354,
+    "pages": 8,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "dầu xả",
+    "rows": 20,
+    "total": 254,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "phấn phủ",
+    "rows": 100,
+    "total": 306,
+    "pages": 6,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "son tint",
+    "rows": 20,
+    "total": 298,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "lăn khử mùi",
+    "rows": 140,
+    "total": 301,
+    "pages": 8,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "nồi",
+    "rows": 60,
+    "total": 328,
+    "pages": 4,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "máy xay",
+    "rows": 40,
+    "total": 314,
+    "pages": 3,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "dao kéo nhà bếp",
+    "rows": 20,
+    "total": 357,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "cà phê hòa tan",
+    "rows": 40,
+    "total": 255,
+    "pages": 3,
+    "ly_do": "trang_rong"
+   }
+  ],
   "v2_api_errors": 0,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 6716,
-  "v2_sales_equals_original_count": 14851,
+  "v2_single_price_observations": 751,
+  "v2_sales_equals_original_count": 1809,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 2,
+  "history_deep30": 0,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 136741,
-  "history_days_ready_7": 13213,
+  "history_days_products": 136756,
+  "history_days_ready_7": 13244,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -40,50 +118,5 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": [
-  {
-   "domain": "tiktok.com",
-   "product_id": "1738807723767661876",
-   "name": "Bình giữ nhiệt 1000ml, sang xịn, giữ nhiệt tốt, có quai xách.",
-   "price_original": 999999,
-   "price_vnd": 299999,
-   "pct": 70,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/9cbc165f44054295a7433a02879dd014~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738807723767661876?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738807723767661876%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Gia Gia Việt Nam",
-   "update_time": "2026-12-22T19:14:54.564Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 999999,
-    "points": 7,
-    "from": "2026-12-16",
-    "to": "2026-12-22",
-    "below_usual_days": 5
-   }
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1736889279180736466",
-   "name": "Ly Giữ Nhiệt YATA MATSU 900ml - Kèm Ống Hút Inox, Quai Cầm Tiện Lợi, Dung Tích Lớn, Thép Không Gỉ",
-   "price_original": 407000,
-   "price_vnd": 183000,
-   "pct": 55,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/86c71dafc5484c8ba6588d5ca0a1a042~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736889279180736466?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736889279180736466%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Nhựa Duy Tân Store",
-   "update_time": "2026-12-22T19:14:54.564Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 407000,
-    "points": 8,
-    "from": "2026-12-15",
-    "to": "2026-12-22",
-    "below_usual_days": 7
-   }
-  }
- ]
+ "items": []
 }
