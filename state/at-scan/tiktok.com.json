@@ -1,112 +1,42 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-22T19:59:17.937Z",
+ "at": "2026-12-22T20:08:13.960Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 131,
- "pages": 131,
- "rows": 1843,
- "total": 751,
- "errors": 0,
- "deep30": 0,
+ "last_page": 636,
+ "pages": 636,
+ "rows": 12387,
+ "total": 6357,
+ "errors": 1,
+ "deep30": 1,
  "deep50": 0,
  "diagnostics": {
-  "keyword_group": 2,
-  "v2_unique_valid": 751,
-  "v2_query_rows_expected": 4830,
-  "v2_query_rows_fetched": 1843,
-  "v2_queries_complete": 32,
-  "v2_queries_truncated": 11,
+  "keyword_group": 3,
+  "v2_unique_valid": 6357,
+  "v2_query_rows_expected": 12327,
+  "v2_query_rows_fetched": 12387,
+  "v2_queries_complete": 42,
+  "v2_queries_truncated": 1,
   "v2_truncated_detail": [
    {
-    "kw": "giá đỡ điện thoại",
-    "rows": 120,
-    "total": 680,
-    "pages": 7,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "tai nghe bluetooth",
-    "rows": 20,
-    "total": 320,
-    "pages": 2,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "đèn led",
-    "rows": 140,
-    "total": 354,
-    "pages": 8,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "dầu xả",
-    "rows": 20,
-    "total": 254,
-    "pages": 2,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "phấn phủ",
-    "rows": 100,
-    "total": 306,
-    "pages": 6,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "son tint",
-    "rows": 20,
-    "total": 298,
-    "pages": 2,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "lăn khử mùi",
-    "rows": 140,
-    "total": 301,
-    "pages": 8,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "nồi",
-    "rows": 60,
-    "total": 328,
-    "pages": 4,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "máy xay",
-    "rows": 40,
-    "total": 314,
-    "pages": 3,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "dao kéo nhà bếp",
-    "rows": 20,
-    "total": 357,
-    "pages": 2,
-    "ly_do": "trang_rong"
-   },
-   {
-    "kw": "cà phê hòa tan",
-    "rows": 40,
-    "total": 255,
-    "pages": 3,
-    "ly_do": "trang_rong"
+    "kw": "giấy ăn",
+    "rows": 0,
+    "total": null,
+    "pages": 1,
+    "ly_do": "http_0"
    }
   ],
-  "v2_api_errors": 0,
+  "v2_api_errors": 1,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 751,
-  "v2_sales_equals_original_count": 1809,
+  "v2_single_price_observations": 6357,
+  "v2_sales_equals_original_count": 12116,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 0,
+  "history_deep30": 1,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 136756,
-  "history_days_ready_7": 13244,
+  "history_days_products": 136903,
+  "history_days_ready_7": 13275,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -118,5 +48,28 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": []
+ "items": [
+  {
+   "domain": "tiktok.com",
+   "product_id": "1731288134103959078",
+   "name": "Nước Giặt Đậm Đặc Hygiene 3L (Dịu Êm/ Ánh Dương Hạnh Phúc/ Hoa Mẫu Đơn/ Ánh Dương Rực Rỡ)",
+   "price_original": 224000,
+   "price_vnd": 156800,
+   "pct": 30,
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/f85b6d3857974a5e83111a5467cc8046~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1731288134103959078?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731288134103959078%3Fregion%3DVN%26local%3Den",
+   "cate": null,
+   "shop_name": "IP ONE VN-Cửa hàng chính hãng",
+   "update_time": "2026-12-22T20:08:13.960Z",
+   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
+   "discount_evidence": {
+    "median_vnd": 224000,
+    "points": 8,
+    "from": "2026-12-13",
+    "to": "2026-12-22",
+    "below_usual_days": 8
+   }
+  }
+ ]
 }
