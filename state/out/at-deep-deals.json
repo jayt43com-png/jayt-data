@@ -2,8 +2,8 @@
  "schema": "jayt-at-deep-deals-v1",
  "job": "at-deep-deals",
  "status": "PARTIAL",
- "observed_at": "2026-12-23T05:02:18.998Z",
- "generated_at": "2026-12-23T05:02:18.998Z",
+ "observed_at": "2026-12-23T05:28:37.004Z",
+ "generated_at": "2026-12-23T05:28:37.004Z",
  "max_age_hours": 10,
  "cap_per_platform": 200,
  "min_discount_pct": 30,
@@ -30,20 +30,20 @@
    "domain": "lazada.vn",
    "status": "PARTIAL",
    "files_expected": 264,
-   "files_used": 46,
-   "files_stale": 218,
+   "files_used": 44,
+   "files_stale": 220,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 62224,
-   "qualified": 60721,
+   "scanned": 57758,
+   "qualified": 56322,
    "kept": 200,
    "deep50": 198,
    "target_min_met": true,
-   "latest_scan_at": "2026-12-23T04:30:00.443Z",
+   "latest_scan_at": "2026-12-23T05:24:54.639Z",
    "dropped": {
-    "EXCLUDED_PRODUCT": 895,
-    "DISCOUNT_BELOW_THRESHOLD": 608,
-    "CAPPED_OVER_LIMIT": 60521
+    "EXCLUDED_PRODUCT": 864,
+    "DISCOUNT_BELOW_THRESHOLD": 572,
+    "CAPPED_OVER_LIMIT": 56122
    }
   },
   "cellphones": {
@@ -59,7 +59,7 @@
    "kept": 200,
    "deep50": 86,
    "target_min_met": true,
-   "latest_scan_at": "2026-12-23T04:24:38.659Z",
+   "latest_scan_at": "2026-12-23T04:57:02.331Z",
    "dropped": {
     "USED_ITEM": 735,
     "DISCOUNT_BELOW_THRESHOLD": 32,
@@ -115,13 +115,13 @@
    "kept": 2,
    "deep50": 0,
    "target_min_met": false,
-   "latest_scan_at": "2026-12-23T05:02:18.998Z",
+   "latest_scan_at": "2026-12-23T05:28:37.004Z",
    "dropped": {}
   }
  },
  "skipped_platforms": [],
  "warnings": [
-  "Đã bỏ qua 218 tệp quét cũ hơn 10 giờ của sàn Lazada",
+  "Đã bỏ qua 220 tệp quét cũ hơn 10 giờ của sàn Lazada",
   "Đã bỏ qua 1 tệp quét cũ hơn 10 giờ của sàn Shopee",
   "Sàn Shopee hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100",
   "Sàn TikTok Shop hiện có 2 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
@@ -130,21 +130,6 @@
   "scan_dir": "state/at-scan",
   "shopee_file_ignored": false,
   "used_files": [
-   {
-    "file": "lazada.vn-b15.json",
-    "at": "2026-12-22T19:25:36.633Z",
-    "items": 2124
-   },
-   {
-    "file": "lazada.vn-b16.json",
-    "at": "2026-12-22T19:26:17.080Z",
-    "items": 1933
-   },
-   {
-    "file": "lazada.vn-b17.json",
-    "at": "2026-12-22T19:26:57.446Z",
-    "items": 1747
-   },
    {
     "file": "lazada.vn-b18.json",
     "at": "2026-12-22T20:23:21.257Z",
@@ -357,8 +342,13 @@
    },
    {
     "file": "lazada.vn-b60.json",
-    "at": "2026-12-23T04:30:00.443Z",
-    "items": 206
+    "at": "2026-12-23T05:23:36.047Z",
+    "items": 966
+   },
+   {
+    "file": "lazada.vn-b61.json",
+    "at": "2026-12-23T05:24:54.639Z",
+    "items": 578
    },
    {
     "file": "cellphones.com.vn-b0.json",
@@ -372,7 +362,7 @@
    },
    {
     "file": "cellphones.com.vn-b2.json",
-    "at": "2026-12-23T02:54:01.159Z",
+    "at": "2026-12-23T04:57:02.331Z",
     "items": 70
    },
    {
@@ -447,7 +437,7 @@
    },
    {
     "file": "tiktok.com.json",
-    "at": "2026-12-23T05:02:18.998Z",
+    "at": "2026-12-23T05:28:37.004Z",
     "items": 2
    }
   ],
@@ -455,1105 +445,1115 @@
    {
     "file": "lazada.vn-b0.json",
     "at": "2026-12-22T15:56:37.056Z",
-    "age_hours": 13.1
+    "age_hours": 13.5
    },
    {
     "file": "lazada.vn-b1.json",
     "at": "2026-12-22T15:57:16.128Z",
-    "age_hours": 13.1
+    "age_hours": 13.5
    },
    {
     "file": "lazada.vn-b2.json",
     "at": "2026-12-22T16:23:18.227Z",
-    "age_hours": 12.7
+    "age_hours": 13.1
    },
    {
     "file": "lazada.vn-b3.json",
     "at": "2026-12-22T16:24:01.140Z",
-    "age_hours": 12.6
+    "age_hours": 13.1
    },
    {
     "file": "lazada.vn-b4.json",
     "at": "2026-12-22T17:26:45.439Z",
-    "age_hours": 11.6
+    "age_hours": 12
    },
    {
     "file": "lazada.vn-b5.json",
     "at": "2026-12-22T17:52:54.034Z",
-    "age_hours": 11.2
+    "age_hours": 11.6
    },
    {
     "file": "lazada.vn-b6.json",
     "at": "2026-12-22T17:53:35.069Z",
-    "age_hours": 11.1
+    "age_hours": 11.6
    },
    {
     "file": "lazada.vn-b7.json",
     "at": "2026-12-22T17:54:15.722Z",
-    "age_hours": 11.1
+    "age_hours": 11.6
    },
    {
     "file": "lazada.vn-b8.json",
     "at": "2026-12-22T17:54:55.910Z",
-    "age_hours": 11.1
+    "age_hours": 11.6
    },
    {
     "file": "lazada.vn-b9.json",
     "at": "2026-12-22T18:31:29.881Z",
-    "age_hours": 10.5
+    "age_hours": 11
    },
    {
     "file": "lazada.vn-b10.json",
     "at": "2026-12-22T18:58:45.089Z",
-    "age_hours": 10.1
+    "age_hours": 10.5
    },
    {
     "file": "lazada.vn-b11.json",
     "at": "2026-12-22T18:59:26.275Z",
-    "age_hours": 10
+    "age_hours": 10.5
    },
    {
     "file": "lazada.vn-b12.json",
     "at": "2026-12-22T19:00:08.868Z",
-    "age_hours": 10
+    "age_hours": 10.5
    },
    {
     "file": "lazada.vn-b13.json",
     "at": "2026-12-22T19:00:52.425Z",
-    "age_hours": 10
+    "age_hours": 10.5
    },
    {
     "file": "lazada.vn-b14.json",
     "at": "2026-12-22T19:01:57.923Z",
+    "age_hours": 10.4
+   },
+   {
+    "file": "lazada.vn-b15.json",
+    "at": "2026-12-22T19:25:36.633Z",
+    "age_hours": 10.1
+   },
+   {
+    "file": "lazada.vn-b16.json",
+    "at": "2026-12-22T19:26:17.080Z",
     "age_hours": 10
    },
    {
-    "file": "lazada.vn-b61.json",
-    "at": "2026-12-19T23:39:34.853Z",
-    "age_hours": 77.4
+    "file": "lazada.vn-b17.json",
+    "at": "2026-12-22T19:26:57.446Z",
+    "age_hours": 10
    },
    {
     "file": "lazada.vn-b62.json",
     "at": "2026-12-19T23:40:18.293Z",
-    "age_hours": 77.4
+    "age_hours": 77.8
    },
    {
     "file": "lazada.vn-b63.json",
     "at": "2026-12-20T00:50:26.924Z",
-    "age_hours": 76.2
+    "age_hours": 76.6
    },
    {
     "file": "lazada.vn-b64.json",
     "at": "2026-12-20T01:00:58.632Z",
-    "age_hours": 76
+    "age_hours": 76.5
    },
    {
     "file": "lazada.vn-b65.json",
     "at": "2026-12-20T01:01:41.357Z",
-    "age_hours": 76
+    "age_hours": 76.4
    },
    {
     "file": "lazada.vn-b66.json",
     "at": "2026-12-20T01:02:24.345Z",
-    "age_hours": 76
+    "age_hours": 76.4
    },
    {
     "file": "lazada.vn-b67.json",
     "at": "2026-12-20T01:03:07.208Z",
-    "age_hours": 76
+    "age_hours": 76.4
    },
    {
     "file": "lazada.vn-b68.json",
     "at": "2026-12-20T01:24:41.654Z",
-    "age_hours": 75.6
+    "age_hours": 76.1
    },
    {
     "file": "lazada.vn-b69.json",
     "at": "2026-12-20T01:25:43.730Z",
-    "age_hours": 75.6
+    "age_hours": 76
    },
    {
     "file": "lazada.vn-b70.json",
     "at": "2026-12-20T02:36:37.641Z",
-    "age_hours": 74.4
+    "age_hours": 74.9
    },
    {
     "file": "lazada.vn-b71.json",
     "at": "2026-12-20T02:49:03.630Z",
-    "age_hours": 74.2
+    "age_hours": 74.7
    },
    {
     "file": "lazada.vn-b72.json",
     "at": "2026-12-20T02:49:47.339Z",
-    "age_hours": 74.2
+    "age_hours": 74.6
    },
    {
     "file": "lazada.vn-b73.json",
     "at": "2026-12-20T02:50:31.224Z",
-    "age_hours": 74.2
+    "age_hours": 74.6
    },
    {
     "file": "lazada.vn-b74.json",
     "at": "2026-12-20T02:51:14.729Z",
-    "age_hours": 74.2
+    "age_hours": 74.6
    },
    {
     "file": "lazada.vn-b75.json",
     "at": "2026-12-20T02:51:59.149Z",
-    "age_hours": 74.2
+    "age_hours": 74.6
    },
    {
     "file": "lazada.vn-b76.json",
     "at": "2026-12-20T03:49:47.916Z",
-    "age_hours": 73.2
+    "age_hours": 73.6
    },
    {
     "file": "lazada.vn-b77.json",
     "at": "2026-12-20T03:50:36.977Z",
-    "age_hours": 73.2
+    "age_hours": 73.6
    },
    {
     "file": "lazada.vn-b78.json",
     "at": "2026-12-20T03:51:32.479Z",
-    "age_hours": 73.2
+    "age_hours": 73.6
    },
    {
     "file": "lazada.vn-b79.json",
     "at": "2026-12-20T04:21:01.068Z",
-    "age_hours": 72.7
+    "age_hours": 73.1
    },
    {
     "file": "lazada.vn-b80.json",
     "at": "2026-12-20T05:46:53.254Z",
-    "age_hours": 71.3
+    "age_hours": 71.7
    },
    {
     "file": "lazada.vn-b81.json",
     "at": "2026-12-20T05:47:36.985Z",
-    "age_hours": 71.2
+    "age_hours": 71.7
    },
    {
     "file": "lazada.vn-b82.json",
     "at": "2026-12-20T06:26:38.425Z",
-    "age_hours": 70.6
+    "age_hours": 71
    },
    {
     "file": "lazada.vn-b83.json",
     "at": "2026-12-20T06:27:23.273Z",
-    "age_hours": 70.6
+    "age_hours": 71
    },
    {
     "file": "lazada.vn-b84.json",
     "at": "2026-12-20T06:58:31.862Z",
-    "age_hours": 70.1
+    "age_hours": 70.5
    },
    {
     "file": "lazada.vn-b85.json",
     "at": "2026-12-20T06:59:12.089Z",
-    "age_hours": 70.1
+    "age_hours": 70.5
    },
    {
     "file": "lazada.vn-b86.json",
     "at": "2026-12-20T06:59:59.291Z",
-    "age_hours": 70
+    "age_hours": 70.5
    },
    {
     "file": "lazada.vn-b87.json",
     "at": "2026-12-20T07:00:43.186Z",
-    "age_hours": 70
+    "age_hours": 70.5
    },
    {
     "file": "lazada.vn-b88.json",
     "at": "2026-12-20T07:24:32.299Z",
-    "age_hours": 69.6
+    "age_hours": 70.1
    },
    {
     "file": "lazada.vn-b89.json",
     "at": "2026-12-20T08:20:09.405Z",
-    "age_hours": 68.7
+    "age_hours": 69.1
    },
    {
     "file": "lazada.vn-b90.json",
     "at": "2026-12-20T08:50:19.127Z",
-    "age_hours": 68.2
+    "age_hours": 68.6
    },
    {
     "file": "lazada.vn-b91.json",
     "at": "2026-12-20T08:51:53.251Z",
-    "age_hours": 68.2
+    "age_hours": 68.6
    },
    {
     "file": "lazada.vn-b92.json",
     "at": "2026-12-20T08:52:41.572Z",
-    "age_hours": 68.2
+    "age_hours": 68.6
    },
    {
     "file": "lazada.vn-b93.json",
     "at": "2026-12-20T08:53:26.987Z",
-    "age_hours": 68.1
+    "age_hours": 68.6
    },
    {
     "file": "lazada.vn-b94.json",
     "at": "2026-12-20T09:45:00.699Z",
-    "age_hours": 67.3
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b95.json",
     "at": "2026-12-20T09:45:45.028Z",
-    "age_hours": 67.3
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b96.json",
     "at": "2026-12-20T09:46:28.380Z",
-    "age_hours": 67.3
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b97.json",
     "at": "2026-12-20T09:47:11.703Z",
-    "age_hours": 67.3
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b98.json",
     "at": "2026-12-20T09:47:56.263Z",
-    "age_hours": 67.2
+    "age_hours": 67.7
    },
    {
     "file": "lazada.vn-b99.json",
     "at": "2026-12-20T10:42:22.581Z",
-    "age_hours": 66.3
+    "age_hours": 66.8
    },
    {
     "file": "lazada.vn-b100.json",
     "at": "2026-12-20T11:44:51.662Z",
-    "age_hours": 65.3
+    "age_hours": 65.7
    },
    {
     "file": "lazada.vn-b101.json",
     "at": "2026-12-20T12:24:31.909Z",
-    "age_hours": 64.6
+    "age_hours": 65.1
    },
    {
     "file": "lazada.vn-b102.json",
     "at": "2026-12-20T12:25:17.349Z",
-    "age_hours": 64.6
+    "age_hours": 65.1
    },
    {
     "file": "lazada.vn-b103.json",
     "at": "2026-12-20T12:56:35.799Z",
-    "age_hours": 64.1
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b104.json",
     "at": "2026-12-20T12:57:16.699Z",
-    "age_hours": 64.1
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b105.json",
     "at": "2026-12-20T12:57:58.080Z",
-    "age_hours": 64.1
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b106.json",
     "at": "2026-12-20T12:58:39.694Z",
-    "age_hours": 64.1
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b107.json",
     "at": "2026-12-20T12:59:22.464Z",
-    "age_hours": 64
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b108.json",
     "at": "2026-12-20T13:00:04.635Z",
-    "age_hours": 64
+    "age_hours": 64.5
    },
    {
     "file": "lazada.vn-b109.json",
     "at": "2026-12-20T14:00:50.550Z",
-    "age_hours": 63
+    "age_hours": 63.5
    },
    {
     "file": "lazada.vn-b110.json",
     "at": "2026-12-20T14:03:07.349Z",
-    "age_hours": 63
+    "age_hours": 63.4
    },
    {
     "file": "lazada.vn-b111.json",
     "at": "2026-12-20T15:23:43.059Z",
-    "age_hours": 61.6
+    "age_hours": 62.1
    },
    {
     "file": "lazada.vn-b112.json",
     "at": "2026-12-20T15:45:23.038Z",
-    "age_hours": 61.3
+    "age_hours": 61.7
    },
    {
     "file": "lazada.vn-b113.json",
     "at": "2026-12-20T15:46:08.954Z",
-    "age_hours": 61.3
+    "age_hours": 61.7
    },
    {
     "file": "lazada.vn-b114.json",
     "at": "2026-12-20T15:46:53.365Z",
-    "age_hours": 61.3
+    "age_hours": 61.7
    },
    {
     "file": "lazada.vn-b115.json",
     "at": "2026-12-20T15:47:39.025Z",
-    "age_hours": 61.2
+    "age_hours": 61.7
    },
    {
     "file": "lazada.vn-b116.json",
     "at": "2026-12-20T15:48:24.669Z",
-    "age_hours": 61.2
+    "age_hours": 61.7
    },
    {
     "file": "lazada.vn-b117.json",
     "at": "2026-12-20T17:06:52.440Z",
-    "age_hours": 59.9
+    "age_hours": 60.4
    },
    {
     "file": "lazada.vn-b118.json",
     "at": "2026-12-20T17:24:50.623Z",
-    "age_hours": 59.6
+    "age_hours": 60.1
    },
    {
     "file": "lazada.vn-b119.json",
     "at": "2026-12-20T17:25:33.959Z",
-    "age_hours": 59.6
+    "age_hours": 60.1
    },
    {
     "file": "lazada.vn-b120.json",
     "at": "2026-12-20T17:26:18.155Z",
-    "age_hours": 59.6
+    "age_hours": 60
    },
    {
     "file": "lazada.vn-b121.json",
     "at": "2026-12-20T18:00:53.420Z",
-    "age_hours": 59
+    "age_hours": 59.5
    },
    {
     "file": "lazada.vn-b122.json",
     "at": "2026-12-20T18:01:48.814Z",
-    "age_hours": 59
+    "age_hours": 59.4
    },
    {
     "file": "lazada.vn-b123.json",
     "at": "2026-12-20T18:56:33.983Z",
-    "age_hours": 58.1
+    "age_hours": 58.5
    },
    {
     "file": "lazada.vn-b124.json",
     "at": "2026-12-20T18:57:16.362Z",
-    "age_hours": 58.1
+    "age_hours": 58.5
    },
    {
     "file": "lazada.vn-b125.json",
     "at": "2026-12-20T18:57:58.734Z",
-    "age_hours": 58.1
+    "age_hours": 58.5
    },
    {
     "file": "lazada.vn-b126.json",
     "at": "2026-12-20T19:46:38.172Z",
-    "age_hours": 57.3
+    "age_hours": 57.7
    },
    {
     "file": "lazada.vn-b127.json",
     "at": "2026-12-20T19:48:46.343Z",
-    "age_hours": 57.2
+    "age_hours": 57.7
    },
    {
     "file": "lazada.vn-b128.json",
     "at": "2026-12-20T21:02:53.606Z",
-    "age_hours": 56
+    "age_hours": 56.4
    },
    {
     "file": "lazada.vn-b129.json",
     "at": "2026-12-20T21:04:11.157Z",
-    "age_hours": 56
+    "age_hours": 56.4
    },
    {
     "file": "lazada.vn-b130.json",
     "at": "2026-12-20T21:05:17.652Z",
-    "age_hours": 56
+    "age_hours": 56.4
    },
    {
     "file": "lazada.vn-b131.json",
     "at": "2026-12-20T21:57:52.508Z",
-    "age_hours": 55.1
+    "age_hours": 55.5
    },
    {
     "file": "lazada.vn-b132.json",
     "at": "2026-12-20T22:20:36.318Z",
-    "age_hours": 54.7
+    "age_hours": 55.1
    },
    {
     "file": "lazada.vn-b133.json",
     "at": "2026-12-20T22:53:44.320Z",
-    "age_hours": 54.1
+    "age_hours": 54.6
    },
    {
     "file": "lazada.vn-b134.json",
     "at": "2026-12-20T22:54:25.112Z",
-    "age_hours": 54.1
+    "age_hours": 54.6
    },
    {
     "file": "lazada.vn-b135.json",
     "at": "2026-12-20T22:55:04.833Z",
-    "age_hours": 54.1
+    "age_hours": 54.6
    },
    {
     "file": "lazada.vn-b136.json",
     "at": "2026-12-20T22:55:45.393Z",
-    "age_hours": 54.1
+    "age_hours": 54.5
    },
    {
     "file": "lazada.vn-b137.json",
     "at": "2026-12-20T23:19:19.940Z",
-    "age_hours": 53.7
+    "age_hours": 54.2
    },
    {
     "file": "lazada.vn-b138.json",
     "at": "2026-12-20T23:20:04.564Z",
-    "age_hours": 53.7
+    "age_hours": 54.1
    },
    {
     "file": "lazada.vn-b139.json",
     "at": "2026-12-20T23:20:58.569Z",
-    "age_hours": 53.7
+    "age_hours": 54.1
    },
    {
     "file": "lazada.vn-b140.json",
     "at": "2026-12-20T23:49:51.799Z",
-    "age_hours": 53.2
+    "age_hours": 53.6
    },
    {
     "file": "lazada.vn-b141.json",
     "at": "2026-12-20T23:50:35.396Z",
-    "age_hours": 53.2
+    "age_hours": 53.6
    },
    {
     "file": "lazada.vn-b142.json",
     "at": "2026-12-20T23:51:28.481Z",
-    "age_hours": 53.2
+    "age_hours": 53.6
    },
    {
     "file": "lazada.vn-b143.json",
     "at": "2026-12-20T23:52:10.771Z",
-    "age_hours": 53.2
+    "age_hours": 53.6
    },
    {
     "file": "lazada.vn-b144.json",
     "at": "2026-12-21T00:24:26.333Z",
-    "age_hours": 52.6
+    "age_hours": 53.1
    },
    {
     "file": "lazada.vn-b145.json",
     "at": "2026-12-21T01:37:20.544Z",
-    "age_hours": 51.4
+    "age_hours": 51.9
    },
    {
     "file": "lazada.vn-b146.json",
     "at": "2026-12-21T01:38:02.944Z",
-    "age_hours": 51.4
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b147.json",
     "at": "2026-12-21T01:38:44.249Z",
-    "age_hours": 51.4
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b148.json",
     "at": "2026-12-21T01:39:24.964Z",
-    "age_hours": 51.4
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b149.json",
     "at": "2026-12-21T01:40:05.546Z",
-    "age_hours": 51.4
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b150.json",
     "at": "2026-12-21T01:40:47.275Z",
-    "age_hours": 51.4
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b151.json",
     "at": "2026-12-21T09:06:38.839Z",
-    "age_hours": 43.9
+    "age_hours": 44.4
    },
    {
     "file": "lazada.vn-b152.json",
     "at": "2026-12-21T09:08:25.582Z",
-    "age_hours": 43.9
+    "age_hours": 44.3
    },
    {
     "file": "lazada.vn-b153.json",
     "at": "2026-12-21T09:09:09.597Z",
-    "age_hours": 43.9
+    "age_hours": 44.3
    },
    {
     "file": "lazada.vn-b154.json",
     "at": "2026-12-21T09:28:35.841Z",
-    "age_hours": 43.6
+    "age_hours": 44
    },
    {
     "file": "lazada.vn-b155.json",
     "at": "2026-12-21T09:29:17.446Z",
-    "age_hours": 43.6
+    "age_hours": 44
    },
    {
     "file": "lazada.vn-b156.json",
     "at": "2026-12-21T10:07:54.214Z",
-    "age_hours": 42.9
+    "age_hours": 43.3
    },
    {
     "file": "lazada.vn-b157.json",
     "at": "2026-12-21T10:08:40.915Z",
-    "age_hours": 42.9
+    "age_hours": 43.3
    },
    {
     "file": "lazada.vn-b158.json",
     "at": "2026-12-21T10:26:09.040Z",
-    "age_hours": 42.6
+    "age_hours": 43
    },
    {
     "file": "lazada.vn-b159.json",
     "at": "2026-12-21T10:27:02.583Z",
-    "age_hours": 42.6
+    "age_hours": 43
    },
    {
     "file": "lazada.vn-b160.json",
     "at": "2026-12-21T11:04:01.359Z",
-    "age_hours": 42
+    "age_hours": 42.4
    },
    {
     "file": "lazada.vn-b161.json",
     "at": "2026-12-21T11:04:40.870Z",
-    "age_hours": 42
+    "age_hours": 42.4
    },
    {
     "file": "lazada.vn-b162.json",
     "at": "2026-12-21T12:23:53.346Z",
-    "age_hours": 40.6
+    "age_hours": 41.1
    },
    {
     "file": "lazada.vn-b163.json",
     "at": "2026-12-21T12:24:58.926Z",
-    "age_hours": 40.6
+    "age_hours": 41.1
    },
    {
     "file": "lazada.vn-b164.json",
     "at": "2026-12-21T13:05:55.186Z",
-    "age_hours": 39.9
+    "age_hours": 40.4
    },
    {
     "file": "lazada.vn-b165.json",
     "at": "2026-12-21T13:06:35.722Z",
-    "age_hours": 39.9
+    "age_hours": 40.4
    },
    {
     "file": "lazada.vn-b166.json",
     "at": "2026-12-21T13:07:15.174Z",
-    "age_hours": 39.9
+    "age_hours": 40.4
    },
    {
     "file": "lazada.vn-b167.json",
     "at": "2026-12-21T14:08:57.273Z",
-    "age_hours": 38.9
+    "age_hours": 39.3
    },
    {
     "file": "lazada.vn-b168.json",
     "at": "2026-12-21T14:09:39.776Z",
-    "age_hours": 38.9
+    "age_hours": 39.3
    },
    {
     "file": "lazada.vn-b169.json",
     "at": "2026-12-21T14:10:23.067Z",
-    "age_hours": 38.9
+    "age_hours": 39.3
    },
    {
     "file": "lazada.vn-b170.json",
     "at": "2026-12-21T14:11:05.793Z",
-    "age_hours": 38.9
+    "age_hours": 39.3
    },
    {
     "file": "lazada.vn-b171.json",
     "at": "2026-12-21T15:04:38.452Z",
-    "age_hours": 38
+    "age_hours": 38.4
    },
    {
     "file": "lazada.vn-b172.json",
     "at": "2026-12-21T15:05:18.426Z",
-    "age_hours": 38
+    "age_hours": 38.4
    },
    {
     "file": "lazada.vn-b173.json",
     "at": "2026-12-21T16:20:28.942Z",
-    "age_hours": 36.7
+    "age_hours": 37.1
    },
    {
     "file": "lazada.vn-b174.json",
     "at": "2026-12-21T16:21:12.574Z",
-    "age_hours": 36.7
+    "age_hours": 37.1
    },
    {
     "file": "lazada.vn-b175.json",
     "at": "2026-12-21T16:21:55.545Z",
-    "age_hours": 36.7
+    "age_hours": 37.1
    },
    {
     "file": "lazada.vn-b176.json",
     "at": "2026-12-21T16:56:46.094Z",
-    "age_hours": 36.1
+    "age_hours": 36.5
    },
    {
     "file": "lazada.vn-b177.json",
     "at": "2026-12-21T17:21:30.072Z",
-    "age_hours": 35.7
+    "age_hours": 36.1
    },
    {
     "file": "lazada.vn-b178.json",
     "at": "2026-12-21T17:22:10.747Z",
-    "age_hours": 35.7
+    "age_hours": 36.1
    },
    {
     "file": "lazada.vn-b179.json",
     "at": "2026-12-21T17:22:51.145Z",
-    "age_hours": 35.7
+    "age_hours": 36.1
    },
    {
     "file": "lazada.vn-b180.json",
     "at": "2026-12-21T17:50:48.603Z",
-    "age_hours": 35.2
+    "age_hours": 35.6
    },
    {
     "file": "lazada.vn-b181.json",
     "at": "2026-12-21T17:51:39.499Z",
-    "age_hours": 35.2
+    "age_hours": 35.6
    },
    {
     "file": "lazada.vn-b182.json",
     "at": "2026-12-21T17:53:09.075Z",
-    "age_hours": 35.2
+    "age_hours": 35.6
    },
    {
     "file": "lazada.vn-b183.json",
     "at": "2026-12-21T18:27:32.467Z",
-    "age_hours": 34.6
+    "age_hours": 35
    },
    {
     "file": "lazada.vn-b184.json",
     "at": "2026-12-21T18:56:34.280Z",
-    "age_hours": 34.1
+    "age_hours": 34.5
    },
    {
     "file": "lazada.vn-b185.json",
     "at": "2026-12-21T18:57:18.070Z",
-    "age_hours": 34.1
+    "age_hours": 34.5
    },
    {
     "file": "lazada.vn-b186.json",
     "at": "2026-12-21T18:58:01.720Z",
-    "age_hours": 34.1
+    "age_hours": 34.5
    },
    {
     "file": "lazada.vn-b187.json",
     "at": "2026-12-21T18:58:46.362Z",
-    "age_hours": 34.1
+    "age_hours": 34.5
    },
    {
     "file": "lazada.vn-b188.json",
     "at": "2026-12-21T18:59:31.659Z",
-    "age_hours": 34
+    "age_hours": 34.5
    },
    {
     "file": "lazada.vn-b189.json",
     "at": "2026-12-21T20:34:28.093Z",
-    "age_hours": 32.5
+    "age_hours": 32.9
    },
    {
     "file": "lazada.vn-b190.json",
     "at": "2026-12-21T20:35:18.143Z",
-    "age_hours": 32.5
+    "age_hours": 32.9
    },
    {
     "file": "lazada.vn-b191.json",
     "at": "2026-12-21T20:49:09.933Z",
-    "age_hours": 32.2
+    "age_hours": 32.7
    },
    {
     "file": "lazada.vn-b192.json",
     "at": "2026-12-21T20:49:55.523Z",
-    "age_hours": 32.2
+    "age_hours": 32.6
    },
    {
     "file": "lazada.vn-b193.json",
     "at": "2026-12-21T20:50:40.846Z",
-    "age_hours": 32.2
+    "age_hours": 32.6
    },
    {
     "file": "lazada.vn-b194.json",
     "at": "2026-12-21T20:51:24.046Z",
-    "age_hours": 32.2
+    "age_hours": 32.6
    },
    {
     "file": "lazada.vn-b195.json",
     "at": "2026-12-21T20:52:08.459Z",
-    "age_hours": 32.2
+    "age_hours": 32.6
    },
    {
     "file": "lazada.vn-b196.json",
     "at": "2026-12-21T21:21:38.273Z",
-    "age_hours": 31.7
+    "age_hours": 32.1
    },
    {
     "file": "lazada.vn-b197.json",
     "at": "2026-12-21T21:22:23.720Z",
-    "age_hours": 31.7
+    "age_hours": 32.1
    },
    {
     "file": "lazada.vn-b198.json",
     "at": "2026-12-21T21:50:37.249Z",
-    "age_hours": 31.2
+    "age_hours": 31.6
    },
    {
     "file": "lazada.vn-b199.json",
     "at": "2026-12-21T21:51:22.329Z",
-    "age_hours": 31.2
+    "age_hours": 31.6
    },
    {
     "file": "lazada.vn-b200.json",
     "at": "2026-12-21T21:52:05.898Z",
-    "age_hours": 31.2
+    "age_hours": 31.6
    },
    {
     "file": "lazada.vn-b201.json",
     "at": "2026-12-21T22:24:08.635Z",
-    "age_hours": 30.6
+    "age_hours": 31.1
    },
    {
     "file": "lazada.vn-b202.json",
     "at": "2026-12-21T22:24:51.830Z",
-    "age_hours": 30.6
+    "age_hours": 31.1
    },
    {
     "file": "lazada.vn-b203.json",
     "at": "2026-12-21T22:48:12.496Z",
-    "age_hours": 30.2
+    "age_hours": 30.7
    },
    {
     "file": "lazada.vn-b204.json",
     "at": "2026-12-21T22:49:04.476Z",
-    "age_hours": 30.2
+    "age_hours": 30.7
    },
    {
     "file": "lazada.vn-b205.json",
     "at": "2026-12-21T22:50:57.639Z",
-    "age_hours": 30.2
+    "age_hours": 30.6
    },
    {
     "file": "lazada.vn-b206.json",
     "at": "2026-12-21T23:46:19.862Z",
-    "age_hours": 29.3
+    "age_hours": 29.7
    },
    {
     "file": "lazada.vn-b207.json",
     "at": "2026-12-21T23:47:03.282Z",
-    "age_hours": 29.3
+    "age_hours": 29.7
    },
    {
     "file": "lazada.vn-b208.json",
     "at": "2026-12-22T01:06:57.796Z",
-    "age_hours": 27.9
+    "age_hours": 28.4
    },
    {
     "file": "lazada.vn-b209.json",
     "at": "2026-12-22T01:07:48.329Z",
-    "age_hours": 27.9
+    "age_hours": 28.3
    },
    {
     "file": "lazada.vn-b210.json",
     "at": "2026-12-22T01:08:31.828Z",
-    "age_hours": 27.9
+    "age_hours": 28.3
    },
    {
     "file": "lazada.vn-b211.json",
     "at": "2026-12-22T02:07:18.284Z",
-    "age_hours": 26.9
+    "age_hours": 27.4
    },
    {
     "file": "lazada.vn-b212.json",
     "at": "2026-12-22T02:08:04.838Z",
-    "age_hours": 26.9
+    "age_hours": 27.3
    },
    {
     "file": "lazada.vn-b213.json",
     "at": "2026-12-22T03:02:41.192Z",
-    "age_hours": 26
+    "age_hours": 26.4
    },
    {
     "file": "lazada.vn-b214.json",
     "at": "2026-12-22T04:00:15.436Z",
-    "age_hours": 25
+    "age_hours": 25.5
    },
    {
     "file": "lazada.vn-b215.json",
     "at": "2026-12-22T05:00:59.638Z",
-    "age_hours": 24
+    "age_hours": 24.5
    },
    {
     "file": "lazada.vn-b216.json",
     "at": "2026-12-22T05:01:51.912Z",
-    "age_hours": 24
+    "age_hours": 24.4
    },
    {
     "file": "lazada.vn-b217.json",
     "at": "2026-12-22T05:02:31.987Z",
-    "age_hours": 24
+    "age_hours": 24.4
    },
    {
     "file": "lazada.vn-b218.json",
     "at": "2026-12-22T05:57:11.328Z",
-    "age_hours": 23.1
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-b219.json",
     "at": "2026-12-22T05:57:51.007Z",
-    "age_hours": 23.1
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-b220.json",
     "at": "2026-12-22T05:58:31.593Z",
-    "age_hours": 23.1
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-b221.json",
     "at": "2026-12-22T05:59:11.953Z",
-    "age_hours": 23.1
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-b222.json",
     "at": "2026-12-22T05:59:55.030Z",
-    "age_hours": 23
+    "age_hours": 23.5
    },
    {
     "file": "lazada.vn-b223.json",
     "at": "2026-12-22T06:19:57.744Z",
-    "age_hours": 22.7
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b224.json",
     "at": "2026-12-22T06:20:42.201Z",
-    "age_hours": 22.7
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b225.json",
     "at": "2026-12-22T07:07:34.200Z",
-    "age_hours": 21.9
+    "age_hours": 22.4
    },
    {
     "file": "lazada.vn-b226.json",
     "at": "2026-12-22T07:08:16.045Z",
-    "age_hours": 21.9
+    "age_hours": 22.3
    },
    {
     "file": "lazada.vn-b227.json",
     "at": "2026-12-22T07:08:58.805Z",
-    "age_hours": 21.9
+    "age_hours": 22.3
    },
    {
     "file": "lazada.vn-b228.json",
     "at": "2026-12-22T07:09:41.551Z",
-    "age_hours": 21.9
+    "age_hours": 22.3
    },
    {
     "file": "lazada.vn-b229.json",
     "at": "2026-12-22T07:10:29.532Z",
-    "age_hours": 21.9
+    "age_hours": 22.3
    },
    {
     "file": "lazada.vn-b230.json",
     "at": "2026-12-22T08:16:40.999Z",
-    "age_hours": 20.8
+    "age_hours": 21.2
    },
    {
     "file": "lazada.vn-b231.json",
     "at": "2026-12-22T08:17:21.836Z",
-    "age_hours": 20.7
+    "age_hours": 21.2
    },
    {
     "file": "lazada.vn-b232.json",
     "at": "2026-12-22T08:18:03.544Z",
-    "age_hours": 20.7
+    "age_hours": 21.2
    },
    {
     "file": "lazada.vn-b233.json",
     "at": "2026-12-22T08:18:45.324Z",
-    "age_hours": 20.7
+    "age_hours": 21.2
    },
    {
     "file": "lazada.vn-b234.json",
     "at": "2026-12-22T08:19:24.261Z",
-    "age_hours": 20.7
+    "age_hours": 21.2
    },
    {
     "file": "lazada.vn-b235.json",
     "at": "2026-12-22T08:20:02.833Z",
-    "age_hours": 20.7
+    "age_hours": 21.1
    },
    {
     "file": "lazada.vn-b236.json",
     "at": "2026-12-22T09:25:43.069Z",
-    "age_hours": 19.6
+    "age_hours": 20
    },
    {
     "file": "lazada.vn-b237.json",
     "at": "2026-12-22T09:26:24.043Z",
-    "age_hours": 19.6
+    "age_hours": 20
    },
    {
     "file": "lazada.vn-b238.json",
     "at": "2026-12-22T10:01:26.194Z",
-    "age_hours": 19
+    "age_hours": 19.5
    },
    {
     "file": "lazada.vn-b239.json",
     "at": "2026-12-22T10:21:39.918Z",
-    "age_hours": 18.7
+    "age_hours": 19.1
    },
    {
     "file": "lazada.vn-b240.json",
     "at": "2026-12-22T10:56:24.168Z",
-    "age_hours": 18.1
+    "age_hours": 18.5
    },
    {
     "file": "lazada.vn-b241.json",
     "at": "2026-12-22T10:57:18.322Z",
-    "age_hours": 18.1
+    "age_hours": 18.5
    },
    {
     "file": "lazada.vn-b242.json",
     "at": "2026-12-22T10:58:01.560Z",
-    "age_hours": 18.1
+    "age_hours": 18.5
    },
    {
     "file": "lazada.vn-b243.json",
     "at": "2026-12-22T10:58:45.293Z",
-    "age_hours": 18.1
+    "age_hours": 18.5
    },
    {
     "file": "lazada.vn-b244.json",
     "at": "2026-12-22T10:59:28.804Z",
-    "age_hours": 18
+    "age_hours": 18.5
    },
    {
     "file": "lazada.vn-b245.json",
     "at": "2026-12-22T11:19:48.976Z",
-    "age_hours": 17.7
+    "age_hours": 18.1
    },
    {
     "file": "lazada.vn-b246.json",
     "at": "2026-12-22T11:51:18.677Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b247.json",
     "at": "2026-12-22T11:51:57.516Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b248.json",
     "at": "2026-12-22T11:52:35.572Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b249.json",
     "at": "2026-12-22T11:53:14.032Z",
-    "age_hours": 17.2
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b250.json",
     "at": "2026-12-22T11:53:52.506Z",
-    "age_hours": 17.1
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b251.json",
     "at": "2026-12-22T11:54:31.986Z",
-    "age_hours": 17.1
+    "age_hours": 17.6
    },
    {
     "file": "lazada.vn-b252.json",
     "at": "2026-12-22T12:20:25.929Z",
-    "age_hours": 16.7
+    "age_hours": 17.1
    },
    {
     "file": "lazada.vn-b253.json",
     "at": "2026-12-22T12:21:18.609Z",
-    "age_hours": 16.7
+    "age_hours": 17.1
    },
    {
     "file": "lazada.vn-b254.json",
     "at": "2026-12-22T13:04:30.232Z",
-    "age_hours": 16
+    "age_hours": 16.4
    },
    {
     "file": "lazada.vn-b255.json",
     "at": "2026-12-22T13:05:13.787Z",
-    "age_hours": 16
+    "age_hours": 16.4
    },
    {
     "file": "lazada.vn-b256.json",
     "at": "2026-12-22T13:05:56.740Z",
-    "age_hours": 15.9
+    "age_hours": 16.4
    },
    {
     "file": "lazada.vn-b257.json",
     "at": "2026-12-22T14:08:36.227Z",
-    "age_hours": 14.9
+    "age_hours": 15.3
    },
    {
     "file": "lazada.vn-b258.json",
     "at": "2026-12-22T14:33:58.036Z",
-    "age_hours": 14.5
+    "age_hours": 14.9
    },
    {
     "file": "lazada.vn-b259.json",
     "at": "2026-12-22T15:00:32.263Z",
-    "age_hours": 14
+    "age_hours": 14.5
    },
    {
     "file": "lazada.vn-b260.json",
     "at": "2026-12-22T15:01:27.559Z",
-    "age_hours": 14
+    "age_hours": 14.5
    },
    {
     "file": "lazada.vn-b261.json",
     "at": "2026-12-22T15:02:10.786Z",
-    "age_hours": 14
+    "age_hours": 14.4
    },
    {
     "file": "lazada.vn-b262.json",
     "at": "2026-12-22T15:02:53.103Z",
-    "age_hours": 14
+    "age_hours": 14.4
    },
    {
     "file": "lazada.vn-b263.json",
     "at": "2026-12-22T15:03:32.699Z",
-    "age_hours": 14
+    "age_hours": 14.4
    },
    {
     "file": "shopee.vn-b3.json",
     "at": "2026-12-16T15:18:05.162Z",
-    "age_hours": 157.7
+    "age_hours": 158.2
    }
   ],
   "missing_files": [],
   "invalid_files": [],
   "dropped": {
-   "EXCLUDED_PRODUCT": 906,
-   "DISCOUNT_BELOW_THRESHOLD": 760,
-   "CAPPED_OVER_LIMIT": 67001,
+   "EXCLUDED_PRODUCT": 875,
+   "DISCOUNT_BELOW_THRESHOLD": 724,
+   "CAPPED_OVER_LIMIT": 62602,
    "USED_ITEM": 735
   }
  },
@@ -1606,14 +1606,6 @@
    "url": "https://www.lazada.vn/products/tang-free-20k-ship-qua-tangsua-tam-huong-nuoc-hoa-300ml-le-labo-stantal-33-luu-huong-12h-date-moi-nhat-i1364754253-s5643689101.html",
    "observed_at": "2026-12-22T22:50:42.276Z"
   },
-  "at-lazada-476_4169964191": {
-   "id": "lazada:476_4169964191",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_4169964191",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fnuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
-   "url": "https://www.lazada.vn/products/nuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
-  },
   "at-cellphones-3049_86053": {
    "id": "cellphones:3049_86053",
    "platform": "cellphones",
@@ -1661,14 +1653,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fserum-tri-nam-tan-nhan-detox-blanc-i565044815-s1233882371.html",
    "url": "https://www.lazada.vn/products/serum-tri-nam-tan-nhan-detox-blanc-i565044815-s1233882371.html",
    "observed_at": "2026-12-22T23:30:20.167Z"
-  },
-  "at-lazada-476_4482008631": {
-   "id": "lazada:476_4482008631",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_4482008631",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fbong-danh-phan-trang-diem-cao-cap-mua-3-tang-1-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i1202096049-s4482008631.html",
-   "url": "https://www.lazada.vn/products/bong-danh-phan-trang-diem-cao-cap-mua-3-tang-1-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i1202096049-s4482008631.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
   },
   "at-lazada-476_4850576767": {
    "id": "lazada:476_4850576767",
@@ -1741,14 +1725,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fchun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1354965571-s5594721587.html",
    "url": "https://www.lazada.vn/products/chun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1354965571-s5594721587.html",
    "observed_at": "2026-12-22T20:52:26.228Z"
-  },
-  "at-lazada-476_5594742324": {
-   "id": "lazada:476_5594742324",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_5594742324",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fchun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1355044140-s5594742324.html",
-   "url": "https://www.lazada.vn/products/chun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1355044140-s5594742324.html",
-   "observed_at": "2026-12-22T19:26:57.446Z"
   },
   "at-lazada-476_5673756168": {
    "id": "lazada:476_5673756168",
@@ -2092,7 +2068,7 @@
    "go_link": "/go/at-lazada-476_267134205",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsap-vuot-toc-mau-8-mau-tuy-chon-mau-xam-khoi-hat-de-mau-bach-kim-mau-do-mau-xanh-reu-mau-xanh-duong-mau-vang-mau-tim-mau-den-i200335190-s267134205.html",
    "url": "https://www.lazada.vn/products/sap-vuot-toc-mau-8-mau-tuy-chon-mau-xam-khoi-hat-de-mau-bach-kim-mau-do-mau-xanh-reu-mau-xanh-duong-mau-vang-mau-tim-mau-den-i200335190-s267134205.html",
-   "observed_at": "2026-12-23T04:30:00.443Z"
+   "observed_at": "2026-12-23T05:23:36.047Z"
   },
   "at-lazada-476_2754994521": {
    "id": "lazada:476_2754994521",
@@ -2318,14 +2294,6 @@
    "url": "https://www.lazada.vn/products/may-hut-mun-dau-den-black-head-detector-tang-kem-3-dau-hut-i1280049290-s4844332537.html",
    "observed_at": "2026-12-22T22:50:42.276Z"
   },
-  "at-lazada-476_2591742018": {
-   "id": "lazada:476_2591742018",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_2591742018",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fdai-chong-gu-lung-posture-corrector-dai-chong-gu-nam-nu-thoi-trang-cai-thien-gu-lung-an-toan-hieu-qua-i895930117-s2591742018.html",
-   "url": "https://www.lazada.vn/products/dai-chong-gu-lung-posture-corrector-dai-chong-gu-nam-nu-thoi-trang-cai-thien-gu-lung-an-toan-hieu-qua-i895930117-s2591742018.html",
-   "observed_at": "2026-12-22T19:26:17.080Z"
-  },
   "at-lazada-476_1230886253": {
    "id": "lazada:476_1230886253",
    "platform": "lazada",
@@ -2414,14 +2382,6 @@
    "url": "https://www.lazada.vn/products/son-kem-bbia-last-vel-vet-du-mau-i459872702-s5028661257.html",
    "observed_at": "2026-12-22T23:30:20.167Z"
   },
-  "at-lazada-476_780520702": {
-   "id": "lazada:476_780520702",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_780520702",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhcmthan-tre-tay-trang-rang-teeth-whitening-i435844738-s780520702.html",
-   "url": "https://www.lazada.vn/products/hcmthan-tre-tay-trang-rang-teeth-whitening-i435844738-s780520702.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
-  },
   "at-lazada-476_2473756937": {
    "id": "lazada:476_2473756937",
    "platform": "lazada",
@@ -2429,14 +2389,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fbut-tay-trang-rang-lam-sach-vet-o-vang-giam-hoi-mieng-nuoi-duong-va-tai-tao-men-rang-i868522162-s2473756937.html",
    "url": "https://www.lazada.vn/products/but-tay-trang-rang-lam-sach-vet-o-vang-giam-hoi-mieng-nuoi-duong-va-tai-tao-men-rang-i868522162-s2473756937.html",
    "observed_at": "2026-12-22T22:24:57.811Z"
-  },
-  "at-lazada-476_2040792564": {
-   "id": "lazada:476_2040792564",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_2040792564",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fbong-danh-phan-trang-diem-cao-cap-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i770372266-s2040792564.html",
-   "url": "https://www.lazada.vn/products/bong-danh-phan-trang-diem-cao-cap-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i770372266-s2040792564.html",
-   "observed_at": "2026-12-22T19:26:17.080Z"
   },
   "at-lazada-476_5002363658": {
    "id": "lazada:476_5002363658",
@@ -2806,14 +2758,6 @@
    "url": "https://www.lazada.vn/products/hcmkem-chong-nhangiam-ran-nut-da-chuyen-giam-ran-nut-da-sau-sinh-i568714855-s1247050265.html",
    "observed_at": "2026-12-22T22:24:57.811Z"
   },
-  "at-lazada-476_379156204": {
-   "id": "lazada:476_379156204",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_379156204",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsua-rua-mat-detox-blanc-clear-skin-control-150ml-i264548236-s379156204.html",
-   "url": "https://www.lazada.vn/products/sua-rua-mat-detox-blanc-clear-skin-control-150ml-i264548236-s379156204.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
-  },
   "at-lazada-476_1232642978": {
    "id": "lazada:476_1232642978",
    "platform": "lazada",
@@ -2894,14 +2838,6 @@
    "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s3129652491.html",
    "observed_at": "2026-12-23T00:23:49.211Z"
   },
-  "at-lazada-476_2431572727": {
-   "id": "lazada:476_2431572727",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_2431572727",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhcmurbeauty-mallvi-dan-mong-silicon-cao-cap-chong-nuoc-i859738946-s2431572727.html",
-   "url": "https://www.lazada.vn/products/hcmurbeauty-mallvi-dan-mong-silicon-cao-cap-chong-nuoc-i859738946-s2431572727.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
-  },
   "at-lazada-476_5382421910": {
    "id": "lazada:476_5382421910",
    "platform": "lazada",
@@ -2956,7 +2892,7 @@
    "go_link": "/go/at-lazada-476_5622057143",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-duong-trang-da-7-day-whitening-glutathione-angel-liquid-30g-i1360471360-s5622057143.html",
    "url": "https://www.lazada.vn/products/kem-duong-trang-da-7-day-whitening-glutathione-angel-liquid-30g-i1360471360-s5622057143.html",
-   "observed_at": "2026-12-23T04:30:00.443Z"
+   "observed_at": "2026-12-23T05:23:36.047Z"
   },
   "at-lazada-476_5622045374": {
    "id": "lazada:476_5622045374",
@@ -2973,6 +2909,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-face-hoa-anh-dao-nhat-ban-10-tac-dung-khu-nam-mun-hieu-qua-15g-i1360332941-s5621772672.html",
    "url": "https://www.lazada.vn/products/kem-face-hoa-anh-dao-nhat-ban-10-tac-dung-khu-nam-mun-hieu-qua-15g-i1360332941-s5621772672.html",
    "observed_at": "2026-12-22T23:44:41.588Z"
+  },
+  "at-lazada-476_5621806638": {
+   "id": "lazada:476_5621806638",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_5621806638",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-nhau-thai-cuu-uc-careline-placenta-cream-tim-cap-am-trang-sang-da-100ml-i1360419600-s5621806638.html",
+   "url": "https://www.lazada.vn/products/kem-nhau-thai-cuu-uc-careline-placenta-cream-tim-cap-am-trang-sang-da-100ml-i1360419600-s5621806638.html",
+   "observed_at": "2026-12-23T05:24:54.639Z"
   },
   "at-lazada-476_5621889185": {
    "id": "lazada:476_5621889185",
@@ -3094,14 +3038,6 @@
    "url": "https://www.lazada.vn/products/hcmkem-u-toc-collagen-karseell-sieu-phuc-hoi-hu-ton-500ml-duong-toc-suon-muot-ong-a-kho-si-nhu-tuan-i1335633878-s5398205604.html",
    "observed_at": "2026-12-23T03:02:19.120Z"
   },
-  "at-lazada-476_2952138273": {
-   "id": "lazada:476_2952138273",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_2952138273",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-kem-li-detox-blanc-sieu-min-mau-sweetheart-qua-tang-i398890378-s2952138273.html",
-   "url": "https://www.lazada.vn/products/son-kem-li-detox-blanc-sieu-min-mau-sweetheart-qua-tang-i398890378-s2952138273.html",
-   "observed_at": "2026-12-22T19:25:36.633Z"
-  },
   "at-lazada-476_5009566961": {
    "id": "lazada:476_5009566961",
    "platform": "lazada",
@@ -3158,6 +3094,70 @@
    "url": "https://www.lazada.vn/products/freeship-tu-49k-kem-qua-tang-xit-khoa-nen-va-bat-sang-cang-bong-va-giu-lop-makeup-suot-8-tieng-i1037862802-s3504524419.html",
    "observed_at": "2026-12-22T22:24:57.811Z"
   },
+  "at-lazada-476_4490160349": {
+   "id": "lazada:476_4490160349",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_4490160349",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fnuoc-suc-mieng-listerine-nhap-khau-thailand-250ml-i1204670908-s4490160349.html",
+   "url": "https://www.lazada.vn/products/nuoc-suc-mieng-listerine-nhap-khau-thailand-250ml-i1204670908-s4490160349.html",
+   "observed_at": "2026-12-23T05:23:36.047Z"
+  },
+  "at-lazada-476_852288250": {
+   "id": "lazada:476_852288250",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_852288250",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-kem-bbia-last-vel-vet-du-mau-i459872702-s852288250.html",
+   "url": "https://www.lazada.vn/products/son-kem-bbia-last-vel-vet-du-mau-i459872702-s852288250.html",
+   "observed_at": "2026-12-23T01:08:44.229Z"
+  },
+  "at-lazada-476_4312870709": {
+   "id": "lazada:476_4312870709",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_4312870709",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-a12-do-nau-gach-i1168456828-s4312870709.html",
+   "url": "https://www.lazada.vn/products/son-black-rouge-a12-do-nau-gach-i1168456828-s4312870709.html",
+   "observed_at": "2026-12-22T22:49:05.535Z"
+  },
+  "at-lazada-476_998480768": {
+   "id": "lazada:476_998480768",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_998480768",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-ink-velvet-16-mau-mau-cu-va-moi-i506856278-s998480768.html",
+   "url": "https://www.lazada.vn/products/son-ink-velvet-16-mau-mau-cu-va-moi-i506856278-s998480768.html",
+   "observed_at": "2026-12-22T23:48:10.609Z"
+  },
+  "at-lazada-476_1052366796": {
+   "id": "lazada:476_1052366796",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_1052366796",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366796.html",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366796.html",
+   "observed_at": "2026-12-22T23:46:04.242Z"
+  },
+  "at-lazada-476_2090950682": {
+   "id": "lazada:476_2090950682",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_2090950682",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s2090950682.html",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s2090950682.html",
+   "observed_at": "2026-12-23T04:25:33.562Z"
+  },
+  "at-lazada-476_4543037161": {
+   "id": "lazada:476_4543037161",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_4543037161",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s4543037161.html",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s4543037161.html",
+   "observed_at": "2026-12-23T01:08:44.229Z"
+  },
+  "at-lazada-476_1052366793": {
+   "id": "lazada:476_1052366793",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_1052366793",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366793.html",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366793.html",
+   "observed_at": "2026-12-22T23:46:04.242Z"
+  },
   "at-tiki-62_72744597": {
    "id": "tiki:62_72744597",
    "platform": "tiki",
@@ -3172,7 +3172,7 @@
    "go_link": "/go/at-cellphones-3049_143543",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fsac-nhanh-baseus-picogo-ae11-2c-u-100w-us.html",
    "url": "https://cellphones.com.vn/sac-nhanh-baseus-picogo-ae11-2c-u-100w-us.html",
-   "observed_at": "2026-12-23T02:54:01.159Z"
+   "observed_at": "2026-12-23T04:57:02.331Z"
   },
   "at-cellphones-3049_98666": {
    "id": "cellphones:3049_98666",
@@ -4300,7 +4300,7 @@
    "go_link": "/go/at-cellphones-3049_144616",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fchuot-gaming-khong-day-rapoo-vt1-max-dm.html",
    "url": "https://cellphones.com.vn/chuot-gaming-khong-day-rapoo-vt1-max-dm.html",
-   "observed_at": "2026-12-23T02:54:01.159Z"
+   "observed_at": "2026-12-23T04:57:02.331Z"
   },
   "at-tiki-62_65463675": {
    "id": "tiki:62_65463675",
@@ -5436,7 +5436,7 @@
    "go_link": "/go/at-cellphones-3049_98571",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fsmart-tivi-samsung-the-serif-65ls01d-4k-65-inch-2024.html",
    "url": "https://cellphones.com.vn/smart-tivi-samsung-the-serif-65ls01d-4k-65-inch-2024.html",
-   "observed_at": "2026-12-23T02:54:01.159Z"
+   "observed_at": "2026-12-23T04:57:02.331Z"
   },
   "at-cellphones-3049_57398": {
    "id": "cellphones:3049_57398",
@@ -5516,7 +5516,7 @@
    "go_link": "/go/at-cellphones-3049_142712",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fban-phim-co-co-day-aula-f75-xanh-duong-trang-tim-dam.html",
    "url": "https://cellphones.com.vn/ban-phim-co-co-day-aula-f75-xanh-duong-trang-tim-dam.html",
-   "observed_at": "2026-12-23T02:54:01.159Z"
+   "observed_at": "2026-12-23T04:57:02.331Z"
   },
   "at-cellphones-3049_131091": {
    "id": "cellphones:3049_131091",
@@ -6116,7 +6116,7 @@
    "go_link": "/go/at-cellphones-3049_144262",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-massage-cam-tay-dang-sung-kachi-mk454.html",
    "url": "https://cellphones.com.vn/may-massage-cam-tay-dang-sung-kachi-mk454.html",
-   "observed_at": "2026-12-23T02:54:01.159Z"
+   "observed_at": "2026-12-23T04:57:02.331Z"
   },
   "at-cellphones-3049_118840": {
    "id": "cellphones:3049_118840",
@@ -6356,7 +6356,7 @@
    "go_link": "/go/at-tiktokshop-1738934358093760227",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738934358093760227%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1738934358093760227?region=VN&local=en",
-   "observed_at": "2026-12-23T05:02:18.998Z"
+   "observed_at": "2026-12-23T05:28:37.004Z"
   },
   "at-lazada-476_6205637702": {
    "id": "lazada:476_6205637702",
@@ -6372,7 +6372,7 @@
    "go_link": "/go/at-tiktokshop-1739024213567768572",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739024213567768572%3Fregion%3DVN%26local%3Den",
    "url": "https://shop.tiktok.com/view/product/1739024213567768572?region=VN&local=en",
-   "observed_at": "2026-12-23T05:02:18.998Z"
+   "observed_at": "2026-12-23T05:28:37.004Z"
   }
  },
  "records": [
@@ -6581,40 +6581,6 @@
    }
   },
   {
-   "id": "lazada:476_4169964191",
-   "product_id": "476_4169964191",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Nước Súc Miệng HẾT HÔI MIỆNG. Thảo Dược 100%",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 27000,
-   "price_original": 229000,
-   "sale_pct_declared": 88,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 88%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/0169f0ea25d64ab1f50f9e4e9f5ac6c5.png",
-   "url": "https://www.lazada.vn/products/nuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fnuoc-suc-mieng-het-hoi-mieng-thao-duoc-100-i1151110442-s4169964191.html",
-   "go_id": "at-lazada-476_4169964191",
-   "go_link": "/go/at-lazada-476_4169964191",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
-   }
-  },
-  {
    "id": "cellphones:3049_86053",
    "product_id": "3049_86053",
    "platform": "cellphones",
@@ -6816,40 +6782,6 @@
     "scan_file": "lazada.vn-b38.json",
     "observed_at": "2026-12-22T23:30:20.167Z",
     "source_updated_at": "2026-12-22T23:30:20.167Z"
-   }
-  },
-  {
-   "id": "lazada:476_4482008631",
-   "product_id": "476_4482008631",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Bông đánh phấn trang điểm cao cấp (MUA 3 TẶNG 1) siêu mềm mịn siêu tiện lợi 1 hộp 7 miếng (màu ngẫu nhiên)",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 11934,
-   "price_original": 90000,
-   "sale_pct_declared": 86,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 86%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/58a3382f0c37e709dc33bdf2d719e787.jpg",
-   "url": "https://www.lazada.vn/products/bong-danh-phan-trang-diem-cao-cap-mua-3-tang-1-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i1202096049-s4482008631.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fbong-danh-phan-trang-diem-cao-cap-mua-3-tang-1-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i1202096049-s4482008631.html",
-   "go_id": "at-lazada-476_4482008631",
-   "go_link": "/go/at-lazada-476_4482008631",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
    }
   },
   {
@@ -7156,40 +7088,6 @@
     "scan_file": "lazada.vn-b22.json",
     "observed_at": "2026-12-22T20:52:26.228Z",
     "source_updated_at": "2026-12-22T20:52:26.228Z"
-   }
-  },
-  {
-   "id": "lazada:476_5594742324",
-   "product_id": "476_5594742324",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Chun buộc tóc Daisy hoa cúc loại đẹp Clovershop68",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 1500,
-   "price_original": 10000,
-   "sale_pct_declared": 85,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 85%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/be9c14f3eb66224d0797d12af72c3c22.jpg",
-   "url": "https://www.lazada.vn/products/chun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1355044140-s5594742324.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fchun-buoc-toc-daisy-hoa-cuc-loai-dep-clovershop68-i1355044140-s5594742324.html",
-   "go_id": "at-lazada-476_5594742324",
-   "go_link": "/go/at-lazada-476_5594742324",
-   "observed_at": "2026-12-22T19:26:57.446Z",
-   "source_updated_at": "2026-12-22T19:26:57.446Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b17.json",
-    "observed_at": "2026-12-22T19:26:57.446Z",
-    "source_updated_at": "2026-12-22T19:26:57.446Z"
    }
   },
   {
@@ -8644,14 +8542,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsap-vuot-toc-mau-8-mau-tuy-chon-mau-xam-khoi-hat-de-mau-bach-kim-mau-do-mau-xanh-reu-mau-xanh-duong-mau-vang-mau-tim-mau-den-i200335190-s267134205.html",
    "go_id": "at-lazada-476_267134205",
    "go_link": "/go/at-lazada-476_267134205",
-   "observed_at": "2026-12-23T04:30:00.443Z",
-   "source_updated_at": "2026-12-23T04:30:00.443Z",
+   "observed_at": "2026-12-23T05:23:36.047Z",
+   "source_updated_at": "2026-12-23T05:23:36.047Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "lazada.vn-b60.json",
-    "observed_at": "2026-12-23T04:30:00.443Z",
-    "source_updated_at": "2026-12-23T04:30:00.443Z"
+    "observed_at": "2026-12-23T05:23:36.047Z",
+    "source_updated_at": "2026-12-23T05:23:36.047Z"
    }
   },
   {
@@ -9607,40 +9505,6 @@
    }
   },
   {
-   "id": "lazada:476_2591742018",
-   "product_id": "476_2591742018",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Đai chống gù lưng Posture corrector Đai chống gù nam nữ thời trang Cải thiện gù lưng an toàn hiệu quả",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 56430,
-   "price_original": 282150,
-   "sale_pct_declared": 80,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 80%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/0ca3cd56f44eadfaffe127ccdf42ee84.jpg",
-   "url": "https://www.lazada.vn/products/dai-chong-gu-lung-posture-corrector-dai-chong-gu-nam-nu-thoi-trang-cai-thien-gu-lung-an-toan-hieu-qua-i895930117-s2591742018.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fdai-chong-gu-lung-posture-corrector-dai-chong-gu-nam-nu-thoi-trang-cai-thien-gu-lung-an-toan-hieu-qua-i895930117-s2591742018.html",
-   "go_id": "at-lazada-476_2591742018",
-   "go_link": "/go/at-lazada-476_2591742018",
-   "observed_at": "2026-12-22T19:26:17.080Z",
-   "source_updated_at": "2026-12-22T19:26:17.080Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b16.json",
-    "observed_at": "2026-12-22T19:26:17.080Z",
-    "source_updated_at": "2026-12-22T19:26:17.080Z"
-   }
-  },
-  {
    "id": "lazada:476_1230886253",
    "product_id": "476_1230886253",
    "platform": "lazada",
@@ -10015,40 +9879,6 @@
    }
   },
   {
-   "id": "lazada:476_780520702",
-   "product_id": "476_780520702",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "[HCM]Than Tre Tẩy Trắng Răng Teeth Whitening",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 26000,
-   "price_original": 130000,
-   "sale_pct_declared": 80,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 80%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/3ddc087f54d8ebb601529a0ea064e3bf.jpg",
-   "url": "https://www.lazada.vn/products/hcmthan-tre-tay-trang-rang-teeth-whitening-i435844738-s780520702.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhcmthan-tre-tay-trang-rang-teeth-whitening-i435844738-s780520702.html",
-   "go_id": "at-lazada-476_780520702",
-   "go_link": "/go/at-lazada-476_780520702",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
-   }
-  },
-  {
    "id": "lazada:476_2473756937",
    "product_id": "476_2473756937",
    "platform": "lazada",
@@ -10080,40 +9910,6 @@
     "scan_file": "lazada.vn-b33.json",
     "observed_at": "2026-12-22T22:24:57.811Z",
     "source_updated_at": "2026-12-22T22:24:57.811Z"
-   }
-  },
-  {
-   "id": "lazada:476_2040792564",
-   "product_id": "476_2040792564",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Bông đánh phấn trang điểm cao cấp siêu mềm mịn siêu tiện lợi 1 hộp 7 miếng (màu ngẫu nhiên)",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 12852,
-   "price_original": 65000,
-   "sale_pct_declared": 80,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 80%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/da15eb1f58b67d71c5917c17596e3577.jpg",
-   "url": "https://www.lazada.vn/products/bong-danh-phan-trang-diem-cao-cap-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i770372266-s2040792564.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fbong-danh-phan-trang-diem-cao-cap-sieu-mem-min-sieu-tien-loi-1-hop-7-mieng-mau-ngau-nhien-i770372266-s2040792564.html",
-   "go_id": "at-lazada-476_2040792564",
-   "go_link": "/go/at-lazada-476_2040792564",
-   "observed_at": "2026-12-22T19:26:17.080Z",
-   "source_updated_at": "2026-12-22T19:26:17.080Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b16.json",
-    "observed_at": "2026-12-22T19:26:17.080Z",
-    "source_updated_at": "2026-12-22T19:26:17.080Z"
    }
   },
   {
@@ -11681,40 +11477,6 @@
    }
   },
   {
-   "id": "lazada:476_379156204",
-   "product_id": "476_379156204",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Sữa rửa mặt Detox BlanC Clear Skin Control (150ml)",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 86000,
-   "price_original": 380000,
-   "sale_pct_declared": 77,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 77%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/8ac8236b9a945255ed7c90d74e070776.jpg",
-   "url": "https://www.lazada.vn/products/sua-rua-mat-detox-blanc-clear-skin-control-150ml-i264548236-s379156204.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsua-rua-mat-detox-blanc-clear-skin-control-150ml-i264548236-s379156204.html",
-   "go_id": "at-lazada-476_379156204",
-   "go_link": "/go/at-lazada-476_379156204",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
-   }
-  },
-  {
    "id": "lazada:476_1232642978",
    "product_id": "476_1232642978",
    "platform": "lazada",
@@ -12055,40 +11817,6 @@
    }
   },
   {
-   "id": "lazada:476_2431572727",
-   "product_id": "476_2431572727",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "[HCM]【Urbeauty Mall】vỉ dán móng silicon cao cấp chống nước",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 5400,
-   "price_original": 24000,
-   "sale_pct_declared": 77,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 77%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/c6bf7b2be4da51e02bed272c03dcb387.jpg",
-   "url": "https://www.lazada.vn/products/hcmurbeauty-mallvi-dan-mong-silicon-cao-cap-chong-nuoc-i859738946-s2431572727.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhcmurbeauty-mallvi-dan-mong-silicon-cao-cap-chong-nuoc-i859738946-s2431572727.html",
-   "go_id": "at-lazada-476_2431572727",
-   "go_link": "/go/at-lazada-476_2431572727",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
-   }
-  },
-  {
    "id": "lazada:476_5382421910",
    "product_id": "476_5382421910",
    "platform": "lazada",
@@ -12316,14 +12044,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-duong-trang-da-7-day-whitening-glutathione-angel-liquid-30g-i1360471360-s5622057143.html",
    "go_id": "at-lazada-476_5622057143",
    "go_link": "/go/at-lazada-476_5622057143",
-   "observed_at": "2026-12-23T04:30:00.443Z",
-   "source_updated_at": "2026-12-23T04:30:00.443Z",
+   "observed_at": "2026-12-23T05:23:36.047Z",
+   "source_updated_at": "2026-12-23T05:23:36.047Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "lazada.vn-b60.json",
-    "observed_at": "2026-12-23T04:30:00.443Z",
-    "source_updated_at": "2026-12-23T04:30:00.443Z"
+    "observed_at": "2026-12-23T05:23:36.047Z",
+    "source_updated_at": "2026-12-23T05:23:36.047Z"
    }
   },
   {
@@ -12392,6 +12120,40 @@
     "scan_file": "lazada.vn-b39.json",
     "observed_at": "2026-12-22T23:44:41.588Z",
     "source_updated_at": "2026-12-22T23:44:41.588Z"
+   }
+  },
+  {
+   "id": "lazada:476_5621806638",
+   "product_id": "476_5621806638",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Kem Nhau Thai Cừu Úc Careline Placenta Cream Tím Cấp Ẩm Trắng sáng Da 100ml",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 183513,
+   "price_original": 780000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-test-11.slatic.net/p/48ce3aab2777496a6a25dac487285a96.jpg",
+   "url": "https://www.lazada.vn/products/kem-nhau-thai-cuu-uc-careline-placenta-cream-tim-cap-am-trang-sang-da-100ml-i1360419600-s5621806638.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-nhau-thai-cuu-uc-careline-placenta-cream-tim-cap-am-trang-sang-da-100ml-i1360419600-s5621806638.html",
+   "go_id": "at-lazada-476_5621806638",
+   "go_link": "/go/at-lazada-476_5621806638",
+   "observed_at": "2026-12-23T05:24:54.639Z",
+   "source_updated_at": "2026-12-23T05:24:54.639Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b61.json",
+    "observed_at": "2026-12-23T05:24:54.639Z",
+    "source_updated_at": "2026-12-23T05:24:54.639Z"
    }
   },
   {
@@ -12905,40 +12667,6 @@
    }
   },
   {
-   "id": "lazada:476_2952138273",
-   "product_id": "476_2952138273",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Son kem lì Detox Blanc Siêu mịn màu Sweetheart [Quà tặng]",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 46000,
-   "price_original": 199000,
-   "sale_pct_declared": 76,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 76%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/0f1653d702ddacfbf4e7263026c98991.jpg",
-   "url": "https://www.lazada.vn/products/son-kem-li-detox-blanc-sieu-min-mau-sweetheart-qua-tang-i398890378-s2952138273.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-kem-li-detox-blanc-sieu-min-mau-sweetheart-qua-tang-i398890378-s2952138273.html",
-   "go_id": "at-lazada-476_2952138273",
-   "go_link": "/go/at-lazada-476_2952138273",
-   "observed_at": "2026-12-22T19:25:36.633Z",
-   "source_updated_at": "2026-12-22T19:25:36.633Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b15.json",
-    "observed_at": "2026-12-22T19:25:36.633Z",
-    "source_updated_at": "2026-12-22T19:25:36.633Z"
-   }
-  },
-  {
    "id": "lazada:476_5009566961",
    "product_id": "476_5009566961",
    "platform": "lazada",
@@ -13177,6 +12905,278 @@
    }
   },
   {
+   "id": "lazada:476_4490160349",
+   "product_id": "476_4490160349",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Nước súc miệng LISTERINE nhập khẩu Thailand 250ml",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 30000,
+   "price_original": 130000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/6914cc80f793077ad37eef1419d0ff61.jpg",
+   "url": "https://www.lazada.vn/products/nuoc-suc-mieng-listerine-nhap-khau-thailand-250ml-i1204670908-s4490160349.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fnuoc-suc-mieng-listerine-nhap-khau-thailand-250ml-i1204670908-s4490160349.html",
+   "go_id": "at-lazada-476_4490160349",
+   "go_link": "/go/at-lazada-476_4490160349",
+   "observed_at": "2026-12-23T05:23:36.047Z",
+   "source_updated_at": "2026-12-23T05:23:36.047Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b60.json",
+    "observed_at": "2026-12-23T05:23:36.047Z",
+    "source_updated_at": "2026-12-23T05:23:36.047Z"
+   }
+  },
+  {
+   "id": "lazada:476_852288250",
+   "product_id": "476_852288250",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Son kem BBia Last Vel vet Đủ Màu",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 30000,
+   "price_original": 130000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/b0b2e14945975ab5de5efc075ae2f492.jpg",
+   "url": "https://www.lazada.vn/products/son-kem-bbia-last-vel-vet-du-mau-i459872702-s852288250.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-kem-bbia-last-vel-vet-du-mau-i459872702-s852288250.html",
+   "go_id": "at-lazada-476_852288250",
+   "go_link": "/go/at-lazada-476_852288250",
+   "observed_at": "2026-12-23T01:08:44.229Z",
+   "source_updated_at": "2026-12-23T01:08:44.229Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b47.json",
+    "observed_at": "2026-12-23T01:08:44.229Z",
+    "source_updated_at": "2026-12-23T01:08:44.229Z"
+   }
+  },
+  {
+   "id": "lazada:476_4312870709",
+   "product_id": "476_4312870709",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "SON BLACK ROUGE A12 - ĐỎ NÂU GẠCH",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25500,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/aa98c46c427dcb70af35cb96e105994b.jpg",
+   "url": "https://www.lazada.vn/products/son-black-rouge-a12-do-nau-gach-i1168456828-s4312870709.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-a12-do-nau-gach-i1168456828-s4312870709.html",
+   "go_id": "at-lazada-476_4312870709",
+   "go_link": "/go/at-lazada-476_4312870709",
+   "observed_at": "2026-12-22T22:49:05.535Z",
+   "source_updated_at": "2026-12-22T22:49:05.535Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b34.json",
+    "observed_at": "2026-12-22T22:49:05.535Z",
+    "source_updated_at": "2026-12-22T22:49:05.535Z"
+   }
+  },
+  {
+   "id": "lazada:476_998480768",
+   "product_id": "476_998480768",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "SON INK VELVET 16 MÀU MẪU CŨ VÀ MỚI",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25600,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/dfd1eedeebfe0f16aed712c2eff3ea18.jpg",
+   "url": "https://www.lazada.vn/products/son-ink-velvet-16-mau-mau-cu-va-moi-i506856278-s998480768.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-ink-velvet-16-mau-mau-cu-va-moi-i506856278-s998480768.html",
+   "go_id": "at-lazada-476_998480768",
+   "go_link": "/go/at-lazada-476_998480768",
+   "observed_at": "2026-12-22T23:48:10.609Z",
+   "source_updated_at": "2026-12-22T23:48:10.609Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b44.json",
+    "observed_at": "2026-12-22T23:48:10.609Z",
+    "source_updated_at": "2026-12-22T23:48:10.609Z"
+   }
+  },
+  {
+   "id": "lazada:476_1052366796",
+   "product_id": "476_1052366796",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Son Black Rouge Air Fit Tint Đủ Màu A01-A37",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25700,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/84707837c3efaedb105267c41cab8d85.jpg",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366796.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366796.html",
+   "go_id": "at-lazada-476_1052366796",
+   "go_link": "/go/at-lazada-476_1052366796",
+   "observed_at": "2026-12-22T23:46:04.242Z",
+   "source_updated_at": "2026-12-22T23:46:04.242Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b41.json",
+    "observed_at": "2026-12-22T23:46:04.242Z",
+    "source_updated_at": "2026-12-22T23:46:04.242Z"
+   }
+  },
+  {
+   "id": "lazada:476_2090950682",
+   "product_id": "476_2090950682",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Son Black Rouge Air Fit Tint Full Màu A01-A37",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25800,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/93e43deca0597504a302e8304e1bafea.jpg",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s2090950682.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s2090950682.html",
+   "go_id": "at-lazada-476_2090950682",
+   "go_link": "/go/at-lazada-476_2090950682",
+   "observed_at": "2026-12-23T04:25:33.562Z",
+   "source_updated_at": "2026-12-23T04:25:33.562Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b59.json",
+    "observed_at": "2026-12-23T04:25:33.562Z",
+    "source_updated_at": "2026-12-23T04:25:33.562Z"
+   }
+  },
+  {
+   "id": "lazada:476_4543037161",
+   "product_id": "476_4543037161",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Son Black Rouge Air Fit Tint Full Màu A01-A37",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25800,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/93e43deca0597504a302e8304e1bafea.jpg",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s4543037161.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i781330284-s4543037161.html",
+   "go_id": "at-lazada-476_4543037161",
+   "go_link": "/go/at-lazada-476_4543037161",
+   "observed_at": "2026-12-23T01:08:44.229Z",
+   "source_updated_at": "2026-12-23T01:08:44.229Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b47.json",
+    "observed_at": "2026-12-23T01:08:44.229Z",
+    "source_updated_at": "2026-12-23T01:08:44.229Z"
+   }
+  },
+  {
+   "id": "lazada:476_1052366793",
+   "product_id": "476_1052366793",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "Son Black Rouge Air Fit Tint Đủ Màu A01-A37",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 25900,
+   "price_original": 110000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/84707837c3efaedb105267c41cab8d85.jpg",
+   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366793.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-du-mau-a01-a37-i451070041-s1052366793.html",
+   "go_id": "at-lazada-476_1052366793",
+   "go_link": "/go/at-lazada-476_1052366793",
+   "observed_at": "2026-12-22T23:46:04.242Z",
+   "source_updated_at": "2026-12-22T23:46:04.242Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b41.json",
+    "observed_at": "2026-12-22T23:46:04.242Z",
+    "source_updated_at": "2026-12-22T23:46:04.242Z"
+   }
+  },
+  {
    "id": "tiki:62_72744597",
    "product_id": "62_72744597",
    "platform": "tiki",
@@ -13234,14 +13234,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fsac-nhanh-baseus-picogo-ae11-2c-u-100w-us.html",
    "go_id": "at-cellphones-3049_143543",
    "go_link": "/go/at-cellphones-3049_143543",
-   "observed_at": "2026-12-23T02:54:01.159Z",
-   "source_updated_at": "2026-12-23T02:54:01.159Z",
+   "observed_at": "2026-12-23T04:57:02.331Z",
+   "source_updated_at": "2026-12-23T04:57:02.331Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "cellphones.com.vn-b2.json",
-    "observed_at": "2026-12-23T02:54:01.159Z",
-    "source_updated_at": "2026-12-23T02:54:01.159Z"
+    "observed_at": "2026-12-23T04:57:02.331Z",
+    "source_updated_at": "2026-12-23T04:57:02.331Z"
    }
   },
   {
@@ -18028,14 +18028,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fchuot-gaming-khong-day-rapoo-vt1-max-dm.html",
    "go_id": "at-cellphones-3049_144616",
    "go_link": "/go/at-cellphones-3049_144616",
-   "observed_at": "2026-12-23T02:54:01.159Z",
-   "source_updated_at": "2026-12-23T02:54:01.159Z",
+   "observed_at": "2026-12-23T04:57:02.331Z",
+   "source_updated_at": "2026-12-23T04:57:02.331Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "cellphones.com.vn-b2.json",
-    "observed_at": "2026-12-23T02:54:01.159Z",
-    "source_updated_at": "2026-12-23T02:54:01.159Z"
+    "observed_at": "2026-12-23T04:57:02.331Z",
+    "source_updated_at": "2026-12-23T04:57:02.331Z"
    }
   },
   {
@@ -22856,14 +22856,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fsmart-tivi-samsung-the-serif-65ls01d-4k-65-inch-2024.html",
    "go_id": "at-cellphones-3049_98571",
    "go_link": "/go/at-cellphones-3049_98571",
-   "observed_at": "2026-12-23T02:54:01.159Z",
-   "source_updated_at": "2026-12-23T02:54:01.159Z",
+   "observed_at": "2026-12-23T04:57:02.331Z",
+   "source_updated_at": "2026-12-23T04:57:02.331Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "cellphones.com.vn-b2.json",
-    "observed_at": "2026-12-23T02:54:01.159Z",
-    "source_updated_at": "2026-12-23T02:54:01.159Z"
+    "observed_at": "2026-12-23T04:57:02.331Z",
+    "source_updated_at": "2026-12-23T04:57:02.331Z"
    }
   },
   {
@@ -23196,14 +23196,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fban-phim-co-co-day-aula-f75-xanh-duong-trang-tim-dam.html",
    "go_id": "at-cellphones-3049_142712",
    "go_link": "/go/at-cellphones-3049_142712",
-   "observed_at": "2026-12-23T02:54:01.159Z",
-   "source_updated_at": "2026-12-23T02:54:01.159Z",
+   "observed_at": "2026-12-23T04:57:02.331Z",
+   "source_updated_at": "2026-12-23T04:57:02.331Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "cellphones.com.vn-b2.json",
-    "observed_at": "2026-12-23T02:54:01.159Z",
-    "source_updated_at": "2026-12-23T02:54:01.159Z"
+    "observed_at": "2026-12-23T04:57:02.331Z",
+    "source_updated_at": "2026-12-23T04:57:02.331Z"
    }
   },
   {
@@ -25746,14 +25746,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fmay-massage-cam-tay-dang-sung-kachi-mk454.html",
    "go_id": "at-cellphones-3049_144262",
    "go_link": "/go/at-cellphones-3049_144262",
-   "observed_at": "2026-12-23T02:54:01.159Z",
-   "source_updated_at": "2026-12-23T02:54:01.159Z",
+   "observed_at": "2026-12-23T04:57:02.331Z",
+   "source_updated_at": "2026-12-23T04:57:02.331Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "cellphones.com.vn-b2.json",
-    "observed_at": "2026-12-23T02:54:01.159Z",
-    "source_updated_at": "2026-12-23T02:54:01.159Z"
+    "observed_at": "2026-12-23T04:57:02.331Z",
+    "source_updated_at": "2026-12-23T04:57:02.331Z"
    }
   },
   {
@@ -26773,14 +26773,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738934358093760227%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1738934358093760227",
    "go_link": "/go/at-tiktokshop-1738934358093760227",
-   "observed_at": "2026-12-23T05:02:18.998Z",
-   "source_updated_at": "2026-12-23T05:02:18.998Z",
+   "observed_at": "2026-12-23T05:28:37.004Z",
+   "source_updated_at": "2026-12-23T05:28:37.004Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-23T05:02:18.998Z",
-    "source_updated_at": "2026-12-23T05:02:18.998Z"
+    "observed_at": "2026-12-23T05:28:37.004Z",
+    "source_updated_at": "2026-12-23T05:28:37.004Z"
    }
   },
   {
@@ -26848,14 +26848,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739024213567768572%3Fregion%3DVN%26local%3Den",
    "go_id": "at-tiktokshop-1739024213567768572",
    "go_link": "/go/at-tiktokshop-1739024213567768572",
-   "observed_at": "2026-12-23T05:02:18.998Z",
-   "source_updated_at": "2026-12-23T05:02:18.998Z",
+   "observed_at": "2026-12-23T05:28:37.004Z",
+   "source_updated_at": "2026-12-23T05:28:37.004Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2026-12-23T05:02:18.998Z",
-    "source_updated_at": "2026-12-23T05:02:18.998Z"
+    "observed_at": "2026-12-23T05:28:37.004Z",
+    "source_updated_at": "2026-12-23T05:28:37.004Z"
    }
   }
  ]
