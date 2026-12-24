@@ -1,34 +1,119 @@
 {
  "schema": "jayt-at-scan-v1",
- "at": "2026-12-24T09:19:19.965Z",
+ "at": "2026-12-24T09:43:53.103Z",
  "domain": "tiktok.com",
  "from_page": 1,
- "last_page": 724,
- "pages": 724,
- "rows": 14140,
- "total": 6172,
+ "last_page": 164,
+ "pages": 164,
+ "rows": 2539,
+ "total": 918,
  "errors": 0,
- "deep30": 3,
- "deep50": 1,
+ "deep30": 0,
+ "deep50": 0,
  "diagnostics": {
-  "keyword_group": 1,
-  "v2_unique_valid": 6172,
-  "v2_query_rows_expected": 14080,
-  "v2_query_rows_fetched": 14140,
-  "v2_queries_complete": 43,
-  "v2_queries_truncated": 0,
-  "v2_truncated_detail": [],
+  "keyword_group": 2,
+  "v2_unique_valid": 918,
+  "v2_query_rows_expected": 5700,
+  "v2_query_rows_fetched": 2539,
+  "v2_queries_complete": 31,
+  "v2_queries_truncated": 12,
+  "v2_truncated_detail": [
+   {
+    "kw": "đồng hồ thông minh",
+    "rows": 220,
+    "total": 246,
+    "pages": 12,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "đèn led",
+    "rows": 40,
+    "total": 348,
+    "pages": 3,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "kem đánh răng",
+    "rows": 20,
+    "total": 224,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "mascara",
+    "rows": 20,
+    "total": 352,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "toner",
+    "rows": 20,
+    "total": 269,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "lăn khử mùi",
+    "rows": 20,
+    "total": 293,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "nước giặt",
+    "rows": 20,
+    "total": 263,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "nước xả vải",
+    "rows": 40,
+    "total": 361,
+    "pages": 3,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "nước rửa chén",
+    "rows": 20,
+    "total": 320,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "khăn giấy",
+    "rows": 20,
+    "total": 281,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "hạt dinh dưỡng",
+    "rows": 20,
+    "total": 365,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   },
+   {
+    "kw": "trái cây sấy",
+    "rows": 20,
+    "total": 379,
+    "pages": 2,
+    "ly_do": "trang_rong"
+   }
+  ],
   "v2_api_errors": 0,
   "v2_query_page_limit_reached": 0,
   "v2_query_call_limit_reached": 0,
-  "v2_single_price_observations": 6172,
-  "v2_sales_equals_original_count": 13838,
+  "v2_single_price_observations": 918,
+  "v2_sales_equals_original_count": 2442,
   "v2_declared_deep30": 0,
   "history_points_loaded": 20000,
-  "history_deep30": 3,
+  "history_deep30": 0,
   "history_peak_deep30_unused": 0,
-  "history_days_products": 149159,
-  "history_days_ready_7": 17085,
+  "history_days_products": 149214,
+  "history_days_ready_7": 17086,
   "candidates_deep30": 0,
   "community_deep30": 0,
   "pdp_fetched": 0,
@@ -40,72 +125,5 @@
   "pdp_cache_size": 0,
   "pdp_stopped": null
  },
- "items": [
-  {
-   "domain": "tiktok.com",
-   "product_id": "1732123021030557650",
-   "name": "Ly Giữ Nhiệt CLASSIC, dung tích 500ml MATSU – Giữ Nhiệt Lâu, Nắp 2 Chế Độ, Thép không gỉ 304 cao cấp",
-   "price_original": 273000,
-   "price_vnd": 137000,
-   "pct": 50,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/bf09303a65ec4d24a5a7dc619e463cdf~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1732123021030557650?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1732123021030557650%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Nhựa Duy Tân Store",
-   "update_time": "2026-12-24T09:19:19.965Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 273000,
-    "points": 11,
-    "from": "2026-12-11",
-    "to": "2026-12-23",
-    "below_usual_days": 8
-   }
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1737428066513618792",
-   "name": "Giày thể thao nam nữ sneaker nhiều màu phối đồ cực xinh. full size từ 37-43",
-   "price_original": 533333,
-   "price_vnd": 320000,
-   "pct": 40,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/05218c00cb7d4b1d8abd1a95df3acc5d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737428066513618792?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737428066513618792%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Giày97 Sneaker",
-   "update_time": "2026-12-24T09:19:19.965Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 533333,
-    "points": 9,
-    "from": "2026-12-15",
-    "to": "2026-12-23",
-    "below_usual_days": 7
-   }
-  },
-  {
-   "domain": "tiktok.com",
-   "product_id": "1736889279180736466",
-   "name": "Ly Giữ Nhiệt YATA MATSU 900ml - Kèm Ống Hút Inox, Quai Cầm Tiện Lợi, Dung Tích Lớn, Thép Không Gỉ",
-   "price_original": 407000,
-   "price_vnd": 244000,
-   "pct": 40,
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/86c71dafc5484c8ba6588d5ca0a1a042~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1736889279180736466?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1736889279180736466%3Fregion%3DVN%26local%3Den",
-   "cate": null,
-   "shop_name": "Nhựa Duy Tân Store",
-   "update_time": "2026-12-24T09:19:19.965Z",
-   "evidence_basis": "MEDIAN_30D_SELF_OBSERVED",
-   "discount_evidence": {
-    "median_vnd": 407000,
-    "points": 9,
-    "from": "2026-12-15",
-    "to": "2026-12-23",
-    "below_usual_days": 6
-   }
-  }
- ]
+ "items": []
 }
