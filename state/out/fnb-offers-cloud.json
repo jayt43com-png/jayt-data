@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T22:22:02.322Z",
+  "generated_at": "2026-12-24T22:09:10.462Z",
   "timezone": "Asia/Ho_Chi_Minh",
   "region": "Da Nang",
   "kpi": {
     "target_total": 40,
-    "actual_total": 31,
+    "actual_total": 30,
     "target_phim": 5,
     "actual_phim": 4,
     "target_buffet": 5,
-    "actual_buffet": 2,
+    "actual_buffet": 4,
     "target_cafe": 10,
     "actual_cafe": 6,
     "met": false
   },
   "counts": {
-    "total": 31,
+    "total": 30,
     "by_category": {
       "phim": 4,
-      "buffet": 2,
+      "buffet": 4,
       "cafe": 6,
-      "an_uong": 19,
-      "giai_tri": 0
+      "an_uong": 15,
+      "giai_tri": 1
     },
     "by_location_scope": {
-      "da_nang": 20,
-      "toan_quoc": 11
+      "da_nang": 21,
+      "toan_quoc": 9
     }
   },
   "pasgo_reuse": {
@@ -43,11 +43,11 @@
     "failed": 14,
     "via_cf_relay": 0,
     "dropped_reasons": {
-      "no_discount": 107,
+      "no_discount": 102,
       "nav_title": 7,
-      "not_promo_title": 140,
-      "expired": 2,
-      "not_da_nang": 2,
+      "not_promo_title": 132,
+      "expired": 5,
+      "not_da_nang": 3,
       "off_topic_non_fnb": 1,
       "duplicate": 4
     }
@@ -65,7 +65,7 @@
       "detail_pages_scanned": 2,
       "candidates": 26,
       "kept": 3,
-      "ms": 21897,
+      "ms": 18359,
       "error": null,
       "dropped": {
         "no_discount": 23
@@ -141,13 +141,13 @@
       "blocked": false,
       "pages_scanned": 1,
       "detail_pages_scanned": 0,
-      "candidates": 144,
-      "kept": 2,
-      "ms": 12810,
+      "candidates": 134,
+      "kept": 0,
+      "ms": 11307,
       "error": null,
       "dropped": {
         "nav_title": 2,
-        "not_promo_title": 140
+        "not_promo_title": 132
       }
     },
     {
@@ -171,13 +171,13 @@
       "url": "https://www.betacinemas.vn/tin-moi-va-uu-dai.htm",
       "probe_status": "live_github",
       "via": "render",
-      "http": 523,
+      "http": 522,
       "blocked": false,
       "pages_scanned": 0,
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 9011,
+      "ms": 31806,
       "error": null
     },
     {
@@ -192,7 +192,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 1312,
+      "ms": 698,
       "error": "robots.txt cam duong dan nay"
     },
     {
@@ -417,7 +417,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 1012,
+      "ms": 805,
       "error": "fetch failed"
     },
     {
@@ -432,7 +432,7 @@
       "detail_pages_scanned": 0,
       "candidates": 7,
       "kept": 0,
-      "ms": 2206,
+      "ms": 1698,
       "error": null,
       "dropped": {
         "no_discount": 7
@@ -465,7 +465,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 1875,
+      "ms": 1792,
       "error": null
     },
     {
@@ -495,7 +495,7 @@
       "detail_pages_scanned": 0,
       "candidates": 10,
       "kept": 0,
-      "ms": 3425,
+      "ms": 3335,
       "error": null,
       "dropped": {
         "no_discount": 8,
@@ -514,7 +514,7 @@
       "detail_pages_scanned": 2,
       "candidates": 48,
       "kept": 9,
-      "ms": 4348,
+      "ms": 3749,
       "error": null,
       "dropped": {
         "no_discount": 37,
@@ -605,14 +605,16 @@
       "http": 200,
       "blocked": false,
       "pages_scanned": 1,
-      "detail_pages_scanned": 9,
+      "detail_pages_scanned": 8,
       "candidates": 10,
-      "kept": 2,
-      "ms": 15930,
+      "kept": 3,
+      "ms": 33380,
       "error": null,
       "dropped": {
         "nav_title": 1,
-        "no_discount": 7
+        "expired": 3,
+        "not_da_nang": 1,
+        "no_discount": 2
       }
     },
     {
@@ -642,7 +644,7 @@
       "detail_pages_scanned": 10,
       "candidates": 12,
       "kept": 0,
-      "ms": 13128,
+      "ms": 12375,
       "error": null,
       "dropped": {
         "no_discount": 12
@@ -660,7 +662,7 @@
       "detail_pages_scanned": 9,
       "candidates": 10,
       "kept": 1,
-      "ms": 10035,
+      "ms": 9924,
       "error": null,
       "dropped": {
         "no_discount": 7,
@@ -710,7 +712,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 3083,
+      "ms": 3987,
       "error": null,
       "dropped": {}
     },
@@ -726,7 +728,7 @@
       "detail_pages_scanned": 0,
       "candidates": 4,
       "kept": 0,
-      "ms": 1363,
+      "ms": 676,
       "error": null,
       "dropped": {
         "no_discount": 1,
@@ -745,7 +747,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 1730,
+      "ms": 809,
       "error": null
     },
     {
@@ -760,7 +762,7 @@
       "detail_pages_scanned": 0,
       "candidates": 1,
       "kept": 0,
-      "ms": 1989,
+      "ms": 2303,
       "error": null,
       "dropped": {
         "no_discount": 1
@@ -778,7 +780,7 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 1893,
+      "ms": 949,
       "error": null,
       "dropped": {}
     },
@@ -809,14 +811,14 @@
       "detail_pages_scanned": 0,
       "candidates": 0,
       "kept": 0,
-      "ms": 2618,
+      "ms": 2222,
       "error": null
     }
   ],
   "warnings": [
-    "Tổng số ưu đãi còn hạn hiện có 31/40",
+    "Tổng số ưu đãi còn hạn hiện có 30/40",
     "Nhóm xem phim hiện có 4/5",
-    "Nhóm buffet hiện có 2/5",
+    "Nhóm buffet hiện có 4/5",
     "Nhóm cafe hiện có 6/10"
   ],
   "offers": [
@@ -837,7 +839,7 @@
       "promo_code": null,
       "source_id": "galaxycine",
       "source_url": "https://www.galaxycine.vn/khuyen-mai/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_a91d824e5b44",
@@ -856,7 +858,7 @@
       "promo_code": null,
       "source_id": "galaxycine",
       "source_url": "https://www.galaxycine.vn/khuyen-mai/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_027aae51d032",
@@ -875,7 +877,7 @@
       "promo_code": null,
       "source_id": "galaxycine",
       "source_url": "https://www.galaxycine.vn/khuyen-mai/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_28d5d66ee3f9",
@@ -894,7 +896,45 @@
       "promo_code": null,
       "source_id": "momo_news",
       "source_url": "https://www.momo.vn/tin-tuc/khuyen-mai/ban-moi-momo-tu-tay-chon-bo-qua-500000d-theo-gu-9158",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
+    },
+    {
+      "id": "fnb_24f552290058",
+      "brand": "Sun World Ba Na Hills",
+      "category": "buffet",
+      "title": "Đà Nẵng: Bà Nà tung ưu đãi khủng đến 50% ngay trước thềm Quốc khánh 2/9",
+      "discount_text": "Giảm 50%",
+      "discount_type": "percent",
+      "discount_percent": 50,
+      "discount_amount_vnd": null,
+      "condition": null,
+      "valid_until": "2026-12-31",
+      "valid_until_raw": "31/12/2026",
+      "applies_da_nang": true,
+      "location_scope": "da_nang",
+      "promo_code": null,
+      "source_id": "banahills",
+      "source_url": "https://sunworld.vn/vi/banahills/uu-dai/da-nang-ba-na-tung-uu-dai-khung-den-50-ngay-truoc-them-quoc-khanh-2-9-27084",
+      "observed_at": "2026-12-24T22:09:10.462Z"
+    },
+    {
+      "id": "fnb_97ea1f843058",
+      "brand": "Sun World Ba Na Hills",
+      "category": "buffet",
+      "title": "Khách chơi Bà Nà được đi xe bus miễn phí từ Đà Nẵng",
+      "discount_text": "Giảm 50%",
+      "discount_type": "percent",
+      "discount_percent": 50,
+      "discount_amount_vnd": null,
+      "condition": null,
+      "valid_until": "2026-12-31",
+      "valid_until_raw": "31/12/2026",
+      "applies_da_nang": true,
+      "location_scope": "da_nang",
+      "promo_code": null,
+      "source_id": "banahills",
+      "source_url": "https://sunworld.vn/vi/banahills/uu-dai/khach-choi-ba-na-duoc-di-xe-bus-mien-phi-tu-da-nang-24412",
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_53106074148f",
@@ -913,7 +953,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://kichi.com.vn/uu-dai-chi-tiet?id=PRO-24204",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_e1d5346a75a2",
@@ -932,7 +972,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://gogi.com.vn/uu-dai-chi-tiet?id=PRO-24172",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_23334564564a",
@@ -951,7 +991,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://phuclong.com.vn/khuyen-mai/-20261201065900",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_d44252fbede8",
@@ -970,7 +1010,7 @@
       "promo_code": null,
       "source_id": "tocotoco",
       "source_url": "https://tocotocotea.com/category/blogs/tin-tuc-khuyen-mai/page/2/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_66e94d8780f7",
@@ -989,7 +1029,7 @@
       "promo_code": null,
       "source_id": "tocotoco",
       "source_url": "https://tocotocotea.com/category/blogs/tin-tuc-khuyen-mai/page/2/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_f5a8a68d5ea3",
@@ -1008,7 +1048,7 @@
       "promo_code": null,
       "source_id": "tocotoco",
       "source_url": "https://tocotocotea.com/category/tin-tuc-khuyen-mai/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_0336fcf6a95b",
@@ -1027,7 +1067,7 @@
       "promo_code": null,
       "source_id": "tocotoco",
       "source_url": "https://tocotocotea.com/category/blogs/tin-tuc-khuyen-mai/page/2/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_f0c3b79943b1",
@@ -1046,7 +1086,7 @@
       "promo_code": null,
       "source_id": "tocotoco",
       "source_url": "https://tocotocotea.com/category/blogs/tin-tuc-khuyen-mai/page/2/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_902b344b1f02",
@@ -1065,7 +1105,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://www.lotteria.vn/promotion/memberday-th-4-ng-p-deal-vip-gi-m-20-member-gi-m-10",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_829cc6b58e2e",
@@ -1084,7 +1124,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://dominos.vn/promotion-listing/deal-doi",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_e22170ea01ba",
@@ -1103,7 +1143,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_29919c452631",
@@ -1122,7 +1162,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_8426ffcbb56e",
@@ -1141,7 +1181,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/katinat",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_322a27221101",
@@ -1160,7 +1200,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_e2314b13fde0",
@@ -1179,7 +1219,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_73255c9524b5",
@@ -1198,7 +1238,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_63a976f79e25",
@@ -1217,7 +1257,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_f06ac1f0604d",
@@ -1236,7 +1276,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://2ly.vn/highlands-coffee",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_2cf3b592a6d7",
@@ -1255,7 +1295,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_734447b69c76",
@@ -1274,7 +1314,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_c8ff6a090c90",
@@ -1293,7 +1333,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pasgo.vn/nha-hang/sushi-world-phan-boi-chau-4731",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_c8b67c32bbf7",
@@ -1312,7 +1352,7 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pasgo.vn/nha-hang/thai-market-restaurant-yen-bai-5615",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_5e727fd15b32",
@@ -1331,12 +1371,12 @@
       "promo_code": null,
       "source_id": "pasgo_venue_promos",
       "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     },
     {
       "id": "fnb_ed11d4cdbc71",
       "brand": "Sun World Ba Na Hills",
-      "category": "an_uong",
+      "category": "giai_tri",
       "title": "Bà Nà mùa trăng: Rước lân, thả đèn và ưu đãi 50% chờ giới trẻ chinh phục đỉnh mây",
       "discount_text": "Giảm 50%",
       "discount_type": "percent",
@@ -1350,64 +1390,7 @@
       "promo_code": null,
       "source_id": "banahills",
       "source_url": "https://sunworld.vn/vi/banahills/uu-dai/ba-na-mua-trang-ruoc-lan-tha-den-va-uu-dai-50-cho-gioi-tre-chinh-phuc-dinh-may-28143",
-      "observed_at": "2026-12-23T22:22:02.322Z"
-    },
-    {
-      "id": "fnb_24f552290058",
-      "brand": "Sun World Ba Na Hills",
-      "category": "an_uong",
-      "title": "Đà Nẵng: Bà Nà tung ưu đãi khủng đến 50% ngay trước thềm Quốc khánh 2/9",
-      "discount_text": "Giảm 50%",
-      "discount_type": "percent",
-      "discount_percent": 50,
-      "discount_amount_vnd": null,
-      "condition": null,
-      "valid_until": null,
-      "valid_until_raw": null,
-      "applies_da_nang": true,
-      "location_scope": "da_nang",
-      "promo_code": null,
-      "source_id": "banahills",
-      "source_url": "https://sunworld.vn/vi/banahills/uu-dai/da-nang-ba-na-tung-uu-dai-khung-den-50-ngay-truoc-them-quoc-khanh-2-9-27084",
-      "observed_at": "2026-12-23T22:22:02.322Z"
-    },
-    {
-      "id": "fnb_40701513d09e",
-      "brand": "Pizza Hut",
-      "category": "an_uong",
-      "title": "MUA 1 TẶNG 1 PIZZA (CỠ LỚN)",
-      "discount_text": "Mua 1 tặng 1",
-      "discount_type": "bogo",
-      "discount_percent": null,
-      "discount_amount_vnd": null,
-      "condition": "Mua 1 Pizza Cao Cấp Cỡ Lớn Và 01 Lon Nước 320ml / Chai Nước 1.5l, Tặng 1 Pizza Truyền Thống Cùng Cỡ Và 01 Lon Nước 320ml / 01 Chai Nước 1.5l. Có Thể Nâng Cấp Pi",
-      "valid_until": null,
-      "valid_until_raw": null,
-      "applies_da_nang": true,
-      "location_scope": "toan_quoc",
-      "promo_code": null,
-      "source_id": "pizzahut",
-      "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
-    },
-    {
-      "id": "fnb_32d2c5bfba07",
-      "brand": "Pizza Hut",
-      "category": "an_uong",
-      "title": "MUA 1 TẶNG 1 PIZZA (CỠ VỪA)",
-      "discount_text": "Mua 1 tặng 1",
-      "discount_type": "bogo",
-      "discount_percent": null,
-      "discount_amount_vnd": null,
-      "condition": "Mua 1 Pizza Cao Cấp Cỡ Vừa Và 1 Lon Nước 320ml / 1 Chai Nước 1.5l., Tặng 1 Pizza Truyền Thống Cùng Cỡ Và 1 Lon Nước 320ml / 1 Chai Nước 1.5l. Có Thể Nâng Cấp Pi",
-      "valid_until": null,
-      "valid_until_raw": null,
-      "applies_da_nang": true,
-      "location_scope": "toan_quoc",
-      "promo_code": null,
-      "source_id": "pizzahut",
-      "source_url": "https://pizzahut.vn/",
-      "observed_at": "2026-12-23T22:22:02.322Z"
+      "observed_at": "2026-12-24T22:09:10.462Z"
     }
   ]
 }
