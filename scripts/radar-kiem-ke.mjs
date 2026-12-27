@@ -1,3 +1,4 @@
+import {gunzipSync} from 'node:zlib';
 import {appendFile,readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {rankCrossPlatformDeals,parseSourceTimeMs,evaluateObservation} from '../lib/radar-gia-thuc.mjs';
@@ -37,16 +38,41 @@ export function inspectShelf(body,now) {
   total:n,fresh,verified,groups,groupsWithShipping:comparedGroups.filter(g=>g.shippingIncluded).length,byShop,reasons,unknownPlatforms,codes};
 }
 export async function readShelf(fetchImpl=fetch,clock=Date.now){
- const r=await fetchImpl(endpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json','Sec-Fetch-Site':'same-origin'}});
+ const r=await fetchImpl(endpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
  if(!r.ok||!r.body)throw Error('SHELF_HTTP_'+r.status);
  const buffers=[];let size=0;
  for await(const part of r.body){size+=part.byteLength;if(size>16*1024*1024)throw Error('SHELF_TOO_LARGE');buffers.push(part);}
  return inspectShelf(JSON.parse(Buffer.concat(buffers).toString('utf8')),clock());
 }
+
+// Diagnostic only. Never treat the packed response as a successful public check.
+export function inspectPack(payload, now) {
+ if(typeof payload!=='string'||payload.length>2800000||!/^\d{13}\|H4sI[A-Za-z0-9+/=]+$/.test(payload))throw Error('SHELF_BAD_PACK');
+ const built=Number(payload.slice(0,13));
+ if(built>now)throw Error('SHELF_PACK_FUTURE');
+ const bytes=gunzipSync(Buffer.from(payload.slice(14),'base64'),{maxOutputLength:16*1024*1024});
+ const report=inspectShelf(JSON.parse(bytes.toString('utf8')),now);
+ return {...report,source:'jayt_kv',publicState:'UNKNOWN',packedAt:new Date(built).toISOString()};
+}
+export async function checkDelivery({read=readShelf,readPack,clock=Date.now}={}) {
+ try{return await read()}catch(e){
+  if(e.message!=='SHELF_HTTP_403'||!readPack)throw e;
+  const pack=inspectPack(await readPack(),clock());
+  return {...pack,packState:pack.state,state:'UNKNOWN',issues:['PUBLIC_HTTP_403',...pack.issues]};
+ }
+}
+async function readPack(){
+ const {d1Client}=await import('./price-feed-job.mjs');
+ const db=(await readFile('wrangler.toml','utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
+ const query=d1Client({...process.env,CLOUDFLARE_DATABASE_ID:db});
+ const result=await query("SELECT payload FROM jayt_kv WHERE key = ?",['dung-san:ke-deals:dl3ck']);
+ return result.results?.[0]?.payload;
+}
+
 export function summary(health,scan) {
  const s=['## JayT43 · Radar giá','',
  '• Lượt quét (UTC) '+(scan?.at||'chưa xác nhận')+' · đối tác trả giá đúng món '+(scan?.theo_san?.Shopee?.khop_gia??'—')+' · chỉ có tin cộng đồng '+(scan?.postOnly??'—')+' · đang chờ '+(scan?.cho_gia??'—'),
- '• Dữ liệu khách xem (UTC) '+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
+ (health.publicState==='UNKNOWN'?'• Không xác nhận được kệ công khai (HTTP 403). Chỉ kiểm tra gói nội bộ (UTC) ':'• Dữ liệu khách xem (UTC) ')+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
  '• '+health.state+' · '+health.fresh+'/'+health.total+' giá trong 15 phút · '+health.verified+' đủ bằng chứng · '+health.groups+' nhóm so sánh · '+health.groupsWithShipping+' nhóm có phí giao',
  '','|Sàn|Món|Mới nhất (phút)|Trong 15 phút|Đủ bằng chứng|Từ cộng đồng|','|---|---:|---:|---:|---:|---:|'];
  for(const [name,p] of Object.entries(health.byShop))s.push('|'+[name,p.total,p.minAgeMinutes??'—',p.within15,p.verified,p.community].join('|')+'|');
@@ -54,7 +80,11 @@ export function summary(health,scan) {
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
-  const result=await readShelf();
+  const result=await checkDelivery({readPack:process.env.GITHUB_ACTIONS==='true'&&process.env.CLOUDFLARE_API_TOKEN_V3 ? readPack : undefined});
+  if(result.publicState==='UNKNOWN'){
+   console.error('::error::RADAR_SHELF_UNKNOWN SHELF_HTTP_403 · internal diagnostics only');
+   process.exitCode=1;
+  }
   if(process.env.GITHUB_STEP_SUMMARY){
    let scan;
    try{scan=JSON.parse(await readFile('state/out/radar-deal-soc.json','utf8'));if(scan.runId!==process.env.GITHUB_RUN_ID)scan=null;}catch{}

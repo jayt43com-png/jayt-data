@@ -1,6 +1,6 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
 import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
-import {currentEvidence, identity, insertNewDealsSQL, conflict} from '../lib/radar-nguon.mjs';
+import {currentEvidence, identity, insertNewDealsSQL, conflict, matchesSource} from '../lib/radar-nguon.mjs';
 import {evaluateObservation, parseSourceTimeMs} from '../lib/radar-gia-thuc.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
@@ -85,7 +85,8 @@ export function partnerFacts(deal, row, now) {
  if(!source || source.key!==identity(out.sourceUrl)?.key) return null;
  if(source.platform==='Shopee'){
   const [,shop,item]=source.key.split(':');
-  if(![item,'322_'+item].includes(String(row.product_id))||(row.shop_id!=null && String(row.shop_id)!==shop))return null;
+  if(!matchesSource(row,{item,shop}))return null;
+  out.shop_id=shop;
  }
  for(const k of RADAR_FACTS){
   const value=evidence[k];
@@ -116,8 +117,9 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
    if(site.platform==='Shopee') {
     const item=String(x.product_id).split('_').at(-1);
     const source=identity(x.url);
-    if(!source||![item,'322_'+item].includes(String(x.product_id))||source.key.split(':')[2]!==item||
-       (x.shop_id!=null && String(x.shop_id)!==source.key.split(':')[1]))continue;
+    // An empty shop_id is common in the partner feed. Use the shop in the
+    // canonical URL only when the product ID and any supplied SKU agree.
+    if(!source||!matchesSource(x,{item,shop:source.key.split(':')[1]}))continue;
     d.ids=[...new Set([...d.ids,'shopee:shopee:322_'+item])];
    }
    const id=site.platform==='Shopee'?'shopee:shopee:'+String(x.product_id).split('_').at(-1):d.ids[0], prior=deals.get(id);

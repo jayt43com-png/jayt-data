@@ -104,7 +104,11 @@ export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(
     const picks = pickPartner(rows, results, now.getTime());
     for (const r of picks) {
       const got = await partnerFetch(partnerPath(r.deal), {token: partnerToken});
-      if (got.error) { partner.loi++; continue; }
+      if (got.error) {
+        partner.loi++;
+        if ([401,403,429].includes(Number(got.error))) { partner.stopped = Number(got.error); break; }
+        continue;
+      }
       partner.checked++;
       const j = judgePartner(r.deal, got.row, nowIso);
       if (j.note === 'khong-thay') partner.khongThay++;

@@ -217,7 +217,7 @@ export async function main(deps = {}) {
   checks++;
   const r = token ? await fetchPartnerRow(`/v1/datafeeds?domain=shopee.vn&sku=${m.item}`, {token}) : {error: 'thieu_khoa'};
   if(r.error) partial=true;
-  if (Number(r.error) === 403 || Number(r.error) === 429) { lyDo('LOI_NGUON_GIA_'+r.error); break; }
+  if ([401,403,429].includes(Number(r.error))) { lyDo('LOI_NGUON_GIA_'+r.error); break; }
   if (r.row && !matchesSource(r.row,m)) {lyDo('NHAM_SHOP_HOAC_MA_MON');choGia.push(m);continue;}
   const k = r.error ? {ly_do: 'LOI_NGUON_GIA_' + r.error} : kiemMon(r.row, now);
   if (!k.d) {

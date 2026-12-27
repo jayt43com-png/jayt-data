@@ -5,7 +5,8 @@ import {readFileSync} from 'node:fs';
 import {main,docKenh,maMon,soSanhDaSan} from '../scripts/radar-deal-soc.mjs';
 import {identity,safeShelf,scopedMentions,currentEvidence,matchesSource,conflict,sourceState} from '../lib/radar-nguon.mjs';
 import {evaluateObservation,rankCrossPlatformDeals} from '../lib/radar-gia-thuc.mjs';
-import {inspectShelf,readShelf,summary} from '../scripts/radar-kiem-ke.mjs';
+import {gzipSync} from 'node:zlib';
+import {inspectShelf,readShelf,summary,checkDelivery,inspectPack} from '../scripts/radar-kiem-ke.mjs';
 
 const now=Date.parse('2026-12-28T03:00:00Z'),ago=min=>new Date(now-min*60000).toISOString();
 const s='https://shopee.vn/product/123456/777888999',t='https://tiki.vn/mon-p988877.html';
@@ -201,4 +202,19 @@ test('Chạy tự động có kiểm trước ghi, báo bỏ lượt và kiểm 
  const y=readFileSync(new URL('../.github/workflows/radar-deal-soc.yml',import.meta.url),'utf8');
  assert.ok(y.indexOf('tests/radar-nguon.test.mjs')<y.indexOf('node scripts/radar-deal-soc.mjs'));
  assert.ok(y.includes('--gap 13') && y.includes('node scripts/radar-kiem-ke.mjs') && y.includes('Chỉ kiểm tra lịch'));
+});
+
+test('Kệ công khai bị chặn chỉ được báo số nội bộ, không xác nhận khách đã thấy',async()=>{
+ const packet=now+'|'+gzipSync(JSON.stringify(shelf([a,b]))).toString('base64');
+ let n=0;
+ const readPack=async()=>{n++;return packet};
+ const read=async()=>{throw Error('SHELF_HTTP_403')};
+ const r=await checkDelivery({read,readPack,clock:()=>now});
+ assert.equal(r.state,'UNKNOWN');assert.equal(r.total,2);assert.equal(r.publicState,'UNKNOWN');assert.equal(r.source,'jayt_kv');
+ assert.match(summary(r,{}),/nội bộ/);
+ await assert.rejects(()=>checkDelivery({read:async()=>{throw Error('SHELF_HTTP_503')},readPack}),/503/);
+ assert.throws(()=>inspectPack(packet,now-1),/FUTURE/);
+ assert.throws(()=>inspectPack('invalid',now),/BAD_PACK/);
+ assert.equal(await checkDelivery({read:async()=>true,readPack}),true);
+ assert.equal(n,1);
 });

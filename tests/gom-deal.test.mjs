@@ -100,3 +100,17 @@ test('loi nguon: khong dung toi bang deal, ghi trang thai; du 150 thi khong them
  db = mk(150); assert.equal((await run({db, token: 'x', now, fetchImpl: ok})).rec.them, 0);
  db = mk(10); assert.equal((await run({db, token: 'x', now, fetchImpl: ok})).rec.them, 1); assert.ok(db.w.some(s => /INSERT INTO live_deals_multi/.test(s)));
 });
+
+test('Shopee bỏ trống shop_id nhưng URL, mã hàng và SKU khớp. Không lấy giá sai cửa hàng',async()=>{
+ const input=shopee({shop_id:'',sku:'777888999',product_id:'322_777888999',url:'https://shopee.vn/product/123456/777888999'});
+ const d=await merge(toDeal(input,SITES.shopee,now),null,iso);
+ const accepted=partnerFacts(d,input,now);
+ assert.equal(accepted.shop_id,'123456');
+ assert.equal(accepted.sourceUpdatedAt,d.sourceUpdatedAt);
+ for(const bad of [{sku:'777888111'},{shop_id:'0'},{shop_id:'123457'},{shop_id:' '},{product_id:'405_777888999'},{url:input.url.replace('123456','123457')}]){
+  assert.equal(partnerFacts(d,{...input,...bad},now),null);
+ }
+ const db={prepare:()=>({bind:()=>({first:async()=>null,all:async()=>({results:[]})})})};
+ const r=await run({db,now,write:false,token:'fixture',fetchImpl:async()=>new Response(JSON.stringify({data:[input]}))});
+ assert.equal(r.rec.hop,1);assert.equal(r.rec.them,1);assert.equal(r.sample.shop_id,'123456');
+});

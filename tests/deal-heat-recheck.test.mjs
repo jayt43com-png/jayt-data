@@ -149,3 +149,15 @@ test('B2 doc D1: runHeatRecheck chi doc mon trong 26 gio, khong con moc 2000', a
   assert.ok(new Date(now - 24 * 3600000).toISOString() > moc_soat(now));
   assert.ok(new Date(now - 27 * 3600000).toISOString() <= moc_soat(now));
 });
+test('Một lần bị giới hạn hoặc từ chối thì dừng đối tác, không sửa hay ẩn hàng', async () => {
+ const {fetchPartnerRow}=await import('../lib/partner-price-check.mjs');
+ const rows=['111111','222222'].map(id=>({id:'shopee:shopee:322_'+id,payload:JSON.stringify({id:'shopee:shopee:322_'+id,platform:'Shopee',priceVnd:100000,sourceUrl:'https://shopee.vn/product/1/'+id})}));
+ for(const status of [401,403,429]){
+  let calls=0,writes=0;
+  const r=await runHeatRecheck({query:async sql=>{if(!sql.startsWith('SELECT'))writes++;return {results:rows}},partnerToken:'test',partnerFetch:(p,opts)=>fetchPartnerRow(p,{...opts,sleep:async()=>{},fetchImpl:async()=>{calls++;return new Response('',{status})}})});
+  assert.equal(calls,1);
+  assert.equal(writes,0);
+  assert.equal(r.partner.stopped,status);
+  assert.equal(r.partner.checked,0);
+ }
+});
