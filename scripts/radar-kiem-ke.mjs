@@ -2,6 +2,7 @@ import {gunzipSync} from 'node:zlib';
 import {appendFile,readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {rankCrossPlatformDeals,parseSourceTimeMs,evaluateObservation} from '../lib/radar-gia-thuc.mjs';
+import {currentTikiOffer} from '../lib/radar-tiki.mjs';
 import {sourceState} from '../lib/radar-nguon.mjs';
 
 export const endpoint='https://jayt43.com/studio-api/studio/commerce/shelf/deals';
@@ -35,7 +36,7 @@ export function inspectShelf(body,now) {
  }
  return {source:endpoint,observedAt:new Date(now).toISOString(),shelfAsOf:Number.isFinite(asOf)?new Date(asOf).toISOString():null,
   snapshotAgeMinutes:asOf<=now?Math.floor((now-asOf)/60000):null,state:issues.length?'HELD':'COMPARABLE',issues,
-  total:n,fresh,verified,groups,groupsWithShipping:comparedGroups.filter(g=>g.shippingIncluded).length,byShop,reasons,unknownPlatforms,codes};
+  total:n,fresh,verified,groups,directTiki:rows.filter(d=>currentTikiOffer(d,now)).length,groupsWithShipping:comparedGroups.filter(g=>g.shippingIncluded).length,byShop,reasons,unknownPlatforms,codes};
 }
 export async function readShelf(fetchImpl=fetch,clock=Date.now){
  const r=await fetchImpl(endpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
@@ -73,6 +74,7 @@ export function summary(health,scan) {
  const s=['## JayT43 · Radar giá','',
  '• Lượt quét (UTC) '+(scan?.at||'chưa xác nhận')+' · đối tác trả giá đúng món '+(scan?.theo_san?.Shopee?.khop_gia??'—')+' · chỉ có tin cộng đồng '+(scan?.postOnly??'—')+' · đang chờ '+(scan?.cho_gia??'—'),
  (health.publicState==='UNKNOWN'?'• Không xác nhận được kệ công khai (HTTP 403). Chỉ kiểm tra gói nội bộ (UTC) ':'• Dữ liệu khách xem (UTC) ')+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
+ '• Tiki đã khớp mã hàng, người bán, giá và tồn trong 15 phút · '+(health.directTiki??'—')+' món. Không dùng số này để xếp giá liên sàn.',
  '• '+health.state+' · '+health.fresh+'/'+health.total+' giá trong 15 phút · '+health.verified+' đủ bằng chứng · '+health.groups+' nhóm so sánh · '+health.groupsWithShipping+' nhóm có phí giao',
  '','|Sàn|Món|Mới nhất (phút)|Trong 15 phút|Đủ bằng chứng|Từ cộng đồng|','|---|---:|---:|---:|---:|---:|'];
  for(const [name,p] of Object.entries(health.byShop))s.push('|'+[name,p.total,p.minAgeMinutes??'—',p.within15,p.verified,p.community].join('|')+'|');

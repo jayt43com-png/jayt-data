@@ -1,6 +1,7 @@
 // jayt-kiem-nhanh (09/12 TDH): Cloudflare cron, khong can may nha. Moi 5 phut kiem lai vai mon khach dang thay (Tiki, CellphoneS):
 // het hang / het ban / gia tang > 5% o HAI luot lien tiep thi an ngay. San chan may doc thi nghi 2 gio, khong tim cach vuot.
 // Ngan sach goi mien phi: 288 luot/ngay, moi luot <= PER_RUN trang + 3-5 cau D1. Trang thai nam o health_state (monitor = kiem-nhanh).
+import {readTikiOffer,tikiKey} from '../lib/radar-tiki.mjs';
 import {refreshAll} from '../workers/jayt-kv-cron/worker.mjs';
 export const MONITOR = 'kiem-nhanh', PER_RUN = 4, COOL_MS = 2 * 3600000, MAX_AGE_MS = 6 * 3600000, TOLERANCE = 0.05;
 export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
@@ -36,23 +37,40 @@ export function judge(d, obs) {
  return obs.price > Number(d.priceVnd) * (1 + TOLERANCE) ? 'gia-tang' : 'dung';
 }
 async function observe(d, fetchImpl) {
- const url = targetOf(d); if (!url) return null;
+ const url = targetOf(d); if (!url || d.platform==='Tiki'&&!tikiKey(d.sourceUrl)) return null;
  try {
-  const r = await fetchImpl(url, {headers: {'accept-language': 'vi-VN,vi;q=0.9', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'}, signal: AbortSignal.timeout(12000)});
+  const r = await fetchImpl(url, {...(d.platform==='Tiki'?{redirect:'error'}:{}),headers: {'accept-language': 'vi-VN,vi;q=0.9', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'}, signal: AbortSignal.timeout(12000)});
   if (r.status === 404 || r.status === 410) { await r.body?.cancel(); return {gone: true}; }
   if (r.status !== 200) { await r.body?.cancel(); return null; }
-  const parse = d.platform === 'Tiki' ? parseTiki : parseCellphones, dec = new TextDecoder(), reader = r.body.getReader();
+  const parse = d.platform === 'Tiki' ? raw=>{const obs=readTikiOffer(d.sourceUrl,raw);return obs.state==='read'?obs:null} : parseCellphones, dec = new TextDecoder(), reader = r.body.getReader();
   let text = '', next = 0;
   for (;;) {
    const {done, value} = await reader.read();
    if (value) text += dec.decode(value, {stream: true});
    if (done || text.length >= MAX_BYTES) { await reader.cancel().catch(() => {}); return parse(text); }
-   if (text.length >= next) { next = text.length + 60000; const hit = parse(text); if (hit) { await reader.cancel().catch(() => {}); return hit; } }
+   if (d.platform!=='Tiki' && text.length >= next) { next = text.length + 60000; const hit = parse(text); if (hit) { await reader.cancel().catch(() => {}); return hit; } }
   }
  } catch { return null; }
 }
 
-export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
+// One conditional write for at most PER_RUN exact readings. If any source row
+// changed while awaiting the seller, leave that row alone.
+export async function recordOffers(db,rows,iso) {
+ const entries=rows.filter(x=>x.v==='dung' && x.d.platform==='Tiki' && x.obs.offerKey &&
+  x.obs.price===x.d.priceVnd && !x.d.hiddenReason && !x.d.hidden && x.d.id===x.id &&
+  String(x.d.status_discount)!=='0' && (!x.d.verifiedAt || Date.parse(x.d.verifiedAt)<Date.parse(iso)) &&
+  [x.d.expiresAt,x.d.expires_at,x.d.het_han].every(v=>v==null||Date.parse(v)>Date.parse(iso)));
+ if(!entries.length)return 0;
+ if(entries.length>PER_RUN)throw Error('OFFER_LIMIT');
+ const args=entries.flatMap(x=>[x.id,x.prior,x.obs.offerKey,x.obs.stockLeft,x.d.sourceUrl]);
+ const stmt=`WITH proof(pid,prior,tag,qty,url) AS (VALUES ${entries.map(()=>'(?,?,?,?,?)').join(',')})
+ UPDATE live_deals_multi AS d SET payload=json_set(d.payload,'$.verifiedBasis','trang-san',
+ '$.verifiedAt',?,'$.stock_read_at',?,'$.stock_source',proof.url,'$.stock_left',proof.qty,'$.radarTiki',proof.tag)
+ FROM proof WHERE d.id=proof.pid AND d.platform='Tiki' AND d.payload=proof.prior AND d.observed_at>?`;
+ const res=await db.prepare(stmt).bind(...args,iso,iso,HIDDEN_AT).run();
+ return res?.meta?.changes ?? null;
+}
+export async function run({db, hide, now = Date.now(), fetchImpl = fetch, clock=Date.now}) {
  const iso = new Date(now).toISOString(), saved = await db.prepare('SELECT details FROM health_state WHERE monitor = ?').bind(MONITOR).first();
  let st = {}; try { st = JSON.parse(saved?.details || '{}'); } catch {}
  const cool = st.cool || {}, sus = st.sus || {};
@@ -65,8 +83,9 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
   const more = await pick('AND id > ?', [out.cursor], PER_RUN - rows.length);
   out.cursor = more.length === PER_RUN - rows.length ? more[more.length - 1].id : ''; // het vong thi quay lai dau
   const seen = new Set(rows.map(r => r.id)); rows = rows.concat(more.filter(r => !seen.has(r.id)));
-  const res = await Promise.all(rows.map(async r => { let d; try { d = JSON.parse(r.payload); } catch { return null; } const obs = await observe(d, fetchImpl); return {id: r.id, d, obs, v: judge(d, obs)}; }));
+  const res = await Promise.all(rows.map(async r => { let d; try { d = JSON.parse(r.payload); } catch { return null; } const obs = await observe(d, fetchImpl); return {id: r.id, prior:r.payload, d, obs, v: judge(d, obs)}; }));
   const ok = res.filter(Boolean);
+  if(hide)out.tikiExactSaved=await recordOffers(db,ok,new Date(clock()).toISOString());
   for (const x of ok) { const s = out.doc[x.d.platform] ??= {n: 0, dung: 0, hong: 0, chan: 0}; s.n++; s[x.v === 'dung' ? 'dung' : x.v === 'khong-doc-duoc' ? 'chan' : 'hong']++; }
   for (const [p, s] of Object.entries(out.doc)) if (s.n >= 2 && s.chan / s.n > 0.5) cool[p] = now + COOL_MS;
   const bad = ok.filter(x => x.v !== 'dung' && x.v !== 'khong-doc-duoc');
@@ -77,7 +96,8 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch}) {
    out.an.push(x.id + ':' + x.v);
    if (!hide) continue;
    const payload = JSON.stringify({...x.d, hiddenReason: x.v, hiddenAt: iso, ...(x.v === 'gia-tang' ? {hiddenPriceVnd: x.obs.price} : {})});
-   await db.prepare('UPDATE live_deals_multi SET observed_at = ?, payload = ? WHERE id = ? AND observed_at > ?').bind(HIDDEN_AT, payload, x.id, HIDDEN_AT).run();
+   const saved=await db.prepare('UPDATE live_deals_multi SET observed_at = ?, payload = ? WHERE id = ? AND observed_at > ? AND payload = ?').bind(HIDDEN_AT, payload, x.id, HIDDEN_AT,x.prior).run();
+   if(saved?.meta?.changes===0)out.an.pop();
   }
   if (hide && out.an.length) await db.prepare('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)').bind(iso).run();
  }

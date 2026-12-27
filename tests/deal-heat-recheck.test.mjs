@@ -161,3 +161,38 @@ test('Một lần bị giới hạn hoặc từ chối thì dừng đối tác, 
   assert.equal(r.partner.checked,0);
  }
 });
+
+test('Tiki khớp cả sản phẩm, người bán, giá, tồn kho và thời gian mới là bằng chứng một món',async()=>{
+ const {readTikiOffer,currentTikiOffer}=await import('../lib/radar-tiki.mjs');
+ const {parseTiki}=await import('../scripts/live-deal-verify.mjs');
+ const source='https://tiki.vn/mon-p123456.html?spid=777999';
+ const row={id:123456,price:50000,stock_item:{qty:5},inventory_status:'available',current_seller:{product_id:777999,price:50000}};
+ const read=(patch,url=source)=>readTikiOffer(url,JSON.stringify({...row,...patch}),parseTiki);
+ const obs=read({});
+ assert.equal(obs.offerKey,'123456:777999:50000:5');
+ for(const patch of [{id:2},{price:10},{currency:'USD'},{current_seller:{price:50000,product_id:777}},{stock_item:{qty:-1}},{stock_item:null},{stock_item:{qty:0}},{inventory_status:'hidden'}])assert.ok(!read(patch).offerKey);
+ for(const url of [source+'&spid=2',source.replace('tiki.vn','test.invalid'),source.replace('?spid','?bad'),source+'#review'])assert.ok(!read({},url).offerKey);
+ const now=Date.now(),t=new Date(now).toISOString();
+ const d={platform:'Tiki',sourceUrl:source,stock_source:source,verifiedBasis:'trang-san',priceVnd:50000,stock_left:5,verifiedAt:t,stock_read_at:t,radarTiki:obs.offerKey};
+ assert.ok(currentTikiOffer(d,now));
+ for(const patch of [{stock_left:0},{priceVnd:50001},{hidden:true},{verifiedBasis:'nguon-doi-tac'},{sourceUrl:source+'&spid=3'},{verifiedAt:null},{expiresAt:t}])assert.ok(!currentTikiOffer({...d,...patch},now));
+ assert.equal(currentTikiOffer(d,now+900001),false);assert.equal(currentTikiOffer(d,now-1),false);
+});
+test('Kiểm thực với SQLite. Không đổi ngày nguồn, không ghi đè món đã đổi trong lúc quét',async t=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec('CREATE TABLE live_deals_multi(id TEXT PRIMARY KEY,payload TEXT,observed_at TEXT,published_at TEXT)');
+ const now=new Date('2026-12-28T01:00:00Z'),stamp='2026-12-27T22:15:00Z',url='https://tiki.vn/mon-p123456.html?spid=888777';
+ const original={id:'d',platform:'Tiki',priceVnd:100000,listingPriceVnd:200000,sourceUrl:url,sourceUpdatedAt:stamp,price_after_coupon:95000,best_coupon:{code:'old'}};
+ const put=d=>db.prepare("INSERT OR REPLACE INTO live_deals_multi VALUES('d',?,?,?)").run(JSON.stringify(d),stamp,stamp);
+ const read=()=>JSON.parse(db.prepare('SELECT payload FROM live_deals_multi').get().payload);
+ const query=async(sql,p)=>sql.startsWith('SELECT')?{results:db.prepare(sql).all(...p)}:{meta:db.prepare(sql).run(...p)};
+ const run=(price,race)=>runHeatRecheck({query,now,clock:()=>now.getTime()+20,fetcher:async(u,parse)=>{
+  if(race)put({...original,priceVnd:81000});
+  return parse(JSON.stringify({id:123456,price,current_seller:{product_id:888777,price},inventory_status:'available',stock_item:{qty:4}}));
+ }});
+ put(original);assert.equal((await run(100000)).confirmed,1);
+ assert.equal(read().sourceUpdatedAt,stamp);assert.equal(read().stock_source,url);assert.equal(read().radarTiki,'123456:888777:100000:4');
+ for(const price of [100000,90000]){put(original);assert.equal((await run(price,true)).changedDuringRead,1);assert.equal(read().priceVnd,81000);assert.ok(!read().verifiedAt)}
+ put(original);await run(90000);assert.equal(read().priceVnd,90000);assert.equal(read().stock_left,4);assert.ok(!read().best_coupon);assert.equal(read().price_after_coupon,undefined);
+});

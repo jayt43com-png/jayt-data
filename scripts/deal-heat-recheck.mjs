@@ -9,6 +9,7 @@ import {writeFile, mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {CHECKERS, judge, fetchObs, BLOCK_SHARE_LIMIT} from './live-deal-verify.mjs';
+import {readTikiOffer, currentTikiOffer} from '../lib/radar-tiki.mjs';
 import {HIDDEN_AT} from './publish-live-deals-multi.mjs';
 import {d1Client} from './price-feed-job.mjs';
 import {partnerPath, judgePartner, fetchPartnerRow, PARTNER_PER_RUN} from '../lib/partner-price-check.mjs';
@@ -16,6 +17,7 @@ import {partnerPath, judgePartner, fetchPartnerRow, PARTNER_PER_RUN} from '../li
 // 16/12 M1 (TĐH P0, trần ghi D1): món nóng soát mỗi 30 phút; kết quả y như lần trước thì chỉ đóng giờ soát lại sau 75 phút (nhãn còn hàng sống 2 giờ).
 export const GIU_GIO_SOAT_MS = 75 * 60000;
 export function canGhiSoat(s, deal, nowMs) {
+  if (s.radarTiki && (!currentTikiOffer(deal,nowMs)||s.radarTiki!==deal.radarTiki))return true;
   if (!deal || !(nowMs - Date.parse(deal.verifiedAt) < GIU_GIO_SOAT_MS)) return true;
   return ['verifiedBasis', 'stock_left', 'sold'].some((k) => k in s && s[k] !== deal[k]);
 }
@@ -57,8 +59,10 @@ export function planUpdates(results, nowIso) {
           s.suaGia = (s.suaGia || 0) + 1;
           fix.push({id: x.id, priceVnd: page, from: ours, basis, ...(list > page ? {discountRate: Math.round((list - page) / list * 100)} : {})});
         }
-        stock.push({id: x.id, verifiedAt: nowIso, verifiedBasis: basis, ...(Number.isSafeInteger(x.j.stockLeft) ? {stock_left: x.j.stockLeft, stock_read_at: nowIso, stock_source: x.url} : {}),
-          ...(Number.isSafeInteger(x.j.sold) ? {sold: x.j.sold, sold_read_at: nowIso} : {})});
+        const at=x.j.offerKey ? x.j.at : nowIso;
+        stock.push({id: x.id, verifiedAt: at, verifiedBasis: basis,
+          ...(x.j.offerKey && page===ours ? {radarTiki:x.j.offerKey} : {}), ...(Number.isSafeInteger(x.j.stockLeft) ? {stock_left: x.j.stockLeft, stock_read_at: at, stock_source: x.sourceUrl||x.url} : {}),
+          ...(Number.isSafeInteger(x.j.sold) ? {sold: x.j.sold, sold_read_at: at} : {})});
         continue;
       }
       s.khongSoatDuoc++;
@@ -85,19 +89,22 @@ export function pickPartner(rows, pageResults, nowMs, {cap = PARTNER_PER_RUN} = 
     .slice(0, cap);
 }
 
-export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(), concurrency = 4, timeoutMs = 15000, dryRun = false, partnerToken = null, partnerFetch = fetchPartnerRow} = {}) {
+export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(), clock = Date.now, concurrency = 4, timeoutMs = 15000, dryRun = false, partnerToken = null, partnerFetch = fetchPartnerRow} = {}) {
   const res = await query('SELECT id, payload FROM live_deals_multi WHERE observed_at > ?', [moc_soat(now)]);
   const rows = [];
-  for (const r of res.results || []) { try { rows.push({id: r.id, deal: JSON.parse(r.payload)}); } catch {} }
+  for (const r of res.results || []) { try { rows.push({id: r.id, deal: JSON.parse(r.payload), prior:r.payload}); } catch {} }
   const {hot, slice, slot, restTotal} = pickBatch(rows, now.getTime());
   const batch = [...hot, ...slice];
   const nowIso = now.toISOString();
   const results = await pool(batch, concurrency, async (r) => {
     const c = CHECKERS[r.deal.platform]; const url = c.url(r.deal);
-    let j = judge(r.deal, await fetcher(url, c.parse, timeoutMs));
+    const parse=r.deal.platform==='Tiki' ? text=>readTikiOffer(r.deal.sourceUrl,text,c.parse) : c.parse;
+    const obs=await fetcher(url,parse,timeoutMs);
+    let j = judge(r.deal,obs);
+    if (j.verdict==='dung'&&obs?.offerKey) j={...j,offerKey:obs.offerKey,at:new Date(clock()).toISOString()};
     // 10/12: Lazada tra 404 chap chon (1/3 mon "het ban" doc lai ra 200). Het ban phai doc lai lan 2 van 404 moi an.
-    if (j.verdict === 'het-ban' && judge(r.deal, await fetcher(url, c.parse, timeoutMs)).verdict !== 'het-ban') j = {verdict: 'khong-soat-duoc', note: '404-chap-chon'};
-    return {id: r.id, platform: r.deal.platform, url, j, priceVnd: r.deal.priceVnd, listingPriceVnd: r.deal.listingPriceVnd};
+    if (j.verdict === 'het-ban' && judge(r.deal, await fetcher(url, parse, timeoutMs)).verdict !== 'het-ban') j = {verdict: 'khong-soat-duoc', note: '404-chap-chon'};
+    return {id: r.id, platform: r.deal.platform, url, sourceUrl:r.deal.sourceUrl, j, priceVnd: r.deal.priceVnd, listingPriceVnd: r.deal.listingPriceVnd};
   });
   let partner = {checked: 0, khongThay: 0, loi: 0};
   if (partnerToken) {
@@ -118,19 +125,27 @@ export async function runHeatRecheck({query, fetcher = fetchObs, now = new Date(
     }
   }
   const {hide, stock, fix, report} = planUpdates(results, nowIso);
+  const before=new Map(rows.map(r=>[r.id,r.prior])), fixes=new Map(fix.map(f=>[f.id,f]));
+  let confirmed=0,changedDuringRead=0;
   if (!dryRun) {
-    for (const h of hide) await query('UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, \'$.hiddenReason\', ?, \'$.hiddenAt\', ?, \'$.hiddenBasis\', ?) WHERE id = ?', [HIDDEN_AT, h.reason, nowIso, h.basis || 'trang-san', h.id]);
+    for (const h of hide) await query('UPDATE live_deals_multi SET observed_at = ?, payload = json_set(payload, \'$.hiddenReason\', ?, \'$.hiddenAt\', ?, \'$.hiddenBasis\', ?) WHERE id = ? AND payload = ?', [HIDDEN_AT, h.reason, nowIso, h.basis || 'trang-san', h.id,before.get(h.id)]);
     const dealTheoId = new Map(rows.map((r) => [r.id, r.deal]));
     for (const s of stock) {
-      if (!canGhiSoat(s, dealTheoId.get(s.id), now.getTime())) continue;
+      if(fixes.has(s.id)||!canGhiSoat(s, dealTheoId.get(s.id), now.getTime()))continue;
       const pairs = Object.entries(s).filter(([k]) => k !== 'id');
-      await query(`UPDATE live_deals_multi SET payload = json_set(payload, ${pairs.map(() => '?, ?').join(', ')}) WHERE id = ?`, [...pairs.flatMap(([k, v]) => ['$.' + k, v]), s.id]);
+      const saved=await query(`UPDATE live_deals_multi SET payload = json_set(payload, ${pairs.map(() => '?, ?').join(', ')}) WHERE id = ? AND payload = ?`, [...pairs.flatMap(([k, v]) => ['$.' + k, v]), s.id,before.get(s.id)]);
+      if(saved?.meta?.changes===0)changedDuringRead++;
+      if(s.radarTiki&&saved?.meta?.changes===1)confirmed++;
     }
-    for (const f of fix) await query(`UPDATE live_deals_multi SET payload = json_remove(json_set(payload, '$.priceVnd', ?, '$.verifiedPriceVnd', ?, '$.priceFixedFrom', ?, '$.priceFixedAt', ?, '$.priceFixedBasis', ?${f.discountRate != null ? ", '$.discountRate', ?" : ''}), '$.final_price_view', '$.price_after_coupon') WHERE id = ?`, [f.priceVnd, f.priceVnd, f.from, nowIso, f.basis || 'trang-san', ...(f.discountRate != null ? [f.discountRate] : []), f.id]);
+    for (const f of fix) {
+      const pairs=Object.entries(stock.find(s=>s.id===f.id)||{}).filter(([k])=>k!=='id' && k!=='radarTiki');
+      const saved=await query(`UPDATE live_deals_multi SET payload = json_remove(json_set(payload, '$.priceVnd', ?, '$.verifiedPriceVnd', ?, '$.priceFixedFrom', ?, '$.priceFixedAt', ?, '$.priceFixedBasis', ?${f.discountRate != null ? ", '$.discountRate', ?" : ''}${pairs.map(()=>', ?, ?').join('')}), '$.final_price_view', '$.price_after_coupon', '$.best_coupon', '$.radarTiki', '$.discountEvidence', '$.cross_compare') WHERE id = ? AND payload = ?`, [f.priceVnd, f.priceVnd, f.from, nowIso, f.basis || 'trang-san', ...(f.discountRate != null ? [f.discountRate] : []), ...pairs.flatMap(([k,v])=>['$.'+k,v]),f.id,before.get(f.id)]);
+      if(saved?.meta?.changes===0)changedDuringRead++;
+    }
     // Doi moc phien ban de Worker bo ban nho dem (cung cach publish-live-deals-multi).
     if (hide.length || fix.length) await query('UPDATE live_deals_multi SET published_at = ? WHERE rowid = (SELECT MAX(rowid) FROM live_deals_multi)', [nowIso]);
   }
-  return {generatedAt: nowIso, visible: rows.length, hot: hot.length, slice: slice.length, slot, restTotal, hidden: hide.length, hiddenList: hide, priceFixed: fix.length, fixList: fix, stockUpdated: stock.filter((s) => 'stock_left' in s).length, perPlatform: report, partner, dryRun};
+  return {generatedAt: nowIso, confirmed,changedDuringRead,exactReads:stock.filter(s=>s.radarTiki).length,visible: rows.length, hot: hot.length, slice: slice.length, slot, restTotal, hidden: hide.length, hiddenList: hide, priceFixed: fix.length, fixList: fix, stockUpdated: stock.filter((s) => 'stock_left' in s).length, perPlatform: report, partner, dryRun};
 }
 
 async function main() {
@@ -142,6 +157,7 @@ async function main() {
   await mkdir(dirname(out), {recursive: true});
   await writeFile(out, JSON.stringify(r, null, 2));
   for (const [p, s] of Object.entries(r.perPlatform)) console.log(`${p}: soat ${s.soat}, dung ${s.dung}, an ${s.an} ${JSON.stringify(s.lyDo)}, khong soat duoc ${s.khongSoatDuoc}, can cu ${JSON.stringify(s.canCu)}${s.sanBiChan ? ' (SAN CHAN MAY DOC)' : ''}`);
+  console.log('Tiki exact reads='+r.exactReads+' saved='+r.confirmed+' stale writes blocked='+r.changedDuringRead);
   console.log(`deal-heat-recheck: hien ${r.visible}, soat nong ${r.hot} + lat ${r.slot} (${r.slice}/${r.restTotal}), an ${r.hidden}, sua gia ${r.priceFixed}, ghi so luong ${r.stockUpdated}${r.dryRun ? ' (dry-run)' : ''}`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) main().catch((e) => { console.error('DEAL_HEAT_RECHECK_FAILED', e?.message); process.exit(1); });
