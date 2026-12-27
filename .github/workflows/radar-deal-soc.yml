@@ -45,7 +45,10 @@ jobs:
         id: c
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/cong-lich.mjs --workflow radar-deal-soc.yml --job radar --gap 55
+        run: node scripts/cong-lich.mjs --workflow radar-deal-soc.yml --job radar --gap 13 --khung 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 --truoc 0 --sau 14
+      - name: Phan biet luot chi kiem lich
+        if: steps.c.outputs.chay != 'true'
+        run: echo 'Chỉ kiểm tra lịch. Lượt này không quét bài và không xác nhận giá mới.' >> "$GITHUB_STEP_SUMMARY"
   radar:
     needs: cong
     if: needs.cong.outputs.chay == 'true'
@@ -61,11 +64,18 @@ jobs:
         with:
           node-version: '24'
       - name: Test hop dong
-        run: node --test tests/radar-deal-soc.test.mjs
+        run: node --test tests/radar-deal-soc.test.mjs tests/radar-gia-thuc.test.mjs tests/radar-nguon.test.mjs
       - name: Radar deal soc
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: set -o pipefail; node scripts/radar-deal-soc.mjs $DRY | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          set -euo pipefail
+          mode=''
+          if [[ "$GITHUB_EVENT_NAME" == workflow_run && 10#$(date -u +%M) -ge 15 ]]; then mode=--recent; fi
+          node scripts/radar-deal-soc.mjs $DRY $mode
+      - name: Doi chieu gia khach thuc su thay
+        if: always() && !cancelled()
+        run: node scripts/radar-kiem-ke.mjs
       - uses: ./.github/actions/nop-artifact
         if: always()
         with:

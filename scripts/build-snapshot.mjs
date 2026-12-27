@@ -141,7 +141,7 @@ import {readFeedPriceHistory} from '../lib/feed-price-history.mjs';
 import {guardPriceClaims} from '../lib/price-claim-guard.mjs';
 import {honestStrikeFlags} from '../lib/honest-strike.mjs';
 import {AUTO_OWNER, gateAutoImages} from '../lib/image-auto-gate.mjs';
-import {dropExpiredHarvest, gateHarvestImages} from './image-auto-harvester.mjs';
+import {dropExpiredHarvest, gateHarvestImages, refreshImageLinks} from './image-auto-harvester.mjs';
 import {validateRegistryEntry} from '../lib/image-registry.mjs';
 import {runBuildCredits} from './build-credits.mjs';
 import {optimizeCoupons, publicBasketTable, couponScopeKey, BASKET_EMPTY_REASON_CLEAN} from '../lib/coupon-basket-optimizer.mjs';
@@ -734,7 +734,13 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
    if (error.message !== 'SALE_HONESTY_INPUT_INVALID') throw error;
   }
  }
+ const requireDealPictures = process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal');
  if (input.imageHarvest && input.imageRegistry) {
+  const linked = refreshImageLinks(input.imageRegistry, input.imageHarvest, input.links, now);
+  if (linked.refreshed) {
+   input = {...input,imageRegistry:linked.registry,imageHarvest:linked.input};
+   console.error('IMAGE_EXACT_LINK_RECHECKED ' + linked.refreshed);
+  }
   const fresh = dropExpiredHarvest(input.imageRegistry, input.imageHarvest, {now});
   if (fresh.expired) { input = {...input, imageRegistry: fresh.registry, imageHarvest: fresh.input}; console.error(`IMAGE_PROOF_EXPIRED_DROPPED ${fresh.expired}`); }
  }
@@ -853,7 +859,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
   // Reserve budget choices before the global ranking hides lower-scoring valid deals.
   // Use observed prices, never a conditional coupon price; retain all existing gates.
-  const requireImages = process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal');
+  const requireImages = requireDealPictures;
   const tierCatalog = requireImages ? restrictToImageProven(catalog, input.imageHarvest) : catalog;
   // 08/12 Chủ tịch: >=100 deal giảm sâu mỗi sàn (LUAT_CUNG 15) -> tầng không trần giá giữ tới DEAL_TOP_N_PER_PLATFORM (mặc định 120) món/sàn.
   const deepTopN = Math.min(500, Math.max(60, Number(process.env.DEAL_TOP_N_PER_PLATFORM) || 120));
@@ -1152,7 +1158,7 @@ export function capVoucherShelf(shelf, rowsByKey, keepKeys = new Set(), max = VO
   }
  }
  // 14/11: a deep-discount card without a proven picture is not published (empty image/media.src broke the card layout).
- if (process.env.JAYT_REQUIRE_DEAL_IMAGES === '1' && input.imageHarvest?.items?.some(item => item.kind === 'deal')) {
+ if (requireDealPictures) {
   const dealShelf = shelf('deals'), before = dealShelf.items.length;
   const proven = dealShelf.items.filter(item => item.image && item.media?.src), dropped = dealShelf.items.filter(item => !(item.image && item.media?.src));
   dealShelf.items = proven;

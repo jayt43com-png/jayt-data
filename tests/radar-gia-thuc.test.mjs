@@ -135,8 +135,8 @@ test('GIA2-BLK-01: lọc trùng theo canonicalListingKey (khác query string ho�
 
 test('GIA2-BLK-02: nhóm nhiều shop không để 1 shop thiếu ship làm nhiễm nhóm khiến shop ship đắt thắng giả', () => {
   const res = rankCrossPlatformDeals([
-    mkOffer({ platform: 'Shopee', priceVnd: 180000, shippingVnd: 30000, sourceUrl: 'https://shopee.vn/product/1111/222222' }), // tổng 210k
-    mkOffer({ platform: 'Lazada', priceVnd: 195000, shippingVnd: 0, sourceUrl: 'https://www.lazada.vn/products/sac-i123456.html' }), // tổng 195k
+    mkOffer({ platform: 'Shopee', priceVnd: 180000, shippingVnd: 30000, shippingConfirmed: true, shippingDestination: 'VN-DN', sourceUrl: 'https://shopee.vn/product/1111/222222' }), // tổng 210k
+    mkOffer({ platform: 'Lazada', priceVnd: 195000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', sourceUrl: 'https://www.lazada.vn/products/sac-i123456.html' }), // tổng 195k
     mkOffer({ platform: 'Shopee', priceVnd: 260000, shippingVnd: null, sourceUrl: 'https://shopee.vn/product/3333/444444' }), // thiếu ship
   ], NOW_MS);
   const g = res.comparedGroups[0];
@@ -159,7 +159,7 @@ test('GIA2-BLK-03 & GIA2-BLK-04: main() tích hợp SQL giả lập (1 SELECT gi
     qty: 1,
     condition: 'new',
     priceVnd: 105000,
-    shippingVnd: 0,
+    shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN',
     inStock: true,
     sourceUrl: 'https://www.lazada.vn/products/banh-quy-i555666.html',
     sourceUpdatedAt: '2026-12-27T02:56:00.000Z',
@@ -260,7 +260,7 @@ test('GIA2-BLK-03 & GIA2-BLK-04: main() tích hợp SQL giả lập (1 SELECT gi
     qty: 1,
     condition: 'new',
     priceVnd: 99000,
-    shippingVnd: 0,
+    shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN',
     inStock: true,
     commissionRate: 0.25,
     sourceUrl: 'https://shopee.vn/product/123456/777888999',
@@ -314,16 +314,16 @@ test('KHO-THAT §1: SQLite thật trong bộ nhớ với chỉ mục live_deals_
   }
   const unrelatedLzd = mkOffer({
     id: 'lazada:476_unrel1', platform: 'Lazada', productCode: 'SKU-UNREL-1', variant: 'Den', unit: 'cai', qty: 1, condition: 'new',
-    priceVnd: 150000, shippingVnd: 0, inStock: true, sourceUrl: 'https://www.lazada.vn/products/unrel-i111222.html', sourceUpdatedAt: freshObs,
+    priceVnd: 150000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', inStock: true, sourceUrl: 'https://www.lazada.vn/products/unrel-i111222.html', sourceUpdatedAt: freshObs,
   });
   const unrelatedTiki = mkOffer({
     id: 'tiki:tiki.vn:unrel1', platform: 'Tiki', productCode: 'SKU-UNREL-1', variant: 'Den', unit: 'cai', qty: 1, condition: 'new',
-    priceVnd: 140000, shippingVnd: 0, inStock: true, sourceUrl: 'https://tiki.vn/unrel-p111222.html', sourceUpdatedAt: freshObs,
+    priceVnd: 140000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', inStock: true, sourceUrl: 'https://tiki.vn/unrel-p111222.html', sourceUpdatedAt: freshObs,
   });
   // Fresh observed_at (collection time) but STALE sourceUpdatedAt (2h old) -> MUST NOT qualify!
   const staleSrcFreshObs = mkOffer({
     id: 'lazada:476_stalesrc', platform: 'Lazada', productCode: 'SKU-RADAR-1', variant: 'Do', unit: 'cai', qty: 1, condition: 'new',
-    priceVnd: 120000, shippingVnd: 0, inStock: true, sourceUrl: 'https://www.lazada.vn/products/radar-i333444.html',
+    priceVnd: 120000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', inStock: true, sourceUrl: 'https://www.lazada.vn/products/radar-i333444.html',
     sourceUpdatedAt: '2026-12-27T01:00:00.000Z',
   });
   insertStmt.run(unrelatedLzd.id, 'Lazada', freshObs, JSON.stringify(unrelatedLzd), freshObs);
@@ -352,7 +352,7 @@ test('KHO-THAT §1: SQLite thật trong bộ nhớ với chỉ mục live_deals_
   const shelfParsed = recentRows.map(r => JSON.parse(r.payload));
   const radarCandidate = mkOffer({
     id: 'shopee:shopee:rad1', platform: 'Shopee', productCode: 'SKU-RADAR-1', variant: 'Do', unit: 'cai', qty: 1, condition: 'new',
-    priceVnd: 130000, shippingVnd: 0, inStock: true, sourceUrl: 'https://shopee.vn/product/1111/222333', sourceUpdatedAt: freshObs,
+    priceVnd: 130000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', inStock: true, sourceUrl: 'https://shopee.vn/product/1111/222333', sourceUpdatedAt: freshObs,
   });
   const cmp = soSanhDaSan([radarCandidate], shelfParsed, NOW_MS);
   assert.equal(cmp.comparedGroups.length, 0, 'Unrelated shelf pair must NOT count, and stale sourceUpdatedAt must NOT qualify');
@@ -404,7 +404,7 @@ test('KHO-ERR-01/02/03: GTIN/EAN/modelCode, radar lỗi không mở khóa kệ &
 
 test('NGUON-27: giữ dấu nguồn theo vị trí đầu vào (overwritten, lowerSameTime, /go + shop_id, excludedShipping, không lộ khóa nội bộ, không tin cờ payload giả)', () => {
   const base = { productCode: 'SKU-SRC', variant: 'Trang 20W', unit: 'cai', qty: 1, condition: 'new', inStock: true, sourceUpdatedAt: '2026-12-27T02:55:00.000Z' };
-  const tiki = { ...base, platform: 'Tiki', priceVnd: 23000, shippingVnd: 0, sourceUrl: 'https://tiki.vn/sac-p654321.html' };
+  const tiki = { ...base, platform: 'Tiki', priceVnd: 23000, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', sourceUrl: 'https://tiki.vn/sac-p654321.html' };
 
   // 1) Overwritten: radar Shopee 25k @ 02:55 replaced by newer shelf Shopee 22k @ 02:58 -> 0 groups!
   const overwritten = soSanhDaSan(
@@ -426,7 +426,7 @@ test('NGUON-27: giữ dấu nguồn theo vị trí đầu vào (overwritten, low
 
   // 3) Local /go/ + shop_id vs Tiki -> MUST return 1 group, no internal _idx leaked!
   const localGo = soSanhDaSan(
-    [{ ...base, platform: 'Shopee', shop_id: '123456', priceVnd: 21000, commissionRate: 0.01, shippingVnd: 0, goPath: '/go/shopee-123456-654321' }],
+    [{ ...base, platform: 'Shopee', shop_id: '123456', priceVnd: 21000, commissionRate: 0.01, shippingVnd: 0, shippingConfirmed: true, shippingDestination: 'VN-DN', goPath: '/go/shopee-123456-654321' }],
     [{ ...tiki, commissionRate: 0.25 }],
     NOW_MS,
   );

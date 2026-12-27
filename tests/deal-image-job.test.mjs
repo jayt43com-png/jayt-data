@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {createRequire} from 'node:module';
 import {buildFeedImageItems, runDealImageJob} from '../scripts/deal-image-job.mjs';
 import {buildDealImageLedger} from '../scripts/deal-image-ledger-job.mjs';
-import {gateHarvestImages} from '../scripts/image-auto-harvester.mjs';
+import {gateHarvestImages, refreshImageLinks, dropExpiredHarvest} from '../scripts/image-auto-harvester.mjs';
 import {AUTO_OWNER} from '../lib/image-auto-gate.mjs';
 import {buildSnapshot, payloadSizes, PAYLOAD_MAX_BYTES} from '../scripts/build-snapshot.mjs';
 import {snapshotSample, now as snapshotNow} from '../fixtures/site-snapshot.sample.mjs';
@@ -45,6 +45,37 @@ async function transport(url) {
  if (Object.values(urls).some(target => url.startsWith(target))) return new Response('<html>fixture product</html>', {headers: {'content-type': 'text/html'}});
  throw Error('NETWORK_FORBIDDEN');
 }
+
+test('ảnh thật chỉ nhận bằng chứng HOST mới cho đúng SKU, sàn, link và quyền ảnh',async t=>{
+ const {root}=await workspace(t,[row()]);
+ await runDealImageJob({root,now,transport,decoder:null});
+ const registry=await load(root,'IMAGE_REGISTRY.json'), ledger=await load(root,'deal-image-ledger.json');
+ const image=registry.images.find(i=>i.kind==='deal'), item=ledger.items.find(i=>i.kind==='deal');
+ const valid=image.candidate.redirectReport;
+ const link={status:'verified',fixtureOnly:false,platform:item.product.platform,aff_link:item.product.aff_link,
+  destination_url:item.product.product_url,redirect_report:valid};
+ const aged=structuredClone(registry);
+ const old=new Date(now-8*86400000).toISOString();
+ aged.images.find(i=>i.kind==='deal').candidate.redirectReport.checked_at=old;
+ assert.equal(dropExpiredHarvest(aged,ledger,{now}).expired,1);
+ const changed=refreshImageLinks(aged,ledger,[link],now);
+ assert.equal(changed.refreshed,1);
+ assert.deepEqual(changed.registry,registry);
+ assert.equal(gateHarvestImages(changed.registry,changed.input,{now}).status,'PASS');
+ assert.equal(aged.images.find(i=>i.kind==='deal').candidate.redirectReport.checked_at,old);
+ assert.equal(refreshImageLinks(changed.registry,changed.input,[link],now).refreshed,0);
+ for(const patch of [{fixtureOnly:true},{status:'pending'},{platform:'tiki'},{aff_link:link.aff_link+'1'},
+    {destination_url:link.destination_url+'1'},...[{checked_at:old},{checked_at:new Date(now+1).toISOString()},
+    {fixtureOnly:true},{status:'HELD'},{mode:'FIXTURE'},{channel:'tiki'},{results:[]},{results:[{...valid.results[0],source_url:urls.tiki}]}]
+    .map(r=>({redirect_report:{...valid,...r}}))]){
+  const held=refreshImageLinks(aged,ledger,[{...link,...patch}],now);
+  assert.equal(held.refreshed,0);
+  assert.equal(dropExpiredHarvest(held.registry,held.input,{now}).expired,1);
+ }
+ const revoked=structuredClone(aged);
+ revoked.images.find(i=>i.kind==='deal').aiGenerated=true;
+ assert.equal(refreshImageLinks(revoked,ledger,[link],now).refreshed,0);
+});
 
 for (const platform of channels) {
  test(`feed ${platform}: đúng SKU, quyền và nguồn -> ledger đúng sàn`, () => {

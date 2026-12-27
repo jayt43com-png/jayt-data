@@ -86,6 +86,42 @@ async function imageBytes(candidate, transport) {
  throw Error('IMAGE_REDIRECT_LIMIT');
 }
 // 02/12: 270 redirect proofs expired at the same minute (24 h after the nightly sweep) between deal-image-job and build-snapshot, and one stale proof held EVERY picture (0 deals). Drop only the expired product pictures; the gate still checks all that remain.
+// Keep the original photo, rights, feed and retrieval dates. Only replace an expired
+// redirect report with an exact, independently checked HOST report from this build.
+export function refreshImageLinks(registry, input, links, now) {
+ if (!Array.isArray(links) || !Array.isArray(registry?.images) || !Array.isArray(input?.items) || input.fixtureOnly !== false)
+  return {registry,input,refreshed:0};
+ const byLink=new Map(), updates=new Map(), items=new Map(input.items.filter(Boolean).map(x=>[x.kind+':'+x.id,x]));
+ for (const link of links) {
+  const r=link?.redirect_report, at=Date.parse(r?.checked_at);
+  if (!link?.aff_link || !link.destination_url || link.status!=='verified' || link.fixtureOnly!==false ||
+      r?.schema!=='jayt-redirect-evidence-v1'||(r.status!=null && r.status!=='PASS')||r.channel!==link.platform||r.mode!=='HOST'||r.fixtureOnly!==false||
+      !Array.isArray(r.results)||!(at<=now && now-at<=REDIRECT_PROOF_TTL_MS)) continue;
+  const key=JSON.stringify([link.platform,link.aff_link,link.destination_url]);
+  if (at>(byLink.get(key)?.at??-Infinity)) byLink.set(key,{at,report:r});
+ }
+ const images=registry.images.map(img=>{
+  if (img?.owner!==AUTO_OWNER || img.kind!=='deal' || img.fixtureOnly!==false || img.aiGenerated!==false ||
+      img.publication!=='READY' || img.candidate?.provider!=='official-feed') return img;
+  const key=img.kind+':'+img.itemId, item=items.get(key), product=item?.product;
+  const old=Date.parse((img.candidate.redirectReport??item?.redirectReport)?.checked_at);
+  if (!product || !Number.isFinite(old) || now-old<=REDIRECT_PROOF_TTL_MS) return img;
+  const fresh=byLink.get(JSON.stringify([product.platform,product.aff_link,product.product_url]))?.report;
+  if (!fresh) return img;
+  try {
+   if (!fresh.results.some(r=>r?.start_url===product.aff_link && r.source_url===product.product_url &&
+      redirectResultPass(r,product.platform,undefined,{product_url:product.product_url,aff_link:product.aff_link}))) return img;
+   const next={...img,candidate:{...img.candidate,redirectReport:fresh}};
+   const updated={...item,redirectReport:fresh};
+   if(gateHarvestImages({...registry,images:[next],rejections:[]},{...input,items:[updated]},{now}).status!=='PASS')return img;
+   updates.set(key,updated);
+   return next;
+  } catch { return img; }
+ });
+ if(!updates.size)return {registry,input,refreshed:0};
+ return {registry:{...registry,images},input:{...input,items:input.items.map(i=>updates.get(i?.kind+':'+i?.id)??i)},refreshed:updates.size};
+}
+
 export function dropExpiredHarvest(registry, input, {now = Date.now()} = {}) {
  if (!Array.isArray(registry?.images) || !Array.isArray(input?.items) || input.fixtureOnly === true) return {registry, input, expired: 0};
  const dead = new Set(), key = row => row.kind + ':' + row.itemId;

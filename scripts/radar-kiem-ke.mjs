@@ -1,0 +1,66 @@
+import {appendFile,readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
+import {rankCrossPlatformDeals,parseSourceTimeMs,evaluateObservation} from '../lib/radar-gia-thuc.mjs';
+import {destinationEvidence,sourceState} from '../lib/radar-nguon.mjs';
+
+export const endpoint='https://jayt43.com/studio-api/studio/commerce/shelf/deals';
+export function inspectShelf(body,now) {
+ const {n,k,c}=body?.liveDealsCot??{};
+ if(!Number.isSafeInteger(n)||n<1||n>10000||!Array.isArray(k)||!Array.isArray(c)||c.length!==k.length||
+  k.length>250||new Set(k).size!==k.length||!k.every((f,i)=>typeof f==='string' && Array.isArray(c[i]) && c[i].length===n)||
+  !['sourceUpdatedAt','priceVnd','platform','goPath','id'].every(f=>k.includes(f)))throw Error('SHELF_BAD_SHAPE');
+ const rows=Array.from({length:n},(_,i)=>Object.fromEntries(k.map((f,j)=>[f,c[j][i]])));
+ const {byShop,reasons,unknownPlatforms}=sourceState(rows,now);
+ const {comparedGroups}=rankCrossPlatformDeals(rows.map(destinationEvidence),now);
+ const shops=Object.values(byShop),count=f=>shops.reduce((n,p)=>n+p[f],0);
+ const fresh=count('within15'), verified=count('verified'), groups=comparedGroups.length;
+ const issues=[],asOf=parseSourceTimeMs(body.asOf);
+ if(!Number.isFinite(asOf)||asOf>now)issues.push('UNKNOWN_SNAPSHOT_CLOCK');
+ if(shops.some(p=>!p.total))issues.push('MISSING_PLATFORM');
+ if(asOf<=now && now-asOf>900000)issues.push('STALE_SNAPSHOT');
+ if(unknownPlatforms)issues.push('UNKNOWN_PLATFORM');
+ if(!fresh)issues.push('NO_FRESH_SOURCE');
+ if(!verified)issues.push('NO_VERIFIED_ITEM');
+ if(!groups)issues.push('NO_COMPARABLE_GROUP');
+ const codes={total:0,expired:0,staleOrMissingProof:0,copyCandidates:0};
+ for(const d of rows){
+  const v=d.best_coupon;if(!v)continue;
+  codes.total++;
+  if(!(parseSourceTimeMs(v.expires_at??v.expiresAt)>now)){codes.expired++;continue;}
+  const at=parseSourceTimeMs(v.checked_at??v.source?.checkedAt);
+  if(!(at<=now && now-at<=86400000) || v.du_can_cu!==true||v.chua_xac_nhan===true||v.eligible===false){codes.staleOrMissingProof++;continue;}
+  const candidate=evaluateObservation({...destinationEvidence(d),coupon:{...v,discountVnd:v.discount_vnd}},now);
+  if(candidate.eligible && candidate.normalized.couponAppliedVnd===v.discount_vnd && typeof v.code==='string' && v.code.trim() && !v.needs_save && v.offer_kind==='COPY_CODE' && d.price_after_coupon>0 && d.price_after_coupon===d.priceVnd-v.discount_vnd && v.discount_vnd>0) codes.copyCandidates++;
+ }
+ return {source:endpoint,observedAt:new Date(now).toISOString(),shelfAsOf:Number.isFinite(asOf)?new Date(asOf).toISOString():null,
+  snapshotAgeMinutes:asOf<=now?Math.floor((now-asOf)/60000):null,state:issues.length?'HELD':'COMPARABLE',issues,
+  total:n,fresh,verified,groups,groupsWithShipping:comparedGroups.filter(g=>g.shippingIncluded).length,byShop,reasons,unknownPlatforms,codes};
+}
+export async function readShelf(fetchImpl=fetch,clock=Date.now){
+ const r=await fetchImpl(endpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json','Sec-Fetch-Site':'same-origin'}});
+ if(!r.ok||!r.body)throw Error('SHELF_HTTP_'+r.status);
+ const buffers=[];let size=0;
+ for await(const part of r.body){size+=part.byteLength;if(size>16*1024*1024)throw Error('SHELF_TOO_LARGE');buffers.push(part);}
+ return inspectShelf(JSON.parse(Buffer.concat(buffers).toString('utf8')),clock());
+}
+export function summary(health,scan) {
+ const s=['## JayT43 · Radar giá','',
+ '• Lượt quét (UTC) '+(scan?.at||'chưa xác nhận')+' · đối tác trả giá đúng món '+(scan?.theo_san?.Shopee?.khop_gia??'—')+' · chỉ có tin cộng đồng '+(scan?.postOnly??'—')+' · đang chờ '+(scan?.cho_gia??'—'),
+ '• Dữ liệu khách xem (UTC) '+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
+ '• '+health.state+' · '+health.fresh+'/'+health.total+' giá trong 15 phút · '+health.verified+' đủ bằng chứng · '+health.groups+' nhóm so sánh · '+health.groupsWithShipping+' nhóm có phí giao',
+ '','|Sàn|Món|Mới nhất (phút)|Trong 15 phút|Đủ bằng chứng|Từ cộng đồng|','|---|---:|---:|---:|---:|---:|'];
+ for(const [name,p] of Object.entries(health.byShop))s.push('|'+[name,p.total,p.minAgeMinutes??'—',p.within15,p.verified,p.community].join('|')+'|');
+ return s.join('\n')+'\n';
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ try{
+  const result=await readShelf();
+  if(process.env.GITHUB_STEP_SUMMARY){
+   let scan;
+   try{scan=JSON.parse(await readFile('state/out/radar-deal-soc.json','utf8'));if(scan.runId!==process.env.GITHUB_RUN_ID)scan=null;}catch{}
+   await appendFile(process.env.GITHUB_STEP_SUMMARY,summary(result,scan));
+   if(result.state==='HELD')console.log('::warning::RADAR_SHELF_HELD '+result.issues.join(','));
+  }
+  console.log(JSON.stringify(result));
+ }catch(e){console.error('::error::RADAR_SHELF_UNKNOWN '+(/^SHELF_/.test(e.message)?e.message:'READ_FAILED'));process.exitCode=1}
+}
