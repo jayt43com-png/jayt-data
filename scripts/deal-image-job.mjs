@@ -17,6 +17,55 @@ import permissions from '../config/campaign-permissions.json' with {type: 'json'
 // only shows cards with a proven picture); the rest is gated again and written atomically.
 const clean = value => String(value).replace(/^﻿/, '');
 const json = async (file, fallback) => { try { return JSON.parse(clean(await readFile(file, 'utf8'))); } catch (error) { if (error.code === 'ENOENT' && fallback !== undefined) return fallback; throw error; } };
+const KNOWN_PLATFORMS = new Set(['shopee', 'tiktokshop', 'lazada', 'tiki', 'cellphones', 'unknown']);
+const KNOWN_REASON_CODES = new Set([
+ 'NO_ID', 'STALE_FEED', 'NO_FEED_IMAGE', 'NO_PRODUCT_URL', 'NO_RIGHTS_REVIEW',
+ 'INVALID_FEED_PRODUCT', 'ID_COLLISION', 'RIGHTS_UNAPPROVED', 'RIGHTS_EXPIRED',
+ 'RIGHTS_MISSING_EVIDENCE', 'RIGHTS_CAMPAIGN_MISMATCH', 'RIGHTS_REVIEWER_MISSING',
+ 'RIGHTS_REVIEW_MISSING', 'RIGHTS_CHANNEL_MISSING', 'AI_GENERATED',
+ 'IMAGE_DOWNLOAD_OR_QUALITY_FAILED', 'IMAGE_AFFILIATE_PROOF_REQUIRED',
+ 'IMAGE_DOWNLOAD_FAILED', 'IMAGE_QUALITY_FAILED', 'IMAGE_DECODE_FAILED',
+ 'IMAGE_TOO_SMALL', 'IMAGE_WHITE_RATIO', 'IMAGE_TOP_BAND', 'IMAGE_NOT_REAL_PHOTO',
+ 'IMAGE_CONTENT_TYPE_INVALID', 'IMAGE_REDIRECT_FAILED', 'IMAGE_PROOF_EXPIRED',
+ 'IMAGE_PROVENANCE_MISSING', 'NO_IMAGE_PASSED', 'IMAGE_GATE_HELD', 'GATE_FAILED',
+ 'NO_DEAL_CANDIDATES',
+ 'IMAGE_CAMPAIGN_RIGHTS_REQUIRED', 'IMAGE_SOURCE_LEDGER_ENTRY_MISSING',
+ 'IMAGE_SOURCE_UNAVAILABLE', 'IMAGE_PROVENANCE_INVALID', 'IMAGE_FIXTURE_FORBIDDEN',
+ 'IMAGE_OFFICIAL_FEED_REQUIRED', 'IMAGE_RECORD_MISSING_OR_DUPLICATE',
+ 'IMAGE_QUALITY_OR_ATTRIBUTION_INVALID', 'IMAGE_HARVEST_SCHEMA_INVALID',
+ 'NO_ROW', 'NO_CAMPAIGN',
+ 'OTHER',
+]);
+const safePlatform = value => { const s = String(value ?? '').trim().toLowerCase(); return KNOWN_PLATFORMS.has(s) ? s : 'unknown'; };
+const safeCode = value => { const s = String(value ?? '').trim().toUpperCase(); return KNOWN_REASON_CODES.has(s) ? s : 'OTHER'; };
+function summarizeImageStats(items, kept, failures = [], skipped = {}) {
+ const platformById = new Map();
+ const byPlatformConsidered = {};
+ for (const item of items) {
+  const p = safePlatform(item?.product?.platform);
+  platformById.set(item?.id, p);
+  byPlatformConsidered[p] = (byPlatformConsidered[p] ?? 0) + 1;
+ }
+ const byPlatform = {};
+ for (const item of kept) {
+  const p = safePlatform(item?.product?.platform);
+  byPlatform[p] = (byPlatform[p] ?? 0) + 1;
+ }
+ const dropReasons = {};
+ const dropReasonsByPlatform = {};
+ for (const failure of Array.isArray(failures) ? failures : []) {
+  const reason = safeCode(failure?.reason);
+  const p = safePlatform(platformById.get(failure?.itemId ?? failure?.id) || failure?.platform);
+  dropReasons[reason] = (dropReasons[reason] ?? 0) + 1;
+  if (!dropReasonsByPlatform[p]) dropReasonsByPlatform[p] = {};
+  dropReasonsByPlatform[p][reason] = (dropReasonsByPlatform[p][reason] ?? 0) + 1;
+ }
+ const safeSkipped = {};
+ for (const [k, v] of Object.entries(skipped || {})) {
+  if (Number.isFinite(Number(v))) safeSkipped[safeCode(k)] = Number(v);
+ }
+ return {byPlatformConsidered, byPlatform, dropReasons, dropReasonsByPlatform, skipped: safeSkipped};
+}
 
 // Feed pictures also serve PDPs and history candidates before a discount is proven.
 // Deliberately do not promote pdp.images (API/page pictures) to official-feed evidence.
@@ -139,9 +188,14 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const have = new Set(result.registry.images.filter(image => image.owner === AUTO_OWNER).map(image => image.itemId));
  const kept = items.filter(item => have.has(item.id));
  const keptInput = {...harvestInput, items: kept};
- if (!kept.length) return {status: 'HELD', reason: 'NO_IMAGE_PASSED', considered: items.length};
+ const stats = summarizeImageStats(items, kept, result.failures, ledger.skipped);
+ if (!kept.length) return {status: 'HELD', reason: 'NO_IMAGE_PASSED', considered: items.length, kept: 0, dropped: items.length,
+  byPlatformConsidered: stats.byPlatformConsidered, dropReasons: stats.dropReasons, dropReasonsByPlatform: stats.dropReasonsByPlatform, skipped: stats.skipped};
  const gate = gateHarvestImages(result.registry, keptInput, {now});
- if (gate.status !== 'PASS') return {status: 'HELD', reason: 'IMAGE_GATE_HELD', failures: gate.failures.slice(0, 10), considered: items.length, kept: kept.length};
+ if (gate.status !== 'PASS') return {status: 'HELD', reason: 'IMAGE_GATE_HELD', failureCount: gate.failures.length,
+  gateFailureCodes: gate.failures.slice(0, 10).map(f => safeCode(f?.reason ?? f?.code ?? 'GATE_FAILED')),
+  considered: items.length, kept: kept.length, dropped: items.length - kept.length,
+  byPlatformConsidered: stats.byPlatformConsidered, byPlatform: stats.byPlatform, dropReasons: stats.dropReasons, dropReasonsByPlatform: stats.dropReasonsByPlatform, skipped: stats.skipped};
  const credits = photoCredits(result.registry, keptInput);
  for (const image of result.registry.images.filter(image => image.owner === AUTO_OWNER && kept.some(item => item.id === image.itemId))) {
   const item = kept.find(item => item.id === image.itemId);
@@ -154,12 +208,9 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
   [root + '/state/cloud/images/deal-image-ledger.json', keptInput],
   [root + '/state/cloud/images/IMAGE_REGISTRY.json', result.registry],
   [root + '/state/cloud/images/photo-credits.json', credits]]);
- const byPlatform = {};
- for (const item of kept) byPlatform[item.product.platform] = (byPlatform[item.product.platform] ?? 0) + 1;
- const reasons = {};
- for (const failure of result.failures) reasons[failure.reason] = (reasons[failure.reason] ?? 0) + 1;
- return {status: 'READY', considered: items.length, kept: kept.length, dropped: items.length - kept.length, byPlatform, dropReasons: reasons,
-  imageCoverage: {before, after: kept.length, withProvenance: kept.length}, skipped: ledger.skipped};
+ return {status: 'READY', considered: items.length, kept: kept.length, dropped: items.length - kept.length, byPlatform: stats.byPlatform, byPlatformConsidered: stats.byPlatformConsidered,
+  dropReasons: stats.dropReasons, dropReasonsByPlatform: stats.dropReasonsByPlatform,
+  imageCoverage: {before, after: kept.length, withProvenance: kept.length}, skipped: stats.skipped};
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
  try { const result = await runDealImageJob(); console.log(JSON.stringify(result)); if (result.status === 'HELD') process.exitCode = 2; }

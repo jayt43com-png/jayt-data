@@ -230,7 +230,7 @@ test('snapshot: ảnh chỉ là URL, source-health đọc đầu ra, payload dư
 });
 
 test('đột biến: chọn ảnh cũ và bỏ cổng đếm ảnh -> hai hợp đồng đều bắt được lỗi', async t => {
- const url = new URL('../scripts/deal-image-job.mjs', import.meta.url), source = await readFile(url, 'utf8');
+ const url = new URL('../scripts/deal-image-job.mjs', import.meta.url), source = (await readFile(url, 'utf8')).replace(/\r\n/g, '\n');
  const gate = " &&\n  gateHarvestImages(stored, {schema: ledger.schema, fixtureOnly: false, items: [item]}, {now}).status === 'PASS'";
  assert.ok(source.includes(gate));
  assert.ok(source.includes('...replacements.values()'));
@@ -260,4 +260,39 @@ test('đột biến: bỏ ranh 72 giờ -> hợp đồng bắt ảnh feed hết 
  const stale = row('shopee', {observed_at: new Date(now - 72 * 3600000).toISOString()});
  assert.throws(() => assert.equal(changed.buildFeedImageItems([stale], rights, {now}).length, 0), assert.AssertionError);
  assert.deepEqual(buildFeedImageItems([stale], rights, {now}), []);
+});
+
+test('KHO-THAT §2: HELD (NO_IMAGE_PASSED) trả thống kê an toàn theo lý do & sàn, không lộ link/lỗi gốc/khóa và giữ nguyên registry cũ', async t => {
+ const {root, save} = await workspace(t, [
+  row('shopee', {id: 'shopee:fail1'}),
+  row('tiki', {id: 'tiki:fail2'}),
+ ]);
+ const initialReg = {schema: 'jayt-image-registry-v1', images: [{id: 'keep-me', owner: 'manual'}]};
+ await save('state/cloud/images/IMAGE_REGISTRY.json', initialReg);
+ const held = await runDealImageJob({
+  root,
+  now,
+  decoder: null,
+  transport: async () => new Response('secret-upstream-token-error https://evil.example/leak', {status: 503}),
+ });
+ assert.equal(held.status, 'HELD');
+ assert.equal(held.reason, 'NO_IMAGE_PASSED');
+ assert.equal(held.considered, 2);
+ assert.equal(held.kept, 0);
+ assert.equal(held.dropped, 2);
+ assert.deepEqual(held.byPlatformConsidered, {shopee: 1, tiki: 1});
+ assert.ok(Object.values(held.dropReasons).reduce((a, b) => a + b, 0) >= 2);
+ assert.ok(held.dropReasonsByPlatform.shopee && held.dropReasonsByPlatform.tiki);
+ const dump = JSON.stringify(held);
+ assert.doesNotMatch(dump, /https?:\/\/|secret-upstream|AIza|evil\.example/i);
+ // Registry cũ không bị ghi đè khi HELD
+ assert.deepEqual(await load(root, 'IMAGE_REGISTRY.json'), initialReg);
+});
+
+test('DOI27: khóa lý do ảnh & sàn theo danh sách mã chuẩn đã biết (không nhận chuỗi tùy ý)', async () => {
+ const src = await readFile(new URL('../scripts/deal-image-job.mjs', import.meta.url), 'utf8');
+ assert.ok(src.includes('const KNOWN_REASON_CODES = new Set(['));
+ assert.ok(src.includes('const KNOWN_PLATFORMS = new Set(['));
+ assert.ok(src.includes('return KNOWN_REASON_CODES.has(s) ? s : \'OTHER\';'));
+ assert.ok(src.includes('return KNOWN_PLATFORMS.has(s) ? s : \'unknown\';'));
 });

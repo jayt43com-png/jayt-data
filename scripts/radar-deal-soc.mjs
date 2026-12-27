@@ -10,6 +10,7 @@ import {writeFile, mkdir, readFile} from 'node:fs/promises';
 import {toDeal, merge, SITES} from '../src/gom-deal.js';
 import {loaiHang} from '../lib/loai-hang.mjs';
 import {nhomRieng} from '../lib/nhom-suat-rieng.mjs';
+import {annotateRadarShelfItem, evaluateObservation, parseSourceTimeMs, rankCrossPlatformDeals} from '../lib/radar-gia-thuc.mjs';
 
 export const KENH = ['hoisanma1', 'magiamgiashopee'];
 export const TUOI_BAI_MS = 24 * 3600000, TOI_DA_LINK = 160, NGUON = 'radar-deal';
@@ -48,12 +49,12 @@ export async function chuyenHuongDau(url, fetchImpl = fetch) {
  return {status: r.status, loc: r.headers.get('location') || ''};
 }
 
-/** Món qua kiểm giá -> dạng gom-deal; không qua thì trả lý do. */
+/** Món qua kiểm giá -> dạng gom-deal; không qua thì trả lý do. Giữ nguyên rawSourceUpdatedAt trước khi toDeal kẹp Math.min(upd, now). */
 export function kiemMon(row, now) {
  if (!row) return {ly_do: 'KHONG_THAY_GIA'};
  if (Number(row.status_discount) === 0) return {ly_do: 'HET_KHUYEN_MAI'};
  const d = toDeal(row, SITES.shopee, now);
- if (d) return {d};
+ if (d) return {d: {...d, rawSourceUpdatedAt: row.update_time}};
  const pct = Number(row.discount);
  return {ly_do: Number.isInteger(pct) && pct < 30 ? 'GIAM_DUOI_30' : 'NGOAI_CONG_GOM_DEAL'};
 }
@@ -92,23 +93,74 @@ export function monChoGia(m, iso) {
   het_han: new Date(Date.parse(m.luc) + TUOI_BAI_MS).toISOString(), nguon_phu: 'kenh-san-sale', radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten}, docLuc: iso};
 }
 
+/**
+ * So sánh chéo ngoại tuyến/nội bộ (0 API call thêm) bằng cách ghép thêm các mẫu đa sàn có chứng cứ từ kệ sẵn có.
+ * Bảo toàn rawSourceUpdatedAt và phát hiện giá cũ priceFixedAt do merge() giữ lại.
+ */
+export function soSanhDaSan(radarItems, shelfItems = [], now = Date.now()) {
+ const radarList = Array.isArray(radarItems) ? radarItems : [];
+ const shelfList = Array.isArray(shelfItems) ? shelfItems : [];
+ // NGUON-27: giữ dấu nguồn theo vị trí đầu vào do chính hàm gán (không đọc cờ từ payload, không tạo trường giả).
+ const radarEligibleKeys = new Set();
+ const requireSourceIndex = new Set();
+ radarList.forEach((it, idx) => {
+  const ev = evaluateObservation(it, now);
+  if (ev.eligible && ev.normalized?.variantKey) {
+   radarEligibleKeys.add(ev.normalized.variantKey);
+   requireSourceIndex.add(idx);
+  }
+ });
+ const scopedShelf = [];
+ let shelfFilteredOut = 0;
+ for (const s of shelfList) {
+  const ev = evaluateObservation(s, now);
+  const vk = ev.normalized?.variantKey;
+  if (ev.eligible && vk && radarEligibleKeys.has(vk)) {
+   scopedShelf.push(s);
+  } else {
+   shelfFilteredOut++;
+  }
+ }
+ const res = rankCrossPlatformDeals([...radarList, ...scopedShelf], now, {requireSourceIndex});
+ return {
+  ...res,
+  shelfFilteredOut,
+  excludedNonRadarGroups: res.excludedBySourceCount || 0,
+ };
+}
+
 /** Thứ tự lên kệ: nhóm ăn vặt, tiêu dùng trước, rồi món dưới 200.000đ, rồi giảm sâu. */
 export function xepRadar(ds) {
  const diem = d => (nhomRieng(d) ? 2 : 0) + (d.priceVnd < 200000 ? 1 : 0);
  return [...ds].sort((a, b) => diem(b) - diem(a) || (b.discountRate || 0) - (a.discountRate || 0));
 }
 
-async function main() {
- const write = !process.argv.includes('--dry-run'), now = Date.now(), iso = new Date(now).toISOString();
- const nghi = ms => new Promise(r => setTimeout(r, ms));
- const {d1Client} = await import('./price-feed-job.mjs'), {fetchPartnerRow} = await import('../lib/partner-price-check.mjs'), {ghiKhoaGo} = await import('./shopee-shop-ma-deals.mjs');
- const db = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
- const query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: db, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
- const token = process.env.ACCESSTRADE_API_TOKEN || '';
+export async function main(deps = {}) {
+ const write = deps.write !== undefined ? deps.write : !process.argv.includes('--dry-run');
+ const now = deps.now !== undefined ? deps.now : Date.now();
+ const iso = new Date(now).toISOString();
+ const nghi = deps.sleep || (ms => new Promise(r => setTimeout(r, ms)));
+ const fetchImpl = deps.fetchImpl || fetch;
+ let query = deps.query, fetchPartnerRow = deps.fetchPartnerRow, ghiKhoaGo = deps.ghiKhoaGo, token = deps.token;
+ if (!query || !fetchPartnerRow || !ghiKhoaGo) {
+  const [{d1Client}, partnerMod, shopMod] = await Promise.all([
+   import('./price-feed-job.mjs'),
+   import('../lib/partner-price-check.mjs'),
+   import('./shopee-shop-ma-deals.mjs'),
+  ]);
+  if (!query) {
+   const db = (await readFile('wrangler.toml', 'utf8')).match(/^database_id\s*=\s*"([a-f0-9-]{36})"/m)?.[1];
+   query = d1Client({...process.env, CLOUDFLARE_DATABASE_ID: db, CLOUDFLARE_API_TOKEN_V3: process.env.CLOUDFLARE_API_TOKEN_V3 || process.env.CLOUDFLARE_API_TOKEN});
+  }
+  fetchPartnerRow ||= partnerMod.fetchPartnerRow;
+  ghiKhoaGo ||= shopMod.ghiKhoaGo;
+  token ??= process.env.ACCESSTRADE_API_TOKEN || '';
+ }
+ token ??= '';
  const kenh = {}, bai = [];
  for (const k of KENH) {
   try {
-   const r = await fetch('https://t.me/s/' + k, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(15000)});
+   const r = await fetchImpl('https://t.me/s/' + k, {headers: {'user-agent': UA}, signal: AbortSignal.timeout(15000)});
    const ds = r.status === 200 ? docKenh(await r.text(), k) : [], moi = ds.filter(b => now - Date.parse(b.luc) <= TUOI_BAI_MS);
    kenh[k] = {http: r.status, bai: ds.length, bai_24h: moi.length, moi_nhat: ds.at(-1)?.luc || null};
    bai.push(...moi);
@@ -124,7 +176,7 @@ async function main() {
   const san = /shopee|shope\.ee/.test(l.url) ? 'Shopee' : /lazada|tuicheck/.test(l.url) ? 'Lazada' : /tiktok/.test(l.url) ? 'TikTok' : 'Tiki';
   (dem.theo_san[san] ??= {link: 0, ra_mon: 0, khop_gia: 0, len_ke: 0}).link++;
   if (san !== 'Shopee') { lyDo(/tuicheck/.test(l.url) ? 'HAI_LOP_CHUYEN_HUONG' : 'CHUA_CO_NGUON_GIA_' + san.toUpperCase()); continue; }
-  let h; try { h = await chuyenHuongDau(l.url); } catch { lyDo('LOI_CHUYEN_HUONG'); continue; }
+  let h; try { h = await chuyenHuongDau(l.url, fetchImpl); } catch { lyDo('LOI_CHUYEN_HUONG'); continue; }
   await nghi(700);
   if (h.status === 403 || h.status === 429) { lyDo('SAN_CHAN_' + h.status); break; }
   const id = maMon(h.loc);
@@ -150,18 +202,65 @@ async function main() {
   qua.push({...k.d, radar: {kenh: m.kenh, luc_dang: m.luc, ten_bai: m.ten}});
  }
  const xep = xepRadar(qua), out = [];
- const olds = new Map();
- if (xep.length) for (const r of (await query(`SELECT id, payload FROM live_deals_multi WHERE id IN (${xep.map(() => '?').join(',')})`, xep.map(d => d.ids[0]))).results || []) { try { olds.set(r.id, JSON.parse(r.payload)); } catch {} }
+ const olds = new Map(), shelfCompare = [];
+ // KHO-THAT §1 (GIA3-07): 1 yêu cầu SELECT duy nhất (chỉ 3 bind params <= 90) dùng đúng schema D1 thật:
+ // - Nhánh 1: tra đúng khóa gốc qua json_each(?) (PK SEARCH, không quét cả bảng)
+ // - Nhánh 2: lấy tối đa 200 mẫu observed_at trong 15 phút gần nhất qua chỉ mục live_deals_multi_observed
+ const xepIds = [...new Set(xep.map(d => d.ids[0]))];
+ const xepIdSet = new Set(xepIds);
+ const windowStartIso = new Date(now - 15 * 60 * 1000).toISOString();
+ if (xepIds.length) {
+  const sqlRead = `SELECT id, platform, observed_at, payload, 'old' AS _src FROM live_deals_multi WHERE id IN (SELECT value FROM json_each(?)) UNION ALL SELECT id, platform, observed_at, payload, 'recent' AS _src FROM (SELECT id, platform, observed_at, payload FROM live_deals_multi WHERE observed_at >= ? AND observed_at <= ? ORDER BY observed_at DESC LIMIT 200)`;
+  const rows = (await query(sqlRead, [JSON.stringify(xepIds), windowStartIso, iso])).results || [];
+  const seenShelfIds = new Set();
+  for (const r of rows) {
+   try {
+    const parsed = JSON.parse(r.payload);
+    if (r._src === 'old' || (!r._src && xepIdSet.has(r.id))) {
+     olds.set(r.id, parsed);
+    } else if (!xepIdSet.has(r.id) && !seenShelfIds.has(r.id)) {
+     seenShelfIds.add(r.id);
+     // Không gán observed_at làm sourceUpdatedAt; chỉ giữ nguyên trường nguồn thật trong payload.
+     shelfCompare.push({...parsed, id: r.id, platform: parsed.platform || r.platform});
+    }
+   } catch {}
+  }
+ }
  for (const d of xep) {
   const old = olds.get(d.ids[0]);
   if (old?.hiddenReason && now - Date.parse(old.hiddenAt) < 86400000) { lyDo('MAY_KIEM_VUA_AN'); continue; }
   const g = await merge(d, old, iso);
-  out.push({...g, loai: loaiHang(g.name, g.category, null, 'Shopee'), nguon_phu: d.tuBai ? 'kenh-san-sale' : NGUON, radar: d.radar, docLuc: iso,
-   ...(d.tuBai ? {gioThay: d.sourceUpdatedAt, het_han: new Date(Date.parse(d.sourceUpdatedAt) + TUOI_BAI_MS).toISOString(), giaTuBai: true, unverifiedDiscount: true} : {})});
+  const priceFixedCarried = Boolean(old && Number(old.priceFixedFrom) === d.priceVnd && old.priceFixedAt && Number(g.priceVnd) === Number(old.priceVnd) && Number(old.priceVnd) !== Number(d.priceVnd));
+  const rawTs = d.rawSourceUpdatedAt ?? d.sourceUpdatedAt;
+  const rawMs = parseSourceTimeMs(rawTs);
+  const isFutureSource = Number.isFinite(rawMs) && rawMs > now;
+  // GIA3 (GIA2-BLK-04): KHÔNG để giá tương lai hoặc giá cũ priceFixed bị kẹp/ghi đè thành giờ nguồn mới khi lưu D1!
+  const preservedSourceUpdatedAt = priceFixedCarried
+   ? old.priceFixedAt
+   : (isFutureSource ? new Date(rawMs).toISOString() : g.sourceUpdatedAt);
+  const itemOut = {
+   ...g,
+   sourceUpdatedAt: preservedSourceUpdatedAt,
+   ...(isFutureSource ? {rawSourceUpdatedAt: rawTs} : {}),
+   loai: loaiHang(g.name, g.category, null, 'Shopee'),
+   nguon_phu: d.tuBai ? 'kenh-san-sale' : NGUON,
+   radar: d.radar,
+   docLuc: iso,
+   ...(d.tuBai ? {gioThay: d.sourceUpdatedAt, het_han: new Date(Date.parse(d.sourceUpdatedAt) + TUOI_BAI_MS).toISOString(), giaTuBai: true, unverifiedDiscount: true} : {}),
+  };
+  // GIA3 (GIA2-BLK-03): gọi annotate SAU khi đã gắn unverifiedDiscount/tuBai để lý do khớp 100% với soSanhDaSan.
+  const checkItem = {
+   ...itemOut,
+   rawSourceUpdatedAt: rawTs,
+   ...(priceFixedCarried ? {priceFixedCarried: true, priceFixedAt: old.priceFixedAt} : {}),
+  };
+  const annotated = annotateRadarShelfItem(checkItem, now);
+  itemOut.__radarMeta = {ranking_tier: annotated.ranking_tier, radar_check: annotated.radar_check, rawSourceUpdatedAt: rawTs, priceFixedCarried, priceFixedAt: old?.priceFixedAt};
+  out.push(itemOut);
  }
  if (write && out.length) {
   for (let k = 0; k < out.length; k += 18) {
-   const part = out.slice(k, k + 18);
+   const part = out.slice(k, k + 18).map(({__radarMeta, ...clean}) => clean);
    await query('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload',
     part.flatMap(d => [d.id, 'Shopee', iso, JSON.stringify(d), iso]));
   }
@@ -183,16 +282,31 @@ async function main() {
  }
  dem.cho_gia = cg.length; dem.cho_gia_link_jayt = cg.filter(d => /^\/go\//.test(d.goPath || '') && d.affiliateUrl).length;
  dem.theo_san.Shopee && (dem.theo_san.Shopee.len_ke = out.length);
+ const radarForCompare = out.map(({__radarMeta, ...clean}) => ({
+  ...clean,
+  rawSourceUpdatedAt: __radarMeta?.rawSourceUpdatedAt ?? clean.sourceUpdatedAt,
+  priceFixedCarried: __radarMeta?.priceFixedCarried,
+  priceFixedAt: __radarMeta?.priceFixedAt,
+ }));
+ const xepSoSanh = soSanhDaSan(radarForCompare, shelfCompare, now);
  const rep = {at: iso, ghi: write, kenh, bai_24h: bai.length, ...dem, mon_khac_nhau: mon.size, len_ke: out.length,
   tu_bai: out.filter(d => d.giaTuBai).length, co_link_jayt: out.filter(d => /^\/go\//.test(d.goPath || '') && d.affiliateUrl).length, duoi_200k: out.filter(d => d.priceVnd < 200000).length, nhom: out.reduce((o, d) => { const g = nhomRieng(d) || 'khac'; o[g] = (o[g] || 0) + 1; return o; }, {}),
+  instant_verified: out.filter(d => d.__radarMeta?.ranking_tier === 'instant_verified').length, candidate_count: out.filter(d => d.__radarMeta?.ranking_tier !== 'instant_verified').length,
+  so_sanh_san: {da_so: xepSoSanh.comparedGroups.length, thieu_san: xepSoSanh.insufficientPlatformGroups.length, ung_vien: xepSoSanh.candidates.length, trung_bo: xepSoSanh.dedupedRemoved},
+  compared_groups: xepSoSanh.comparedGroups,
   mau: out.slice(0, 8).map(d => `${d.discountRate}% ${d.priceVnd} ${d.name.slice(0, 50)}`)};
- await mkdir('state/out', {recursive: true});
- await writeFile('state/out/radar-deal-soc.json', JSON.stringify(rep, null, 1));
- console.log('RADAR_DEAL ' + JSON.stringify(rep));
+ if (!deps.skipWriteReport) {
+  await mkdir('state/out', {recursive: true});
+  await writeFile('state/out/radar-deal-soc.json', JSON.stringify(rep, null, 1));
+  console.log('RADAR_DEAL ' + JSON.stringify(rep));
+ }
  // Luật 3: kênh chết (không có bài 24 giờ, bị chặn) là lỗi; đọc được món mà 0 món lên kệ cũng là lỗi.
  const chet = Object.entries(kenh).filter(([, v]) => !(v.bai_24h > 0)).map(([k, v]) => `${k} ${JSON.stringify(v)}`);
- if (chet.length) { console.log('::error::RADAR_KENH_CHET ' + chet.join(' | ')); process.exitCode = 1; }
- if (!out.length && !cg.length) { console.log('::error::RADAR_DEAL 0 mon vao kho: ' + JSON.stringify(dem.ly_do)); process.exitCode = 2; }
+ if (!deps.skipExitCode) {
+  if (chet.length) { console.log('::error::RADAR_KENH_CHET ' + chet.join(' | ')); process.exitCode = 1; }
+  if (!out.length && !cg.length) { console.log('::error::RADAR_DEAL 0 mon vao kho: ' + JSON.stringify(dem.ly_do)); process.exitCode = 2; }
+ }
+ return {rep, out, xepSoSanh, shelfCompareCount: shelfCompare.length};
 }
 
 if (process.argv[1]?.endsWith('radar-deal-soc.mjs')) main().catch(e => { console.error('RADAR_DEAL_FAIL', String(e?.message || e).slice(0, 160)); process.exit(1); });
