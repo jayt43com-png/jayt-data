@@ -137,7 +137,14 @@ test('07-02 Không xếp hạng theo phí giao khác tỉnh hoặc chưa xác nh
  assert.equal(rankCrossPlatformDeals([d,e],now).comparedGroups.length,0);
  assert.equal(inspectShelf(shelf([d,e]),now).groupsWithShipping,0);
  const q=await trial({row:{...feed,shippingVnd:0,shippingConfirmed:true,shippingDestination:'VN-DN'},rows:[e]});
- assert.equal(q.rep.compared_groups[0].shippingIncluded,false);
+ assert.equal(q.rep.compared_groups.length,0);
+ for(const bad of [{shippingVnd:-5000},{shippingConfirmed:false,shippingVnd:0},{shippingConfirmed:false}]){
+  const sample=[{...a,...bad},{...b,...bad}];
+  const h=inspectShelf(shelf(sample),now);
+  assert.equal(h.verified,0);assert.equal(h.groups,0);
+  assert.equal(sourceState(sample,now).byShop.Shopee.verified,0);
+  assert.equal((await trial({row:{...feed,...bad}})).rep.stored,0);
+ }
 });
 test('07-03 Không trừ mã khác sàn, mã thẻ, mã bị đánh dấu chưa xác minh',()=>{
  const valid={platform:'Shopee',du_can_cu:true,scope:'platform_wide',minSpendVnd:0,new_user_only:false,checkedAt:ago(2),expiresAt:ago(-10),verifiedApplicable:true,discountVnd:30000};
@@ -168,6 +175,12 @@ test('07-04 SQLite thật không ghi đè khi kho đã đổi hoặc mất dòng
  db.prepare('UPDATE live_deals_multi SET payload=?').run(JSON.stringify(a));
  assert.equal((await trial({db,mutate:()=>db.exec('DELETE FROM live_deals_multi')})).rep.stored,0);
  assert.equal(select().length,0);
+ const alias={...a,id:'shopee:shopee:777888999'};
+ const raced=await trial({db,mutate:()=>db.prepare("INSERT INTO live_deals_multi VALUES(?,?,?,?,?)").run(alias.id,'Shopee',ago(5),JSON.stringify(alias),ago(5))});
+ assert.equal(raced.rep.stored,0);assert.equal(select().length,1);
+ assert.equal((await trial({db})).rep.stored,1);assert.equal(select()[0].id,alias.id);
+ const fallback=await trial({row:null,rows:[alias,{...a,hiddenReason:'hidden'}]});
+ assert.equal(fallback.rep.cho_gia,0);assert.equal(fallback.rep.matchedShelf,1);
 });
 test('07-05 Kệ sai URL, hết hàng hay bị ẩn không được tính mới, sàn lạ có cảnh báo',()=>{
  const v={platform:'Lazada',expires_at:ago(-10),checked_at:ago(2),du_can_cu:true,offer_kind:'COPY_CODE',discount_vnd:5000,code:'ABC',min_spend:999000,new_user_only:true};

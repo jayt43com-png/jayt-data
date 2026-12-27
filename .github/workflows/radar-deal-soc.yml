@@ -64,7 +64,7 @@ jobs:
         with:
           node-version: '24'
       - name: Test hop dong
-        run: node --test tests/radar-deal-soc.test.mjs tests/radar-gia-thuc.test.mjs tests/radar-nguon.test.mjs
+        run: node --test tests/radar-deal-soc.test.mjs tests/radar-gia-thuc.test.mjs tests/radar-nguon.test.mjs tests/gom-deal.test.mjs
       - name: Radar deal soc
         env:
           DRY: ${{ inputs.dry_run && '--dry-run' || '' }}

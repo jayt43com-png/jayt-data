@@ -1,5 +1,7 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
 import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
+import {currentEvidence, identity, insertNewDealsSQL} from '../lib/radar-nguon.mjs';
+import {evaluateObservation, parseSourceTimeMs} from '../lib/radar-gia-thuc.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
 // Chay trong Worker jayt-data (da giu khoa AccessTrade) qua cua noi bo GomDeal, jayt-kiem-nhanh goi. Khong them cron.
@@ -57,6 +59,34 @@ export async function merge(d, old, iso) {
  return {id: d.ids[0], domain: d.domain, platform: d.platform, merchant: d.platform, name: suaDau(d.name), category: d.category, ...price, deal_tier: 'B', affiliateUrl: aff, goPath: '/go/snapshot-' + await sha24(aff), sourceUrl: d.sourceUrl, image: d.image, ...seen, ...(shop ? {shop_id: shop[1]} : {}), nguon: 'gom-deal', route: {aff_link: aff, destination_url: d.sourceUrl}};
 }
 
+// Preserve explicit partner attributes through this worker. Local item IDs and
+// titles are not cross-market product codes. No inferred size, quantity or stock.
+const RADAR_FACTS = ['productCode','gtin','ean','modelCode','variant','qty','unit','condition','inStock',
+ 'stock','stock_left','stock_read_at','con_hang','het_hang','has_inventory','hasInventory','outOfStock',
+ 'out_of_stock','shippingVnd','shippingDestination','shippingConfirmed'];
+export function partnerFacts(deal, row, now) {
+ const sourceMs=parseSourceTimeMs(row?.update_time);
+ if (!(sourceMs<=now) || sourceMs!==parseSourceTimeMs(deal.sourceUpdatedAt)) return null;
+ const evidence=currentEvidence({},row);
+ const reasons=evaluateObservation({...deal,...evidence},now).reasons;
+ if (reasons.some(reason=>['HET_HANG','HET_KHUYEN_MAI','HAN_BAN_KHONG_HOP_LE','GIA_KHOANG',
+   'PHI_SHIP_KHONG_HOP_LE','GIA_NIEM_YET','TIEN_TE_KHONG_PHAI_VND','GIAM_GIA_CHUA_XAC_MINH'].includes(reason))) return null;
+ const out={...deal};
+ delete out.rawSourceUpdatedAt;
+ delete out.priceFixedCarried;
+ for(const field of RADAR_FACTS)delete out[field];
+ delete out.stock_source;
+ if(!identity(row.url) || identity(row.url)?.key!==identity(out.sourceUrl)?.key) return out;
+ for(const k of RADAR_FACTS){
+  const value=evidence[k];
+  if (typeof value==='string' && value.length<=160 && !/[<>\\\u0000-\u001f]|https?:/i.test(value) ||
+      typeof value==='boolean'||Number.isSafeInteger(value)) out[k]=value;
+ }
+ if(evidence.stock_read_at!=null && out.stock_read_at==null) return null;
+ if(out.stock_left!=null && out.stock_read_at!=null) out.stock_source=out.sourceUrl;
+ return out;
+}
+
 export async function run({db, token, now = Date.now(), write = true, fetchImpl = fetch}) {
  const iso = new Date(now).toISOString(), cut = new Date(now - VISIBLE_MS).toISOString();
  const saved = await db.prepare('SELECT details FROM health_state WHERE monitor = ?').bind(MONITOR).first();
@@ -69,23 +99,65 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
   let rows = [];
   if (r.status === 200) { const body = parseFeed(await r.text()); rows = Array.isArray(body?.data) ? body.data : []; rec.total = body?.total; } else await r.body?.cancel();
   rec.doc = rows.length;
-  const deals = new Map(); for (const x of rows) { const d = toDeal(x, site, now); if (d) deals.set(d.ids[0], d); }
+  const deals = new Map(), originals = new Map(), conflicts=new Set();
+  for (const x of rows) {
+   const d=toDeal(x,site,now);
+   if (!d || !(parseSourceTimeMs(x.update_time)<=now)) continue;
+   if(site.platform==='Shopee') {
+    const item=String(x.product_id).split('_').at(-1);
+    const source=identity(x.url);
+    if(source&&(source.key.split(':')[2]!==item || (x.shop_id!=null&&String(x.shop_id)!==source.key.split(':')[1])))continue;
+    d.ids=[...new Set([...d.ids,'shopee:shopee:322_'+item])];
+   }
+   const id=site.platform==='Shopee'?'shopee:shopee:'+String(x.product_id).split('_').at(-1):d.ids[0], prior=deals.get(id);
+   if(conflicts.has(id))continue;
+   if(prior && (prior.sourceUrl!==d.sourceUrl || (prior.sourceUpdatedAt===d.sourceUpdatedAt && prior.priceVnd!==d.priceVnd))){
+    conflicts.add(id);deals.delete(id);continue;
+   }
+   if(prior && prior.sourceUpdatedAt>=d.sourceUpdatedAt) continue;
+   deals.set(id,d);
+   originals.set(d.ids[0],x);
+  }
   rec.hop = deals.size;
   if (deals.size) {
-   const ids = [...deals.values()].flatMap(d => d.ids), olds = new Map();
-   for (let k = 0; k < ids.length; k += 90) { const part = ids.slice(k, k + 90); for (const x of (await db.prepare(`SELECT id, observed_at, payload FROM live_deals_multi WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []) { try { olds.set(x.id, {shown: x.observed_at > cut, d: JSON.parse(x.payload)}); } catch {} } }
+   const ids = [...new Set([...deals.values()].flatMap(d => d.ids))], olds = new Map();
+   for (let k = 0; k < ids.length; k += 90) { const part = ids.slice(k, k + 90); for (const x of (await db.prepare(`SELECT id, observed_at, payload FROM live_deals_multi WHERE id IN (${part.map(() => '?').join(',')})`).bind(...part).all()).results || []) { try { const d=JSON.parse(x.payload); if(d.id!==x.id || d.platform!==site.platform)throw Error('ROW_ID'); olds.set(x.id, {shown: x.observed_at > cut,d,prior:x.payload}); } catch {olds.set(x.id,{invalid:true});} } }
    const vis = Number((await db.prepare('SELECT COUNT(*) AS n FROM live_deals_multi WHERE observed_at > ? AND platform = ?').bind(cut, site.platform).first())?.n || 0);
    let room = Math.max(0, TARGET - vis); const out = [];
    for (const d of [...deals.values()].sort((a, b) => b.discountRate - a.discountRate)) {
-    const hit = d.ids.map(i => olds.get(i)).find(Boolean);
-    if (hit?.d.hiddenReason && now - Date.parse(hit.d.hiddenAt) < HIDE_MS) continue; // may kiem nhanh vua an vi het hang, tang gia
-    if (!hit?.shown && room-- <= 0) continue;
-    if (hit?.shown) { rec.lamMoi++; if (Number(hit.d.priceVnd) !== d.priceVnd) rec.giaDoi++; } else rec.them++;
-    out.push(await merge(d, hit?.d, iso));
+    const hits=[...new Set(d.ids)].map(i=>olds.get(i)).filter(Boolean);
+    if (hits.length>1 || hits[0]?.invalid) continue;
+    const hit=hits[0], old=hit?.d;
+    if (old) {
+     if(old.route?.destination_url && old.route.destination_url!==old.sourceUrl && identity(old.route.destination_url)?.key!==identity(d.sourceUrl)?.key)continue;
+     if (old.hidden || old.hiddenReason && !(now-parseSourceTimeMs(old.hiddenAt)>=HIDE_MS)) continue;
+     if (old.sourceUrl!==d.sourceUrl && (!identity(old.sourceUrl) || identity(old.sourceUrl).key!==identity(d.sourceUrl)?.key)) continue;
+     const at=parseSourceTimeMs(old.rawSourceUpdatedAt??old.sourceUpdatedAt);
+     const next=parseSourceTimeMs(d.sourceUpdatedAt);
+     if (at>next || (at===next && Number(old.priceVnd)!==d.priceVnd)) continue;
+    }
+    if (!hit?.shown && room<=0) continue;
+    const merged=await merge(d,old,iso);
+    if(Number(merged.priceVnd)!==d.priceVnd)continue; // never retime a separate price correction
+    const current=partnerFacts(merged,originals.get(d.ids[0]),now);
+    if(!current) continue;
+    if (hit?.shown) { rec.lamMoi++; if (Number(old.priceVnd) !== d.priceVnd) rec.giaDoi++; } else {room--;rec.them++;}
+    out.push(current);
    }
-   if (write) for (let k = 0; k < out.length; k += 18) {
-    const part = out.slice(k, k + 18);
-    await db.prepare('INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES ' + part.map(() => '(?, ?, ?, ?, ?)').join(', ') + ' ON CONFLICT (id) DO UPDATE SET observed_at = excluded.observed_at, payload = excluded.payload').bind(...part.flatMap(d => [d.id, d.platform, iso, JSON.stringify(d), iso])).run();
+   if (write) {
+    const add=out.filter(x=>!olds.has(x.id)), update=out.filter(x=>olds.has(x.id));
+    for (let k=0;k<add.length;k+=18) {
+     const part=add.slice(k,k+18);
+     const saved=await db.prepare(insertNewDealsSQL(part.length)).bind(...part.flatMap(d=>[d.id,d.platform,iso,JSON.stringify(d),iso])).run();
+     rec.stored=(rec.stored||0)+(saved?.meta?.changes??0);
+    }
+    for (let k=0;k<update.length;k+=15) {
+     const part=update.slice(k,k+15);
+     const sql='WITH incoming(id, platform, prior, payload, seen) AS (VALUES '+part.map(()=>'(?,?,?,?,?)').join(',')+
+      ') UPDATE live_deals_multi AS d SET payload=incoming.payload, observed_at=incoming.seen FROM incoming WHERE d.id=incoming.id AND d.platform=incoming.platform AND d.payload=incoming.prior';
+     const saved=await db.prepare(sql).bind(...part.flatMap(d=>[d.id,d.platform,olds.get(d.id).prior,JSON.stringify(d),iso])).run();
+     rec.stored=(rec.stored||0)+(saved?.meta?.changes??0);
+    }
    }
    rec.hien = vis + rec.them; sample = out.find(d => d.nguon) || out[0] || null;
   }

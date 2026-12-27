@@ -6,7 +6,7 @@
 //    Shopee không có giá gốc thật: không ghi giá gốc, chỉ % sàn khai (giống gom-deal).
 // 4) Bọc link JayT (merge của gom-deal), ghi giờ đọc, gắn loai; món dưới 200.000đ và nhóm ăn vặt, tiêu dùng xếp trước.
 // File config/community-sources.json và bộ bóc mã là của M2; phần deal nằm riêng ở đây để không giẫm nhau.
-import {identity, matchesSource, conflict, currentEvidence, destinationEvidence, safeShelf, scopedMentions, sourceState} from '../lib/radar-nguon.mjs';
+import {identity, matchesSource, conflict, currentEvidence, insertNewDealsSQL, safeShelf, scopedMentions, sourceState} from '../lib/radar-nguon.mjs';
 import {writeFile, mkdir, readFile} from 'node:fs/promises';
 import {toDeal, merge, SITES} from '../src/gom-deal.js';
 import {loaiHang} from '../lib/loai-hang.mjs';
@@ -57,7 +57,10 @@ export function kiemMon(row, now) {
  if (!row) return {ly_do: 'KHONG_THAY_GIA'};
  if (Number(row.status_discount) === 0) return {ly_do: 'HET_KHUYEN_MAI'};
  const d = toDeal(row, SITES.shopee, now);
- if (d) return {d: {...d, rawSourceUpdatedAt: row.update_time}};
+ if (d) {
+  const item=String(row.product_id).split('_').at(-1);
+  return {d: {...d,ids:[...new Set([...d.ids,'shopee:shopee:322_'+item])],rawSourceUpdatedAt: row.update_time}};
+ }
  const pct = Number(row.discount);
  return {ly_do: Number.isInteger(pct) && pct < 30 ? 'GIAM_DUOI_30' : 'NGOAI_CONG_GOM_DEAL'};
 }
@@ -254,7 +257,7 @@ export async function main(deps = {}) {
      seenShelfIds.add(r.id);
      // Không gán observed_at làm sourceUpdatedAt; chỉ giữ nguyên trường nguồn thật trong payload.
      if ((r.platform && parsed.platform && parsed.platform!==r.platform) || (parsed.id && parsed.id!==r.id))continue;
-     shelfCompare.push(destinationEvidence({...parsed, id: r.id, platform: parsed.platform || r.platform}));
+     shelfCompare.push({...parsed, id: r.id, platform: parsed.platform || r.platform});
     }
    } catch {invalid.add(r.id);}
   }
@@ -324,8 +327,7 @@ export async function main(deps = {}) {
     const sql=updating ?
      'WITH incoming(id, prior, payload, seen) AS (VALUES '+part.map(()=>'(?,?,?,?)').join(',')+
      ') UPDATE live_deals_multi AS d SET payload = incoming.payload, observed_at = incoming.seen FROM incoming WHERE d.id=incoming.id AND d.platform=\'Shopee\' AND d.payload=incoming.prior RETURNING id'
-     : 'INSERT INTO live_deals_multi (id, platform, observed_at, payload, published_at) VALUES '+
-      part.map(()=>'(?, ?, ?, ?, ?)').join(', ')+' ON CONFLICT (id) DO NOTHING RETURNING id';
+     : insertNewDealsSQL(part.length);
     const values=part.flatMap(d=>updating?[d.id,versions.get(d.id),JSON.stringify(d),iso]:[d.id,'Shopee',iso,JSON.stringify(d),iso]);
     const result=await query(sql,values);
     if(Array.isArray(result?.results)){for(const row of result.results)saved.add(row.id);}
@@ -340,9 +342,12 @@ export async function main(deps = {}) {
  // Món chờ giá: kho riêng jayt_kv 'radar:cho-gia' (không vào live_deals_multi vì kệ cần giá); món đã có giá ở bảng thì không chờ.
  const cg = [];
  for (const m of choGia) {
-  const o = olds.get('shopee:shopee:322_'+m.item) || olds.get('shopee:shopee:'+m.item);
-  if(o) shelfCompare.push(destinationEvidence(o));
-  if(safeShelf(o,now) && identity(o.sourceUrl)?.key==='shopee:'+m.shop+':'+m.item) { lyDo('CO_GIA_O_KHO'); continue; }
+  const found=['shopee:shopee:322_'+m.item,'shopee:shopee:'+m.item]
+   .map(id=>olds.get(id)).filter(o=>safeShelf(o,now) && identity(o.sourceUrl)?.key==='shopee:'+m.shop+':'+m.item);
+  if(found.length) {
+   if(found.length===1)shelfCompare.push(found[0]);
+   lyDo(found.length===1?'CO_GIA_O_KHO':'KHO_TRUNG_KHOA'); continue;
+  }
   const d = monChoGia(m, iso), g = await merge({...d, priceVnd: 0}, null, iso);
   cg.push({...d, affiliateUrl: g.affiliateUrl, goPath: g.goPath, route: g.route, id: g.id, loai: loaiHang(d.name, null, null, 'Shopee')});
  }

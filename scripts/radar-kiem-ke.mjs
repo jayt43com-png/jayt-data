@@ -1,7 +1,7 @@
 import {appendFile,readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {rankCrossPlatformDeals,parseSourceTimeMs,evaluateObservation} from '../lib/radar-gia-thuc.mjs';
-import {destinationEvidence,sourceState} from '../lib/radar-nguon.mjs';
+import {sourceState} from '../lib/radar-nguon.mjs';
 
 export const endpoint='https://jayt43.com/studio-api/studio/commerce/shelf/deals';
 export function inspectShelf(body,now) {
@@ -11,7 +11,7 @@ export function inspectShelf(body,now) {
   !['sourceUpdatedAt','priceVnd','platform','goPath','id'].every(f=>k.includes(f)))throw Error('SHELF_BAD_SHAPE');
  const rows=Array.from({length:n},(_,i)=>Object.fromEntries(k.map((f,j)=>[f,c[j][i]])));
  const {byShop,reasons,unknownPlatforms}=sourceState(rows,now);
- const {comparedGroups}=rankCrossPlatformDeals(rows.map(destinationEvidence),now);
+ const {comparedGroups}=rankCrossPlatformDeals(rows,now);
  const shops=Object.values(byShop),count=f=>shops.reduce((n,p)=>n+p[f],0);
  const fresh=count('within15'), verified=count('verified'), groups=comparedGroups.length;
  const issues=[],asOf=parseSourceTimeMs(body.asOf);
@@ -29,7 +29,7 @@ export function inspectShelf(body,now) {
   if(!(parseSourceTimeMs(v.expires_at??v.expiresAt)>now)){codes.expired++;continue;}
   const at=parseSourceTimeMs(v.checked_at??v.source?.checkedAt);
   if(!(at<=now && now-at<=86400000) || v.du_can_cu!==true||v.chua_xac_nhan===true||v.eligible===false){codes.staleOrMissingProof++;continue;}
-  const candidate=evaluateObservation({...destinationEvidence(d),coupon:{...v,discountVnd:v.discount_vnd}},now);
+  const candidate=evaluateObservation({...d,coupon:{...v,discountVnd:v.discount_vnd}},now);
   if(candidate.eligible && candidate.normalized.couponAppliedVnd===v.discount_vnd && typeof v.code==='string' && v.code.trim() && !v.needs_save && v.offer_kind==='COPY_CODE' && d.price_after_coupon>0 && d.price_after_coupon===d.priceVnd-v.discount_vnd && v.discount_vnd>0) codes.copyCandidates++;
  }
  return {source:endpoint,observedAt:new Date(now).toISOString(),shelfAsOf:Number.isFinite(asOf)?new Date(asOf).toISOString():null,
