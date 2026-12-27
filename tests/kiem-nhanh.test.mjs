@@ -44,7 +44,8 @@ test('hong qua nua luot thi khong an', async () => {
 });
 test('Kết quả đúng người bán được ghi theo lô, bỏ qua dòng đổi giá giữa lúc đọc',async t=>{
  const {DatabaseSync}=await import('node:sqlite');
- const {recordOffers}=await import('../src/kiem-nhanh.js');
+ const {recordOffers}=await import('../lib/radar-tiki.mjs');
+ const {HIDDEN_AT,PER_RUN}=await import('../src/kiem-nhanh.js');
  const {currentTikiOffer}=await import('../lib/radar-tiki.mjs');
  const sql=new DatabaseSync(':memory:');t.after(()=>sql.close());
  sql.exec('CREATE TABLE live_deals_multi(id TEXT PRIMARY KEY,platform TEXT,payload TEXT,observed_at TEXT)');
@@ -56,7 +57,7 @@ test('Kết quả đúng người bán được ghi theo lô, bỏ qua dòng đ�
   return {id:d.id,prior,d,v:'dung',obs:{price:100000,stockLeft:4,offerKey:[i+1,i+11,100000,4].join(':')}};
  });
  const db={prepare:q=>({bind:(...a)=>({run:()=>({meta:sql.prepare(q).run(...a)})})})};
- assert.equal(await recordOffers(db,rows,iso),2);
+ assert.equal(await recordOffers(db,rows,iso,PER_RUN,HIDDEN_AT),2);
  const after=sql.prepare('SELECT payload FROM live_deals_multi ORDER BY id').all().map(r=>JSON.parse(r.payload));
  assert.deepEqual(after.map(d=>currentTikiOffer(d,Date.parse(iso))),[true,false,true]);
  assert.equal(after[1].priceVnd,97500);

@@ -1,7 +1,7 @@
 // jayt-kiem-nhanh (09/12 TDH): Cloudflare cron, khong can may nha. Moi 5 phut kiem lai vai mon khach dang thay (Tiki, CellphoneS):
 // het hang / het ban / gia tang > 5% o HAI luot lien tiep thi an ngay. San chan may doc thi nghi 2 gio, khong tim cach vuot.
 // Ngan sach goi mien phi: 288 luot/ngay, moi luot <= PER_RUN trang + 3-5 cau D1. Trang thai nam o health_state (monitor = kiem-nhanh).
-import {readTikiOffer,tikiKey} from '../lib/radar-tiki.mjs';
+import {readTikiOffer,tikiKey,recordOffers} from '../lib/radar-tiki.mjs';
 import {refreshAll} from '../workers/jayt-kv-cron/worker.mjs';
 export const MONITOR = 'kiem-nhanh', PER_RUN = 4, COOL_MS = 2 * 3600000, MAX_AGE_MS = 6 * 3600000, TOLERANCE = 0.05;
 export const HIDDEN_AT = '1970-01-01T00:00:00.000Z';
@@ -53,23 +53,6 @@ async function observe(d, fetchImpl) {
  } catch { return null; }
 }
 
-// One conditional write for at most PER_RUN exact readings. If any source row
-// changed while awaiting the seller, leave that row alone.
-export async function recordOffers(db,rows,iso) {
- const entries=rows.filter(x=>x.v==='dung' && x.d.platform==='Tiki' && x.obs.offerKey &&
-  x.obs.price===x.d.priceVnd && !x.d.hiddenReason && !x.d.hidden && x.d.id===x.id &&
-  String(x.d.status_discount)!=='0' && (!x.d.verifiedAt || Date.parse(x.d.verifiedAt)<Date.parse(iso)) &&
-  [x.d.expiresAt,x.d.expires_at,x.d.het_han].every(v=>v==null||Date.parse(v)>Date.parse(iso)));
- if(!entries.length)return 0;
- if(entries.length>PER_RUN)throw Error('OFFER_LIMIT');
- const args=entries.flatMap(x=>[x.id,x.prior,x.obs.offerKey,x.obs.stockLeft,x.d.sourceUrl]);
- const stmt=`WITH proof(pid,prior,tag,qty,url) AS (VALUES ${entries.map(()=>'(?,?,?,?,?)').join(',')})
- UPDATE live_deals_multi AS d SET payload=json_set(d.payload,'$.verifiedBasis','trang-san',
- '$.verifiedAt',?,'$.stock_read_at',?,'$.stock_source',proof.url,'$.stock_left',proof.qty,'$.radarTiki',proof.tag)
- FROM proof WHERE d.id=proof.pid AND d.platform='Tiki' AND d.payload=proof.prior AND d.observed_at>?`;
- const res=await db.prepare(stmt).bind(...args,iso,iso,HIDDEN_AT).run();
- return res?.meta?.changes ?? null;
-}
 export async function run({db, hide, now = Date.now(), fetchImpl = fetch, clock=Date.now}) {
  const iso = new Date(now).toISOString(), saved = await db.prepare('SELECT details FROM health_state WHERE monitor = ?').bind(MONITOR).first();
  let st = {}; try { st = JSON.parse(saved?.details || '{}'); } catch {}
@@ -85,7 +68,7 @@ export async function run({db, hide, now = Date.now(), fetchImpl = fetch, clock=
   const seen = new Set(rows.map(r => r.id)); rows = rows.concat(more.filter(r => !seen.has(r.id)));
   const res = await Promise.all(rows.map(async r => { let d; try { d = JSON.parse(r.payload); } catch { return null; } const obs = await observe(d, fetchImpl); return {id: r.id, prior:r.payload, d, obs, v: judge(d, obs)}; }));
   const ok = res.filter(Boolean);
-  if(hide)out.tikiExactSaved=await recordOffers(db,ok,new Date(clock()).toISOString());
+  if(hide)out.tikiExactSaved=await recordOffers(db,ok,new Date(clock()).toISOString(),PER_RUN,HIDDEN_AT);
   for (const x of ok) { const s = out.doc[x.d.platform] ??= {n: 0, dung: 0, hong: 0, chan: 0}; s.n++; s[x.v === 'dung' ? 'dung' : x.v === 'khong-doc-duoc' ? 'chan' : 'hong']++; }
   for (const [p, s] of Object.entries(out.doc)) if (s.n >= 2 && s.chan / s.n > 0.5) cool[p] = now + COOL_MS;
   const bad = ok.filter(x => x.v !== 'dung' && x.v !== 'khong-doc-duoc');
