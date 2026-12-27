@@ -191,7 +191,8 @@ jobs:
           if [ "$RUN_LIVE" = "true" ]; then job sach-gia-danh-sach node scripts/sach-gia-danh-sach.mjs; fi
           # 12/12 M3 (TDH muc F): combo Kim Dong + cap so 2 noi khop chac cho ke Sach; link qua kiem redirect trong job.
           job sach-kim-dong node scripts/sach-nguon.mjs
-          job deal-image node scripts/deal-image-job.mjs
+          # Deal images run inside cloud-feed-jobs with the new catalog and verified links.
+          echo "deal-image stage=after-link-verification" | tee -a "$res"
           echo "--- feed results"; cat "$res"
       - name: Build candidate snapshot (--live --local --dry-publish, AT_DEEP_DEALS=1)
         id: cand

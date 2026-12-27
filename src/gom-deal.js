@@ -1,6 +1,6 @@
 // gom-deal (09/12 TDH, Chu tich: "chuyen luon vong lay deal sang Cloudflare"): lay deal tren Cloudflare, khong can may nha.
 import {withCampaign, normalizeDealPayload} from '../lib/aff-campaign.mjs';
-import {currentEvidence, identity, insertNewDealsSQL} from '../lib/radar-nguon.mjs';
+import {currentEvidence, identity, insertNewDealsSQL, conflict} from '../lib/radar-nguon.mjs';
 import {evaluateObservation, parseSourceTimeMs} from '../lib/radar-gia-thuc.mjs';
 import {suaDau} from '../lib/sua-dau.mjs';
 // Moi 10 phut doc MOT trang 50 mon AccessTrade datafeeds, loc giam 30-59% ngay o nguon, ghi live_deals_multi. 18 buoc = 3 gio/vong (< han hien 6 gio).
@@ -67,16 +67,26 @@ const RADAR_FACTS = ['productCode','gtin','ean','modelCode','variant','qty','uni
 export function partnerFacts(deal, row, now) {
  const sourceMs=parseSourceTimeMs(row?.update_time);
  if (!(sourceMs<=now) || sourceMs!==parseSourceTimeMs(deal.sourceUpdatedAt)) return null;
- const evidence=currentEvidence({},row);
- const reasons=evaluateObservation({...deal,...evidence},now).reasons;
+ const evidence=currentEvidence(deal,row);
+ const reasons=evaluateObservation(evidence,now).reasons;
  if (reasons.some(reason=>['HET_HANG','HET_KHUYEN_MAI','HAN_BAN_KHONG_HOP_LE','GIA_KHOANG',
-   'PHI_SHIP_KHONG_HOP_LE','GIA_NIEM_YET','TIEN_TE_KHONG_PHAI_VND','GIAM_GIA_CHUA_XAC_MINH'].includes(reason))) return null;
- const out={...deal};
+   'DUONG_MUA_KHONG_HOP_LE','GIA_VND_KHONG_HOP_LE','TON_KHO_CU_HOAC_SAI_GIO','DA_AN','PHI_SHIP_KHONG_HOP_LE','GIA_NIEM_YET','TIEN_TE_KHONG_PHAI_VND','GIAM_GIA_CHUA_XAC_MINH'].includes(reason))) return null;
+ const out={...evidence};
+ if (row.name) out.name=suaDau(String(row.name).normalize('NFC').replace(/\s+/g,' ').trim().slice(0,200));
+ if(out.listingPriceVnd>out.priceVnd){
+  out.price_original=out.listingPriceVnd;
+  out.discountEvidence={listingPrice:out.listingPriceVnd,salePrice:out.priceVnd,sourceUrl:out.sourceUrl,observedAt:out.sourceUpdatedAt,basis:'SAME_LISTING_SAME_OBSERVATION'};
+ }
  delete out.rawSourceUpdatedAt;
  delete out.priceFixedCarried;
  for(const field of RADAR_FACTS)delete out[field];
  delete out.stock_source;
- if(!identity(row.url) || identity(row.url)?.key!==identity(out.sourceUrl)?.key) return out;
+ const source=identity(row.url);
+ if(!source || source.key!==identity(out.sourceUrl)?.key) return null;
+ if(source.platform==='Shopee'){
+  const [,shop,item]=source.key.split(':');
+  if(![item,'322_'+item].includes(String(row.product_id))||(row.shop_id!=null && String(row.shop_id)!==shop))return null;
+ }
  for(const k of RADAR_FACTS){
   const value=evidence[k];
   if (typeof value==='string' && value.length<=160 && !/[<>\\\u0000-\u001f]|https?:/i.test(value) ||
@@ -106,7 +116,8 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
    if(site.platform==='Shopee') {
     const item=String(x.product_id).split('_').at(-1);
     const source=identity(x.url);
-    if(source&&(source.key.split(':')[2]!==item || (x.shop_id!=null&&String(x.shop_id)!==source.key.split(':')[1])))continue;
+    if(!source||![item,'322_'+item].includes(String(x.product_id))||source.key.split(':')[2]!==item||
+       (x.shop_id!=null && String(x.shop_id)!==source.key.split(':')[1]))continue;
     d.ids=[...new Set([...d.ids,'shopee:shopee:322_'+item])];
    }
    const id=site.platform==='Shopee'?'shopee:shopee:'+String(x.product_id).split('_').at(-1):d.ids[0], prior=deals.get(id);
@@ -129,7 +140,7 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
     if (hits.length>1 || hits[0]?.invalid) continue;
     const hit=hits[0], old=hit?.d;
     if (old) {
-     if(old.route?.destination_url && old.route.destination_url!==old.sourceUrl && identity(old.route.destination_url)?.key!==identity(d.sourceUrl)?.key)continue;
+     if(conflict(old,d))continue;
      if (old.hidden || old.hiddenReason && !(now-parseSourceTimeMs(old.hiddenAt)>=HIDE_MS)) continue;
      if (old.sourceUrl!==d.sourceUrl && (!identity(old.sourceUrl) || identity(old.sourceUrl).key!==identity(d.sourceUrl)?.key)) continue;
      const at=parseSourceTimeMs(old.rawSourceUpdatedAt??old.sourceUpdatedAt);
@@ -139,7 +150,7 @@ export async function run({db, token, now = Date.now(), write = true, fetchImpl 
     if (!hit?.shown && room<=0) continue;
     const merged=await merge(d,old,iso);
     if(Number(merged.priceVnd)!==d.priceVnd)continue; // never retime a separate price correction
-    const current=partnerFacts(merged,originals.get(d.ids[0]),now);
+    const current=partnerFacts({...merged,name:d.name,image:d.image,category:d.category,listingPriceVnd:d.listingPriceVnd,discountRate:d.discountRate},originals.get(d.ids[0]),now);
     if(!current) continue;
     if (hit?.shown) { rec.lamMoi++; if (Number(old.priceVnd) !== d.priceVnd) rec.giaDoi++; } else {room--;rec.them++;}
     out.push(current);

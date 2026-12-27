@@ -45,7 +45,8 @@ test('Gom ba sàn chuyển đúng dữ liệu đối tác, không suy đoán thu
   const x=partnerFacts(item,row,now);
   assert.equal(x.gtin,facts.gtin);assert.equal(x.qty,2);assert.equal(x.inStock,true);
   assert.equal(x.shippingVnd,12000);assert.equal(x.sourceUpdatedAt,'2026-12-09T02:58:00.000Z');
-  const bare=partnerFacts(x,{update_time:row.update_time,url:row.url},now);
+  const bare=partnerFacts(x,{product_id:row.product_id,update_time:row.update_time,url:row.url},now);
+  if(key==='shopee')assert.equal(partnerFacts(x,{update_time:row.update_time,url:row.url},now),null);
   for(const k of ['gtin','inStock','variant','shippingVnd','productCode'])assert.equal(bare[k],undefined);
   for(const patch of [{inStock:false},{stock:0},{shippingVnd:-1},{update_time:'09-12-2026T10:01:00'}])assert.equal(partnerFacts(item,{...row,...patch},now),null);
  }
@@ -76,6 +77,22 @@ test('Đầu vào đối tác qua gom-deal đến so sánh hai sàn, giữ giá 
  assert.equal(rankCrossPlatformDeals(read(),now+16*60000).comparedGroups.length,0);
 });
 
+test('KH28 nguồn mới loại bỏ dữ liệu cũ, giữ hạn, từ chối tồn hỏng và khóa sai',async()=>{
+ const source=shopee({url:'https://shopee.vn/product/123456/777888999',product_id:'322_777888999',update_time:'09-12-2026T09:59:00',inStock:true,expiresAt:new Date(now+60000).toISOString()});
+ const deal=await merge(toDeal(source,SITES.shopee,now),null,iso);
+ const fields=['best_coupon','price_after_coupon','final_price_view','coupons_applicable','coupon_scope','cross_compare','discountEvidence','verifiedAt','verifiedPriceVnd','decision','price_original','coupon','giaTuBai','nguon_phu'];
+ const old={...deal,...Object.fromEntries(fields.map(k=>[k,true])),status:'out_of_stock',stock_left:0,shippingConfirmed:false,name:'old'};
+ const live=partnerFacts(old,source,now);
+ for(const k of fields)assert.ok(!(k in live),k);
+ assert.notEqual(live.name,'old');assert.equal(live.expiresAt,source.expiresAt);assert.equal(live.inStock,true);
+ for(const patch of [{stock:-1},{stock_read_at:new Date(now-7*86400000).toISOString(),stock_left:5},
+  {url:source.url+'?model_id=5'},{product_id:'405_777888999'},{product_id:'322_555666777'},{shop_id:'777888'}]){
+  assert.equal(partnerFacts(old,{...source,...patch},now),null);
+ }
+ const {conflict}=await import('../lib/radar-nguon.mjs');
+ assert.ok(conflict({...deal,priceFixedAt:iso},{...deal,priceVnd:85000}));
+ assert.ok(conflict({...deal,sourceUpdatedAt:'invalid'},deal));
+});
 test('loi nguon: khong dung toi bang deal, ghi trang thai; du 150 thi khong them', async () => {
  const mk = vis => { const w = []; return {w, prepare: sql => ({bind: (...a) => ({first: async () => /COUNT/.test(sql) ? {n: vis} : {details: '{"i":1}'}, all: async () => ({results: []}), run: async () => { w.push(sql); }})})}; };
  let db = mk(0); const bad = await run({db, token: 'x', now, fetchImpl: async () => new Response('', {status: 429})}); assert.equal(bad.loiLienTiep, 1); assert.ok(db.w.every(s => /health_state/.test(s)));

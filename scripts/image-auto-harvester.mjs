@@ -158,11 +158,16 @@ export function qualityForKind(quality, kind, platform) {
  if (!quality || kind !== 'book' || platform !== 'tiki' || !(quality.topBandRatio > 0)) return quality;
  return {...quality, topBandRaw: quality.topBandRatio, topBandRatio: 0};
 }
-export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now()} = {}) {
+export async function harvestImages(input, {registry, transport = globalThis.fetch, discover = discoverImages, decoder, now = Date.now(), proofOnly = false, deadline = Infinity, previousImages = []} = {}) {
  if (input?.schema !== 'jayt-image-harvest-v1' || !Array.isArray(input.items) || !input.items.length || input.items.length > 2000 ||
      input.items.some(item => !item || !/^[a-zA-Z0-9_:.-]{1,180}$/.test(item.id) || !['restaurant', 'cafe', 'book', 'event', 'deal'].includes(item.kind)) ||
      new Set(input.items.map(item => item.id)).size !== input.items.length || registry?.schema !== 'jayt-image-registry-v1' || !Array.isArray(registry.images)) throw Error('IMAGE_HARVEST_INPUT_INVALID');
  const records = [], rejections = [], failures = [], cache = new Map();
+ const priorById = new Map(previousImages.filter(img=>img?.owner===AUTO_OWNER && !img.fixtureOnly &&
+  img.publication==='READY' && img.aiGenerated===false && img.quality?.measurement==='LOCAL_PIXELS' &&
+  img.quality?.httpStatus===200 && /^[0-9a-f]{64}$/.test(img.quality.contentHash) &&
+  Date.parse(img.retrievedAt)<=now && now-Date.parse(img.retrievedAt)<86400000)
+  .map(img=>[img.kind+':'+img.itemId,img]));
  for (const item of input.items) {
   let selected = null;
   const rejected = [];
@@ -183,7 +188,8 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
       result?.start_url === item.product.aff_link && result?.source_url === item.product.product_url &&
       redirectResultPass(result, item.product.platform, undefined, {product_url: item.product.product_url, aff_link: item.product.aff_link}));
     // Renew after 6 days (07/12, was 18 h: every renewal is a real AccessTrade click): a proof about to expire must outlive the slow snapshot step. If the renewal fails, a still valid proof is kept.
-    if (validExisting && now - Date.parse(existing.checked_at) <= REDIRECT_PROOF_RENEW_MS) redirectReport = existing;
+    if (proofOnly && !validExisting) { failures.push({id:item.id,reason:'IMAGE_AFFILIATE_PROOF_REQUIRED'}); continue; }
+    if (validExisting && (proofOnly || now - Date.parse(existing.checked_at) <= REDIRECT_PROOF_RENEW_MS)) redirectReport = existing;
     else try {
      const traced = await traceAffiliate(item.product, {http: redirectHttp(transport)});
      const tracedOk = traced?.start_url === item.product.aff_link && traced?.source_url === item.product.product_url &&
@@ -197,7 +203,14 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
     const reason = candidateRights(item, candidate, {now, fixtureOnly: input.fixtureOnly === true});
     if (reason) { failures.push({id: item.id, reason}); continue; }
     try {
+     const prior = priorById.get(item.kind+':'+item.id);
+     const reuse = proofOnly && item.product && prior && prior.imageUrl===candidate.url &&
+      prior.candidate?.url===candidate.url && prior.candidate.provider==='official-feed' &&
+      prior.candidate.sourceUrl===candidate.sourceUrl && prior.candidate.redirectReport?.results?.some(
+       r=>r.source_url===item.product.product_url && r.start_url===item.product.aff_link);
+     if (reuse) cache.set(candidate.url,{...prior.quality});
      if (!cache.has(candidate.url)) {
+      if (Date.now()>=deadline) { failures.push({id:item.id,reason:'IMAGE_BATCH_DEADLINE'});continue; }
       const bytes = await imageBytes(candidate, transport), raster = await decodeImage(bytes, {decoder});
       cache.set(candidate.url, {...analyzeRaster(raster, {byteLength: bytes.length,
        contentHash: createHash('sha256').update(bytes).digest('hex')}), httpStatus: 200});
@@ -218,6 +231,7 @@ export async function harvestImages(input, {registry, transport = globalThis.fet
      if (quality.width < 300 || quality.height < 300 || quality.topBandRatio >= .035 || quality.whiteRatio >= .98) throw Error('IMAGE_QUALITY_REJECTED');
      selected = {id: AUTO_OWNER + ':' + item.id, owner: AUTO_OWNER, itemId: item.id, kind: item.kind,
       imageUrl: candidate.url, url: candidate.url, aiGenerated: false, candidate, quality,
+      ...(reuse ? {retrievedAt:prior.retrievedAt} : {}),
       fixtureOnly: input.fixtureOnly === true, publication: input.fixtureOnly ? 'HELD_FIXTURE' : 'READY',
       attributionDisplay: ccLicense(candidate.licenseUrl)?.attribution ? 'info-icon' : 'none'};
      if (!item.product) break;

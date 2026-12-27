@@ -1096,6 +1096,19 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   } catch (error) {
    console.error(`LAZADA_D1_LOAD_WARN ${error?.message ?? error}`);
   }
+  // Proofs and catalog must belong to this collection. Do not load the stale
+  // snapshot-input from a failed run or trace an affiliate URL a second time.
+  if (!lightMode && local && env.JAYT_REQUIRE_DEAL_IMAGES==='1' && root===ROOT) {
+   const {runDealImageJob}=await import('./deal-image-job.mjs');
+   const pictures=await runDealImageJob({snapshot:merged,proofOnly:true,now,deadline:Date.now()+540000,transport:rawFetch});
+   console.error('DEAL_IMAGES_CURRENT '+JSON.stringify(pictures));
+   if(pictures.status==='READY'){
+    merged.imageRegistry=await optional('state/cloud/images/IMAGE_REGISTRY.json');
+    merged.imageHarvest=await optional('state/cloud/images/deal-image-ledger.json');
+   }
+   need(merged.imageHarvest?.items?.some(item=>item.kind==='deal') && merged.imageRegistry?.images?.length,
+    'CURRENT_IMAGE_LEDGER_REQUIRED');
+  }
   const copyDeadline = Date.now() + 15000;
   const input = lightMode ? merged : await prepareCopyVariants(merged, buildSnapshot(merged, {now}).copy, {
    rewrite: args => { need(Date.now() < copyDeadline, 'CLOUD_COPY_BUDGET_HELD'); return rewrite(args); }, apiKey: env.GEMINI_API_KEY ?? ''});

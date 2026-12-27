@@ -97,9 +97,10 @@ export function buildFeedImageItems(records, rights, {now = Date.now(), skipped 
  return items;
 }
 
-export async function runDealImageJob({root = '.', now = Date.now(), transport, decoder = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'linux' ? 'convert' : 'magick'), maxItems = Number(process.env.JAYT_DEAL_IMAGE_MAX || 600)} = {}) {   // 29/11: 160 deals/run capped the live shelves at ~50 per platform while D1 held 14,000+ discounted deals
+export async function runDealImageJob({root = '.', now = Date.now(), transport, snapshot, proofOnly = false, deadline = Infinity, decoder = process.env.JAYT_IMAGE_DECODER ?? (process.platform === 'linux' ? 'convert' : 'magick'), maxItems = Number(process.env.JAYT_DEAL_IMAGE_MAX || 600)} = {}) {   // 29/11: 160 deals/run capped the live shelves at ~50 per platform while D1 held 14,000+ discounted deals
  if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 2000) throw Error('DEAL_IMAGE_LIMIT_INVALID');
- const input = await json(root + '/state/cloud/snapshot-input.json');
+ const input = snapshot ?? await json(root + '/state/cloud/snapshot-input.json');
+ if(proofOnly && (input.fixtureOnly || !input.catalog))return {status:'HELD',reason:'NO_VERIFIED_CATALOG'};
  const rights = await json(root + '/config/deal-image-rights.json');
  const localVerified = await json(root + '/state/redirect-verified-local.json', {});
  const ledger = buildDealImageLedger(input.catalog, rights, {now, traffic: input.traffic, brandPriceReferences: input.brandPriceReferences ?? []});
@@ -111,7 +112,11 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
    redirectResultPass(res, product.platform, undefined, {product_url: product.product_url, aff_link: product.aff_link})) ? report : null;
  const linkReportByAff = new Map();
  for (const link of Array.isArray(input.links) ? input.links : []) {
-  if (link?.aff_link && link?.redirect_report) linkReportByAff.set(link.aff_link, link.redirect_report);
+  if (!link?.aff_link || !link?.redirect_report) continue;
+  if(proofOnly && (link.status!=='verified'||link.fixtureOnly!==false||
+   !validReportFor(link.redirect_report,{platform:link.platform,aff_link:link.aff_link,product_url:link.destination_url})))continue;
+  const previous=linkReportByAff.get(link.aff_link);
+  if(!previous || Date.parse(previous.checked_at)<Date.parse(link.redirect_report.checked_at))linkReportByAff.set(link.aff_link,link.redirect_report);
  }
  const storedReportByKey = new Map();
  for (const image of Array.isArray(stored?.images) ? stored.images : []) {
@@ -172,19 +177,21 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
   });
  // maxItems bounds deal/PDP work; keep the existing independent book queue.
  // The work budget is shared round-robin across platforms: with Tiki/CellphoneS first in line, the budget used to be spent before a Shopee/TikTok/Lazada item was ever looked at.
+ const activeKeys=snapshot && new Set(selectorInput(snapshot.catalog).records.map(row=>platformKey(row)+':'+row.id));
+ const verified=candidates.filter(item=>(!proofOnly || validReportFor(item.redirectReport,item.product)) && (!activeKeys || item.kind==='book' || activeKeys.has(item.product.platform+':'+item.id)));
  const queues = new Map();
- for (const item of candidates.filter(item => item.kind !== 'book')) queues.set(item.product.platform, [...(queues.get(item.product.platform) ?? []), item]);
+ for (const item of verified.filter(item => item.kind !== 'book')) queues.set(item.product.platform, [...(queues.get(item.product.platform) ?? []), item]);
  const fair = [];
  for (let round = 0; fair.length < candidates.length; round++) { let added = false; for (const list of queues.values()) if (list[round]) { fair.push(list[round]); added = true; } if (!added) break; }
  const items = [...fair.slice(0, maxItems),
-  ...candidates.filter(item => item.kind === 'book')].slice(0, 2000);
- if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', skipped: ledger.skipped};
+  ...verified.filter(item => item.kind === 'book')].slice(0, 2000);
+ if (!items.length) return {status: 'NEEDS_DATA', reason: 'NO_DEAL_CANDIDATES', candidates:candidates.length, skipped: ledger.skipped};
  const harvestInput = {schema: ledger.schema, fixtureOnly: false, items};
  const before = items.filter(item => stored.images?.some(image => image.owner === AUTO_OWNER && image.itemId === item.id && image.kind === item.kind && image.aiGenerated === false && image.publication === 'READY') &&
   gateHarvestImages(stored, {schema: ledger.schema, fixtureOnly: false, items: [item]}, {now}).status === 'PASS').length;
  // Deal pictures are re-harvested every run (prices and feed rows change): drop the previous deal records, keep other kinds.
  const registry = {...stored, images: (stored.images ?? []).filter(image => !(image.owner === AUTO_OWNER && (image.kind === 'deal' || image.kind === 'book')))};
- const result = await harvestImages(harvestInput, {registry, transport, decoder, now});
+ const result = await harvestImages(harvestInput, {registry, transport, decoder, now, proofOnly, deadline, previousImages:proofOnly?stored.images:[]});
  const have = new Set(result.registry.images.filter(image => image.owner === AUTO_OWNER).map(image => image.itemId));
  const kept = items.filter(item => have.has(item.id));
  const keptInput = {...harvestInput, items: kept};
@@ -199,16 +206,20 @@ export async function runDealImageJob({root = '.', now = Date.now(), transport, 
  const credits = photoCredits(result.registry, keptInput);
  for (const image of result.registry.images.filter(image => image.owner === AUTO_OWNER && kept.some(item => item.id === image.itemId))) {
   const item = kept.find(item => item.id === image.itemId);
-  image.retrievedAt = new Date(now).toISOString();
+  image.retrievedAt ??= new Date(now).toISOString();
   credits.images.push({id: image.id, itemId: image.itemId, imageUrl: image.imageUrl,
    sourceUrl: item.product.aff_link, originalUrl: image.candidate.url,
    feedSourceUrl: image.candidate.sourceUrl, observedAt: image.candidate.observedAt, retrievedAt: image.retrievedAt});
  }
+ const keptDeals=kept.filter(i=>i.kind==='deal').length;
+ const priorDeals=items.filter(i=>i.kind==='deal' && gateHarvestImages(stored,{schema:ledger.schema,fixtureOnly:false,items:[i]},{now}).status==='PASS').length;
+ if(proofOnly && snapshot && (!keptDeals || (priorDeals && keptDeals*2<priorDeals)))return {
+  status:'HELD',reason:'IMAGE_COVERAGE_DROP',priorDeals,keptDeals,considered:items.length,byPlatform:stats.byPlatform,dropReasons:stats.dropReasons};
  await writeImageBundle([
   [root + '/state/cloud/images/deal-image-ledger.json', keptInput],
   [root + '/state/cloud/images/IMAGE_REGISTRY.json', result.registry],
   [root + '/state/cloud/images/photo-credits.json', credits]]);
- return {status: 'READY', considered: items.length, kept: kept.length, dropped: items.length - kept.length, byPlatform: stats.byPlatform, byPlatformConsidered: stats.byPlatformConsidered,
+ return {status: 'READY', considered: items.length, keptDeals, kept: kept.length, dropped: items.length - kept.length, byPlatform: stats.byPlatform, byPlatformConsidered: stats.byPlatformConsidered,
   dropReasons: stats.dropReasons, dropReasonsByPlatform: stats.dropReasonsByPlatform,
   imageCoverage: {before, after: kept.length, withProvenance: kept.length}, skipped: stats.skipped};
 }

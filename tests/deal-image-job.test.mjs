@@ -77,6 +77,32 @@ test('ảnh thật chỉ nhận bằng chứng HOST mới cho đúng SKU, sàn, 
  assert.equal(refreshImageLinks(revoked,ledger,[link],now).refreshed,0);
 });
 
+test('Kệ mới dùng đúng chứng cứ cùng lượt, không gọi link, tái dùng phép đo ảnh còn mới và giữ ngày gốc',async t=>{
+ const {root,save}=await workspace(t,[row()]);
+ const result=await runDealImageJob({root,now,transport,decoder:null});
+ assert.equal(result.status,'READY');
+ const old=await load(root,'IMAGE_REGISTRY.json'), img=old.images[0];
+ const ledger=await load(root,'deal-image-ledger.json'),item=ledger.items[0];
+ const link={status:'verified',fixtureOnly:false,platform:item.product.platform,aff_link:item.product.aff_link,
+  destination_url:item.product.product_url,redirect_report:img.candidate.redirectReport};
+ const snapshot={catalog:{records:[row()],priceObservations:[]},links:[link]};
+ const target={root,now:now+60000,decoder:null,proofOnly:true,snapshot};
+ await save('state/cloud/snapshot-input.json',{catalog:{records:[],priceObservations:[]}});
+ const urls=[];
+ const cached=await runDealImageJob({...target,transport:async url=>{urls.push(url);throw Error('UNEXPECTED_GET')}});
+ assert.equal(cached.status,'READY');assert.equal(cached.keptDeals,1);
+ assert.deepEqual(urls,[]);assert.equal((await load(root,'IMAGE_REGISTRY.json')).images[0].retrievedAt,img.retrievedAt);
+ await save('state/cloud/images/IMAGE_REGISTRY.json',{schema:old.schema,images:[]});
+ const fresh=await runDealImageJob({...target,transport:async url=>{urls.push(url);return transport(url)}});
+ assert.deepEqual(urls,[row().image]);assert.equal(fresh.status,'READY');
+ await save('state/cloud/images/IMAGE_REGISTRY.json',{schema:old.schema,images:[]});
+ for(const bad of [[],[{...link,fixtureOnly:true}],[{...link,destination_url:urls[0]}]]){
+  const absent=await runDealImageJob({...target,snapshot:{...snapshot,links:bad},transport:async url=>{urls.push(url);throw Error('UNEXPECTED_GET')}});
+  assert.equal(absent.status,'NEEDS_DATA');
+ }
+ assert.deepEqual(urls,[row().image]);
+});
+
 for (const platform of channels) {
  test(`feed ${platform}: đúng SKU, quyền và nguồn -> ledger đúng sàn`, () => {
   const [item] = buildFeedImageItems([row(platform)], rights, {now});
