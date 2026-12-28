@@ -33,6 +33,6 @@ jobs:
       - name: So gia dung phien ban truoc khi dong goi
         timeout-minutes: 2
         continue-on-error: true
-        run: node --test tests/radar-doi-chieu.test.mjs && node scripts/verify-radar.mjs
+        run: node --test tests/radar-doi-chieu.test.mjs tests/radar-ke.test.mjs && node scripts/verify-radar.mjs --scan-only
       - name: Ghi deals:<san>
         run: set -o pipefail; node scripts/kv-deals-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"

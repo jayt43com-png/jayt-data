@@ -27,12 +27,22 @@ export async function runCheck(db,clock=Date.now){
 }
 
 import {pathToFileURL} from 'node:url';
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)await main();
+async function main(){
  const db=remoteDb({account:process.env.CLOUDFLARE_ACCOUNT_ID,id:'e96bd0b5-d582-476b-84bb-be2ab1d2bc7f',token:process.env.CLOUDFLARE_API_TOKEN_V3});
  const time=await db.prepare("SELECT unixepoch() AS epoch").bind().all();
  const utc=Number(time.results[0].epoch)*1000;
  if(!Number.isSafeInteger(utc)||Math.abs(Date.now()-utc)>60000)throw Error('clock');
  const start=performance.now();
- const out=await runCheck(db,()=>utc+Math.round(performance.now()-start));
+ const clock=()=>utc+Math.round(performance.now()-start);
+ const out=await runCheck(db,clock);
+ if(process.argv.includes('--scan-only')){
+  console.log('radar-cung-mon',JSON.stringify({verified:out.items?.length,attached:out.attached,reused:out.reused,held:out.held,paused:out.paused}));
+  return;
+ }
+ const {attachToShelf}=await import('./radar-ke.mjs');
+ const summary=await attachToShelf(db,clock(),true);
+ console.log('radar-ke',JSON.stringify(summary));
+ if(summary.some(x=>x.error||x.changed>0&&!x.saved)||summary.length!==10)throw Error('RADAR_SHELF_INCOMPLETE');
  console.log('radar-cung-mon',JSON.stringify({verified:out.items?.length,attached:out.attached,reused:out.reused,held:out.held,paused:out.paused}));
 }

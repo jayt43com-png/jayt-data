@@ -10,6 +10,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import {allPages,summary} from './at-inventory.mjs';
 import { fileURLToPath } from 'node:url';
 
 export const AT_CAMPAIGNS_SCHEMA = 'jayt-at-approved-campaigns-v1';
@@ -791,53 +792,36 @@ export async function runAtCampaignsPromosJob(options = {}) {
 
   if (!approvedCampaigns) {
     if (!creds.token) throw new Error('ACCESSTRADE_API_TOKEN_MISSING');
-    const cCtrl = new AbortController();
-    const cTimer = setTimeout(() => cCtrl.abort(), timeoutMs);
-    try {
-      const res = await fetchImpl('https://api.accesstrade.vn/v1/campaigns?approval=successful', {
-        headers: { Authorization: `token ${creds.token}`, Accept: 'application/json' },
-        signal: cCtrl.signal,
-      });
-      if (!res.ok) throw new Error(`AT_CAMPAIGNS_HTTP_${res.status}`);
-      const json = await res.json();
-      approvedCampaigns = Array.isArray(json?.data) ? json.data : [];
-    } finally {
-      clearTimeout(cTimer);
-    }
-
-    const fnbCamps = approvedCampaigns.filter((c) => {
-      if (String(c?.approval || '') !== 'successful' || (c.status !== undefined && Number(c.status) !== 1)) return false;
-      return classifyCampaign(c).isFnbOrService;
+    const read=async(url,init)=>{
+      if(offersCalls>0&&minDelayMs)await sleepImpl(minDelayMs);
+      offersCalls++;
+      return fetchImpl(url,{...init,signal:AbortSignal.timeout(Math.max(90000,timeoutMs))});
+    };
+    const noPause=async()=>{};
+    approvedCampaigns=await allPages('campaigns',creds.token,read,noPause);
+    if(!approvedCampaigns.length)throw Error('AT_CAMPAIGNS_EMPTY');
+    const offers=await allPages('offers',creds.token,read,noPause);
+    if(!offers.length)throw Error('AT_OFFERS_EMPTY');
+    const counts=summary(approvedCampaigns,offers);
+    const eligible=approvedCampaigns.filter(c=>c.approval==='successful'&&Number(c.status)===1&&c.merchant);
+    const matched=offers.filter(o=>Object.hasOwn(counts.byMerchant,o.merchant));
+    const inventoryPath=options.inventoryPath||path.join(cwd,'state','out','at-active-inventory.json');
+    const previous=readJsonSafe(inventoryPath);
+    if(!matched.length||matched.length<(previous?.items?.length||0)/2)throw Error('AT_CHECK_DROP');
+    const items=matched.map(({id,merchant,name,start_time,end_time,domain,link,coupons})=>{
+      let source=null;
+      try{const url=new URL(link);if(url.protocol==='https:'&&!url.username&&!url.password)source=url.origin+url.pathname}catch{}
+      return {id:String(id),merchant,name,start_time,end_time,domain,source,coupon_count:Array.isArray(coupons)?coupons.length:null};
     });
-
-    for (const camp of fnbCamps.slice(0, MAX_OFFER_FETCHES)) {
-      if (!camp.merchant) continue;
-      if (offersCalls > 0 && minDelayMs > 0) await sleepImpl(minDelayMs);
-      offersCalls += 1;
-      const oCtrl = new AbortController();
-      const oTimer = setTimeout(() => oCtrl.abort(), timeoutMs);
-      try {
-        const u = `https://api.accesstrade.vn/v1/offers_informations?merchant=${encodeURIComponent(camp.merchant)}&limit=50`;
-        const res = await fetchImpl(u, {
-          headers: { Authorization: `token ${creds.token}`, Accept: 'application/json' },
-          signal: oCtrl.signal,
-        });
-        if (res.ok) {
-          const json = await res.json();
-          rawOffersByMerchant[camp.merchant] = Array.isArray(json?.data) ? json.data : [];
-        } else {
-          rawOffersByMerchant[camp.merchant] = [];
-        }
-      } catch {
-        rawOffersByMerchant[camp.merchant] = [];
-      } finally {
-        clearTimeout(oTimer);
-      }
+    if(!dryRun)writeJsonAtomic(inventoryPath,{asOf:new Date(now).toISOString(),counts,items});
+    for(const c of eligible){
+      if(!classifyCampaign(c).isFnbOrService||eligible.filter(x=>x.merchant===c.merchant).length!==1)continue;
+      rawOffersByMerchant[c.merchant]=matched.filter(o=>o.merchant===c.merchant);
     }
   }
-
   const normalizedOffers = [];
   for (const camp of approvedCampaigns) {
+    if(!options.fixtureCampaigns&&(camp.approval!=='successful'||Number(camp.status)!==1))continue;
     const rows = Array.isArray(rawOffersByMerchant[camp.merchant]) ? rawOffersByMerchant[camp.merchant] : [];
     for (const row of rows) {
       const norm = normalizeAtOfferToVenuePromo(row, camp, {

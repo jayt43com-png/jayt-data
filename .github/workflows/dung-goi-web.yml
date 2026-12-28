@@ -36,6 +36,14 @@ jobs:
           sparse-checkout: |
             scripts/dung-goi-web.mjs
             scripts/dung-goi-web-do.mjs
+            scripts/verify-radar.mjs
+            scripts/radar-ke.mjs
+            lib/radar-gia-thuc.mjs
+            lib/radar-tiki.mjs
+            lib/radar-doi-chieu.mjs
+            lib/radar-mau.mjs
+            lib/radar-cong-bo.mjs
+            tests/radar-ke.test.mjs
             tests/dung-goi-web.test.mjs
             .github/workflows/dung-goi-web.yml
           sparse-checkout-cone-mode: false
@@ -50,3 +58,9 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
         run: node scripts/dung-goi-web.mjs
+      - name: Cap nhat so gia sau khi dong goi
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node --test tests/radar-ke.test.mjs && node scripts/verify-radar.mjs
