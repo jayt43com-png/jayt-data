@@ -98,3 +98,11 @@ test('CACHE28-08-4: evaluateEligibility rejects out-of-stock, expired, and misma
   assert.equal(evaluateEligibility({ ...base, stock_source: 'https://tiki.vn/other-p999.html' }, now).eligible, false);
   assert.equal(evaluateEligibility({ ...base, expires_at: new Date(now - 1000).toISOString() }, now).eligible, false);
 });
+test('skincare words are not colors and coral is distinct', () => {
+  const colors = name => extractVariant({name}).specs.filter(x => x.startsWith('c:'));
+  assert.deepEqual(colors('Kem dưỡng trắng da 50ml'), []);
+  assert.deepEqual(colors('Serum dưỡng trắng 30ml'), []);
+  assert.deepEqual(colors('Bình 490ml màu kem'), ['c:kem']);
+  assert.deepEqual(colors('LocknLock LHC3275 490ml Coral'), ['c:coral']);
+  assert.deepEqual(colors('Bình giữ nhiệt san hô'), ['c:coral']);
+});

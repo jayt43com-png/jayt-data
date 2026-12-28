@@ -143,7 +143,11 @@ export function extractVariant(d) {
   }
   const pack = name.match(/\b(?:combo|hộp|gói|set|thùng|túi|lốc|pack)\s*(\d+)\b/i) || name.match(/\b(\d+)\s*(?:chiếc|cái|gói|hộp|cuộn|chai|lon|pcs|pack|món)\b/i);
   if (pack) specs.add('qty:' + pack[1]);
-  const colorMatch = name.match(/(?<![\p{L}\p{N}])(đen|trắng|xanh|đỏ|vàng|hồng|tím|xám|nâu|bạc|kem|black|white|blue|red|pink|silver|grey|gray)(?![\p{L}\p{N}])/iu);
+  const colorText = name
+    .replace(/(?<![\p{L}\p{N}])kem\s+(?=dưỡng|chống nắng|đánh răng|nền|trị|dưỡng ẩm|tẩy)/giu, ' ')
+    .replace(/(?:dưỡng|làm|sáng|tắm|bật tông)\s+trắng(?![\p{L}\p{N}])/giu, ' ')
+    .replace(/san hô/gu, 'coral');
+  const colorMatch = colorText.match(/(?<![\p{L}\p{N}])(đen|trắng|xanh|đỏ|vàng|hồng|tím|xám|nâu|bạc|kem|black|white|blue|red|pink|silver|grey|gray|coral)(?![\p{L}\p{N}])/iu);
   if (colorMatch) specs.add('c:' + colorMatch[1]);
   const specList = [...specs].sort();
   const variantKey = explicit || specList.join('|');
