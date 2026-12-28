@@ -350,6 +350,12 @@ test('tích hợp E2E: runTikTokDeepDealsCloud -> at-deep-deals-job -> normalize
     assert.equal(scanRes.scan.schema, 'jayt-at-scan-v1');
     assert.equal(scanRes.scan.domain, 'tiktok.com');
     assert.equal(scanRes.scan.deep30, 2);
+    assert.ok(Array.isArray(scanRes.scan.identities));
+    for (const pair of scanRes.scan.identities) {
+      assert.equal(pair.length, 2);
+      assert.ok(!scanRes.scan.items.some(row => row.product_id === pair[0]));
+      assert.doesNotMatch(pair[1], /https?:|@/i);
+    }
 
     // Kiểm tra PLATFORM_CONFIGS đã có tiktokshop
     assert.ok(PLATFORM_CONFIGS.some(c => c.platform === 'tiktokshop' && c.domain === 'tiktok.com'));

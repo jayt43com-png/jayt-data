@@ -665,6 +665,10 @@ export async function runTikTokDeepDealsCloud({
     total: seenProducts.size,
     errors: apiErrors,
     deep30: items.length,
+    // Keep the identity index independent of discounts. Never export price or affiliate data for extra items.
+    identities: [...new Map(observations.filter(o => !byId.has(o.product_id)
+      && /^[A-Za-z0-9_.:-]{1,80}$/.test(o.product_id) && o.name && !/https?:|@/i.test(o.name))
+      .map(o => [o.product_id, o.name.slice(0, 200)]))],
     deep50: items.filter(i => i.pct >= 50).length,
     diagnostics: {
       keyword_group: keywordGroup,

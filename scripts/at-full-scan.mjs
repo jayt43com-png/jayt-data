@@ -186,7 +186,7 @@ export function stepCursor(cur, lane, {domain, nextPage, done}) {
  return c;
 }
 
-export const REFRESH_FIRST = ['cellphones.com.vn'];
+export const REFRESH_FIRST = ['cellphones.com.vn', 'shopee.vn'];
 export const REFRESH_HOURS = 4, REFRESH_MAX_BLOCKS = 4;
 // Trả {blocks, ageHours} khi tệp khối của domain cũ hơn REFRESH_HOURS (hoặc chưa có), null khi còn tươi.
 export async function staleBlocks({dir, domain, now = Date.now()}) {
