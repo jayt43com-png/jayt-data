@@ -9,6 +9,7 @@ crons = ["*/5 * * * *"]
 
 [vars]
 HIDE = "1"
+RADAR_PAIR = "1"
 
 [[d1_databases]]
 binding = "JAYT_DATA_DB"

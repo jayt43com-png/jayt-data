@@ -30,5 +30,9 @@ jobs:
           node-version: '24'
       - name: Test hop dong
         run: node --test tests/kv-deals-refresh.test.mjs tests/ghi-it-dong.test.mjs tests/publish-live-deals-multi.test.mjs tests/kv-tuoi.test.mjs tests/anh-bang-ron.test.mjs tests/so-gia-tiktok.test.mjs tests/thu-tu-ke.test.mjs tests/phien-flash.test.mjs tests/ten-hang.test.mjs
+      - name: So gia dung phien ban truoc khi dong goi
+        timeout-minutes: 2
+        continue-on-error: true
+        run: node --test tests/radar-doi-chieu.test.mjs && node scripts/verify-radar.mjs
       - name: Ghi deals:<san>
         run: set -o pipefail; node scripts/kv-deals-refresh.mjs | tee -a "$GITHUB_STEP_SUMMARY"
