@@ -1,6 +1,7 @@
 // 19/12 M6 (TĐH 18/12 23:53): tệp mồi. Dựng sẵn các gói dữ liệu jayt43.com trả cho khách, để Worker không phải dựng trong lượt khách (1102).
 // Bộ dựng nằm ở một dòng D1 (jayt_kv "bo-dung:<sha>"), KHÔNG nằm trong repo công khai này. Chỉ chạy khi sha256 của dòng đó đúng số ghim dưới đây.
 // Không in mã hay thân gói: chỉ cho qua các dòng số đo có đầu chữ đã biết; phần còn lại chỉ báo số dòng bị giấu.
+import { xetTuoi } from './dung-goi-web-do.mjs';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,9 +26,25 @@ export function ketLuan(ma, dong) {
   return { ghi, giu, dat: ma === 0 && ghi > 0 };
 }
 
+// The existing clock is a fallback. A fresh complete set already built after
+// the five market feeds does not need a second scheduled build.
+export function reuseScheduled(event,rows,now){
+ return event==='schedule'&&Array.isArray(rows)&&Number.isFinite(now)&&xetTuoi(rows,now,24).length===0;
+}
+
 async function chay() {
   const { CLOUDFLARE_ACCOUNT_ID: tk, CLOUDFLARE_API_TOKEN_V3: khoa, CLOUDFLARE_DATABASE_ID: db } = process.env;
   if (!tk || !khoa || !db) throw new Error('THIEU_BIEN: ' + ['CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN_V3', 'CLOUDFLARE_DATABASE_ID'].filter((x) => !process.env[x]).join(','));
+  if(process.env.GITHUB_EVENT_NAME==='schedule'){
+    const answer=await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(tk)}/d1/database/${encodeURIComponent(db)}/query`,{
+     method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),headers:{Authorization:`Bearer ${khoa}`,'Content-Type':'application/json'},
+     body:JSON.stringify({sql:"SELECT key,updated_at FROM jayt_kv WHERE key >= 'dung-san:' AND key < 'dung-san;'"})
+    }).then(r=>r.ok?r.json():null).catch(()=>null);
+    if(answer?.success && reuseScheduled('schedule',answer.result?.[0]?.results,Date.now())){
+     console.log('DỰ PHÒNG · Cả 52 gói đã được dựng trong 24 phút. Không ghi thêm.');
+     return;
+    }
+  }
   const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(tk)}/d1/database/${encodeURIComponent(db)}/query`, {
     method: 'POST', headers: { Authorization: `Bearer ${khoa}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: 'SELECT payload FROM jayt_kv WHERE key = ?1', params: ['bo-dung:' + GHIM.sha] }), signal: AbortSignal.timeout(30000) });
   const j = await r.json().catch(() => null); if (!r.ok || !j?.success) throw new Error('D1_' + r.status);

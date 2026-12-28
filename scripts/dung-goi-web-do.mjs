@@ -3,10 +3,10 @@
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const GOI = ['snapshot', 'lite', 'lite-chu', 'ke-deals', 'commerce', 'muc-luc', 'deal-th', 'san', 'san-now', 'san-now-gon', 'home-chon', 'anh-cat', 'chu', 'banner', 'ma', 'trang-ma-shopee', 'trang-ma-tiki', 'sitemap'].map((x) => `dung-san:${x}:dl2ck`).concat([...'0123456789abcdef'].map((x) => `dung-san:go-${x}:dl2`));
+export const GOI = ['snapshot', 'lite', 'lite-chu', 'ke-deals', 'commerce', 'muc-luc', 'deal-th', 'san', 'san-now', 'san-now-gon', 'home-chon', 'anh-cat', 'chu', 'banner', 'ma', 'trang-ma-shopee', 'trang-ma-tiki', 'sitemap'].flatMap((x) => [`dung-san:${x}:dl3ck`, `dung-san:${x}:dl3k`]).concat([...'0123456789abcdef'].map((x) => `dung-san:go-${x}:dl3`));
 export function xetTuoi(rows, now, tranPhut = 90) {
   const by = new Map(rows.map((r) => [r.key, Date.parse(r.updated_at)])), loi = [];
-  for (const k of GOI) { const at = by.get(k); if (!Number.isFinite(at)) loi.push(`${k}: chưa có`); else if (now - at > tranPhut * 60000) loi.push(`${k}: cũ ${Math.round((now - at) / 60000)} phút`); }
+  for (const k of GOI) { const at = by.get(k); if (!Number.isFinite(at)) loi.push(`${k}: chưa có`); else if (at > now) loi.push(`${k}: giờ tương lai`); else if (now - at > tranPhut * 60000) loi.push(`${k}: cũ ${Math.round((now - at) / 60000)} phút`); }
   return loi;
 }
 

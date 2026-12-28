@@ -38,12 +38,15 @@ export function inspectShelf(body,now) {
   snapshotAgeMinutes:asOf<=now?Math.floor((now-asOf)/60000):null,state:issues.length?'HELD':'COMPARABLE',issues,
   total:n,fresh,verified,groups,directTiki:rows.filter(d=>currentTikiOffer(d,now)).length,groupsWithShipping:comparedGroups.filter(g=>g.shippingIncluded).length,byShop,reasons,unknownPlatforms,codes};
 }
-export async function readShelf(fetchImpl=fetch,clock=Date.now){
- const r=await fetchImpl(endpoint,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
+export async function readShelf(fetchImpl=fetch,clock=Date.now,origin=null){
+ if(origin!==null&&!/^https:\/\/[a-f0-9]{8}\.jayt43-web\.pages\.dev$/.test(origin))throw Error('SHELF_BAD_ORIGIN');
+ const target=origin?new URL(new URL(endpoint).pathname,origin).href:endpoint;
+ const r=await fetchImpl(target,{redirect:'error',signal:AbortSignal.timeout(20000),headers:{Accept:'application/json'}});
  if(!r.ok||!r.body)throw Error('SHELF_HTTP_'+r.status);
  const buffers=[];let size=0;
  for await(const part of r.body){size+=part.byteLength;if(size>16*1024*1024)throw Error('SHELF_TOO_LARGE');buffers.push(part);}
- return inspectShelf(JSON.parse(Buffer.concat(buffers).toString('utf8')),clock());
+ const report=inspectShelf(JSON.parse(Buffer.concat(buffers).toString('utf8')),clock());
+ return {...report,source:target};
 }
 
 // Diagnostic only. Never treat the packed response as a successful public check.
@@ -55,9 +58,21 @@ export function inspectPack(payload, now) {
  const report=inspectShelf(JSON.parse(bytes.toString('utf8')),now);
  return {...report,source:'jayt_kv',publicState:'UNKNOWN',packedAt:new Date(built).toISOString()};
 }
-export async function checkDelivery({read=readShelf,readPack,clock=Date.now}={}) {
+export async function inspectProduction({resolve,fetchImpl=fetch,clock=Date.now}){
+ const {base,banId}=await resolve();
+ if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(banId)||
+    base!=='https://'+banId.slice(0,8)+'.jayt43-web.pages.dev')throw Error('SHELF_BAD_DEPLOYMENT');
+ const verified=await readShelf(fetchImpl,clock,base);
+ return {...verified,publicState:'PRODUCTION_DEPLOYMENT',domainHTTP:403};
+}
+export async function checkDelivery({read=readShelf,readPack,production,clock=Date.now}={}) {
  try{return await read()}catch(e){
-  if(e.message!=='SHELF_HTTP_403'||!readPack)throw e;
+  if(e.message!=='SHELF_HTTP_403')throw e;
+  if(production){
+   try{return await inspectProduction({clock,...production})}
+   catch(error){if(!readPack)throw error}
+  }
+  if(!readPack)throw e;
   const pack=inspectPack(await readPack(),clock());
   return {...pack,packState:pack.state,state:'UNKNOWN',issues:['PUBLIC_HTTP_403',...pack.issues]};
  }
@@ -73,7 +88,7 @@ async function readPack(){
 export function summary(health,scan) {
  const s=['## JayT43 · Radar giá','',
  '• Lượt quét (UTC) '+(scan?.at||'chưa xác nhận')+' · đối tác trả giá đúng món '+(scan?.theo_san?.Shopee?.khop_gia??'—')+' · chỉ có tin cộng đồng '+(scan?.postOnly??'—')+' · đang chờ '+(scan?.cho_gia??'—'),
- (health.publicState==='UNKNOWN'?'• Không xác nhận được kệ công khai (HTTP 403). Chỉ kiểm tra gói nội bộ (UTC) ':'• Dữ liệu khách xem (UTC) ')+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
+ (health.publicState==='UNKNOWN'?'• Không xác nhận được kệ công khai (HTTP 403). Chỉ kiểm tra gói nội bộ (UTC) ':health.publicState==='PRODUCTION_DEPLOYMENT'?'• Đã đo qua bản production do Cloudflare xác nhận. Tên miền trả HTTP 403 cho máy đo (UTC) ':'• Dữ liệu khách xem (UTC) ')+(health.shelfAsOf||'chưa rõ')+' · đo lúc '+health.observedAt,
  '• Tiki đã khớp mã hàng, người bán, giá và tồn trong 15 phút · '+(health.directTiki??'—')+' món. Không dùng số này để xếp giá liên sàn.',
  '• '+health.state+' · '+health.fresh+'/'+health.total+' giá trong 15 phút · '+health.verified+' đủ bằng chứng · '+health.groups+' nhóm so sánh · '+health.groupsWithShipping+' nhóm có phí giao',
  '','|Sàn|Món|Mới nhất (phút)|Trong 15 phút|Đủ bằng chứng|Từ cộng đồng|','|---|---:|---:|---:|---:|---:|'];
@@ -82,7 +97,9 @@ export function summary(health,scan) {
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  try{
-  const result=await checkDelivery({readPack:process.env.GITHUB_ACTIONS==='true'&&process.env.CLOUDFLARE_API_TOKEN_V3 ? readPack : undefined});
+  const runner=process.env.GITHUB_ACTIONS==='true'&&process.env.CLOUDFLARE_API_TOKEN_V3;
+  const result=await checkDelivery(runner?{readPack,production:{resolve:async()=> (await import('./khach-thay.mjs')).timBanProduction()}}:{});
+  if(result.publicState==='PRODUCTION_DEPLOYMENT')console.warn('::warning::SHELF_DOMAIN_HTTP_403 · measured canonical production deployment');
   if(result.publicState==='UNKNOWN'){
    console.error('::error::RADAR_SHELF_UNKNOWN SHELF_HTTP_403 · internal diagnostics only');
    process.exitCode=1;

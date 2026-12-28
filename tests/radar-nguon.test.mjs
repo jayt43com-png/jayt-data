@@ -218,3 +218,22 @@ test('Kệ công khai bị chặn chỉ được báo số nội bộ, không x�
  assert.equal(await checkDelivery({read:async()=>true,readPack}),true);
  assert.equal(n,1);
 });
+
+test('Máy đo dùng đúng bản production khi tên miền chặn, không cấp quyền cho host tùy ý',async()=>{
+ const base='https://abcdef98.jayt43-web.pages.dev',banId='abcdef98-1234-1212-1212-987654321abc';
+ let calls=0;
+ const read=async()=>{throw Error('SHELF_HTTP_403')};
+ const fetchImpl=async(u,opts)=>{
+  calls++;assert.equal(u,base+'/studio-api/studio/commerce/shelf/deals');assert.equal(opts.redirect,'error');
+  assert.deepEqual(opts.headers,{Accept:'application/json'});
+  return new Response(JSON.stringify(shelf([a,b])));
+ };
+ const go=(info)=>checkDelivery({read,production:{resolve:async()=>info,fetchImpl},clock:()=>now});
+ const r=await go({base,banId});
+ assert.equal(r.publicState,'PRODUCTION_DEPLOYMENT');assert.equal(r.domainHTTP,403);
+ assert.equal(r.total,2);assert.ok(r.source.startsWith(base));
+ for(const patch of [{banId:'invalid'},{base:'https://abcdef98.jayt-studio-preview.pages.dev'},{base:base.replace('abc','111')},{base:base+'@malicious.invalid'}]){
+  await assert.rejects(go({base,banId,...patch}),/BAD_DEPLOYMENT/);
+ }
+ assert.equal(calls,1);
+});

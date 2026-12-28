@@ -26,11 +26,24 @@ test('xanh mà không ghi gói nào là HỎNG', () => {
 });
 
 test('bộ dò: thiếu hoặc quá 90 phút thì báo, đủ thì im', () => {
-  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 34);
+  const now = Date.now(), du = GOI.map((key) => ({ key, updated_at: new Date(now - 89 * 60000).toISOString() })); assert.equal(GOI.length, 52); assert.equal(new Set(GOI).size,52); assert.ok(GOI.every(k=>/:dl3(ck|k)?$/.test(k)));
   assert.deepEqual(xetTuoi(du, now), []); assert.equal(xetTuoi(du.slice(1), now).length, 1); assert.match(xetTuoi(du, now + 2 * 60000)[0], /cũ 91 phút/);
 });
 
 test('workflow: không pull_request, chỉ quyền đọc, không artifact hay cache, có concurrency', () => {
   const y = readFileSync(new URL('../.github/workflows/dung-goi-web.yml', import.meta.url), 'utf8').replace(/^\s*#.*$/gm, '');
   assert.doesNotMatch(y, /pull_request|upload-artifact|actions\/cache|write/); assert.match(y, /permissions:\s+contents: read/); assert.match(y, /concurrency:/); assert.match(y, /cron: '13,43 \* \* \* \*'/);
+});
+
+test('Dựng ngay sau khi ghi năm sàn, lịch dự phòng chỉ bỏ qua khi đủ gói hiện hành',async()=>{
+ const {reuseScheduled}=await import('../scripts/dung-goi-web.mjs');
+ const now=Date.now(),ready=GOI.map(key=>({key,updated_at:new Date(now-60000).toISOString()}));
+ assert.equal(reuseScheduled('schedule',ready,now),true);
+ for(const event of ['workflow_run','workflow_dispatch'])assert.equal(reuseScheduled(event,ready,now),false);
+ for(const rows of [ready.slice(1),ready.map(r=>({...r,key:r.key.replace('dl3','dl2')})),[{...ready[0],updated_at:new Date(now+1).toISOString()},...ready.slice(1)]])assert.equal(reuseScheduled('schedule',rows,now),false);
+ assert.equal(reuseScheduled('schedule',ready,now+25*60000),false);
+ const wf=readFileSync(new URL('../.github/workflows/dung-goi-web.yml',import.meta.url),'utf8');
+ assert.ok(wf.includes('M1 Ghi deals:<san> moi 30 phut (jayt_kv)'));
+ assert.ok(wf.includes('workflow_run.head_repository.full_name == github.repository'));
+ assert.ok(wf.includes("workflow_run.conclusion == 'success'"));
 });
