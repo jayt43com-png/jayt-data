@@ -42,7 +42,7 @@ jobs:
           ls state/at-scan | wc -l
       - name: Quet xoay vong (chi GET)
         run: |
-          node --test tests/at-full-scan.test.mjs
+          node --test tests/at-full-scan.test.mjs tests/at-discovery.test.mjs
           node scripts/at-full-scan.mjs
       - name: Don tep cu va tom tat
         run: |
@@ -56,6 +56,10 @@ jobs:
           }
           s.cursor=JSON.parse(fs.readFileSync(d+'/cursor.json','utf8'));
           fs.writeFileSync(d+'/summary.json',JSON.stringify(s,null,1));console.log('tep',Object.keys(s.files).length,JSON.stringify(s.cursor));"
+      - name: Audit cross-market candidates separately from verified prices
+        env:
+          ACCESSTRADE_API_TOKEN: ''
+        run: node scripts/at-discovery.mjs state/at-scan
       - name: Day ket qua len nhanh at-scan
         run: |
           git config user.name OPC-V2

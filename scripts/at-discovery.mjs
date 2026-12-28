@@ -1,0 +1,58 @@
+import {readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {normPlatform,extractGtins,extractMpns,extractVariant,isValidProductUrl} from './gtin-mpn-radar.mjs';
+
+// Generate a review queue only. Feed timestamps cannot establish live inventory.
+const brand=/\b(logitech|sunhouse|samsung|xiaomi|philips|sony|panasonic|anker|ugreen|baseus|asus|acer|lenovo|dell|toshiba|canon|huawei|jbl|sandisk|kingston|bosch|tefal|sharp|lg|electrolux|casio|epson|oppo|realme|rapoo|razer|hyperx|havit|edifier|bear|kangaroo|locknlock)\b/gi;
+export function discovery(dir,now=Date.now()){
+ const byPlatform={},seen=new Set(),groups=new Map();
+ let blocks=0,duplicates=0,ignored=0;
+ const files=readdirSync(dir).filter(f=>/^(?:(?:lazada\.vn|tiki\.vn|shopee\.vn|cellphones\.com\.vn)-b\d+|tiktok\.com)\.json$/.test(f));
+ for(const f of files){
+  const data=JSON.parse(readFileSync(join(dir,f),'utf8')), platform=normPlatform(f.replace(/(?:-b\d+)?\.json$/,''));
+  if(!platform||!Array.isArray(data.items)) continue;
+  blocks++;
+  const stats=byPlatform[platform]??={stored:0,unique:0,validUrl:0,ageUnderDay:0,usableKey:0};
+  const age=now-Date.parse(data.at);
+  const supplemental = (data.identities||[]).map(([product_id,name])=>({product_id,name,domain:platform,discoveryOnly:true}));
+  for(const d of [...data.items,...supplemental]){
+   stats.stored++;
+   if(!d?.product_id||!d.name||normPlatform(d.domain)!==platform){ignored++;continue}
+   const id=platform+':'+d.product_id;
+   if(seen.has(id)){duplicates++;continue}
+   seen.add(id);stats.unique++;
+   if(!d.discoveryOnly){
+    if(!isValidProductUrl(d.url,platform))continue;
+    stats.validUrl++;
+   }
+   if(age>=0&&age<86400000)stats.ageUnderDay++;
+   const keys=extractGtins(d).map(x=>'gtin:'+x);
+   const title=d.name.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+   if(title.length>=35&&/\d/.test(title))keys.push('title:'+title);
+   const brands=new Set(d.name.toLowerCase().match(brand)||[]);
+   const codes=extractMpns(d).fromName;
+   if(brands.size===1&&codes.length===1)keys.push([...brands][0]+':'+codes[0]);
+   if(!keys.length)continue;
+   stats.usableKey++;
+   for(const k of keys){
+    if(!groups.has(k))groups.set(k,new Map());
+    const g=groups.get(k);
+    if(g.has(platform)){g.set(platform,null);continue}
+    g.set(platform,{id,variant:extractVariant(d).variantKey});
+   }
+  }
+ }
+ const review=[];
+ for(const [key,g] of groups)if(g.size>=2){
+  const values=[...g.values()];
+  review.push({key,platforms:[...g.keys()].sort(),onePerPlatform:values.every(Boolean),sameVariantHint:values.every(x=>x?.variant&&x.variant===values[0]?.variant),ids:values.filter(Boolean).map(x=>x.id)});
+ }
+ review.sort((a,b)=>Number(b.sameVariantHint)-Number(a.sameVariantHint)||b.platforms.length-a.platforms.length||a.key.localeCompare(b.key));
+ return {blocks,byPlatform,unique:seen.size,duplicates,ignored,crossKeys:review.length,allFiveKeys:review.filter(x=>x.platforms.length===5).length,variantHints:review.filter(x=>x.sameVariantHint).length,review};
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const {review,...summary}=discovery(process.argv[2]||'state/at-scan');
+ if(!summary.blocks||!summary.unique)throw Error('missing catalog');
+ console.log(JSON.stringify(process.argv.includes('--review')?{...summary,review}:summary));
+}

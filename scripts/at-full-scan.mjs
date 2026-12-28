@@ -76,12 +76,19 @@ export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs =
 }
 
 export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity}) {
- const deep = new Map(); let rows = 0, pages = 0, total = null, last = fromPage - 1, errors = 0, streak = 0;
+ const identity = new Map(), deep = new Map(); let rows = 0, pages = 0, total = null, last = fromPage - 1, errors = 0, streak = 0;
  const missed = [];
  const take = (p, res) => {
   total ??= res.total; pages++; last = Math.max(last, p); rows += res.rows.length;
   for (const row of res.rows) {
-   if (pctOf(row, domain) < DEEP_PCT) continue;
+   // Compare even when the seller has not declared a discount. No prices or links in this supplemental index.
+   if (pctOf(row, domain) < DEEP_PCT) {
+    const id = String(row.product_id ?? row.sku ?? '').trim();
+    if (/^[A-Za-z0-9_.:-]{1,80}$/.test(id) && typeof row.name === 'string' && row.name.trim() && !/https?:|@/i.test(row.name)) {
+     identity.set(id, row.name.slice(0,200));
+    }
+    continue;
+   }
    const item = compact(row, domain);
    if (item.product_id && !deep.has(item.product_id)) deep.set(item.product_id, item);
   }
@@ -103,7 +110,8 @@ export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity
   try { take(p, await getPage({domain, page: p, token, fetchImpl, pauseMs})); retried.push(p); } catch { /* vẫn lỗi: giữ trong missed */ }
  }
  const items = [...deep.values()].sort((a, b) => b.pct - a.pct);
- return {domain, from_page: fromPage, last_page: last, pages, rows, total, errors, missed_pages: missed.filter(p => !retried.includes(p)), deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
+ const identities=[...identity].filter(([id])=>!deep.has(id));
+ return {domain, identities, from_page: fromPage, last_page: last, pages, rows, total, errors, missed_pages: missed.filter(p => !retried.includes(p)), deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
 }
 
 // 08/12 Chủ tịch "Còn mã giảm giá sao em, đã ngon như deal chưa?": các job mã cũng chỉ lấy limit=50&page=1.
