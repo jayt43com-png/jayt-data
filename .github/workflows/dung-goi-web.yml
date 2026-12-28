@@ -38,12 +38,14 @@ jobs:
             scripts/dung-goi-web-do.mjs
             scripts/verify-radar.mjs
             scripts/radar-ke.mjs
+            scripts/gtin-mpn-radar.mjs
             lib/radar-gia-thuc.mjs
             lib/radar-tiki.mjs
             lib/radar-doi-chieu.mjs
             lib/radar-mau.mjs
             lib/radar-cong-bo.mjs
             tests/radar-ke.test.mjs
+            tests/gtin-mpn-radar.test.mjs
             tests/dung-goi-web.test.mjs
             .github/workflows/dung-goi-web.yml
           sparse-checkout-cone-mode: false
@@ -63,4 +65,4 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: node --test tests/radar-ke.test.mjs && node scripts/verify-radar.mjs
+        run: node --test tests/radar-ke.test.mjs tests/gtin-mpn-radar.test.mjs && node scripts/verify-radar.mjs
