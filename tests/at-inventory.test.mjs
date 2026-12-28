@@ -15,3 +15,10 @@ test('incomplete responses never replace previous inventory',async()=>{
  await assert.rejects(allPages('offers','fixture',async()=>new Response(null,{status:429}),wait),/429/);
  await assert.rejects(allPages('offers','fixture',get([{}]),wait),/FORMAT/);
 });
+
+test('unknown benefit and ordinary checkout price are not a discount',async()=>{
+ const {inferPromoType}=await import('../scripts/at-campaigns-promos-job.mjs');
+ assert.equal(inferPromoType('Highlands Redeem Zalo'),null);
+ assert.equal(inferPromoType('Đơn 30000đ'),null);
+ assert.equal(inferPromoType('Giảm 20K'), 'vnd');
+});

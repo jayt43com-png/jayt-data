@@ -40,3 +40,11 @@ test('duplicate copies on the page must agree, expired proof cannot transfer',()
  const proof={...live.get(d.id),expires_at:'2020-01-01'};
  assert.equal(project(raw,report,now,new Map([[d.id,proof]])).changed,0);
 });
+
+test('strip obsolete seller when next scan has no current stock, preserve unrelated offers',()=>{
+ const stale=pack({...d,cross_compare:labelFor(p,r)});
+ const q=project(stale,{at:now,items:[],held:{B100:'stock'}},now,live);
+ assert.equal(unpack(q.next).rows[0].cross_compare,null);
+ const other=pack({...d,cross_compare:{kind:'cung-loai',rows:[]}});
+ assert.equal(project(other,{at:now,items:[]},now,live).changed,0);
+});

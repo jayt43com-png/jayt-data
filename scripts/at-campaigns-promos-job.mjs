@@ -354,10 +354,11 @@ export function readEnvCollector(envFilePath) {
 export function inferPromoType(text) {
   const f = foldText(text);
   if (/mua\s*1\s*tang\s*1|mua\s*2\s*tang\s*1|bogo|tang\s*1\s*ly|tang\s*kem/.test(f)) return 'bogo';
-  if (/0\s*dong|0d|mien\s*phi\s*100%|free\s*100%/.test(f)) return 'free';
+  if (/(?:^|\s)0\s*(?:dong|d)(?:$|\s)|mien\s*phi\s*100%|free\s*100%/.test(f)) return 'free';
   if (/combo/.test(f)) return 'combo';
   if (/\d{1,2}\s*%/.test(f)) return 'pct';
-  return 'vnd';
+  if (/(?:giam|bot|tiet kiem|hoan)\s*(?:toi da\s*)?\d[\d.,]*\s*(?:k|d|vnd|dong|nghin|ngan)(?![a-z])/.test(f)) return 'vnd';
+  return null;
 }
 
 const PROMO_LABELS = {
@@ -401,7 +402,8 @@ export function normalizeAtOfferToVenuePromo(offer, campaign, { publisherId = DE
   const content = String(offer.content ?? '').replace(/\s+/g, ' ').trim();
   const safeCond = BANNED_COPY_RE.test(content) ? `Áp dụng đến hết ${formatShortVnDate(expiresAt)}` : (content.slice(0, 220) || `Áp dụng đến hết ${formatShortVnDate(expiresAt)}`);
   const promoType = inferPromoType(`${title} ${safeCond}`);
-  const promoLabel = PROMO_LABELS[promoType] || PROMO_LABELS.vnd;
+  if(!promoType)return null;
+  const promoLabel = PROMO_LABELS[promoType];
   const slug = foldText(title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
   return {
@@ -492,9 +494,17 @@ export function enrichVenuePromosWithApprovedCampaigns(
     if (!id || seenIds.has(id)) continue;
     seenIds.add(id);
 
+    if(raw.affiliate_source==='accesstrade-offers-api'&&!atOfferItems.includes(raw))continue;
     const item = { ...raw };
     if (item.go_path && registryGoByCampaignId.paused?.has(item.go_path)) delete item.go_path; // go_path cũ của route đang 503
     const matchedCamp = campaignByChainId.get(String(item.chain_id || ''));
+    if(matchedCamp?.merchant==='highland_antsomi_zalo'&&
+       !(atOfferItems.includes(raw)&&String(raw.campaign_id)===String(matchedCamp.campaign_id))){
+      if(item.merchant==='highland_antsomi_zalo'||item.go_path==='/go/brand-highlands-zalo'){
+       for(const field of ['go_path','affiliate_url','campaign_id','merchant','affiliate_source'])delete item[field];
+      }
+      merged.push(item);continue;
+    }
     if (matchedCamp) {
       item.campaign_id = matchedCamp.campaign_id;
       item.merchant = matchedCamp.merchant;

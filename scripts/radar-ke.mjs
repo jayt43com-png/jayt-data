@@ -64,7 +64,17 @@ export function project(raw,report,now,active){
  let changed=0;
  for(const p of pairs){
   const r=report.items.find(x=>x.model===p.model);
-  if(!current(r,now)||r.until-now<60000||!active.has(p.c.id))continue;
+  for(let i=0;i<rows.length;i++){
+   if(rows[i]?.id!==p.c.id||col[i]?.kind!=='cung-mon')continue;
+   const old=col[i].rows;
+   if(!Array.isArray(old)||old.length!==1||old[0]?.go_path!==p.t.go)continue;
+   const a=Date.parse(old[0].observed_at),b=Date.parse(old[0].expires_at);
+   if(a<=now&&b>now&&b<=a+900000&&available(rows[i],now)&&available(active.get(p.c.id),now)&&
+    !report.held?.[p.model]&&current(r,now)&&rows[i].priceVnd===r.c&&active.get(p.c.id).priceVnd===r.c&&old[0].price_vnd===r.t)continue;
+   if(data.liveDealsCot)col[i]=null;else {delete rows[i].cross_compare;col[i]=null}
+   changed++;
+  }
+  if(report.held?.[p.model]||!current(r,now)||r.until-now<60000||!active.has(p.c.id))continue;
   for(let i=0;i<rows.length;i++){
   if(rows[i]?.id!==p.c.id)continue;
   const d=rows[i],proof=active.get(p.c.id);

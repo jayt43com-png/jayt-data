@@ -175,10 +175,11 @@ test('4. Bọc deeplink affiliate vào ưu đãi Highlands sẵn có trong venue
     now: NOW,
   });
   assert.equal(out.items.length, 1);
-  assert.equal(out.items[0].campaign_id, '6709203674879803188');
-  assert.equal(out.items[0].go_path, '/go/brand-highlands-zalo');
-  assert.match(out.items[0].affiliate_url, /6709203674879803188/);
-  assert.equal(out.summary.affiliate_wrapped_count, 1);
+  // A third party venue post is not proof of a Highlands Zalo offer.
+  assert.equal(out.items[0].campaign_id, undefined);
+  assert.equal(out.items[0].go_path, undefined);
+  assert.equal(out.items[0].affiliate_url, undefined);
+  assert.equal(out.summary.affiliate_wrapped_count, 0);
   assert.equal(out.approved_fnb_campaigns.length, 3); // Highlands, TCH, Ding Tea (bỏ Shopee & KFC chưa duyệt)
 });
 

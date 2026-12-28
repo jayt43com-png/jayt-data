@@ -116,13 +116,17 @@ test('3. Ưu đãi đã lưu go_path của route đang 503 thì bỏ link, ưu �
   const out = enrichVenuePromosWithApprovedCampaigns(existing, [HL_CAMPAIGN], [], { registryGoByCampaignId: map, now: NOW });
   assert.equal(out.items.length, 1, 'ưu đãi vẫn hiện');
   assert.equal(out.items[0].go_path, undefined);
-  assert.equal(out.items[0].campaign_id, HL_ID);
+  assert.equal(out.items[0].campaign_id, undefined);
+  assert.equal(out.items[0].affiliate_url, undefined);
   const hl = out.approved_fnb_campaigns.find((c) => c.campaign_id === HL_ID);
   assert.equal(hl.go_path, null);
 
   const liveMap = extractRegistryGoByCampaignId(REGISTRY, { coffeePrograms: programs(), now: NOW });
   const back = enrichVenuePromosWithApprovedCampaigns(existing, [HL_CAMPAIGN], [], { registryGoByCampaignId: liveMap, now: NOW });
-  assert.equal(back.items[0].go_path, '/go/brand-highlands-zalo', 'chương trình sống lại thì link tự về');
+  assert.equal(back.items[0].go_path, undefined, 'nguồn 2ly không chứng minh ưu đãi Zalo');
+  const offer={...existing.items[0],campaign_id:HL_ID,affiliate_source:'accesstrade-offers-api'};
+  const verified=enrichVenuePromosWithApprovedCampaigns({items:[]},[HL_CAMPAIGN],[offer],{registryGoByCampaignId:liveMap,now:NOW});
+  assert.equal(verified.items[0].go_path,'/go/brand-highlands-zalo','cho phép khi có ưu đãi khớp chiến dịch');
 });
 
 test('4. Chạy job: đọc tệp chương trình cạnh redirect-registry.json', async () => {
