@@ -1,4 +1,5 @@
 import {gzipSync,gunzipSync} from 'node:zlib';
+import {available} from '../lib/radar-cong-bo.mjs';
 import {pairs} from '../lib/radar-mau.mjs';
 import {current,labelFor,REPORT} from '../lib/radar-doi-chieu.mjs';
 import {isValidProductUrl,rankCrossPlatformDeals,normPlatform} from '../lib/radar-gia-thuc.mjs';
@@ -23,6 +24,10 @@ export function unpack(raw){
 function signals(d){
  const s=d.name.normalize('NFKC').toLowerCase();
  const ids=new Set(s.match(/\b(?:[a-z]{1,8}[-.]?\d{3,8}[a-z0-9-]{0,10}|\d{12,14})\b/g)||[]);
+ for(const field of ['sku','mpn','barcode','productCode','modelCode','gtin','ean']){
+  const id=String(d[field]??'').trim().toLowerCase();
+  if(/^(?=.*\d)[a-z0-9][a-z0-9_.-]{3,39}$/.test(id))ids.add(id);
+ }
  const title=s.replace(/[\p{P}\p{Z}]+/gu,' ').trim();
  if(title.length>=24)ids.add(title);
  return ids;
@@ -39,7 +44,9 @@ export function inventory(rows,now){
   entry.productUrls++;
   for(const key of signals(d)){
    if(!groups.has(key))groups.set(key,new Map());
-   groups.get(key).set(p,d.id);
+   const group=groups.get(key);
+   if(!group.has(p))group.set(p,new Set());
+   group.get(p).add(d.id);
   }
   const at=Date.parse(d.stock_read_at);
   if(!(at<=now&&now-at<=900000&&d.stock_source===d.sourceUrl&&Number.isSafeInteger(d.stock_left)&&d.stock_left>0))continue;
@@ -58,15 +65,17 @@ export function project(raw,report,now,active){
  for(const p of pairs){
   const r=report.items.find(x=>x.model===p.model);
   if(!current(r,now)||r.until-now<60000||!active.has(p.c.id))continue;
-  const i=rows.findIndex(d=>d?.id===p.c.id);
+  for(let i=0;i<rows.length;i++){
+  if(rows[i]?.id!==p.c.id)continue;
   const d=rows[i],proof=active.get(p.c.id);
-  if(!d||normPlatform(d.platform)!=='CellphoneS'||d.sourceUrl!==p.c.url||d.goPath!==p.c.go||d.priceVnd!==r.c||
+  if(!available(d,now)||!available(proof,now)||normPlatform(d.platform)!=='CellphoneS'||d.sourceUrl!==p.c.url||d.goPath!==p.c.go||d.priceVnd!==r.c||
     d.hiddenReason||d.outOfStock||d.inStock===false||proof.hiddenReason||proof.priceVnd!==r.c||
     proof.goPath!==p.c.go||proof.sourceUrl!==p.c.url||proof.cross_compare?.kind!=='cung-mon')continue;
   const cc=labelFor(p,r),row=proof.cross_compare.rows?.[0];
   if(row?.go_path!==p.t.go||row.price_vnd!==r.t||Date.parse(row.expires_at)!==r.until||Date.parse(row.observed_at)!==r.at)continue;
   if(col[i]&&col[i].kind!=='cung-loai'&&!col[i].rows?.every(x=>x.go_path===p.t.go&&Date.parse(x.observed_at)<r.at))continue;
   if(data.liveDealsCot)col[i]=cc;else d.cross_compare=cc;changed++;
+  }
  }
  if(!changed)return {inventoryStats,changed};
  // A 1 ms revision invalidates the Worker's strict m.at > cached.at check.
@@ -89,7 +98,7 @@ export async function attachToShelf(db,now,write=false){
   const {inventoryStats,changed,next}=result;
   let saved=0;
   if(write&&changed){
-   const out=await query('UPDATE jayt_kv SET payload=? WHERE key=? AND substr(payload,1,14)=? AND length(payload)=? AND EXISTS (SELECT 1 FROM health_state WHERE monitor=? AND checked_at=?)',next,key,raw.slice(0,14),raw.length,REPORT,new Date(report.at).toISOString());
+   const out=await query('UPDATE jayt_kv SET payload=? WHERE key=? AND payload=? AND EXISTS (SELECT 1 FROM health_state WHERE monitor=? AND checked_at=?)',next,key,raw,REPORT,new Date(report.at).toISOString());
    saved=out.meta.changes;
   }
   summary.push({key,changed,saved,...inventoryStats});

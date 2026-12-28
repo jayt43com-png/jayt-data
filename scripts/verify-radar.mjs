@@ -20,7 +20,7 @@ export async function runCheck(db,clock=Date.now){
  const latest=name=>JSON.parse(state.results.find(r=>r.monitor===name)?.details||'{}');
  const prev=latest(REPORT),now=clock();
  if(prev.items?.length&&prev.at<=now&&prev.at>now-120000)return {reused:prev.items.length};
- if(Object.values(prev.held||{}).some(s=>s!=='t-http-403'&&/http-(429|403)$/.test(s))&&prev.at>now-7200000)return {paused:true};
+ if(Object.values(prev.held||{}).some(s=>s!=='t-http-403'&&/http-(429|403)$/.test(s))&&prev.at<=now&&prev.at>now-7200000)return {paused:true};
  // Node's scheduled bundle build has its own transport. Honor the pair reader's
  // rate limit above, not the unrelated Worker background catalogue cursor.
  return refreshRadar(db,{},clock);

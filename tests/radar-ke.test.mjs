@@ -15,7 +15,7 @@ test('only comparison changes, original shelf and product times survive',()=>{
  assert.deepEqual(next.rows[0],live.get(d.id));assert.equal(project(out.next,report,now,live).changed,0);
 });
 test('no mismatch, stale, hidden or missing evidence',()=>{
- for(const patch of [{id:'other'},{priceVnd:76000},{goPath:'/'},{sourceUrl:'invalid'},{inStock:false}])assert.equal(project(pack({...d,...patch}),report,now,live).changed,0);
+ for(const patch of [{id:'other'},{priceVnd:76000},{goPath:'/'},{sourceUrl:'invalid'},{inStock:false},{stock_left:0},{con_hang:false},{het_hang:true},{expiresAt:new Date(now).toISOString()}])assert.equal(project(pack({...d,...patch}),report,now,live).changed,0);
  assert.equal(project(pack(),report,now+900000,live).changed,0);
  assert.equal(project(pack(),report,now,new Map()).changed,0);
  assert.throws(()=>unpack('bad'));
@@ -32,4 +32,11 @@ test('native snapshot and commerce receive the exact offer with expiry',()=>{
   const next=project(raw,report,now,live);
   assert.equal(next.changed,1);assert.deepEqual(unpack(next.next).rows[0].cross_compare,labelFor(p,r));
  }
+});
+
+test('duplicate copies on the page must agree, expired proof cannot transfer',()=>{
+ const raw=(now-5000)+'|'+gzipSync(JSON.stringify({liveDeals:[d,d]})).toString('base64');
+ assert.equal(project(raw,report,now,live).changed,2);
+ const proof={...live.get(d.id),expires_at:'2020-01-01'};
+ assert.equal(project(raw,report,now,new Map([[d.id,proof]])).changed,0);
 });
