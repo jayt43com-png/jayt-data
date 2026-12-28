@@ -1,3 +1,4 @@
+import {analyzeCatalog} from './gtin-mpn-radar.mjs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {available} from '../lib/radar-cong-bo.mjs';
 import {pairs} from '../lib/radar-mau.mjs';
@@ -54,7 +55,9 @@ export function inventory(rows,now){
   if(d.verifiedAt===d.stock_read_at&&d.verifiedBasis==='trang-san')eligible.push(d);
  }
  const cross=[...groups.values()].filter(m=>m.size>1);
- return {platforms,scanned:seen.size,candidateKeys:cross.length,rankable:rankCrossPlatformDeals(eligible,now).comparedGroups.length};
+ const audit=analyzeCatalog(rows,now);
+ const discovery={gtinGroups:audit.gtinCandidates.length,mpnGroups:audit.mpnCandidates.length,byPlatform:audit.byPlatform};
+ return {discovery,platforms,scanned:seen.size,candidateKeys:cross.length,rankable:rankCrossPlatformDeals(eligible,now).comparedGroups.length};
 }
 export function project(raw,report,now,active){
  const {stamp,data,rows}=unpack(raw);
