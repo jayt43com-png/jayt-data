@@ -1,3 +1,4 @@
+import {tracker,targets,readQueue,QUEUE} from './at-comparison.mjs';
 import {urlCode} from './at-url-coverage.mjs';
 import {mkdir, writeFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
@@ -76,12 +77,15 @@ export async function getPage({domain, page, token, fetchImpl = fetch, pauseMs =
  throw Error('RETRY_EXHAUSTED');
 }
 
-export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity}) {
+export async function scanDomain({domain, compareTargets=new Set(), token, fromPage = 1, toPage = Infinity, fetchImpl = fetch, pauseMs = 1200, deadline = Infinity}) {
+ const compare=tracker(compareTargets);
  const identity = new Map(), deep = new Map(), urlCodes = new Map(); let rows = 0, pages = 0, total = null, last = fromPage - 1, errors = 0, streak = 0;
  const missed = [];
  const take = (p, res) => {
   total ??= res.total; pages++; last = Math.max(last, p); rows += res.rows.length;
+  const readAt=Date.now();
   for (const row of res.rows) {
+   if(compareTargets.size)compare.add(domain,String(row.product_id ?? row.sku ?? "").trim(),row,readAt);
    // Compare even when the seller has not declared a discount. No prices or links in this supplemental index.
    if (pctOf(row, domain) < DEEP_PCT) {
     const id = String(row.product_id ?? row.sku ?? '').trim();
@@ -114,7 +118,7 @@ export async function scanDomain({domain, token, fromPage = 1, toPage = Infinity
  const items = [...deep.values()].sort((a, b) => b.pct - a.pct);
  const identities=[...identity].filter(([id])=>!deep.has(id));
  const identityUrlCodesV1 = identities.map(([id]) => urlCodes.get(id)).join('');
- return {domain, identities, identityUrlCodesV1, from_page: fromPage, last_page: last, pages, rows, total, errors, missed_pages: missed.filter(p => !retried.includes(p)), deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
+ return {domain, identities, identityUrlCodesV1, ...compare.finish(), from_page: fromPage, last_page: last, pages, rows, total, errors, missed_pages: missed.filter(p => !retried.includes(p)), deep30: items.length, deep50: items.filter(i => i.pct >= 50).length, items};
 }
 
 // 08/12 Chủ tịch "Còn mã giảm giá sao em, đã ngon như deal chưa?": các job mã cũng chỉ lấy limit=50&page=1.
@@ -208,6 +212,7 @@ export async function staleBlocks({dir, domain, now = Date.now()}) {
 async function rotate({token, minutes, dir = 'state/at-scan'}) {
  const {readFile} = await import('node:fs/promises');
  await mkdir(dir, {recursive: true});
+ const compareTargets=targets(readQueue(dir+"/"+QUEUE));
  let cur; try { cur = JSON.parse(await readFile(`${dir}/cursor.json`, 'utf8')); } catch { cur = newCursor(); }
  const t0 = Date.now(), fastEnd = t0 + minutes * 60000 * 0.58, end = t0 + minutes * 60000;
  const log = [];
@@ -218,7 +223,7 @@ async function rotate({token, minutes, dir = 'state/at-scan'}) {
   const stale = await staleBlocks({dir, domain, now: t0});
   if (!stale || stale.blocks > REFRESH_MAX_BLOCKS) continue;
   for (let k = 0; k < stale.blocks && Date.now() < fastEnd - 20000; k++) {
-   const r = await scanDomain({domain, token, fromPage: k * BLOCK + 1, toPage: (k + 1) * BLOCK, deadline: fastEnd});
+   const r = await scanDomain({domain, compareTargets, token, fromPage: k * BLOCK + 1, toPage: (k + 1) * BLOCK, deadline: fastEnd});
    if (!r.pages) break;
    const totalPages = r.total ? Math.ceil(r.total / LIMIT) : null;
    await save(`${domain}-b${k}.json`, {schema: 'jayt-at-scan-v1', block: k, total_pages: totalPages, ...r});
@@ -242,7 +247,7 @@ async function rotate({token, minutes, dir = 'state/at-scan'}) {
    }
    const from = lane === 'laz' ? cur.laz.page : cur.fast.page, k = Math.floor((from - 1) / BLOCK);
    const to = (k + 1) * BLOCK;
-   const r = await scanDomain({domain, token, fromPage: from, toPage: to, deadline: laneEnd});
+   const r = await scanDomain({domain, compareTargets, token, fromPage: from, toPage: to, deadline: laneEnd});
    const totalPages = r.total ? Math.ceil(r.total / LIMIT) : null;
    const done = r.pages > 0 && totalPages !== null && r.last_page >= totalPages;
    await save(`${domain}-b${k}.json`, {schema: 'jayt-at-scan-v1', block: k, total_pages: totalPages, ...r});

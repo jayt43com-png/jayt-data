@@ -1,3 +1,5 @@
+import {buildQueue,QUEUE} from './at-comparison.mjs';
+import {writeFileSync} from 'node:fs';
 import {urlCode, readCodes, sourceStats, countSource} from './at-url-coverage.mjs';
 import {readFileSync,readdirSync} from 'node:fs';
 import {join} from 'node:path';
@@ -6,7 +8,7 @@ import {normPlatform,extractGtins,extractMpns,extractVariant,isValidProductUrl} 
 
 // Generate a review queue only. Feed timestamps cannot establish live inventory.
 const brand=/\b(logitech|sunhouse|samsung|xiaomi|philips|sony|panasonic|anker|ugreen|baseus|asus|acer|lenovo|dell|toshiba|canon|huawei|jbl|sandisk|kingston|bosch|tefal|sharp|lg|electrolux|casio|epson|oppo|realme|rapoo|razer|hyperx|havit|edifier|bear|kangaroo|locknlock)\b/gi;
-export function discovery(dir,now=Date.now()){
+export function discovery(dir,now=Date.now(),observations=null){
  const byPlatform={},seen=new Set(),groups=new Map();
  let blocks=0,duplicates=0,ignored=0;
  const files=readdirSync(dir).filter(f=>/^(?:(?:lazada\.vn|tiki\.vn|shopee\.vn|cellphones\.com\.vn)-b\d+|tiktok\.com)\.json$/.test(f));
@@ -14,6 +16,10 @@ export function discovery(dir,now=Date.now()){
   const data=JSON.parse(readFileSync(join(dir,f),'utf8')), platform=normPlatform(f.replace(/(?:-b\d+)?\.json$/,''));
   if(!platform||!Array.isArray(data.items)) continue;
   blocks++;
+  if(observations && Array.isArray(data.comparisonV1) && data.comparisonV1.length<=32){
+   const ids=new Set([...data.items.map(x=>x?.product_id),...(data.identities||[]).map(x=>x[0])].map(id=>platform+":"+id));
+   for(const r of data.comparisonV1)if(ids.has(r?.[0]))observations.push(r);
+  }
   const stats=byPlatform[platform]??={stored:0,unique:0,validUrl:0,sourceUrl:sourceStats(),ageUnderDay:0,usableKey:0};
   const age=now-Date.parse(data.at);
   const flags = readCodes(data);
@@ -56,7 +62,13 @@ export function discovery(dir,now=Date.now()){
  return {blocks,byPlatform,unique:seen.size,duplicates,ignored,crossKeys:review.length,allFiveKeys:review.filter(x=>x.platforms.length===5).length,variantHints:review.filter(x=>x.sameVariantHint).length,review};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const {review,...summary}=discovery(process.argv[2]||'state/at-scan');
+ const dir=process.argv[2]||'state/at-scan', observations=[];
+ const {review,...summary}=discovery(dir,Date.now(),observations);
  if(!summary.blocks||!summary.unique)throw Error('missing catalog');
+ if(process.argv.includes('--prepare-comparison')){
+  const q=buildQueue(review,observations,Date.now());
+  writeFileSync(join(dir,QUEUE),JSON.stringify(q)+'\n');
+  summary.comparison={groups:q.groups.length,observations:q.rows.length};
+ }
  console.log(JSON.stringify(process.argv.includes('--review')?{...summary,review}:summary));
 }

@@ -1,3 +1,4 @@
+import {compareQueue,readQueue} from './at-comparison.mjs';
 import {analyzeCatalog} from './gtin-mpn-radar.mjs';
 import {gzipSync,gunzipSync} from 'node:zlib';
 import {available} from '../lib/radar-cong-bo.mjs';
@@ -33,7 +34,7 @@ function signals(d){
  if(title.length>=24)ids.add(title);
  return ids;
 }
-export function inventory(rows,now){
+export function inventory(rows,now,queue=null){
  const platforms={},seen=new Set(),groups=new Map(),eligible=[];
  for(const d of rows){
   const p=normPlatform(d.platform);
@@ -57,11 +58,11 @@ export function inventory(rows,now){
  const cross=[...groups.values()].filter(m=>m.size>1);
  const audit=analyzeCatalog(rows,now);
  const discovery={gtinGroups:audit.gtinCandidates.length,mpnGroups:audit.mpnCandidates.length,byPlatform:audit.byPlatform};
- return {discovery,platforms,scanned:seen.size,candidateKeys:cross.length,rankable:rankCrossPlatformDeals(eligible,now).comparedGroups.length};
+ return {...(queue?{atVerifiedGroups:compareQueue(queue,rows,now).length}:{}),discovery,platforms,scanned:seen.size,candidateKeys:cross.length,rankable:rankCrossPlatformDeals(eligible,now).comparedGroups.length};
 }
-export function project(raw,report,now,active){
+export function project(raw,report,now,active,queue=null){
  const {stamp,data,rows}=unpack(raw);
- const inventoryStats=data.liveDealsCot?inventory(rows,now):{};
+ const inventoryStats=data.liveDealsCot?inventory(rows,now,queue):{};
  if(stamp>now||now-stamp>3*3600000||!Number.isFinite(report?.at)||report.at>now||now-report.at>900000)return {inventoryStats,changed:0};
  const col=data.liveDealsCot?.c[data.liveDealsCot.k.indexOf('cross_compare')]||rows.map(d=>d?.cross_compare);
  let changed=0;
@@ -102,12 +103,13 @@ export async function attachToShelf(db,now,write=false){
  const report=JSON.parse((await query('SELECT details FROM health_state WHERE monitor=?',REPORT)).results[0]?.details||'{}');
  const records=(await query('SELECT id,payload FROM live_deals_multi WHERE id IN ('+pairs.map(()=>'?').join(',')+') AND observed_at>?',...pairs.map(p=>p.c.id),new Date(now-21600000).toISOString())).results;
  const active=new Map(records.map(x=>[x.id,JSON.parse(x.payload)]));
+ const queue=process.env.AT_COMPARISON_FILE?readQueue(process.env.AT_COMPARISON_FILE,now):null;
  const summary=[];
  for(const key of keys){
   const raw=(await query('SELECT payload FROM jayt_kv WHERE key=?',key)).results[0]?.payload;
   if(!raw)continue;
   let result;
-  try{result=project(raw,report,now,active)}catch{summary.push({key,error:'pack'});continue}
+  try{result=project(raw,report,now,active,queue)}catch{summary.push({key,error:'pack'});continue}
   const {inventoryStats,changed,next}=result;
   let saved=0;
   if(write&&changed){

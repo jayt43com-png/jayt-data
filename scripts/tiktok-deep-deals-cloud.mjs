@@ -1,3 +1,4 @@
+import {tracker,targets,readQueue,QUEUE} from './at-comparison.mjs';
 import {supplementalTikTok} from './at-url-coverage.mjs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
@@ -655,7 +656,10 @@ export async function runTikTokDeepDealsCloud({
   }
   const items = [...byId.values()].sort((a, b) => b.pct - a.pct || (b.price_original - b.price_vnd) - (a.price_original - a.price_vnd));
 
+  const compare=tracker(scanDir ? targets(readQueue(path.join(scanDir,QUEUE),now)) : new Set());
+  for(const obs of observations)compare.add('tiktok.com',obs.product_id,obs,Date.parse(observedAt));
   const scan = {
+    ...compare.finish(),
     schema: 'jayt-at-scan-v1',
     at: observedAt,
     domain: 'tiktok.com',

@@ -42,7 +42,7 @@ jobs:
           ls state/at-scan | wc -l
       - name: Quet xoay vong (chi GET)
         run: |
-          node --test tests/at-full-scan.test.mjs tests/at-discovery.test.mjs
+          node --test tests/at-full-scan.test.mjs tests/at-discovery.test.mjs tests/at-comparison.test.mjs
           node scripts/at-full-scan.mjs
       - name: Don tep cu va tom tat
         run: |
@@ -59,7 +59,7 @@ jobs:
       - name: Audit cross-market candidates separately from verified prices
         env:
           ACCESSTRADE_API_TOKEN: ''
-        run: node scripts/at-discovery.mjs state/at-scan
+        run: node scripts/at-discovery.mjs state/at-scan --prepare-comparison
       - name: Day ket qua len nhanh at-scan
         run: |
           git config user.name OPC-V2

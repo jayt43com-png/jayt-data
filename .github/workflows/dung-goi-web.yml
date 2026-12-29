@@ -38,6 +38,8 @@ jobs:
             scripts/dung-goi-web-do.mjs
             scripts/verify-radar.mjs
             scripts/radar-ke.mjs
+            scripts/at-comparison.mjs
+            scripts/at-url-coverage.mjs
             scripts/gtin-mpn-radar.mjs
             lib/radar-gia-thuc.mjs
             lib/radar-tiki.mjs
@@ -60,9 +62,19 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_DATABASE_ID: e96bd0b5-d582-476b-84bb-be2ab1d2bc7f
         run: node scripts/dung-goi-web.mjs
+      - name: Read optional seller comparison queue (data only)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: at-scan
+          path: at-proof
+          persist-credentials: false
+          sparse-checkout: state/at-scan/comparison-v1.json
+          sparse-checkout-cone-mode: false
       - name: Cap nhat so gia sau khi dong goi
         timeout-minutes: 3
         env:
+          AT_COMPARISON_FILE: at-proof/state/at-scan/comparison-v1.json
           CLOUDFLARE_API_TOKEN_V3: ${{ secrets.CLOUDFLARE_API_TOKEN_V3 }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: node --test tests/radar-ke.test.mjs tests/gtin-mpn-radar.test.mjs && node scripts/verify-radar.mjs
