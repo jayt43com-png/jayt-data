@@ -68,7 +68,8 @@ jobs:
           git stash -q -u || true
           if git rev-parse --verify -q origin/at-scan >/dev/null; then git checkout -q -B at-scan origin/at-scan; else git checkout -q --orphan at-scan; git rm -rq . >/dev/null; fi
           rm -rf state/at-scan && mkdir -p state && cp -r /tmp/at-scan-new state/at-scan
-          git add -A state/at-scan
+          # Only tiktok-deep-deals-cloud owns the scan, history and PDP cache, including after retry.
+          git add -A -- state/at-scan ':(exclude,glob)state/at-scan/tiktok*'
           git commit -qm "at-scan $(date -u +%FT%TZ)" || exit 0
           for attempt in 1 2 3 4; do
             if git push -q origin at-scan; then exit 0; fi
@@ -77,7 +78,8 @@ jobs:
             git fetch -q origin at-scan
             git reset -q --hard origin/at-scan
             rm -rf state/at-scan && mkdir -p state && cp -r /tmp/at-scan-new state/at-scan
-            git add -A state/at-scan
+            # Only tiktok-deep-deals-cloud owns the scan, history and PDP cache, including after retry.
+            git add -A -- state/at-scan ':(exclude,glob)state/at-scan/tiktok*'
             git commit -qm "at-scan $(date -u +%FT%TZ)" || exit 0
           done
           echo "::error::Khong day duoc at-scan sau 4 lan"; exit 1
