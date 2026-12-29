@@ -15,15 +15,32 @@ export function remoteDb({account,id,token},fetchImpl=fetch){
   const out=[];for(const op of ops)out.push(await op.all());return out;
  }};
 }
+const PAUSE_MS=7200000;
+// Preserve the existing suffix gate. Only exact known tokens may appear in diagnostics.
+function pauseResult(prev,stage){
+ const codes=[...new Set(Object.values(prev?.held||{}).filter(v=>
+  typeof v==='string'&&v!=='t-http-403'&&/^(?:(?:c|t|api)-)?http-(?:403|429)$/.test(v)))].sort();
+ const raw=prev?.at;
+ const at=typeof raw==='number'?raw:typeof raw==='string'&&/^\d{1,16}$/.test(raw)?Number(raw):NaN;
+ const valid=Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000-PAUSE_MS;
+ return {paused:true,pause:{stage,codes,observedAt:valid?new Date(at).toISOString():null,
+  retryAt:valid?new Date(at+PAUSE_MS).toISOString():null}};
+}
+export function logFields(out){
+ if(out.paused)return {paused:true,pause:out.pause};
+ return {verified:out.items?.length,attached:out.attached,reused:out.reused,held:out.held,paused:out.paused};
+}
 export async function runCheck(db,clock=Date.now){
  const state=await db.prepare('SELECT monitor,details FROM health_state WHERE monitor IN (?,?)').bind(REPORT,'kiem-nhanh').all();
  const latest=name=>JSON.parse(state.results.find(r=>r.monitor===name)?.details||'{}');
  const prev=latest(REPORT),now=clock();
  if(prev.items?.length&&prev.at<=now&&prev.at>now-120000)return {reused:prev.items.length};
- if(Object.values(prev.held||{}).some(s=>s!=='t-http-403'&&/http-(429|403)$/.test(s))&&prev.at<=now&&prev.at>now-7200000)return {paused:true};
+ if(Object.values(prev.held||{}).some(s=>s!=='t-http-403'&&/http-(429|403)$/.test(s))&&prev.at<=now&&prev.at>now-PAUSE_MS)return pauseResult(prev,'initial');
  // Node's scheduled bundle build has its own transport. Honor the pair reader's
  // rate limit above, not the unrelated Worker background catalogue cursor.
- return refreshRadar(db,{},clock);
+ const out=await refreshRadar(db,{},clock,undefined,report=>pauseResult(report,'recheck'));
+ // Older shared readers do not expose the second observation. Never reuse the first one.
+ return out.paused&&!out.pause?pauseResult(null,'recheck'):out;
 }
 
 import {pathToFileURL} from 'node:url';
@@ -37,12 +54,12 @@ async function main(){
  const clock=()=>utc+Math.round(performance.now()-start);
  const out=await runCheck(db,clock);
  if(process.argv.includes('--scan-only')){
-  console.log('radar-cung-mon',JSON.stringify({verified:out.items?.length,attached:out.attached,reused:out.reused,held:out.held,paused:out.paused}));
+  console.log('radar-cung-mon',JSON.stringify(logFields(out)));
   return;
  }
  const {attachToShelf}=await import('./radar-ke.mjs');
  const summary=await attachToShelf(db,clock(),true);
  console.log('radar-ke',JSON.stringify(summary));
  if(summary.some(x=>x.error||x.changed>0&&!x.saved)||summary.length!==10)throw Error('RADAR_SHELF_INCOMPLETE');
- console.log('radar-cung-mon',JSON.stringify({verified:out.items?.length,attached:out.attached,reused:out.reused,held:out.held,paused:out.paused}));
+ console.log('radar-cung-mon',JSON.stringify(logFields(out)));
 }
