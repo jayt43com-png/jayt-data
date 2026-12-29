@@ -1,3 +1,4 @@
+import {supplementalTikTok} from './at-url-coverage.mjs';
 import {mkdir, readFile, writeFile} from 'node:fs/promises';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -666,9 +667,7 @@ export async function runTikTokDeepDealsCloud({
     errors: apiErrors,
     deep30: items.length,
     // Keep the identity index independent of discounts. Never export price or affiliate data for extra items.
-    identities: [...new Map(observations.filter(o => !byId.has(o.product_id)
-      && /^[A-Za-z0-9_.:-]{1,80}$/.test(o.product_id) && o.name && !/https?:|@/i.test(o.name))
-      .map(o => [o.product_id, o.name.slice(0, 200)]))],
+    ...supplementalTikTok(observations, byId),
     deep50: items.filter(i => i.pct >= 50).length,
     diagnostics: {
       keyword_group: keywordGroup,
