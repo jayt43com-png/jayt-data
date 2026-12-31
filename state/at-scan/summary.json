@@ -1,8 +1,8 @@
 {
- "at": "2026-12-31T05:32:35.385Z",
+ "at": "2026-12-31T06:04:53.992Z",
  "files": {
   "cellphones.com.vn-b0.json": {
-   "at": "2026-12-31T05:28:05.139Z",
+   "at": "2026-12-31T05:56:02.910Z",
    "pages": 20,
    "rows": 4000,
    "total": 7247,
@@ -10,7 +10,7 @@
    "deep50": 255
   },
   "cellphones.com.vn-b1.json": {
-   "at": "2026-12-31T05:29:30.290Z",
+   "at": "2026-12-31T05:56:34.032Z",
    "pages": 17,
    "rows": 3247,
    "total": 7247,
@@ -26,25 +26,37 @@
    "deep50": 3
   },
   "comparison-v1.json": {
-   "at": 1798693676770,
+   "at": 1798695166095,
    "rows": [
     [
      "CellphoneS:3049_13748",
      "https://cellphones.com.vn/chuot-choi-game-co-day-logitech-g502-hero.html",
      920000,
-     1798693174003
+     1798694845411
     ],
     [
      "CellphoneS:3049_13752",
      "https://cellphones.com.vn/chuot-co-day-logitech-b100.html",
      80000,
-     1798693174003
+     1798694845411
     ],
     [
      "CellphoneS:3049_13786",
      "https://cellphones.com.vn/ban-phim-co-day-logitech-k120.html",
      160000,
-     1798693174003
+     1798694845411
+    ],
+    [
+     "CellphoneS:3049_138450",
+     "https://cellphones.com.vn/ban-chai-danh-rang-dien-philips-sonicare-hx4043.html",
+     1500000,
+     1798694917965
+    ],
+    [
+     "Shopee:322_2298694077",
+     "https://shopee.vn/product/13560045/2298694077",
+     145000,
+     1798694982505
     ]
    ]
   },
@@ -2190,15 +2202,15 @@
    "deep50": 146
   },
   "lazada.vn-b93.json": {
-   "at": "2026-12-31T05:32:35.347Z",
-   "pages": 3,
-   "rows": 600,
+   "at": "2026-12-31T06:01:21.272Z",
+   "pages": 20,
+   "rows": 4000,
    "total": 1055719,
-   "deep30": 103,
-   "deep50": 19
+   "deep30": 751,
+   "deep50": 147
   },
   "lazada.vn-b94.json": {
-   "at": "2026-12-28T21:51:39.603Z",
+   "at": "2026-12-31T06:02:51.735Z",
    "pages": 20,
    "rows": 4000,
    "total": 1055719,
@@ -2206,7 +2218,7 @@
    "deep50": 134
   },
   "lazada.vn-b95.json": {
-   "at": "2026-12-28T22:30:43.559Z",
+   "at": "2026-12-31T06:03:31.733Z",
    "pages": 20,
    "rows": 4000,
    "total": 1055719,
@@ -2214,7 +2226,7 @@
    "deep50": 148
   },
   "lazada.vn-b96.json": {
-   "at": "2026-12-28T22:31:50.150Z",
+   "at": "2026-12-31T06:04:12.425Z",
    "pages": 20,
    "rows": 4000,
    "total": 1055719,
@@ -2222,12 +2234,12 @@
    "deep50": 167
   },
   "lazada.vn-b97.json": {
-   "at": "2026-12-28T22:51:17.432Z",
-   "pages": 20,
-   "rows": 4000,
+   "at": "2026-12-31T06:04:53.947Z",
+   "pages": 18,
+   "rows": 3600,
    "total": 1055719,
-   "deep30": 746,
-   "deep50": 185
+   "deep30": 677,
+   "deep50": 170
   },
   "lazada.vn-b98.json": {
    "at": "2026-12-28T22:52:51.973Z",
@@ -2246,15 +2258,15 @@
    "deep50": 163
   },
   "shopee.vn-b0.json": {
-   "at": "2026-12-31T05:30:10.350Z",
-   "pages": 3,
-   "rows": 600,
+   "at": "2026-12-31T05:57:22.906Z",
+   "pages": 20,
+   "rows": 4000,
    "total": 11773,
    "deep30": 0,
    "deep50": 0
   },
   "shopee.vn-b1.json": {
-   "at": "2026-12-31T03:57:15.271Z",
+   "at": "2026-12-31T05:58:51.253Z",
    "pages": 20,
    "rows": 4000,
    "total": 11773,
@@ -2262,7 +2274,7 @@
    "deep50": 0
   },
   "shopee.vn-b2.json": {
-   "at": "2026-12-31T03:57:51.647Z",
+   "at": "2026-12-31T06:00:28.602Z",
    "pages": 19,
    "rows": 3773,
    "total": 11773,
@@ -2366,12 +2378,12 @@
    "deep50": 91
   },
   "tiktok.com.json": {
-   "at": "2026-12-31T05:02:19.665Z",
-   "pages": 485,
-   "rows": 9315,
-   "total": 3620,
-   "deep30": 8,
-   "deep50": 1
+   "at": "2026-12-31T05:19:35.841Z",
+   "pages": 510,
+   "rows": 9844,
+   "total": 3977,
+   "deep30": 5,
+   "deep50": 0
   }
  },
  "cursor": {
@@ -2381,14 +2393,14 @@
    "api": 0
   },
   "laz": {
-   "page": 1861
+   "page": 1941
   },
   "rounds": {
    "fast": 60,
    "laz": 6,
    "shp": 0
   },
-  "at": "2026-12-31T05:32:35.349Z",
+  "at": "2026-12-31T06:04:53.953Z",
   "shp": {
    "page": 21
   }
