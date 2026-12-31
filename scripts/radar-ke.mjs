@@ -98,20 +98,53 @@ export function project(raw,report,now,active,queue=null){
  if(next.length>1400000||stamp>=now)throw Error('pack');
  return {inventoryStats,changed,next};
 }
+// Post-build comparisons must not split the four price packs produced in one transaction.
+// CAS the exact payloads, since a label-only revision does not advance D1 updated_at.
+const quartetSql=`WITH q(k,prior,revised) AS MATERIALIZED (
+ VALUES (?,?,?),(?,?,?),(?,?,?),(?,?,?)
+), ready AS MATERIALIZED (
+ SELECT 1 WHERE EXISTS (SELECT 1 FROM health_state WHERE monitor=? AND checked_at=?)
+ AND (SELECT COUNT(*) FROM q JOIN jayt_kv b ON b.key=q.k AND b.payload=q.prior
+      WHERE b.source='worker/dung-san-group')=4
+)
+UPDATE jayt_kv SET payload=(SELECT revised FROM q WHERE q.k=jayt_kv.key)
+ WHERE key IN (SELECT k FROM q) AND EXISTS (SELECT 1 FROM ready)`;
+const quartetKeys=new Set(['commerce','ke-deals'].flatMap(s=>['dl3ck','dl3k'].map(v=>'dung-san:'+s+':'+v)));
+async function reviseQuartet(query,batch,report){
+ if(batch.length!==4 || batch.some(x=>!x.changed || !x.next))return 'partial-projection';
+ if(new Set(batch.map(x=>x.raw.slice(0,13))).size!==1)return 'mixed-generation';
+ const params=batch.flatMap(({key,raw,next})=>[key,raw,next]);
+ params.push(REPORT,new Date(report.at).toISOString());
+ if(Buffer.byteLength(JSON.stringify({sql:quartetSql,params}))>5700000)return 'oversize';
+ const result=await query(quartetSql,...params);
+ return result.meta?.changes===4?null:'conflict';
+}
 export async function attachToShelf(db,now,write=false){
  const query=async(s,...params)=>(await db.prepare(s).bind(...params).all());
  const report=JSON.parse((await query('SELECT details FROM health_state WHERE monitor=?',REPORT)).results[0]?.details||'{}');
  const records=(await query('SELECT id,payload FROM live_deals_multi WHERE id IN ('+pairs.map(()=>'?').join(',')+') AND observed_at>?',...pairs.map(p=>p.c.id),new Date(now-21600000).toISOString())).results;
  const active=new Map(records.map(x=>[x.id,JSON.parse(x.payload)]));
  const queue=process.env.AT_COMPARISON_FILE?readQueue(process.env.AT_COMPARISON_FILE,now):null;
- const summary=[];
+ const summary=[],batch=[];
  for(const key of keys){
   const raw=(await query('SELECT payload FROM jayt_kv WHERE key=?',key)).results[0]?.payload;
-  if(!raw)continue;
+  if(!raw){summary.push({key,error:'missing'});continue}
   let result;
   try{result=project(raw,report,now,active,queue)}catch{summary.push({key,error:'pack'});continue}
   const {inventoryStats,changed,next}=result;
   let saved=0;
+  if(quartetKeys.has(key)){
+   const record={key,changed,saved,...inventoryStats};
+   summary.push(record);
+   batch.push({key,raw,next,changed,record});
+   if(write&&batch.length===4&&batch.some(x=>x.changed)){
+    const error=await reviseQuartet(query,batch,report);
+    if(error){for(const x of batch)x.record.error=error;return summary}
+    for(const x of batch)x.record.saved=1;
+   }
+   continue;
+  }
+  if(write&&batch.length!==4)return summary;
   if(write&&changed){
    const out=await query('UPDATE jayt_kv SET payload=? WHERE key=? AND payload=? AND EXISTS (SELECT 1 FROM health_state WHERE monitor=? AND checked_at=?)',next,key,raw,REPORT,new Date(report.at).toISOString());
    saved=out.meta.changes;

@@ -48,3 +48,82 @@ test('strip obsolete seller when next scan has no current stock, preserve unrela
  const other=pack({...d,cross_compare:{kind:'cung-loai',rows:[]}});
  assert.equal(project(other,{at:now,items:[]},now,live).changed,0);
 });
+
+import {DatabaseSync} from 'node:sqlite';
+import {attachToShelf} from '../scripts/radar-ke.mjs';
+import {REPORT} from '../lib/radar-doi-chieu.mjs';
+function dbFixture(onWrite){
+ const store=new DatabaseSync(':memory:');
+ store.exec(`CREATE TABLE health_state(monitor TEXT PRIMARY KEY,details TEXT,checked_at TEXT);
+ CREATE TABLE live_deals_multi(id TEXT PRIMARY KEY,payload TEXT,observed_at TEXT);
+ CREATE TABLE jayt_kv(key TEXT PRIMARY KEY,payload TEXT,source TEXT,updated_at TEXT);`);
+ const asOf=new Date(now-3600000).toISOString(),currentAt=new Date(now).toISOString();
+ store.prepare('INSERT INTO health_state VALUES(?,?,?)').run(REPORT,JSON.stringify(report),currentAt);
+ store.prepare('INSERT INTO live_deals_multi VALUES(?,?,?)').run(d.id,JSON.stringify(live.get(d.id)),currentAt);
+ const group=['ke-deals','commerce'].flatMap(name=>['dl3ck','dl3k'].map(s=>'dung-san:'+name+':'+s));
+ const commerce=(now-3600000)+'|'+gzipSync(JSON.stringify({asOf,liveDeals:[d]})).toString('base64');
+ for(const key of group){
+  store.prepare('INSERT INTO jayt_kv VALUES(?,?,?,?)').run(key,key.includes(':commerce:')?commerce:pack(),'worker/dung-san-group',asOf);
+ }
+ for(const name of ['snapshot','lite','lite-chu'])for(const suffix of ['dl3ck','dl3k']){
+  const extra=(now-3600000)+'|'+gzipSync(JSON.stringify({asOf,shelves:[{items:[]}]})).toString('base64');
+  store.prepare('INSERT INTO jayt_kv VALUES(?,?,?,?)').run('dung-san:'+name+':'+suffix,extra,'legacy',asOf);
+ }
+ let writes=0;
+ const db={prepare:sql=>({bind:(...args)=>({all:()=>{
+  const stmt=store.prepare(sql);
+  if(/^SELECT/.test(sql))return {results:stmt.all(...args)};
+  if(onWrite)onWrite(store);
+  writes++;
+  return {meta:stmt.run(...args)};
+ }})})};
+ const loaded=()=>store.prepare("SELECT * FROM jayt_kv WHERE source='worker/dung-san-group'").all();
+ return {loaded,store,run:(write=true)=>attachToShelf(db,now,write),asOf,group,writes:()=>writes};
+}
+test('one atomic correction, same generation, original observation age preserved',async()=>{
+ const x=dbFixture();
+ const result=await x.run();
+ assert.equal(result.length,10);
+ assert.equal(x.writes(),1);
+ assert.equal(result.filter(s=>s.saved===1).length,4);
+ for(const row of x.loaded()){
+  assert.equal(row.updated_at,x.asOf);
+  const {stamp,rows}=unpack(row.payload);
+  assert.equal(stamp,now-3600000+1);
+  assert.equal(rows[0].cross_compare.rows[0].price_vnd,r.t);
+ }
+ await x.run();assert.equal(x.writes(),1);
+});
+for(const [reason,change] of Object.entries({
+ 'stale report':x=>x.store.exec("UPDATE health_state SET checked_at='different'"),
+ 'one pack has a different age':x=>x.store.prepare('UPDATE jayt_kv SET payload=? WHERE key=?').run((now-90000)+pack().slice(13),x.group[0]),
+ 'old writer':x=>x.store.prepare("UPDATE jayt_kv SET source='legacy' WHERE key=?").run(x.group[1]),
+ 'missing pack':x=>x.store.prepare('DELETE FROM jayt_kv WHERE key=?').run(x.group[1]),
+ 'one price changed':x=>x.store.prepare('UPDATE jayt_kv SET payload=? WHERE key=?').run(pack({...d,priceVnd:2}),x.group[1]),
+ 'corrupt pack':x=>x.store.prepare("UPDATE jayt_kv SET payload='bad' WHERE key=?").run(x.group[0]),
+ 'statement abort':x=>x.store.exec("CREATE TRIGGER race BEFORE UPDATE ON jayt_kv WHEN OLD.key='dung-san:commerce:dl3k' BEGIN SELECT RAISE(ABORT, 'race'); END")
+}))test('no partial corrections on '+reason,async()=>{
+ const x=dbFixture();change(x);
+ const before=x.loaded();
+ if(reason==='statement abort')await assert.rejects(x.run(),/race/);
+ else assert.ok((await x.run()).some(s=>s.error));
+ assert.deepEqual(x.loaded(),before);
+});
+test('project-only mode performs no writes',async()=>{
+ const x=dbFixture(),old=x.loaded();
+ await x.run(false);
+ assert.equal(x.writes(),0);assert.deepEqual(x.loaded(),old);
+});
+
+test('an intervening update with unchanged updated_at cannot be lost',async()=>{
+ const x=dbFixture(db=>db.prepare('UPDATE jayt_kv SET payload=? WHERE key=?').run(pack({...d,priceVnd:83000}),x.group[1]));
+ const result=await x.run();
+ assert.equal(x.writes(),1);
+ assert.equal(result.filter(s=>s.error==='conflict').length,4);
+ for(const row of x.loaded()){
+  const {rows,stamp}=unpack(row.payload);
+  assert.equal(stamp,now-3600000);
+  assert.equal(rows[0].priceVnd,row.key===x.group[1]?83000:d.priceVnd);
+  assert.equal(rows[0].cross_compare,null);
+ }
+});
