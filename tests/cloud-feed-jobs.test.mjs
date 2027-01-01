@@ -1,3 +1,4 @@
+import {unpackPayload} from '../lib/payload-compact.mjs';
 import assert from 'node:assert/strict';
 import {test, beforeEach} from 'node:test';
 import {mkdtemp, readFile, writeFile, rm, readdir} from 'node:fs/promises';
@@ -622,7 +623,7 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    assert.equal(result.jobs['deal-cellphones'].status, 'PUBLISHED', await readFile(join(root, 'results/deal-cellphones.json'), 'utf8'));
    const redirectCache = JSON.parse(await readFile(join(root, apiKey ? 'redirect-verified-local.json' : 'redirect-verified.json'), 'utf8'));
    assert.equal(Object.keys(redirectCache).length, rows.length);
-   const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+   const stored = unpackPayload(JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload));
    const entries = [...stored.snapshot.copy.tips, ...Object.values(stored.snapshot.copy.blockLeads)];
    assert.ok(entries.length > 0);
    assert.equal(calls > 0, Boolean(apiKey));
@@ -630,7 +631,8 @@ test('live feed uses optional Gemini and retains reproducible copy choices witho
    const cached = JSON.parse(await readFile(join(root, 'snapshot-input.json'), 'utf8'));
    // The retained input reattaches resolver links, rebuilds price history and reloads images from files to stay under the D1 value limit.
    // 08/12: book reviews (data/review-jayt/sach.json) are re-read from the repo every run, so the D1 row does not carry them either.
-   assert.deepEqual(JSON.parse(JSON.stringify({...cached, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
+   assert.equal(Object.hasOwn(stored.input, 'shopeeLive'), false, 'reload schedule from the source on each run');
+   assert.deepEqual(JSON.parse(JSON.stringify({...cached, imageRegistry: undefined, imageHarvest: undefined, imagesFromFiles: true, bookJaytReviews: undefined, shopeeLive: undefined, links: undefined, linksFromResolver: true, catalog: {...cached.catalog, priceObservations: [], records: undefined, batches: undefined, recordsFromResolver: true}})), stored.input);
    // 14/11: the catalog rows are stored once, in resolver.catalog, and re-attached on read.
    assert.equal(retainedInput(stored).catalog.records.length, stored.resolver.catalog.length);
    assert.ok(stored.resolver.links.every(link => cached.links.some(row => row.goPath === link.goPath)));
@@ -698,7 +700,7 @@ test('live dispatch with FIXTURES=false and empty sale sources uses checked-in L
   assert.equal(result.publication, 'PUBLISHED');
   const inputFile = join(root, 'snapshot-input.json'), snapshotFile = join(root, 'site-snapshot.json'), routesFile = join(root, 'snapshot-routes.json');
   assert.equal((await runSnapshotGate({inputFile, snapshotFile, routesFile})).schema, 'PASS');
-  const stored = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  const stored = unpackPayload(JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload));
   assert.deepEqual(stored.snapshot, compact(JSON.parse(await readFile(snapshotFile, 'utf8'))));
   const calendar = JSON.parse(await readFile(inputFile, 'utf8')).saleCalendar;
   assert.ok(calendar.records.some(row => row.status === 'verified' && /11[.]11/.test(row.title)));
@@ -730,13 +732,13 @@ test('live cloud schedule fetches configured sale pages, publishes through D1 ga
    }});
   const first = await run();
   assert.equal(first.jobs['sale-source'].status, 'READY_OFFLINE');
-  const accepted = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  const accepted = unpackPayload(JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload));
   assert.equal(accepted.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
   assert.equal(accepted.snapshot.rolling14DayJourney.length, 14);
   blocked = true;
   const failed = await run();
   assert.equal(failed.jobs['sale-source'].status, 'HELD');
-  const retained = JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload);
+  const retained = unpackPayload(JSON.parse(sim.db.prepare(SNAPSHOT_READ).get().payload));
   assert.deepEqual(retained.input.saleCalendar, accepted.input.saleCalendar);
   assert.equal(retained.snapshot.rolling14DayJourney[0].verifiedExpiresAt, start);
   assert.equal(reads, 2);

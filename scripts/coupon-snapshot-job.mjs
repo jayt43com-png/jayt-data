@@ -2,7 +2,7 @@ import {mkdir, readFile, writeFile, rename, rm} from 'node:fs/promises';
 import {dirname, resolve} from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {fileURLToPath, pathToFileURL} from 'node:url';
-import {readToken, ENDPOINT, fetchCouponPages, fetchCouponPagesComplete} from './coupon-job.mjs';
+import {readToken, BASELINE_ROWS, ENDPOINT, fetchCouponPages, fetchCouponPagesComplete} from './coupon-job.mjs';
 import permissions from '../config/campaign-permissions.json' with {type: 'json'};
 import {parseJsonPreserveCampaignId, wrapFetchPreserveCampaignId} from '../lib/json-preserve-campaign-id.mjs';
 
@@ -37,7 +37,7 @@ const need = (ok, code) => { if (!ok) throw Error(code); };
 
 // Acquisition only: publication eligibility remains in marketplace-coupon-job.
 // Keep Lazada candidates even while its campaign publication is held.
-export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false, channels = permissions?.channels} = {}) {
+export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false, privateShopee = false, channels = permissions?.channels} = {}) {
  const stop = fetched?.stop;
  const partial = peakLight && stop === 'MAX_PAGES_REACHED';
  // 09/12: the feed must be read to its end (SHORT_PAGE / PROVIDER_COUNT_REACHED, rule 16) and cover >= 98% of the provider count, the same gate
@@ -73,7 +73,8 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false,
   const freeship = /(?:\bfreeship\b|miễn phí (?:vận chuyển|giao hàng))/iu.test([row.name, ...coupons.map(c => c.coupon_desc)].join(' '));
   // Shopee codes are published by coupon-shopee, so only its freeship rows belong here. 09/12: Tiki has no other AccessTrade coupon job and
   // the live feed (98 Tiki rows, 0 freeship) left the selection empty: its coded rows of the approved campaign are kept.
-  if (!peakLight && merchant === 'shopee' && !freeship) { drops.khong_freeship++; continue; }
+  if (privateShopee && merchant !== 'shopee') continue;
+  if (!privateShopee && !peakLight && merchant === 'shopee' && !freeship) { drops.khong_freeship++; continue; }
   const id = String(row.id ?? '');
   need(id.length > 0, 'COUPON_ROW_ID_REQUIRED');
   const key = merchant + ':' + id;
@@ -98,6 +99,17 @@ export function couponSnapshot(fetched, {fixtureOnly = false, peakLight = false,
    provider_count: fetched.provider_count, ...(coverage !== null ? {coverage_pct: coverage, deficit: Math.max(0, count - unique)} : {}),
    ...(fetched.repair_passes !== undefined ? {repair_passes: fetched.repair_passes, first_pass_unique: fetched.first_pass_unique} : {}),
    selected_rows: data.length, drops}};
+}
+
+// Private capture from the independently read, complete unfiltered feed. Never
+// persist this set in the shared inbox or count a partial page as a full feed.
+export function shopeeDiscovery(fetched) {
+ if (!Number.isSafeInteger(fetched?.provider_count) || fetched.provider_count < BASELINE_ROWS ||
+     !Number.isSafeInteger(fetched.unique_rows) || fetched.unique_rows < BASELINE_ROWS ||
+     fetched.unique_rows > fetched.provider_count) return null;
+ const capture = couponSnapshot(fetched, {privateShopee:true});
+ if (capture.data.length < BASELINE_ROWS) return null;
+ return capture;
 }
 
 export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.now, env = process.env, waitImpl} = {}) {
@@ -134,6 +146,10 @@ export async function runCouponSnapshotJob(options = {}, {fetchImpl, now = Date.
   // 21/11: a real read retries the SAME page after bounded waits on a 429 (including peak-light); full passes also pace one page at a time (the job failed 107 runs in a row with API_RATE_LIMITED).
   ...(!options.fixtureFile ? {rateLimitWaits: [15000, 30000, 60000], ...(!options.peakLight ? {wave: 1, paceMs: 1100} : {})} : {})});
  const snapshot = couponSnapshot(fetched, {fixtureOnly, peakLight: options.peakLight});
+ if (!fixtureOnly && !options.peakLight && options.merchantId === undefined && options.onPrivateShopee) {
+  try { const discovery = shopeeDiscovery(fetched); if (discovery) options.onPrivateShopee(discovery); }
+  catch { console.error('SUPPLEMENTAL_CAPTURE HELD'); }
+ }
  // Never replace the last complete capture with a partial response or failed API call.
  await mkdir(dirname(output), {recursive: true});
  const temporary = output + '.' + randomUUID() + '.tmp';

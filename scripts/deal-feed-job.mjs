@@ -325,7 +325,7 @@ export function countHeldReasons(held = []) {
 export function collectDeals(pages, {domain, approvedCategories = [], previousRows, now}) {
  need(Array.isArray(pages) && pages.length > 0, 'DEAL_EMPTY');
  need(Number.isSafeInteger(previousRows) && previousRows > 0, 'PREVIOUS_ROWS_INVALID');
- const seen = new Set(), records = [], references = [], held = [], duplicates = [];
+ const seen = new Set(), records = [], references = [], held = [], duplicates = [], referenceHeld = [];
  const cellphones = domain === 'cellphones.com.vn';
  let total = 0, structured = 0;
  for (const p of pages) {
@@ -345,6 +345,7 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
     if (cellphones && ['DEAL_STATUS_INACTIVE', 'NO_SALE_PRICE', 'DISCOUNT_RATE_MISSING', 'DISCOUNT_BELOW_THRESHOLD'].includes(q.held)) {
      const reference = parseDealRow(x, domain, approvedCategories, now, true);
      if (reference.record) references.push({...reference.record, specs: parseSpecs(x.name, x.desc)});
+     else referenceHeld.push({reason: reference.held});
     }
    }
    else records.push(cellphones ? {...q.record, specs: parseSpecs(x.name, x.desc)} : q.record);
@@ -354,11 +355,12 @@ export function collectDeals(pages, {domain, approvedCategories = [], previousRo
  need(total > 0, 'DEAL_EMPTY');
  if (cellphones) need(structured * 10 >= total, 'DEAL_SOURCE_STRUCTURE_BELOW_TENTH');
  need(total * 2 >= previousRows, 'DEAL_ROWS_BELOW_HALF');
- // Preserve rejection counts when no Tiki row survives; the generic error alone
+ // Preserve rejection counts when no usable deal or reference survives; the generic error alone
  // cannot distinguish missing prices, inactive deals or invalid affiliate links.
- if (domain === 'tiki.vn' && !records.length) throw Object.assign(Error('DEAL_NO_SELECTION'), {
+ if ((domain === 'tiki.vn' || cellphones) && !records.length && !references.length) throw Object.assign(Error('DEAL_NO_SELECTION'), {
   selection: {total_rows: total, structured_rows: structured, held: held.length,
-   held_reasons: countHeldReasons(held), duplicates: duplicates.length}});
+   held_reasons: countHeldReasons(held), duplicates: duplicates.length,
+   ...(cellphones ? {selection_stage: 'SOURCE_FILTER', reference_held_reasons: countHeldReasons(referenceHeld)} : {})}});
  need(records.length > 0 || references.length > 0, 'DEAL_NO_SELECTION');
  return {records, references, held, duplicates, total_rows: total, structured_rows: structured, observed_at: pages[0].evidence.observed_at};
 }
@@ -537,6 +539,14 @@ export async function repairLinks(options, query) {
  return {status: 'DRY_RUN', domain: options.domain, would_change: count, sample_link, writes: 0};
 }
 
+// A candidate must inspect the same 20-page window the feed job just observed.
+// Only the seven starts emitted by vong-du-lieu-cloud are legal here.
+export function cellphonesWindow(value) {
+ if (value === undefined || value === '') return 1;
+ need(typeof value === 'string' && /^(?:1|21|41|61|81|101|121)$/.test(value), 'CELLPHONES_WINDOW_INVALID');
+ return Number(value);
+}
+
 export async function runDealJob(options, dependencies = {}) {
  const result = await runDealSourceJob(options, dependencies);
  if (options.domain !== 'tiki.vn') return result;
@@ -681,7 +691,10 @@ async function runDealSourceJob(options, {fetchImpl = (...args) => globalThis.fe
  } catch (error) {
   // Keep only aggregate selection diagnostics, including price-check removals.
   // Raw source rows and provider error text must never enter the job result.
-  const selection = options.domain === 'tiki.vn' ? (feed ? {total_rows: feed.total_rows,
+  const selection = options.domain === 'cellphones.com.vn' && error.message === 'DEAL_NO_SELECTION' ?
+   (feed ? {selection_stage: 'AFTER_FILTERS', total_rows: feed.total_rows, structured_rows: feed.structured_rows,
+    held: feed.held.length, held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length} : error.selection ?? {}) :
+   options.domain === 'tiki.vn' ? (feed ? {total_rows: feed.total_rows,
    structured_rows: feed.structured_rows, held: feed.held.length,
    held_reasons: countHeldReasons(feed.held), duplicates: feed.duplicates.length} : error.selection ?? {}) : {};
   if (/^CLOUD_(?:AFFILIATE_REDIRECT_HELD|AFFILIATE_CHECK_BUDGET_HELD|TRUTH_GUARD_HELD|HONESTY_GATE_HELD)$/.test(error.message ?? '')) return {

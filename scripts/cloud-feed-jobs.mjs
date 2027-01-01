@@ -4,7 +4,7 @@ import {join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
 import {runCouponJob, fetchCouponPages, ENDPOINT} from './coupon-job.mjs';
-import {runDealJob} from './deal-feed-job.mjs';
+import {runDealJob, cellphonesWindow} from './deal-feed-job.mjs';
 import {runFeedJob, d1Client, priceFeedSnapshotBatch} from './price-feed-job.mjs';
 import {runUnknownPriceQueue} from './unknown-link-price-job.mjs';
 import {runDeeplinkQueue, readDeeplinkRoutes} from './deeplink-queue-job.mjs';
@@ -576,6 +576,70 @@ export function mergeSnapshotFeeds(base, previous, staged, jobs, {now = Date.now
  * suspicious code held all 85 valid ones. Drop such codes individually; hold the whole
  * capture only for a source error, a fixture, no valid code, or a bulk anomaly (> half held). */
 export const couponHeldReasons = rows => rows.reduce((out, row) => ({...out, [row.reason]: (out[row.reason] ?? 0) + 1}), {});
+// A Shopee voucher may use /search, but only as a signed, code-bound offer.
+export function exactShopeeVoucher(raw, code) {
+ try {
+  const u = new URL(raw);
+  const one = k => u.searchParams.getAll(k).length === 1 ? u.searchParams.get(k) : null;
+  return u.protocol === 'https:' && ['shopee.vn','www.shopee.vn'].includes(u.hostname) &&
+   !u.port && !u.username && !u.password && !u.hash && ['/search','/voucher/details'].includes(u.pathname) &&
+   [...u.searchParams.keys()].every(k=>['promotionId','signature','voucherCode','ref'].includes(k)) &&
+   /^[1-9][0-9]*$/.test(one('promotionId') || '') && /^[0-9a-f]{64}$/i.test(one('signature') || '') &&
+   typeof code === 'string' && !!code.trim() && one('voucherCode') === code;
+ } catch { return false; }
+}
+
+// Independent discovery only. Never replace the primary batch or reuse its held records.
+export async function addVerifiedVoucherBatch(merged, capture, normalized, options, verify = publicationGate) {
+ if (!capture || capture.acquisition?.partial || capture.merchant || capture.merchant_id ||
+     couponSnapshotHold(normalized)) return 0;
+ const now = options.now ?? Date.now();
+ const key = r => JSON.stringify([r.platform ?? r.merchant,String(r.id)]);
+ const seen = new Set(merged.feeds.coupons.records.map(key));
+ const counts = new Map();
+ for (const r of normalized.records) counts.set(key(r),(counts.get(key(r)) ?? 0)+1);
+ const records = normalized.records.filter(r => {
+  if (r.id == null || !String(r.id).trim() || seen.has(key(r)) || counts.get(key(r)) !== 1 ||
+      r.fixtureOnly || !r.platform || (r.not_before != null && !(Date.parse(r.not_before) <= now)) ||
+      (r.stop_display_at != null && !(Date.parse(r.stop_display_at)>now)) ||
+      (r.platform === 'shopee' && !exactShopeeVoucher(r.product_url ?? r.source_url, r.code)) ||
+      !(Date.parse(r.observed_at) <= now && now-Date.parse(r.observed_at)<72*3600000 && Date.parse(r.expires_at)>now)) return false;
+  try {
+   const url = new URL(r.product_url ?? r.source_url), aff = new URL(r.aff_link ?? r.affiliate_url);
+   return url.protocol === 'https:' && aff.protocol === 'https:' && !url.username && !url.password &&
+    !aff.username && !aff.password && /[^/]/.test(url.pathname) && normalizeDestination(url.href).channel === r.platform;
+  } catch { return false; }
+ }).slice(0,50);
+ if (records.length < 20) return 0;
+ const proof = await verify({records,guard:{status:'AVAILABLE'},total_rows:records.length}, {...options, now});
+ if (proof.truthGuard !== 'PASS' || proof.honestyGate !== 'PASS' || proof.scope !== 'ALL_PUBLIC_LINKS') return 0;
+ const additions = [], links = [];
+ for (const row of proof.acceptedRecords) {
+  if (!records.includes(row)) continue;
+  const link = proof.snapshotLinks.find(l => l.status === 'verified' && l.platform === row.platform &&
+   l.destination_url === (row.product_url ?? row.source_url) && l.aff_link === (row.aff_link ?? row.affiliate_url) &&
+   l.redirect_report?.results?.some(result => result.status === 'PASS' &&
+    (row.platform !== 'shopee' || (result.source_url === l.destination_url && result.start_url === l.aff_link &&
+     Date.parse(l.redirect_report.checked_at) <= now && now-Date.parse(l.redirect_report.checked_at)<REDIRECT_PROOF_TTL_MS &&
+     redirectResultPass(result,'shopee',undefined,{product_url:l.destination_url, aff_link:l.aff_link}) &&
+     new URL(result.final_url).pathname === new URL(l.destination_url).pathname &&
+     ['promotionId','signature','voucherCode'].every(k=>{
+      const final=new URL(result.final_url).searchParams;
+      return final.getAll(k).length===1 && final.get(k)===new URL(l.destination_url).searchParams.get(k);
+     })))) && /^\/go\/snapshot-[a-f0-9]{24}$/.test(l.goPath));
+  if (!link || seen.has(key(row))) continue;
+  const existing = [...merged.links,...links].find(l => l.goPath === link.goPath || l.destination_url === link.destination_url);
+  if (existing && !links.includes(existing)) continue;
+  if (existing && (existing.destination_url !== link.destination_url || existing.aff_link !== link.aff_link)) continue;
+  seen.add(key(row)); additions.push(row);
+  if (!existing) links.push(link);
+ }
+ if (additions.length < 20 || additions.length < records.length * 0.6) return 0;
+ merged.links.push(...links);
+ merged.feeds.coupons.records.push(...additions);
+ return additions.length;
+}
+
 export function couponSnapshotHold(normalized) {
  const records = normalized.records.length, held = normalized.held.length;
  const bulk = held > records;
@@ -804,7 +868,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
   const cloudResult = await runCloudJobs({
    'coupon-shopee': () => lightMode ? deferred() : runCouponJob({execute: true, publisherId: '7056405346456083290', envFile, ...(local ? {pageCacheFile: join(root, 'coupon-pages-cache.json')} : {})}, deps('coupon-shopee')),
    'deal-tiki': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'tiki.vn', envFile}, deps('deal-tiki')),
-   'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile}, deps('deal-cellphones')),
+   'deal-cellphones': () => lightMode ? deferred() : runDealJob({execute: true, domain: 'cellphones.com.vn', envFile, startPage: cellphonesWindow(env.JAYT_CPS_START_PAGE)}, deps('deal-cellphones')),
    'price-job': async () => {
     if (lightMode) return deferred();
     const spids = await query('SELECT DISTINCT spid FROM tiki_products WHERE enabled = ? LIMIT 5000', [1]);
@@ -814,7 +878,7 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
    },
    'coupon-snapshot': async () => {
     if (lightMode) return light.coupons;
-    const result = await runCouponSnapshotJob({fetch: true, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl});
+    const result = await runCouponSnapshotJob({fetch: true, onPrivateShopee: capture => { staged.privateShopee = capture; }, outputFile: join(root, 'coupons-accesstrade.json')}, {env: cloudEnv, fetchImpl});
     if (result.status === 'SNAPSHOT_WRITTEN') {
      const capture = await optional(join(root, 'coupons-accesstrade.json'));
      const normalized = collectMultiCoupons({snapshots: [capture]}, {jobs: COUPON_JOBS});
@@ -984,6 +1048,15 @@ export async function runLive({env = process.env, fetchImpl = globalThis.fetch, 
     merged.deeplinks = {...merged.deeplinks, issuedLinks: [...new Map([
      ...(merged.deeplinks?.issuedLinks ?? []), ...issuedLinks].map(row => [row.url, row])).values()]};
    } catch { /* Invalid route artifacts cannot replace accepted receipts. */ }
+  }
+  if (!lightMode && cloudResult.jobs['coupon-shopee']?.status === 'HELD' &&
+      cloudResult.jobs['coupon-snapshot']?.status === 'SNAPSHOT_WRITTEN' && staged['coupon-snapshot']) {
+   const capture = staged.privateShopee ?? staged['coupon-snapshot'];
+   try {
+    const normalized = collectMultiCoupons({snapshots:[capture]}, {jobs:COUPON_JOBS});
+    const added = await addVerifiedVoucherBatch(merged,capture,normalized,{...gateOptions,http:redirectHttp(fetchImpl),budgetMs:45000});
+    console.error('SUPPLEMENTAL_COUPONS added=' + added);
+   } catch { console.error('SUPPLEMENTAL_COUPONS HELD'); }
   }
   if (staged['peak-coupons']) {
    const fresh = staged['peak-coupons'];

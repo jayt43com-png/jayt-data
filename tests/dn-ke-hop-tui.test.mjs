@@ -170,3 +170,21 @@ test('18/12 chonQuanOsm: quan trung ten voi quan sap gan thi nhuong cho, tong so
  const k = chonQuanOsm(vs, () => 'danang-places', 3, new Set([tenKe('Bánh mì Bà Lan - 62 Trưng Nữ Vương'), tenKe('Highlands Coffee')]))['danang-places'].map(v => v.name);
  assert.deepEqual(k, ['Highlands Coffee', 'Quán B', 'Quán C']); // chuoi co gia chinh hang van giu cho
 });
+
+test('January rollover keeps sourced list prices and removes only expired attached promos',()=>{
+ const stamp=Date.parse('2027-01-01T01:01:00Z');
+ const stale={ganTu:'dnUuDaiChuoi',name:'stale'}, other={ganTu:'other'};
+ const snap={shelves:['danang-places','danang-coffee'].map(id=>({id,items:[
+  {id:id+':osm-node-1:hours',title:'Highlands Coffee',venue_promos:[other,stale]},
+  {id:id+':osm-node-2:hours',title:'Highlands Coffee Shop'},
+  {id:id+':osm-node-3:hours',title:'Highlands Coffee',priceVnd:42000},
+  {id:id+':unverified',title:'Highlands Coffee'}
+ ]})),dnUuDaiChuoi:{items:[{name:'Highlands Coffee',han:'2026-12-31'}]}};
+ assert.ok(ganKe(snap,stamp)>0);
+ for(const {items:[a,b,c,d]} of snap.shelves){
+  assert.deepEqual(a.venue_promos,[other]);assert.equal(a.gia_tu,'chinh_hang');
+  assert.equal(a.price_range.min_vnd,29000);assert.match(a.price_range.source_url,/highlandscoffee\.com\.vn/);
+  assert.ok(!b.price_range && !c.price_range && !d.price_range);assert.equal(c.priceVnd,42000);
+ }
+ assert.equal(ganKe(snap,stamp),0);
+});
