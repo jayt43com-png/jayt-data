@@ -1,3 +1,4 @@
+import {readIdentity} from '../lib/offer-identity40.mjs';
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile} from 'node:fs/promises';
@@ -44,6 +45,7 @@ function resolveLazadaPrice(row, {minDiscountPct = null, maxDiscountPct = 90, ma
  const explicitSale = money(row.sale_price) ?? money(row.sales_price) ?? money(row.discount_price) ?? money(row.special_price);
  const discountSale = money(row.discount);
  const basePrice = money(row.price);
+ if (explicitSale === null && row.discount != null && row.discount !== '' && discountSale === null) return {held:'INVALID_DISCOUNT_PRICE'};
  const observedPrice = explicitSale ?? discountSale ?? basePrice;
  if (!observedPrice) return {held: 'PRICE_INVALID'};
  const rawListing = explicitList ?? (explicitSale !== null || discountSale !== null ? basePrice : null);
@@ -149,7 +151,7 @@ function parseRow(row, {provider, observedAt, now, config, minDiscountPct = null
  const reject = held => ({held});
  if (!row || typeof row !== 'object' || Array.isArray(row)) return reject('ROW_INVALID');
  const atApproved = config?.lazada_at_approved === true ||
-  (config?.lazada_at_approved !== false && config?.channels?.lazada?.campaign === 'APPROVED');
+  (!Object.hasOwn(config ?? {}, 'lazada_at_approved') && config?.channels?.lazada?.campaign === 'APPROVED');
  if (provider === 'ACCESSTRADE' && !atApproved) return reject('AT_CAMPAIGN_143_PENDING');
  const product = https(row.product_url ?? row.url);
  const identity = product?.pathname.match(/-i([1-9]\d*)-s([1-9]\d*)\.html$/);
@@ -176,7 +178,8 @@ function parseRow(row, {provider, observedAt, now, config, minDiscountPct = null
  const affiliateEvidence = provider === 'LAZAFFILIATE' ? {provider, memberId: row.member_id, issuedLink: aff_link} : undefined;
  const record = {
   id: 'lazada:' + identity[1] + ':' + identity[2], product_id: identity[1], platform: 'lazada', merchant: 'lazada', domain: 'lazada.vn',
-  ...partnerOfferFields(row, product.href),
+  ...readIdentity(row,product.href,observedPrice,observed_at),
+   ...partnerOfferFields(row, product.href),
   name, category: category || null, sellerName: text(row.seller_name) || null, image: image.href, currency: 'VND',
   observedPrice, salePrice: observedPrice, priceScope: 'PARTNER_FEED_NOT_WALLET_PRICE', observedAt: observed_at, source_updated_at,
   ...feedPriceEvidence({listing: priceResult.listing, sale: observedPrice,

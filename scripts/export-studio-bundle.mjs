@@ -1,3 +1,4 @@
+import {offerIdentity} from '../lib/offer-identity40.mjs';
 import {createHash} from 'node:crypto';
 import {copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises';
 import {basename, dirname, join, resolve} from 'node:path';
@@ -1608,7 +1609,7 @@ export function pickShopeeFlashLive(doc, now, maxSourceAgeMs) {
  });
 }
 
-export function makeLiveDealMulti({id, platformKey, name, category = null, priceVnd, listingPriceVnd = null, discountRate = null, salePctDeclared, dealTier, listingTier, unitsSold, route, localImagePath, observedAtIso, sourceUpdatedAtIso, sourceUrl = null, expiresAtIso = null}) {
+export function makeLiveDealMulti({record,id, platformKey, name, category = null, priceVnd, listingPriceVnd = null, discountRate = null, salePctDeclared, dealTier, listingTier, unitsSold, route, localImagePath, observedAtIso, sourceUpdatedAtIso, sourceUrl = null, expiresAtIso = null}) {
  const titleCase = TITLECASE_PLATFORM[platformKey];
  if (!titleCase || !route || !localImagePath || !Number.isSafeInteger(priceVnd) || priceVnd <= 0) return null;
  const cleanCategory = extractUnitAndCategory(name, category).category;
@@ -1634,6 +1635,7 @@ export function makeLiveDealMulti({id, platformKey, name, category = null, price
   affiliateUrl: route.aff_link,
   goPath: route.goPath,
   ...(verifiedSrcUrl ? {sourceUrl: verifiedSrcUrl} : {}),
+  ...offerIdentity(record,verifiedSrcUrl,platformKey,priceVnd,sourceUpdatedAtIso),
   image: localImagePath,
   observedAt: observedAtIso,
   sourceUpdatedAt: sourceUpdatedAtIso,
@@ -6556,7 +6558,7 @@ export async function exportStudioBundle({
    salePctDeclared: entry.rec.sale_pct_declared ?? entry.rec.declaredSalePct,
    dealTier: 'B', route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.rec, 'shopee', entry.route),
+   record: entry.rec, sourceUrl: resolveDealSourceUrl(entry.rec, 'shopee', entry.route),
    expiresAtIso: entry.rec.expires_at ?? null
   });
   if (row && !liveShopee.some(x => x.id === row.id)) liveShopee.push(row);
@@ -6583,7 +6585,7 @@ export async function exportStudioBundle({
    salePctDeclared: entry.rec.sale_pct_declared, dealTier: 'B',
    route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.rec, 'lazada', entry.route)
+   record: entry.rec, sourceUrl: resolveDealSourceUrl(entry.rec, 'lazada', entry.route)
   });
   if (row && !liveLazada.some(x => x.id === row.id)) liveLazada.push(row);
   if (liveLazada.length >= LIVE_DEALS_CAP_LAZADA) break;
@@ -6604,7 +6606,7 @@ export async function exportStudioBundle({
    discountRate: entry.rec.sale_pct_declared, salePctDeclared: entry.rec.sale_pct_declared,
    dealTier: 'B', route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
+   record: entry.rec, sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
   });
   if (row && !liveTiktok.some(x => x.id === row.id)) liveTiktok.push(row);
   if (liveTiktok.length >= LIVE_DEALS_PER_PLATFORM) break;
@@ -6630,7 +6632,7 @@ export async function exportStudioBundle({
    listingTier: 'C', unitsSold: entry.rec.units_sold,
    route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
+   record: entry.rec, sourceUrl: resolveDealSourceUrl(entry.rec, 'tiktokshop', entry.route)
   });
   if (row && !liveTiktok.some(x => x.id === row.id)) liveTiktok.push(row);
  }
@@ -6650,7 +6652,7 @@ export async function exportStudioBundle({
    priceVnd, listingPriceVnd: listingVnd, discountRate: discRate,
    route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.item || gate, 'tiki', entry.route, gate)
+   record: gate, sourceUrl: resolveDealSourceUrl(entry.item || gate, 'tiki', entry.route, gate)
   });
   if (row && !liveTiki.some(x => x.id === row.id)) liveTiki.push(row);
   if (liveTiki.length >= LIVE_DEALS_PER_PLATFORM) break;
@@ -6671,7 +6673,7 @@ export async function exportStudioBundle({
    priceVnd, listingPriceVnd: listingVnd, discountRate: discRate,
    route: entry.route, localImagePath: entry.img.localPath,
    observedAtIso: obsIso, sourceUpdatedAtIso: srcIso,
-   sourceUrl: resolveDealSourceUrl(entry.item || gate, 'cellphones', entry.route, gate)
+   record: gate, sourceUrl: resolveDealSourceUrl(entry.item || gate, 'cellphones', entry.route, gate)
   });
   if (row && !liveCellphones.some(x => x.id === row.id)) liveCellphones.push(row);
   if (liveCellphones.length >= LIVE_DEALS_PER_PLATFORM) break;

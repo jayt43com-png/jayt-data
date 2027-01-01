@@ -1,3 +1,4 @@
+import {readIdentity} from '../lib/offer-identity40.mjs';
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
 import {ratingFields} from '../lib/product-ratings.mjs';
 import {readFile, readdir, writeFile, mkdir} from 'node:fs/promises';
@@ -126,6 +127,7 @@ export function collectShopeeProducts(feed, {csv = [], now = Date.now(), approve
   const ratings = {...feedRatings, ...csvRatings, fieldEvidence: {...feedRatings.fieldEvidence, ...csvRatings.fieldEvidence}};
   const record = {
    id: 'shopee-' + identity.shop_id + '-' + identity.item_id, platform: 'shopee', merchant: 'shopee', domain: 'shopee.vn',
+   ...readIdentity(row,row.url,observedPrice,priceObserved),
    ...partnerOfferFields(row, row.url),
    product_id: identity.item_id, shop_id: identity.shop_id, name, category, image: image.href,
    observedPrice, salePrice: observedPrice, listingPrice: hasDiscount ? listing : null,

@@ -1,3 +1,4 @@
+import {readIdentity} from '../lib/offer-identity40.mjs';
 import {legalAndBrandSafetyGate, gateSafetyInput, writeSafetyAudit} from '../lib/legal-and-brand-safety-gate.mjs';
 import {diagnose} from '../lib/safe-diagnostic.mjs';
 import {partnerOfferFields} from '../lib/partner-offer-fields.mjs';
@@ -282,6 +283,7 @@ export function parseDealRow(x, domain, approvedCategories, now, referenceOnly =
  if ((ALL_CATEGORY_DOMAINS.includes(domain) || domain === 'lazada.vn') && !image) return {held: 'IMAGE_REQUIRED'};
  return {
   record: {
+   ...readIdentity(x,dest.href,price_vnd,new Date(now).toISOString()),
    ...partnerOfferFields(x, dest.href),
    // Keep source evidence for the selector's repeated brand-safety check.
    ...Object.fromEntries(['is_mall', 'isMall', 'is_official', 'isOfficial', 'is_official_shop',
