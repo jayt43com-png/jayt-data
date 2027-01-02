@@ -1,3 +1,4 @@
+import {restoreLazada} from '../lib/restore-lazada.mjs';
 // publish-d1-enrich.mjs (03/12 TĐH, V2-11673 phần 2): vòng dữ liệu gọi ngay sau export-studio-bundle.
 // Đọc dòng snapshot D1 (site_snapshot_current id=1), gắn mã ghép/giá sau mã/so sàn từ gói vừa export theo id + cùng giá
 // (lib/d1-enrich-from-bundle.mjs), ghi lại ĐÚNG dòng đó, chỉ khi generated_at chưa đổi (không đè bản đẩy mới hơn). Không đổi bảng.
@@ -197,6 +198,16 @@ async function main() {
   if (query && process.env.GH_TOKEN) { try { (await import('node:child_process')).execFileSync('gh', ['issue', 'create', '--title', 'goi-day: hoan deal co ma vi goi D1 vuot 3 MiB', '--body', `Lượt ${process.env.GITHUB_RUN_ID || ''}: hoãn ${couponDeals.deferred} deal có mã mới thêm (giữ ${couponDeals.added} cho đủ mốc); gói sau khi hoãn ${Buffer.byteLength(text)} byte. Cần tách kệ deals sang jayt_kv (deals:<sàn>).`], {stdio: 'ignore'}); } catch {} }
  }
  if (couponDeals.ids) delete couponDeals.ids;
+ // After trimming, restore only missing Lazada products with current D1 aliases and price evidence.
+ if (outFile && !dry && goiCu?.lazada && !args.includes('--current-file') &&
+     snapshotStats(payload).deals.lazada < goiCu.lazada) {
+  try {
+   const report = JSON.parse(await readFile('state/cloud/live-deal-verify.json','utf8'));
+   const added = await restoreLazada(payload,goiCu.lazada,await moD1(),report);
+   if (added) { text = JSON.stringify(payload); r.items += added; }
+   console.log('LAZADA_ACTIVE_FILL added=' + added);
+  } catch { console.warn('LAZADA_ACTIVE_FILL HELD'); }
+ }
  const couponBy = {};
  for (const x of (snap.shelves || []).find(s => s?.id === 'deals')?.items || []) if (x?.best_coupon) couponBy[x.platform || '?'] = (couponBy[x.platform || '?'] || 0) + 1;
  const coGoi = doCoGoi(payload);
