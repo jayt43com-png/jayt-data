@@ -2,20 +2,20 @@
  "schema": "jayt-at-deep-deals-v1",
  "job": "at-deep-deals",
  "status": "PARTIAL",
- "observed_at": "2027-01-02T15:55:16.063Z",
- "generated_at": "2027-01-02T15:55:16.063Z",
+ "observed_at": "2027-01-02T16:54:17.788Z",
+ "generated_at": "2027-01-02T16:54:17.788Z",
  "max_age_hours": 10,
  "cap_per_platform": 200,
  "min_discount_pct": 30,
  "max_discount_pct": 90,
  "counts": {
-  "total": 608,
+  "total": 611,
   "by_platform": {
    "lazada": 200,
    "cellphones": 200,
    "tiki": 200,
    "shopee": 0,
-   "tiktokshop": 8
+   "tiktokshop": 11
   },
   "deep50_by_platform": {
    "lazada": 196,
@@ -30,21 +30,21 @@
    "domain": "lazada.vn",
    "status": "PARTIAL",
    "files_expected": 264,
-   "files_used": 60,
-   "files_stale": 204,
+   "files_used": 61,
+   "files_stale": 203,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 50721,
-   "qualified": 49524,
+   "scanned": 50859,
+   "qualified": 49672,
    "kept": 200,
    "deep50": 196,
    "target_min_met": true,
-   "latest_scan_at": "2027-01-02T15:47:15.382Z",
+   "latest_scan_at": "2027-01-02T16:50:56.414Z",
    "dropped": {
-    "EXCLUDED_PRODUCT": 597,
-    "DISCOUNT_BELOW_THRESHOLD": 588,
+    "EXCLUDED_PRODUCT": 588,
+    "DISCOUNT_BELOW_THRESHOLD": 587,
     "TITLE_INVALID": 12,
-    "CAPPED_OVER_LIMIT": 49324
+    "CAPPED_OVER_LIMIT": 49472
    }
   },
   "cellphones": {
@@ -75,16 +75,16 @@
    "files_stale": 0,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 4020,
-   "qualified": 3792,
+   "scanned": 4159,
+   "qualified": 3926,
    "kept": 200,
    "deep50": 200,
    "target_min_met": true,
-   "latest_scan_at": "2027-01-02T15:43:02.650Z",
+   "latest_scan_at": "2027-01-02T16:44:15.609Z",
    "dropped": {
-    "DISCOUNT_BELOW_THRESHOLD": 220,
+    "DISCOUNT_BELOW_THRESHOLD": 225,
     "EXCLUDED_PRODUCT": 8,
-    "CAPPED_OVER_LIMIT": 3592
+    "CAPPED_OVER_LIMIT": 3726
    }
   },
   "shopee": {
@@ -100,7 +100,7 @@
    "kept": 0,
    "deep50": 0,
    "target_min_met": false,
-   "latest_scan_at": "2027-01-02T15:39:03.426Z",
+   "latest_scan_at": "2027-01-02T16:42:13.328Z",
    "dropped": {}
   },
   "tiktokshop": {
@@ -111,31 +111,26 @@
    "files_stale": 0,
    "files_missing": 0,
    "files_invalid": 0,
-   "scanned": 8,
-   "qualified": 8,
-   "kept": 8,
+   "scanned": 11,
+   "qualified": 11,
+   "kept": 11,
    "deep50": 1,
    "target_min_met": false,
-   "latest_scan_at": "2027-01-02T15:55:16.063Z",
+   "latest_scan_at": "2027-01-02T16:54:17.788Z",
    "dropped": {}
   }
  },
  "skipped_platforms": [],
  "warnings": [
-  "Đã bỏ qua 204 tệp quét cũ hơn 10 giờ của sàn Lazada",
+  "Đã bỏ qua 203 tệp quét cũ hơn 10 giờ của sàn Lazada",
   "Đã bỏ qua 1 tệp quét cũ hơn 10 giờ của sàn Shopee",
   "Sàn Shopee hiện có 0 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100",
-  "Sàn TikTok Shop hiện có 8 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
+  "Sàn TikTok Shop hiện có 11 sản phẩm giảm từ 30%, thấp hơn mức mục tiêu 100"
  ],
  "diagnostics": {
   "scan_dir": "state/at-scan",
   "shopee_file_ignored": false,
   "used_files": [
-   {
-    "file": "lazada.vn-b48.json",
-    "at": "2027-01-02T06:27:53.141Z",
-    "items": 1126
-   },
    {
     "file": "lazada.vn-b49.json",
     "at": "2027-01-02T07:00:27.170Z",
@@ -428,8 +423,18 @@
    },
    {
     "file": "lazada.vn-b107.json",
-    "at": "2027-01-02T15:47:15.382Z",
-    "items": 451
+    "at": "2027-01-02T16:45:09.060Z",
+    "items": 718
+   },
+   {
+    "file": "lazada.vn-b108.json",
+    "at": "2027-01-02T16:46:01.701Z",
+    "items": 678
+   },
+   {
+    "file": "lazada.vn-b109.json",
+    "at": "2027-01-02T16:50:56.414Z",
+    "items": 319
    },
    {
     "file": "cellphones.com.vn-b0.json",
@@ -488,1074 +493,1069 @@
    },
    {
     "file": "tiki.vn-b8.json",
-    "at": "2027-01-02T15:43:02.650Z",
-    "items": 280
+    "at": "2027-01-02T16:43:03.671Z",
+    "items": 419
    },
    {
     "file": "tiki.vn-b9.json",
-    "at": "2027-01-02T08:47:57.684Z",
+    "at": "2027-01-02T16:43:54.729Z",
     "items": 380
    },
    {
     "file": "tiki.vn-b10.json",
-    "at": "2027-01-02T08:48:19.696Z",
+    "at": "2027-01-02T16:44:15.609Z",
     "items": 241
    },
    {
     "file": "shopee.vn-b0.json",
-    "at": "2027-01-02T15:37:51.712Z",
+    "at": "2027-01-02T16:39:20.547Z",
     "items": 0
    },
    {
     "file": "shopee.vn-b1.json",
-    "at": "2027-01-02T15:38:29.492Z",
+    "at": "2027-01-02T16:40:12.548Z",
     "items": 0
    },
    {
     "file": "shopee.vn-b2.json",
-    "at": "2027-01-02T15:39:03.426Z",
+    "at": "2027-01-02T16:42:13.328Z",
     "items": 0
    },
    {
     "file": "tiktok.com.json",
-    "at": "2027-01-02T15:55:16.063Z",
-    "items": 8
+    "at": "2027-01-02T16:54:17.788Z",
+    "items": 11
    }
   ],
   "stale_files": [
    {
     "file": "lazada.vn-b0.json",
     "at": "2027-01-01T18:56:16.741Z",
-    "age_hours": 21
+    "age_hours": 22
    },
    {
     "file": "lazada.vn-b1.json",
     "at": "2027-01-01T20:49:39.166Z",
-    "age_hours": 19.1
+    "age_hours": 20.1
    },
    {
     "file": "lazada.vn-b2.json",
     "at": "2027-01-01T20:50:22.244Z",
-    "age_hours": 19.1
+    "age_hours": 20.1
    },
    {
     "file": "lazada.vn-b3.json",
     "at": "2027-01-01T20:51:04.983Z",
-    "age_hours": 19.1
+    "age_hours": 20.1
    },
    {
     "file": "lazada.vn-b4.json",
     "at": "2027-01-01T21:26:32.711Z",
-    "age_hours": 18.5
+    "age_hours": 19.5
    },
    {
     "file": "lazada.vn-b5.json",
     "at": "2027-01-01T21:27:22.589Z",
-    "age_hours": 18.5
+    "age_hours": 19.4
    },
    {
     "file": "lazada.vn-b6.json",
     "at": "2027-01-01T21:45:42.445Z",
-    "age_hours": 18.2
+    "age_hours": 19.1
    },
    {
     "file": "lazada.vn-b7.json",
     "at": "2027-01-01T21:46:27.601Z",
-    "age_hours": 18.1
+    "age_hours": 19.1
    },
    {
     "file": "lazada.vn-b8.json",
     "at": "2027-01-01T21:47:12.035Z",
-    "age_hours": 18.1
+    "age_hours": 19.1
    },
    {
     "file": "lazada.vn-b9.json",
     "at": "2027-01-01T21:47:56.257Z",
-    "age_hours": 18.1
+    "age_hours": 19.1
    },
    {
     "file": "lazada.vn-b10.json",
     "at": "2027-01-01T23:22:17.928Z",
-    "age_hours": 16.5
+    "age_hours": 17.5
    },
    {
     "file": "lazada.vn-b11.json",
     "at": "2027-01-01T23:23:00.378Z",
-    "age_hours": 16.5
+    "age_hours": 17.5
    },
    {
     "file": "lazada.vn-b12.json",
     "at": "2027-01-01T23:42:49.841Z",
-    "age_hours": 16.2
+    "age_hours": 17.2
    },
    {
     "file": "lazada.vn-b13.json",
     "at": "2027-01-01T23:43:33.378Z",
-    "age_hours": 16.2
+    "age_hours": 17.2
    },
    {
     "file": "lazada.vn-b14.json",
     "at": "2027-01-01T23:44:17.011Z",
-    "age_hours": 16.2
+    "age_hours": 17.2
    },
    {
     "file": "lazada.vn-b15.json",
     "at": "2027-01-01T23:45:02.535Z",
-    "age_hours": 16.2
+    "age_hours": 17.2
    },
    {
     "file": "lazada.vn-b16.json",
     "at": "2027-01-01T23:45:45.862Z",
-    "age_hours": 16.2
+    "age_hours": 17.1
    },
    {
     "file": "lazada.vn-b17.json",
     "at": "2027-01-02T00:25:41.100Z",
-    "age_hours": 15.5
+    "age_hours": 16.5
    },
    {
     "file": "lazada.vn-b18.json",
     "at": "2027-01-02T00:26:26.032Z",
-    "age_hours": 15.5
+    "age_hours": 16.5
    },
    {
     "file": "lazada.vn-b19.json",
     "at": "2027-01-02T01:04:17.684Z",
-    "age_hours": 14.8
+    "age_hours": 15.8
    },
    {
     "file": "lazada.vn-b20.json",
     "at": "2027-01-02T01:05:00.731Z",
-    "age_hours": 14.8
+    "age_hours": 15.8
    },
    {
     "file": "lazada.vn-b21.json",
     "at": "2027-01-02T01:05:42.987Z",
-    "age_hours": 14.8
+    "age_hours": 15.8
    },
    {
     "file": "lazada.vn-b22.json",
     "at": "2027-01-02T01:06:27.460Z",
-    "age_hours": 14.8
+    "age_hours": 15.8
    },
    {
     "file": "lazada.vn-b23.json",
     "at": "2027-01-02T01:07:08.574Z",
-    "age_hours": 14.8
+    "age_hours": 15.8
    },
    {
     "file": "lazada.vn-b24.json",
     "at": "2027-01-02T02:05:41.691Z",
-    "age_hours": 13.8
+    "age_hours": 14.8
    },
    {
     "file": "lazada.vn-b25.json",
     "at": "2027-01-02T02:55:46.874Z",
-    "age_hours": 13
+    "age_hours": 14
    },
    {
     "file": "lazada.vn-b26.json",
     "at": "2027-01-02T02:56:28.197Z",
-    "age_hours": 13
+    "age_hours": 14
    },
    {
     "file": "lazada.vn-b27.json",
     "at": "2027-01-02T02:57:09.550Z",
-    "age_hours": 13
+    "age_hours": 14
    },
    {
     "file": "lazada.vn-b28.json",
     "at": "2027-01-02T02:57:50.911Z",
-    "age_hours": 13
+    "age_hours": 13.9
    },
    {
     "file": "lazada.vn-b29.json",
     "at": "2027-01-02T02:58:35.026Z",
-    "age_hours": 12.9
+    "age_hours": 13.9
    },
    {
     "file": "lazada.vn-b30.json",
     "at": "2027-01-02T02:59:16.132Z",
-    "age_hours": 12.9
+    "age_hours": 13.9
    },
    {
     "file": "lazada.vn-b31.json",
     "at": "2027-01-02T03:25:53.867Z",
-    "age_hours": 12.5
+    "age_hours": 13.5
    },
    {
     "file": "lazada.vn-b32.json",
     "at": "2027-01-02T03:26:35.814Z",
-    "age_hours": 12.5
+    "age_hours": 13.5
    },
    {
     "file": "lazada.vn-b33.json",
     "at": "2027-01-02T03:54:05.288Z",
-    "age_hours": 12
+    "age_hours": 13
    },
    {
     "file": "lazada.vn-b34.json",
     "at": "2027-01-02T03:54:48.995Z",
-    "age_hours": 12
+    "age_hours": 13
    },
    {
     "file": "lazada.vn-b35.json",
     "at": "2027-01-02T03:55:32.514Z",
-    "age_hours": 12
+    "age_hours": 13
    },
    {
     "file": "lazada.vn-b36.json",
     "at": "2027-01-02T03:56:16.403Z",
-    "age_hours": 12
+    "age_hours": 13
    },
    {
     "file": "lazada.vn-b37.json",
     "at": "2027-01-02T03:57:01.736Z",
-    "age_hours": 12
+    "age_hours": 13
    },
    {
     "file": "lazada.vn-b38.json",
     "at": "2027-01-02T04:21:59.341Z",
-    "age_hours": 11.6
+    "age_hours": 12.5
    },
    {
     "file": "lazada.vn-b39.json",
     "at": "2027-01-02T04:22:41.598Z",
-    "age_hours": 11.5
+    "age_hours": 12.5
    },
    {
     "file": "lazada.vn-b40.json",
     "at": "2027-01-02T04:56:17.501Z",
-    "age_hours": 11
+    "age_hours": 12
    },
    {
     "file": "lazada.vn-b41.json",
     "at": "2027-01-02T04:57:12.176Z",
-    "age_hours": 11
+    "age_hours": 12
    },
    {
     "file": "lazada.vn-b42.json",
     "at": "2027-01-02T05:22:13.825Z",
-    "age_hours": 10.6
+    "age_hours": 11.5
    },
    {
     "file": "lazada.vn-b43.json",
     "at": "2027-01-02T05:49:58.645Z",
-    "age_hours": 10.1
+    "age_hours": 11.1
    },
    {
     "file": "lazada.vn-b44.json",
     "at": "2027-01-02T05:50:43.807Z",
-    "age_hours": 10.1
+    "age_hours": 11.1
    },
    {
     "file": "lazada.vn-b45.json",
     "at": "2027-01-02T05:51:39.641Z",
-    "age_hours": 10.1
+    "age_hours": 11
    },
    {
     "file": "lazada.vn-b46.json",
     "at": "2027-01-02T05:52:24.117Z",
-    "age_hours": 10
+    "age_hours": 11
    },
    {
     "file": "lazada.vn-b47.json",
     "at": "2027-01-02T05:53:08.545Z",
-    "age_hours": 10
+    "age_hours": 11
    },
    {
-    "file": "lazada.vn-b108.json",
-    "at": "2026-12-31T09:01:40.704Z",
-    "age_hours": 54.9
-   },
-   {
-    "file": "lazada.vn-b109.json",
-    "at": "2026-12-31T09:02:24.287Z",
-    "age_hours": 54.9
+    "file": "lazada.vn-b48.json",
+    "at": "2027-01-02T06:27:53.141Z",
+    "age_hours": 10.4
    },
    {
     "file": "lazada.vn-b110.json",
     "at": "2026-12-31T09:03:07.052Z",
-    "age_hours": 54.9
+    "age_hours": 55.9
    },
    {
     "file": "lazada.vn-b111.json",
     "at": "2026-12-31T09:03:49.895Z",
-    "age_hours": 54.9
+    "age_hours": 55.8
    },
    {
     "file": "lazada.vn-b112.json",
     "at": "2026-12-31T09:37:31.432Z",
-    "age_hours": 54.3
+    "age_hours": 55.3
    },
    {
     "file": "lazada.vn-b113.json",
     "at": "2026-12-31T09:59:00.409Z",
-    "age_hours": 53.9
+    "age_hours": 54.9
    },
    {
     "file": "lazada.vn-b114.json",
     "at": "2026-12-31T09:59:41.282Z",
-    "age_hours": 53.9
+    "age_hours": 54.9
    },
    {
     "file": "lazada.vn-b115.json",
     "at": "2026-12-31T10:00:21.858Z",
-    "age_hours": 53.9
+    "age_hours": 54.9
    },
    {
     "file": "lazada.vn-b116.json",
     "at": "2026-12-31T10:01:02.376Z",
-    "age_hours": 53.9
+    "age_hours": 54.9
    },
    {
     "file": "lazada.vn-b117.json",
     "at": "2026-12-31T10:01:43.605Z",
-    "age_hours": 53.9
+    "age_hours": 54.9
    },
    {
     "file": "lazada.vn-b118.json",
     "at": "2026-12-31T10:24:59.192Z",
-    "age_hours": 53.5
+    "age_hours": 54.5
    },
    {
     "file": "lazada.vn-b119.json",
     "at": "2026-12-31T10:25:40.407Z",
-    "age_hours": 53.5
+    "age_hours": 54.5
    },
    {
     "file": "lazada.vn-b120.json",
     "at": "2026-12-31T10:26:21.037Z",
-    "age_hours": 53.5
+    "age_hours": 54.5
    },
    {
     "file": "lazada.vn-b121.json",
     "at": "2026-12-31T10:57:07.141Z",
-    "age_hours": 53
+    "age_hours": 54
    },
    {
     "file": "lazada.vn-b122.json",
     "at": "2026-12-31T10:57:50.965Z",
-    "age_hours": 53
+    "age_hours": 53.9
    },
    {
     "file": "lazada.vn-b123.json",
     "at": "2026-12-31T10:58:33.539Z",
-    "age_hours": 52.9
+    "age_hours": 53.9
    },
    {
     "file": "lazada.vn-b124.json",
     "at": "2026-12-31T10:59:15.653Z",
-    "age_hours": 52.9
+    "age_hours": 53.9
    },
    {
     "file": "lazada.vn-b125.json",
     "at": "2026-12-31T10:59:57.681Z",
-    "age_hours": 52.9
+    "age_hours": 53.9
    },
    {
     "file": "lazada.vn-b126.json",
     "at": "2026-12-31T11:53:51.453Z",
-    "age_hours": 52
+    "age_hours": 53
    },
    {
     "file": "lazada.vn-b127.json",
     "at": "2026-12-31T11:56:13.745Z",
-    "age_hours": 52
+    "age_hours": 53
    },
    {
     "file": "lazada.vn-b128.json",
     "at": "2026-12-31T12:37:00.412Z",
-    "age_hours": 51.3
+    "age_hours": 52.3
    },
    {
     "file": "lazada.vn-b129.json",
     "at": "2026-12-31T12:37:43.313Z",
-    "age_hours": 51.3
+    "age_hours": 52.3
    },
    {
     "file": "lazada.vn-b130.json",
     "at": "2026-12-31T13:03:40.610Z",
-    "age_hours": 50.9
+    "age_hours": 51.8
    },
    {
     "file": "lazada.vn-b131.json",
     "at": "2026-12-31T13:26:27.545Z",
-    "age_hours": 50.5
+    "age_hours": 51.5
    },
    {
     "file": "lazada.vn-b132.json",
     "at": "2026-12-31T15:00:51.651Z",
-    "age_hours": 48.9
+    "age_hours": 49.9
    },
    {
     "file": "lazada.vn-b133.json",
     "at": "2026-12-31T15:01:32.763Z",
-    "age_hours": 48.9
+    "age_hours": 49.9
    },
    {
     "file": "lazada.vn-b134.json",
     "at": "2026-12-31T15:02:13.339Z",
-    "age_hours": 48.9
+    "age_hours": 49.9
    },
    {
     "file": "lazada.vn-b135.json",
     "at": "2026-12-31T15:02:53.663Z",
-    "age_hours": 48.9
+    "age_hours": 49.9
    },
    {
     "file": "lazada.vn-b136.json",
     "at": "2026-12-31T15:03:34.590Z",
-    "age_hours": 48.9
+    "age_hours": 49.8
    },
    {
     "file": "lazada.vn-b137.json",
     "at": "2026-12-31T15:04:14.013Z",
-    "age_hours": 48.9
+    "age_hours": 49.8
    },
    {
     "file": "lazada.vn-b138.json",
     "at": "2026-12-31T15:56:31.991Z",
-    "age_hours": 48
+    "age_hours": 49
    },
    {
     "file": "lazada.vn-b139.json",
     "at": "2026-12-31T15:57:12.426Z",
-    "age_hours": 48
+    "age_hours": 49
    },
    {
     "file": "lazada.vn-b140.json",
     "at": "2026-12-31T16:24:19.274Z",
-    "age_hours": 47.5
+    "age_hours": 48.5
    },
    {
     "file": "lazada.vn-b141.json",
     "at": "2026-12-31T16:25:02.895Z",
-    "age_hours": 47.5
+    "age_hours": 48.5
    },
    {
     "file": "lazada.vn-b142.json",
     "at": "2026-12-31T16:56:12.647Z",
-    "age_hours": 47
+    "age_hours": 48
    },
    {
     "file": "lazada.vn-b143.json",
     "at": "2026-12-31T16:56:52.947Z",
-    "age_hours": 47
+    "age_hours": 48
    },
    {
     "file": "lazada.vn-b144.json",
     "at": "2026-12-31T16:57:35.060Z",
-    "age_hours": 47
+    "age_hours": 47.9
    },
    {
     "file": "lazada.vn-b145.json",
     "at": "2026-12-31T16:58:17.199Z",
-    "age_hours": 46.9
+    "age_hours": 47.9
    },
    {
     "file": "lazada.vn-b146.json",
     "at": "2026-12-31T16:59:31.220Z",
-    "age_hours": 46.9
+    "age_hours": 47.9
    },
    {
     "file": "lazada.vn-b147.json",
     "at": "2026-12-31T17:24:43.928Z",
-    "age_hours": 46.5
+    "age_hours": 47.5
    },
    {
     "file": "lazada.vn-b148.json",
     "at": "2026-12-31T17:25:24.853Z",
-    "age_hours": 46.5
+    "age_hours": 47.5
    },
    {
     "file": "lazada.vn-b149.json",
     "at": "2026-12-31T17:26:05.370Z",
-    "age_hours": 46.5
+    "age_hours": 47.5
    },
    {
     "file": "lazada.vn-b150.json",
     "at": "2026-12-31T17:53:18.114Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b151.json",
     "at": "2026-12-31T17:53:59.580Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b152.json",
     "at": "2026-12-31T17:54:40.318Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b153.json",
     "at": "2026-12-31T17:55:21.742Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b154.json",
     "at": "2026-12-31T17:56:05.508Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b155.json",
     "at": "2026-12-31T17:56:48.019Z",
-    "age_hours": 46
+    "age_hours": 47
    },
    {
     "file": "lazada.vn-b156.json",
     "at": "2026-12-31T18:34:20.731Z",
-    "age_hours": 45.3
+    "age_hours": 46.3
    },
    {
     "file": "lazada.vn-b157.json",
     "at": "2026-12-31T18:53:55.422Z",
-    "age_hours": 45
+    "age_hours": 46
    },
    {
     "file": "lazada.vn-b158.json",
     "at": "2026-12-31T18:54:39.368Z",
-    "age_hours": 45
+    "age_hours": 46
    },
    {
     "file": "lazada.vn-b159.json",
     "at": "2026-12-31T18:55:23.983Z",
-    "age_hours": 45
+    "age_hours": 46
    },
    {
     "file": "lazada.vn-b160.json",
     "at": "2026-12-31T18:56:07.828Z",
-    "age_hours": 45
+    "age_hours": 46
    },
    {
     "file": "lazada.vn-b161.json",
     "at": "2026-12-31T18:56:52.615Z",
-    "age_hours": 45
+    "age_hours": 46
    },
    {
     "file": "lazada.vn-b162.json",
     "at": "2026-12-31T19:25:16.528Z",
-    "age_hours": 44.5
+    "age_hours": 45.5
    },
    {
     "file": "lazada.vn-b163.json",
     "at": "2026-12-31T20:48:13.753Z",
-    "age_hours": 43.1
+    "age_hours": 44.1
    },
    {
     "file": "lazada.vn-b164.json",
     "at": "2026-12-31T20:48:56.646Z",
-    "age_hours": 43.1
+    "age_hours": 44.1
    },
    {
     "file": "lazada.vn-b165.json",
     "at": "2026-12-31T20:49:39.258Z",
-    "age_hours": 43.1
+    "age_hours": 44.1
    },
    {
     "file": "lazada.vn-b166.json",
     "at": "2026-12-31T20:50:22.481Z",
-    "age_hours": 43.1
+    "age_hours": 44.1
    },
    {
     "file": "lazada.vn-b167.json",
     "at": "2026-12-31T21:45:58.664Z",
-    "age_hours": 42.2
+    "age_hours": 43.1
    },
    {
     "file": "lazada.vn-b168.json",
     "at": "2026-12-31T21:46:42.595Z",
-    "age_hours": 42.1
+    "age_hours": 43.1
    },
    {
     "file": "lazada.vn-b169.json",
     "at": "2026-12-31T21:47:26.418Z",
-    "age_hours": 42.1
+    "age_hours": 43.1
    },
    {
     "file": "lazada.vn-b170.json",
     "at": "2026-12-31T21:48:11.658Z",
-    "age_hours": 42.1
+    "age_hours": 43.1
    },
    {
     "file": "lazada.vn-b171.json",
     "at": "2026-12-31T21:48:54.734Z",
-    "age_hours": 42.1
+    "age_hours": 43.1
    },
    {
     "file": "lazada.vn-b172.json",
     "at": "2026-12-31T22:31:28.144Z",
-    "age_hours": 41.4
+    "age_hours": 42.4
    },
    {
     "file": "lazada.vn-b173.json",
     "at": "2026-12-31T22:32:13.861Z",
-    "age_hours": 41.4
+    "age_hours": 42.4
    },
    {
     "file": "lazada.vn-b174.json",
     "at": "2026-12-31T22:46:26.966Z",
-    "age_hours": 41.1
+    "age_hours": 42.1
    },
    {
     "file": "lazada.vn-b175.json",
     "at": "2026-12-31T22:47:23.394Z",
-    "age_hours": 41.1
+    "age_hours": 42.1
    },
    {
     "file": "lazada.vn-b176.json",
     "at": "2026-12-31T22:48:19.214Z",
-    "age_hours": 41.1
+    "age_hours": 42.1
    },
    {
     "file": "lazada.vn-b177.json",
     "at": "2026-12-31T23:24:29.713Z",
-    "age_hours": 40.5
+    "age_hours": 41.5
    },
    {
     "file": "lazada.vn-b178.json",
     "at": "2026-12-31T23:25:10.691Z",
-    "age_hours": 40.5
+    "age_hours": 41.5
    },
    {
     "file": "lazada.vn-b179.json",
     "at": "2026-12-31T23:25:52.748Z",
-    "age_hours": 40.5
+    "age_hours": 41.5
    },
    {
     "file": "lazada.vn-b180.json",
     "at": "2026-12-31T23:43:53.625Z",
-    "age_hours": 40.2
+    "age_hours": 41.2
    },
    {
     "file": "lazada.vn-b181.json",
     "at": "2026-12-31T23:44:38.231Z",
-    "age_hours": 40.2
+    "age_hours": 41.2
    },
    {
     "file": "lazada.vn-b182.json",
     "at": "2026-12-31T23:45:22.032Z",
-    "age_hours": 40.2
+    "age_hours": 41.1
    },
    {
     "file": "lazada.vn-b183.json",
     "at": "2026-12-31T23:46:07.011Z",
-    "age_hours": 40.2
+    "age_hours": 41.1
    },
    {
     "file": "lazada.vn-b184.json",
     "at": "2026-12-31T23:46:50.062Z",
-    "age_hours": 40.1
+    "age_hours": 41.1
    },
    {
     "file": "lazada.vn-b185.json",
     "at": "2027-01-01T01:09:06.997Z",
-    "age_hours": 38.8
+    "age_hours": 39.8
    },
    {
     "file": "lazada.vn-b186.json",
     "at": "2027-01-01T01:09:49.247Z",
-    "age_hours": 38.8
+    "age_hours": 39.7
    },
    {
     "file": "lazada.vn-b187.json",
     "at": "2027-01-01T01:10:31.928Z",
-    "age_hours": 38.7
+    "age_hours": 39.7
    },
    {
     "file": "lazada.vn-b188.json",
     "at": "2027-01-01T01:11:14.201Z",
-    "age_hours": 38.7
+    "age_hours": 39.7
    },
    {
     "file": "lazada.vn-b189.json",
     "at": "2027-01-01T01:41:53.205Z",
-    "age_hours": 38.2
+    "age_hours": 39.2
    },
    {
     "file": "lazada.vn-b190.json",
     "at": "2027-01-01T01:42:35.290Z",
-    "age_hours": 38.2
+    "age_hours": 39.2
    },
    {
     "file": "lazada.vn-b191.json",
     "at": "2027-01-01T04:03:20.506Z",
-    "age_hours": 35.9
+    "age_hours": 36.8
    },
    {
     "file": "lazada.vn-b192.json",
     "at": "2027-01-01T04:04:02.321Z",
-    "age_hours": 35.9
+    "age_hours": 36.8
    },
    {
     "file": "lazada.vn-b193.json",
     "at": "2027-01-01T04:04:45.122Z",
-    "age_hours": 35.8
+    "age_hours": 36.8
    },
    {
     "file": "lazada.vn-b194.json",
     "at": "2027-01-01T04:05:27.013Z",
-    "age_hours": 35.8
+    "age_hours": 36.8
    },
    {
     "file": "lazada.vn-b195.json",
     "at": "2027-01-01T04:06:09.538Z",
-    "age_hours": 35.8
+    "age_hours": 36.8
    },
    {
     "file": "lazada.vn-b196.json",
     "at": "2027-01-01T04:22:53.926Z",
-    "age_hours": 35.5
+    "age_hours": 36.5
    },
    {
     "file": "lazada.vn-b197.json",
     "at": "2027-01-01T04:23:38.730Z",
-    "age_hours": 35.5
+    "age_hours": 36.5
    },
    {
     "file": "lazada.vn-b198.json",
     "at": "2027-01-01T04:24:25.148Z",
-    "age_hours": 35.5
+    "age_hours": 36.5
    },
    {
     "file": "lazada.vn-b199.json",
     "at": "2027-01-01T05:06:50.284Z",
-    "age_hours": 34.8
+    "age_hours": 35.8
    },
    {
     "file": "lazada.vn-b200.json",
     "at": "2027-01-01T05:07:44.809Z",
-    "age_hours": 34.8
+    "age_hours": 35.8
    },
    {
     "file": "lazada.vn-b201.json",
     "at": "2027-01-01T05:27:42.866Z",
-    "age_hours": 34.5
+    "age_hours": 35.4
    },
    {
     "file": "lazada.vn-b202.json",
     "at": "2027-01-01T05:28:26.439Z",
-    "age_hours": 34.4
+    "age_hours": 35.4
    },
    {
     "file": "lazada.vn-b203.json",
     "at": "2027-01-01T06:06:07.764Z",
-    "age_hours": 33.8
+    "age_hours": 34.8
    },
    {
     "file": "lazada.vn-b204.json",
     "at": "2027-01-01T06:06:49.271Z",
-    "age_hours": 33.8
+    "age_hours": 34.8
    },
    {
     "file": "lazada.vn-b205.json",
     "at": "2027-01-01T06:07:30.630Z",
-    "age_hours": 33.8
+    "age_hours": 34.8
    },
    {
     "file": "lazada.vn-b206.json",
     "at": "2027-01-01T06:27:42.107Z",
-    "age_hours": 33.5
+    "age_hours": 34.4
    },
    {
     "file": "lazada.vn-b207.json",
     "at": "2027-01-01T06:28:26.139Z",
-    "age_hours": 33.4
+    "age_hours": 34.4
    },
    {
     "file": "lazada.vn-b208.json",
     "at": "2027-01-01T07:18:40.726Z",
-    "age_hours": 32.6
+    "age_hours": 33.6
    },
    {
     "file": "lazada.vn-b209.json",
     "at": "2027-01-01T07:20:15.683Z",
-    "age_hours": 32.6
+    "age_hours": 33.6
    },
    {
     "file": "lazada.vn-b210.json",
     "at": "2027-01-01T07:20:59.075Z",
-    "age_hours": 32.6
+    "age_hours": 33.6
    },
    {
     "file": "lazada.vn-b211.json",
     "at": "2027-01-01T08:43:04.517Z",
-    "age_hours": 31.2
+    "age_hours": 32.2
    },
    {
     "file": "lazada.vn-b212.json",
     "at": "2027-01-01T08:43:46.120Z",
-    "age_hours": 31.2
+    "age_hours": 32.2
    },
    {
     "file": "lazada.vn-b213.json",
     "at": "2027-01-01T08:44:26.724Z",
-    "age_hours": 31.2
+    "age_hours": 32.2
    },
    {
     "file": "lazada.vn-b214.json",
     "at": "2027-01-01T08:59:29.867Z",
-    "age_hours": 30.9
+    "age_hours": 31.9
    },
    {
     "file": "lazada.vn-b215.json",
     "at": "2027-01-01T09:00:14.051Z",
-    "age_hours": 30.9
+    "age_hours": 31.9
    },
    {
     "file": "lazada.vn-b216.json",
     "at": "2027-01-01T09:00:57.768Z",
-    "age_hours": 30.9
+    "age_hours": 31.9
    },
    {
     "file": "lazada.vn-b217.json",
     "at": "2027-01-01T09:01:40.593Z",
-    "age_hours": 30.9
+    "age_hours": 31.9
    },
    {
     "file": "lazada.vn-b218.json",
     "at": "2027-01-01T09:02:29.096Z",
-    "age_hours": 30.9
+    "age_hours": 31.9
    },
    {
     "file": "lazada.vn-b219.json",
     "at": "2027-01-01T09:27:28.919Z",
-    "age_hours": 30.5
+    "age_hours": 31.4
    },
    {
     "file": "lazada.vn-b220.json",
     "at": "2027-01-01T09:28:10.119Z",
-    "age_hours": 30.5
+    "age_hours": 31.4
    },
    {
     "file": "lazada.vn-b221.json",
     "at": "2027-01-01T09:28:51.016Z",
-    "age_hours": 30.4
+    "age_hours": 31.4
    },
    {
     "file": "lazada.vn-b222.json",
     "at": "2027-01-01T10:00:19.114Z",
-    "age_hours": 29.9
+    "age_hours": 30.9
    },
    {
     "file": "lazada.vn-b223.json",
     "at": "2027-01-01T10:56:58.953Z",
-    "age_hours": 29
+    "age_hours": 30
    },
    {
     "file": "lazada.vn-b224.json",
     "at": "2027-01-01T10:57:39.869Z",
-    "age_hours": 29
+    "age_hours": 29.9
    },
    {
     "file": "lazada.vn-b225.json",
     "at": "2027-01-01T10:58:21.973Z",
-    "age_hours": 28.9
+    "age_hours": 29.9
    },
    {
     "file": "lazada.vn-b226.json",
     "at": "2027-01-01T11:23:06.430Z",
-    "age_hours": 28.5
+    "age_hours": 29.5
    },
    {
     "file": "lazada.vn-b227.json",
     "at": "2027-01-01T11:23:51.240Z",
-    "age_hours": 28.5
+    "age_hours": 29.5
    },
    {
     "file": "lazada.vn-b228.json",
     "at": "2027-01-01T11:50:23.024Z",
-    "age_hours": 28.1
+    "age_hours": 29.1
    },
    {
     "file": "lazada.vn-b229.json",
     "at": "2027-01-01T11:51:21.236Z",
-    "age_hours": 28.1
+    "age_hours": 29
    },
    {
     "file": "lazada.vn-b230.json",
     "at": "2027-01-01T11:52:08.120Z",
-    "age_hours": 28.1
+    "age_hours": 29
    },
    {
     "file": "lazada.vn-b231.json",
     "at": "2027-01-01T11:52:51.497Z",
-    "age_hours": 28
+    "age_hours": 29
    },
    {
     "file": "lazada.vn-b232.json",
     "at": "2027-01-01T11:53:37.241Z",
-    "age_hours": 28
+    "age_hours": 29
    },
    {
     "file": "lazada.vn-b233.json",
     "at": "2027-01-01T12:59:56.489Z",
-    "age_hours": 26.9
+    "age_hours": 27.9
    },
    {
     "file": "lazada.vn-b234.json",
     "at": "2027-01-01T13:00:45.833Z",
-    "age_hours": 26.9
+    "age_hours": 27.9
    },
    {
     "file": "lazada.vn-b235.json",
     "at": "2027-01-01T13:02:13.037Z",
-    "age_hours": 26.9
+    "age_hours": 27.9
    },
    {
     "file": "lazada.vn-b236.json",
     "at": "2027-01-01T13:03:04.496Z",
-    "age_hours": 26.9
+    "age_hours": 27.9
    },
    {
     "file": "lazada.vn-b237.json",
     "at": "2027-01-01T13:28:16.569Z",
-    "age_hours": 26.4
+    "age_hours": 27.4
    },
    {
     "file": "lazada.vn-b238.json",
     "at": "2027-01-01T14:06:13.835Z",
-    "age_hours": 25.8
+    "age_hours": 26.8
    },
    {
     "file": "lazada.vn-b239.json",
     "at": "2027-01-01T14:07:08.182Z",
-    "age_hours": 25.8
+    "age_hours": 26.8
    },
    {
     "file": "lazada.vn-b240.json",
     "at": "2027-01-01T14:30:34.698Z",
-    "age_hours": 25.4
+    "age_hours": 26.4
    },
    {
     "file": "lazada.vn-b241.json",
     "at": "2027-01-01T14:31:15.988Z",
-    "age_hours": 25.4
+    "age_hours": 26.4
    },
    {
     "file": "lazada.vn-b242.json",
     "at": "2027-01-01T14:31:56.101Z",
-    "age_hours": 25.4
+    "age_hours": 26.4
    },
    {
     "file": "lazada.vn-b243.json",
     "at": "2027-01-01T15:00:04.984Z",
-    "age_hours": 24.9
+    "age_hours": 25.9
    },
    {
     "file": "lazada.vn-b244.json",
     "at": "2027-01-01T15:01:10.678Z",
-    "age_hours": 24.9
+    "age_hours": 25.9
    },
    {
     "file": "lazada.vn-b245.json",
     "at": "2027-01-01T15:24:41.117Z",
-    "age_hours": 24.5
+    "age_hours": 25.5
    },
    {
     "file": "lazada.vn-b246.json",
     "at": "2027-01-01T15:25:23.246Z",
-    "age_hours": 24.5
+    "age_hours": 25.5
    },
    {
     "file": "lazada.vn-b247.json",
     "at": "2027-01-01T15:26:06.189Z",
-    "age_hours": 24.5
+    "age_hours": 25.5
    },
    {
     "file": "lazada.vn-b248.json",
     "at": "2027-01-01T15:59:03.990Z",
-    "age_hours": 23.9
+    "age_hours": 24.9
    },
    {
     "file": "lazada.vn-b249.json",
     "at": "2027-01-01T16:24:31.809Z",
-    "age_hours": 23.5
+    "age_hours": 24.5
    },
    {
     "file": "lazada.vn-b250.json",
     "at": "2027-01-01T16:25:14.200Z",
-    "age_hours": 23.5
+    "age_hours": 24.5
    },
    {
     "file": "lazada.vn-b251.json",
     "at": "2027-01-01T16:54:15.025Z",
-    "age_hours": 23
+    "age_hours": 24
    },
    {
     "file": "lazada.vn-b252.json",
     "at": "2027-01-01T16:55:08.144Z",
-    "age_hours": 23
+    "age_hours": 24
    },
    {
     "file": "lazada.vn-b253.json",
     "at": "2027-01-01T16:55:50.118Z",
-    "age_hours": 23
+    "age_hours": 24
    },
    {
     "file": "lazada.vn-b254.json",
     "at": "2027-01-01T16:56:31.669Z",
-    "age_hours": 23
+    "age_hours": 24
    },
    {
     "file": "lazada.vn-b255.json",
     "at": "2027-01-01T17:31:34.690Z",
-    "age_hours": 22.4
+    "age_hours": 23.4
    },
    {
     "file": "lazada.vn-b256.json",
     "at": "2027-01-01T17:32:16.382Z",
-    "age_hours": 22.4
+    "age_hours": 23.4
    },
    {
     "file": "lazada.vn-b257.json",
     "at": "2027-01-01T17:44:36.225Z",
-    "age_hours": 22.2
+    "age_hours": 23.2
    },
    {
     "file": "lazada.vn-b258.json",
     "at": "2027-01-01T17:45:21.034Z",
-    "age_hours": 22.2
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b259.json",
     "at": "2027-01-01T17:46:04.278Z",
-    "age_hours": 22.2
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b260.json",
     "at": "2027-01-01T17:46:44.579Z",
-    "age_hours": 22.1
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b261.json",
     "at": "2027-01-01T17:47:24.664Z",
-    "age_hours": 22.1
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b262.json",
     "at": "2027-01-01T17:48:15.808Z",
-    "age_hours": 22.1
+    "age_hours": 23.1
    },
    {
     "file": "lazada.vn-b263.json",
     "at": "2027-01-01T18:54:29.339Z",
-    "age_hours": 21
+    "age_hours": 22
    },
    {
     "file": "shopee.vn-b3.json",
     "at": "2026-12-16T15:18:05.162Z",
-    "age_hours": 408.6
+    "age_hours": 409.6
    }
   ],
   "missing_files": [],
   "invalid_files": [],
   "dropped": {
-   "EXCLUDED_PRODUCT": 605,
-   "DISCOUNT_BELOW_THRESHOLD": 841,
+   "EXCLUDED_PRODUCT": 596,
+   "DISCOUNT_BELOW_THRESHOLD": 845,
    "TITLE_INVALID": 12,
-   "CAPPED_OVER_LIMIT": 54089,
+   "CAPPED_OVER_LIMIT": 54371,
    "USED_ITEM": 804
   }
  },
@@ -1583,6 +1583,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhop-12-mieng-dan-ngai-cuu-giam-dau-co-vai-gay-giam-nhanh-cac-trieu-chung-dau-khop-goi-dau-lung-dau-dau-i1359701059-s5619360517.html",
    "url": "https://www.lazada.vn/products/hop-12-mieng-dan-ngai-cuu-giam-dau-co-vai-gay-giam-nhanh-cac-trieu-chung-dau-khop-goi-dau-lung-dau-dau-i1359701059-s5619360517.html",
    "observed_at": "2027-01-02T15:28:04.173Z"
+  },
+  "at-lazada-476_5619420163": {
+   "id": "lazada:476_5619420163",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_5619420163",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhop-12-mieng-dan-gaim-dau-vai-co-gay-dong-y-duoc-trung-hoa-dan-lung-vai-gay-tich-ngai-duong-siu-hot-o-ben-trung-nha-cac-chi-em-dung-rat-thich-luonneu-bac-nao-bi-thoai-hoa-dot-song-co-dot-song-lung-dau-lung-cac-kieu-thi-nen-chot-di-a-i1359584683-s5619420163.html",
+   "url": "https://www.lazada.vn/products/hop-12-mieng-dan-gaim-dau-vai-co-gay-dong-y-duoc-trung-hoa-dan-lung-vai-gay-tich-ngai-duong-siu-hot-o-ben-trung-nha-cac-chi-em-dung-rat-thich-luonneu-bac-nao-bi-thoai-hoa-dot-song-co-dot-song-lung-dau-lung-cac-kieu-thi-nen-chot-di-a-i1359584683-s5619420163.html",
+   "observed_at": "2027-01-02T16:45:09.060Z"
   },
   "at-lazada-476_5619425109": {
    "id": "lazada:476_5619425109",
@@ -1831,14 +1839,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsap-tao-mau-toc-day-du-8-mau-lua-chon-i224333713-s3864532679.html",
    "url": "https://www.lazada.vn/products/sap-tao-mau-toc-day-du-8-mau-lua-chon-i224333713-s3864532679.html",
    "observed_at": "2027-01-02T15:46:03.290Z"
-  },
-  "at-lazada-476_3127622615": {
-   "id": "lazada:476_3127622615",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_3127622615",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s3127622615.html",
-   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s3127622615.html",
-   "observed_at": "2027-01-02T06:27:53.141Z"
   },
   "at-lazada-476_595824376": {
    "id": "lazada:476_595824376",
@@ -2136,14 +2136,6 @@
    "url": "https://www.lazada.vn/products/sap-vuot-toc-mau-8-mau-tuy-chon-mau-xam-khoi-hat-de-mau-bach-kim-mau-do-mau-xanh-reu-mau-xanh-duong-mau-vang-mau-tim-mau-den-i200335190-s267134211.html",
    "observed_at": "2027-01-02T09:46:06.258Z"
   },
-  "at-lazada-476_1052258101": {
-   "id": "lazada:476_1052258101",
-   "platform": "lazada",
-   "go_link": "/go/at-lazada-476_1052258101",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s1052258101.html",
-   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s1052258101.html",
-   "observed_at": "2027-01-02T06:27:53.141Z"
-  },
   "at-lazada-476_774984981": {
    "id": "lazada:476_774984981",
    "platform": "lazada",
@@ -2206,7 +2198,7 @@
    "go_link": "/go/at-lazada-476_5584403762",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fserum-lam-hong-nhu-hoa-va-loai-bo-sam-den-vung-bikini-beppin-body-virgin-white-30g-nhat-ban-i1353816988-s5584403762.html",
    "url": "https://www.lazada.vn/products/serum-lam-hong-nhu-hoa-va-loai-bo-sam-den-vung-bikini-beppin-body-virgin-white-30g-nhat-ban-i1353816988-s5584403762.html",
-   "observed_at": "2027-01-02T15:47:15.382Z"
+   "observed_at": "2027-01-02T16:45:09.060Z"
   },
   "at-lazada-476_5584497493": {
    "id": "lazada:476_5584497493",
@@ -2302,7 +2294,7 @@
    "go_link": "/go/at-lazada-476_5584434677",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-no-nguc-upsize-nga-50ml-i1353907594-s5584434677.html",
    "url": "https://www.lazada.vn/products/kem-no-nguc-upsize-nga-50ml-i1353907594-s5584434677.html",
-   "observed_at": "2027-01-02T15:47:15.382Z"
+   "observed_at": "2027-01-02T16:45:09.060Z"
   },
   "at-lazada-476_5621907463": {
    "id": "lazada:476_5621907463",
@@ -2558,7 +2550,7 @@
    "go_link": "/go/at-lazada-476_5619376648",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Ftang-kem-bo-chen-co-combo-sieu-trang-da-bot-tra-xanh-cam-gao-yen-mach-dau-do-bot-nghe-moi-goi-50gr-va-100gr-i1359733038-s5619376648.html",
    "url": "https://www.lazada.vn/products/tang-kem-bo-chen-co-combo-sieu-trang-da-bot-tra-xanh-cam-gao-yen-mach-dau-do-bot-nghe-moi-goi-50gr-va-100gr-i1359733038-s5619376648.html",
-   "observed_at": "2027-01-02T15:47:15.382Z"
+   "observed_at": "2027-01-02T16:45:09.060Z"
   },
   "at-lazada-476_5621859621": {
    "id": "lazada:476_5621859621",
@@ -2775,6 +2767,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2F500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359719106-s5619322759.html",
    "url": "https://www.lazada.vn/products/500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359719106-s5619322759.html",
    "observed_at": "2027-01-02T14:43:54.384Z"
+  },
+  "at-lazada-476_5619558087": {
+   "id": "lazada:476_5619558087",
+   "platform": "lazada",
+   "go_link": "/go/at-lazada-476_5619558087",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2F500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359612717-s5619558087.html",
+   "url": "https://www.lazada.vn/products/500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359612717-s5619558087.html",
+   "observed_at": "2027-01-02T16:50:56.414Z"
   },
   "at-lazada-476_5621889185": {
    "id": "lazada:476_5621889185",
@@ -3206,7 +3206,7 @@
    "go_link": "/go/at-tiki-62_263559029",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-suc-manh-thau-cam-bac-thay-cua-tam-thuc-p263559028.html%3Fspid%3D263559029",
    "url": "https://tiki.vn/sach-suc-manh-thau-cam-bac-thay-cua-tam-thuc-p263559028.html?spid=263559029",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_206205274": {
    "id": "tiki:62_206205274",
@@ -3238,7 +3238,7 @@
    "go_link": "/go/at-tiki-62_270469917",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-tim-toi-trong-mot-tinh-cau-khac-p270469916.html%3Fspid%3D270469917",
    "url": "https://tiki.vn/sach-tim-toi-trong-mot-tinh-cau-khac-p270469916.html?spid=270469917",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_191920182": {
    "id": "tiki:62_191920182",
@@ -3247,6 +3247,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-cherry-magic-tap-1-ban-thong-thuong-p191920180.html%3Fspid%3D191920182",
    "url": "https://tiki.vn/sach-cherry-magic-tap-1-ban-thong-thuong-p191920180.html?spid=191920182",
    "observed_at": "2027-01-02T15:41:56.086Z"
+  },
+  "at-tiktokshop-1738837518570063076": {
+   "id": "tiktokshop:1738837518570063076",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738837518570063076",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738837518570063076%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738837518570063076?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
   "at-tiki-62_2058287": {
    "id": "tiki:62_2058287",
@@ -3270,7 +3278,7 @@
    "go_link": "/go/at-tiki-62_247858580",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-nuot-nguoc-nuoc-mat-de-truong-thanh-hon-p247858579.html%3Fspid%3D247858580",
    "url": "https://tiki.vn/sach-nuot-nguoc-nuoc-mat-de-truong-thanh-hon-p247858579.html?spid=247858580",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_200934949": {
    "id": "tiki:62_200934949",
@@ -3294,7 +3302,7 @@
    "go_link": "/go/at-tiki-62_247300808",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcamera-ezviz-h3c-2k-do-phan-giai-3mp-co-mau-ban-dem-den-canh-bao-hang-chinh-hang-p247300807.html%3Fspid%3D247300808",
    "url": "https://tiki.vn/camera-ezviz-h3c-2k-do-phan-giai-3mp-co-mau-ban-dem-den-canh-bao-hang-chinh-hang-p247300807.html?spid=247300808",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_197627324": {
    "id": "tiki:62_197627324",
@@ -3318,7 +3326,7 @@
    "go_link": "/go/at-tiki-62_248600662",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-diet-slime-suot-300-nam-toi-level-max-luc-nao-chang-hay-tap-12-ban-thuong-p248600658.html%3Fspid%3D248600662",
    "url": "https://tiki.vn/sach-diet-slime-suot-300-nam-toi-level-max-luc-nao-chang-hay-tap-12-ban-thuong-p248600658.html?spid=248600662",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_247858573": {
    "id": "tiki:62_247858573",
@@ -3326,7 +3334,7 @@
    "go_link": "/go/at-tiki-62_247858573",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lanh-chua-vung-dat-khong-cu-dan-loi-cau-nguyen-cua-cap-song-sinh-tap-2-p247858572.html%3Fspid%3D247858573",
    "url": "https://tiki.vn/sach-lanh-chua-vung-dat-khong-cu-dan-loi-cau-nguyen-cua-cap-song-sinh-tap-2-p247858572.html?spid=247858573",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_271317284": {
    "id": "tiki:62_271317284",
@@ -3334,7 +3342,7 @@
    "go_link": "/go/at-tiki-62_271317284",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lam-ban-than-co-kho-khong-tap-6-ban-thuong-p271317282.html%3Fspid%3D271317284",
    "url": "https://tiki.vn/sach-lam-ban-than-co-kho-khong-tap-6-ban-thuong-p271317282.html?spid=271317284",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_252564165": {
    "id": "tiki:62_252564165",
@@ -3342,7 +3350,7 @@
    "go_link": "/go/at-tiki-62_252564165",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-cop-craft-canh-sat-den-tu-hai-the-gioi-tap-4-ban-thuong-p252564163.html%3Fspid%3D252564165",
    "url": "https://tiki.vn/sach-cop-craft-canh-sat-den-tu-hai-the-gioi-tap-4-ban-thuong-p252564163.html?spid=252564165",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_580004": {
    "id": "tiki:62_580004",
@@ -3406,7 +3414,7 @@
    "go_link": "/go/at-tiki-62_270662676",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-cho-toi-buon-not-hom-nay-p270662674.html%3Fspid%3D270662676",
    "url": "https://tiki.vn/sach-cho-toi-buon-not-hom-nay-p270662674.html?spid=270662676",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-cellphones-3049_91454": {
    "id": "cellphones:3049_91454",
@@ -3486,7 +3494,7 @@
    "go_link": "/go/at-tiki-62_217336258",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lam-gi-khi-the-gioi-khien-con-ban-phat-dien-p217336256.html%3Fspid%3D217336258",
    "url": "https://tiki.vn/sach-lam-gi-khi-the-gioi-khien-con-ban-phat-dien-p217336256.html?spid=217336258",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_245787190": {
    "id": "tiki:62_245787190",
@@ -3494,7 +3502,7 @@
    "go_link": "/go/at-tiki-62_245787190",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-sieu-cao-thu-dau-tu-bai-hoc-tu-20-nha-dau-tu-vi-dai-nhat-the-gioi-p245787189.html%3Fspid%3D245787190",
    "url": "https://tiki.vn/sach-sieu-cao-thu-dau-tu-bai-hoc-tu-20-nha-dau-tu-vi-dai-nhat-the-gioi-p245787189.html?spid=245787190",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_160931489": {
    "id": "tiki:62_160931489",
@@ -3510,7 +3518,7 @@
    "go_link": "/go/at-tiki-62_253357798",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-phia-truoc-la-bau-troi-bia-cung-p253357793.html%3Fspid%3D253357798",
    "url": "https://tiki.vn/sach-phia-truoc-la-bau-troi-bia-cung-p253357793.html?spid=253357798",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_167148808": {
    "id": "tiki:62_167148808",
@@ -3574,7 +3582,7 @@
    "go_link": "/go/at-tiki-62_253642371",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcuoc-song-hoc-duong-tap-4-ban-thuong-id-card-p253642369.html%3Fspid%3D253642371",
    "url": "https://tiki.vn/cuoc-song-hoc-duong-tap-4-ban-thuong-id-card-p253642369.html?spid=253642371",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_263800107": {
    "id": "tiki:62_263800107",
@@ -3582,7 +3590,7 @@
    "go_link": "/go/at-tiki-62_263800107",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcuoc-song-hoc-duong-tap-5-ban-thuong-p263800105.html%3Fspid%3D263800107",
    "url": "https://tiki.vn/cuoc-song-hoc-duong-tap-5-ban-thuong-p263800105.html?spid=263800107",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_193411737": {
    "id": "tiki:62_193411737",
@@ -3726,7 +3734,7 @@
    "go_link": "/go/at-tiki-62_217535052",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fnew-game-tap-3-ban-thuong-p217535049.html%3Fspid%3D217535052",
    "url": "https://tiki.vn/new-game-tap-3-ban-thuong-p217535049.html?spid=217535052",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-cellphones-3049_99934": {
    "id": "cellphones:3049_99934",
@@ -3830,7 +3838,7 @@
    "go_link": "/go/at-tiki-62_242091349",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-big-hero-chinh-phuc-tieng-anh-theo-chu-de-lop-12345-5-cuon-p242091348.html%3Fspid%3D242091349",
    "url": "https://tiki.vn/combo-big-hero-chinh-phuc-tieng-anh-theo-chu-de-lop-12345-5-cuon-p242091348.html?spid=242091349",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_186606661": {
    "id": "tiki:62_186606661",
@@ -3854,7 +3862,7 @@
    "go_link": "/go/at-tiki-62_271314628",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-365-ngay-luyen-ve-the-gioi-dong-vat-va-nhan-vat-manga-4-cuon-p271314627.html%3Fspid%3D271314628",
    "url": "https://tiki.vn/combo-365-ngay-luyen-ve-the-gioi-dong-vat-va-nhan-vat-manga-4-cuon-p271314627.html?spid=271314628",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-cellphones-3049_55422": {
    "id": "cellphones:3049_55422",
@@ -3902,7 +3910,7 @@
    "go_link": "/go/at-tiki-62_263436292",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftu-phu-xet-gia-tap-2-p263436291.html%3Fspid%3D263436292",
    "url": "https://tiki.vn/tu-phu-xet-gia-tap-2-p263436291.html?spid=263436292",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_208789858": {
    "id": "tiki:62_208789858",
@@ -4158,7 +4166,7 @@
    "go_link": "/go/at-tiki-62_270462668",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fly-nhua-2-lop-daily-essential-locknlock-hap526-ong-hut-cung-mau-nap-day-trong-suot-kem-co-ve-sinh-dung-tich-770ml-mau-nga-p270462666.html%3Fspid%3D270462668",
    "url": "https://tiki.vn/ly-nhua-2-lop-daily-essential-locknlock-hap526-ong-hut-cung-mau-nap-day-trong-suot-kem-co-ve-sinh-dung-tich-770ml-mau-nga-p270462666.html?spid=270462668",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_58804369": {
    "id": "tiki:62_58804369",
@@ -4286,7 +4294,7 @@
    "go_link": "/go/at-tiki-62_252398600",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbalo-laptop-156-runner-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252398599.html%3Fspid%3D252398600",
    "url": "https://tiki.vn/balo-laptop-156-runner-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252398599.html?spid=252398600",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_252389385": {
    "id": "tiki:62_252389385",
@@ -4294,7 +4302,7 @@
    "go_link": "/go/at-tiki-62_252389385",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbalo-laptop-156-swimmer-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252389384.html%3Fspid%3D252389385",
    "url": "https://tiki.vn/balo-laptop-156-swimmer-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252389384.html?spid=252389385",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_71059910": {
    "id": "tiki:62_71059910",
@@ -4406,7 +4414,7 @@
    "go_link": "/go/at-tiki-62_216158188",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fmay-tam-nuoc-gia-dinh-h2ofloss-hf9-whisper-phien-ban-cao-cap-voi-dong-co-giam-do-on-hf7-p216158186.html%3Fspid%3D216158188",
    "url": "https://tiki.vn/may-tam-nuoc-gia-dinh-h2ofloss-hf9-whisper-phien-ban-cao-cap-voi-dong-co-giam-do-on-hf7-p216158186.html?spid=216158188",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_207190666": {
    "id": "tiki:62_207190666",
@@ -4471,6 +4479,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fpin-sac-du-phong-energizer-10000mah-tich-hop-sac-khong-day-10w-qe10007pq.html",
    "url": "https://cellphones.com.vn/pin-sac-du-phong-energizer-10000mah-tich-hop-sac-khong-day-10w-qe10007pq.html",
    "observed_at": "2027-01-02T13:26:34.758Z"
+  },
+  "at-tiki-62_249160437": {
+   "id": "tiki:62_249160437",
+   "platform": "tiki",
+   "go_link": "/go/at-tiki-62_249160437",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fhop-com-giu-nhiet-u-chao-locklock-lhc8053nvy-500ml-lhc8052nvy-300ml-hang-chinh-hang-500ml-p274080704.html%3Fspid%3D249160437",
+   "url": "https://tiki.vn/hop-com-giu-nhiet-u-chao-locklock-lhc8053nvy-500ml-lhc8052nvy-300ml-hang-chinh-hang-500ml-p274080704.html?spid=249160437",
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_207377178": {
    "id": "tiki:62_207377178",
@@ -4622,7 +4638,7 @@
    "go_link": "/go/at-tiki-62_253134542",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fca-giu-nhiet-giu-lanh-locklock-chat-lieu-thep-khong-gi-475ml-hang-chinh-hang-p253134541.html%3Fspid%3D253134542",
    "url": "https://tiki.vn/ca-giu-nhiet-giu-lanh-locklock-chat-lieu-thep-khong-gi-475ml-hang-chinh-hang-p253134541.html?spid=253134542",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_207377671": {
    "id": "tiki:62_207377671",
@@ -4638,7 +4654,7 @@
    "go_link": "/go/at-tiki-62_269966035",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbo-3-hop-nhua-classic-locklock-hinh-vuong-chat-lieu-nhua-pp-nap-co-gioang-silicone-dung-duoc-trong-lo-vi-song-hang-chinh-hang-p269966034.html%3Fspid%3D269966035",
    "url": "https://tiki.vn/bo-3-hop-nhua-classic-locklock-hinh-vuong-chat-lieu-nhua-pp-nap-co-gioang-silicone-dung-duoc-trong-lo-vi-song-hang-chinh-hang-p269966034.html?spid=269966035",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_163716929": {
    "id": "tiki:62_163716929",
@@ -4662,7 +4678,7 @@
    "go_link": "/go/at-tiki-62_270678976",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-ngu-phap-tieng-trung-co-ban-nang-cao-p270678975.html%3Fspid%3D270678976",
    "url": "https://tiki.vn/combo-ngu-phap-tieng-trung-co-ban-nang-cao-p270678975.html?spid=270678976",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_50319656": {
    "id": "tiki:62_50319656",
@@ -4750,7 +4766,7 @@
    "go_link": "/go/at-tiki-62_253265805",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-memory-foam-danh-cho-tre-em-locklock-hlw181blu-35x24x65cm-mau-xanh-duong-p50392152.html%3Fspid%3D253265805",
    "url": "https://tiki.vn/goi-memory-foam-danh-cho-tre-em-locklock-hlw181blu-35x24x65cm-mau-xanh-duong-p50392152.html?spid=253265805",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_253265806": {
    "id": "tiki:62_253265806",
@@ -4758,7 +4774,7 @@
    "go_link": "/go/at-tiki-62_253265806",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-memory-foam-danh-cho-tre-em-locklock-hlw181pik-35x24x65cm-mau-hong-p50392152.html%3Fspid%3D253265806",
    "url": "https://tiki.vn/goi-memory-foam-danh-cho-tre-em-locklock-hlw181pik-35x24x65cm-mau-hong-p50392152.html?spid=253265806",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_98956512": {
    "id": "tiki:62_98956512",
@@ -4880,6 +4896,14 @@
    "url": "https://tiki.vn/bo-2-hop-dung-thuc-pham-locklock-hpl817-1l-p46798237.html?spid=51929617",
    "observed_at": "2027-01-02T14:41:36.985Z"
   },
+  "at-tiki-62_250355859": {
+   "id": "tiki:62_250355859",
+   "platform": "tiki",
+   "go_link": "/go/at-tiki-62_250355859",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftao-thao-chi-it-la-mot-anh-hung-bia-cung-p250355858.html%3Fspid%3D250355859",
+   "url": "https://tiki.vn/tao-thao-chi-it-la-mot-anh-hung-bia-cung-p250355858.html?spid=250355859",
+   "observed_at": "2027-01-02T16:43:03.671Z"
+  },
   "at-tiki-62_115214904": {
    "id": "tiki:62_115214904",
    "platform": "tiki",
@@ -4911,6 +4935,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbinh-nuoc-one-touch-locklock-abf631-16l-p479976.html%3Fspid%3D188299212",
    "url": "https://tiki.vn/binh-nuoc-one-touch-locklock-abf631-16l-p479976.html?spid=188299212",
    "observed_at": "2027-01-02T15:41:17.805Z"
+  },
+  "at-tiki-62_249399029": {
+   "id": "tiki:62_249399029",
+   "platform": "tiki",
+   "go_link": "/go/at-tiki-62_249399029",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fkhong-minh-toan-truyen-bia-cung-p249399028.html%3Fspid%3D249399029",
+   "url": "https://tiki.vn/khong-minh-toan-truyen-bia-cung-p249399028.html?spid=249399029",
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_153409595": {
    "id": "tiki:62_153409595",
@@ -4958,7 +4990,7 @@
    "go_link": "/go/at-tiki-62_217516480",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-30-goi-tinh-chat-tang-cuong-te-bao-goc-chong-lao-hoa-toan-dien-ohui-the-first-symmicro-essence-1ml-p217516479.html%3Fspid%3D217516480",
    "url": "https://tiki.vn/combo-30-goi-tinh-chat-tang-cuong-te-bao-goc-chong-lao-hoa-toan-dien-ohui-the-first-symmicro-essence-1ml-p217516479.html?spid=217516480",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_82941015": {
    "id": "tiki:62_82941015",
@@ -5070,7 +5102,7 @@
    "go_link": "/go/at-tiki-62_270678250",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fngu-phap-tieng-trung-co-ban-moi-p270678249.html%3Fspid%3D270678250",
    "url": "https://tiki.vn/ngu-phap-tieng-trung-co-ban-moi-p270678249.html?spid=270678250",
-   "observed_at": "2027-01-02T08:48:19.696Z"
+   "observed_at": "2027-01-02T16:44:15.609Z"
   },
   "at-tiki-62_177519008": {
    "id": "tiki:62_177519008",
@@ -5118,7 +5150,7 @@
    "go_link": "/go/at-tiki-62_216216854",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftai-chinh-danh-cho-nguoi-so-so-thuc-su-hieu-ve-tai-chinh-doanh-nghiep-trong-giai-doan-sinh-ton-p216216853.html%3Fspid%3D216216854",
    "url": "https://tiki.vn/tai-chinh-danh-cho-nguoi-so-so-thuc-su-hieu-ve-tai-chinh-doanh-nghiep-trong-giai-doan-sinh-ton-p216216853.html?spid=216216854",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_108695097": {
    "id": "tiki:62_108695097",
@@ -5159,6 +5191,22 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fdep-di-trong-van-phong-trong-nha-tam-chong-tron-truot-locklock-etm646-270mm-p57382862.html%3Fspid%3D57383740",
    "url": "https://tiki.vn/dep-di-trong-van-phong-trong-nha-tam-chong-tron-truot-locklock-etm646-270mm-p57382862.html?spid=57383740",
    "observed_at": "2027-01-02T14:43:10.283Z"
+  },
+  "at-tiki-62_248989446": {
+   "id": "tiki:62_248989446",
+   "platform": "tiki",
+   "go_link": "/go/at-tiki-62_248989446",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fla-thi-xuan-thu-bia-cung-p248989445.html%3Fspid%3D248989446",
+   "url": "https://tiki.vn/la-thi-xuan-thu-bia-cung-p248989445.html?spid=248989446",
+   "observed_at": "2027-01-02T16:43:03.671Z"
+  },
+  "at-tiki-62_251573837": {
+   "id": "tiki:62_251573837",
+   "platform": "tiki",
+   "go_link": "/go/at-tiki-62_251573837",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsu-ky-ban-ky-tu-ma-thien-p251573836.html%3Fspid%3D251573837",
+   "url": "https://tiki.vn/su-ky-ban-ky-tu-ma-thien-p251573836.html?spid=251573837",
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_59227741": {
    "id": "tiki:62_59227741",
@@ -5206,7 +5254,7 @@
    "go_link": "/go/at-tiki-62_216216904",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Finspired-kien-tao-san-pham-cong-nghe-chiem-tron-trai-tim-nguoi-dung-p216216903.html%3Fspid%3D216216904",
    "url": "https://tiki.vn/inspired-kien-tao-san-pham-cong-nghe-chiem-tron-trai-tim-nguoi-dung-p216216903.html?spid=216216904",
-   "observed_at": "2027-01-02T15:43:02.650Z"
+   "observed_at": "2027-01-02T16:43:03.671Z"
   },
   "at-tiki-62_252878862": {
    "id": "tiki:62_252878862",
@@ -5214,7 +5262,7 @@
    "go_link": "/go/at-tiki-62_252878862",
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fempowered-khai-phong-tiem-nang-nhan-luc-san-pham-cong-nghe-dot-pha-p252878861.html%3Fspid%3D252878862",
    "url": "https://tiki.vn/empowered-khai-phong-tiem-nang-nhan-luc-san-pham-cong-nghe-dot-pha-p252878861.html?spid=252878862",
-   "observed_at": "2027-01-02T08:47:57.684Z"
+   "observed_at": "2027-01-02T16:43:54.729Z"
   },
   "at-tiki-62_169814128": {
    "id": "tiki:62_169814128",
@@ -5247,54 +5295,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fthan-thoai-hy-lap-tron-bo-2-tap-moi-nhat-2022-co-hinh-minh-hoa-p181909608.html%3Fspid%3D181909609",
    "url": "https://tiki.vn/than-thoai-hy-lap-tron-bo-2-tap-moi-nhat-2022-co-hinh-minh-hoa-p181909608.html?spid=181909609",
    "observed_at": "2027-01-02T15:41:17.805Z"
-  },
-  "at-tiki-62_94172169": {
-   "id": "tiki:62_94172169",
-   "platform": "tiki",
-   "go_link": "/go/at-tiki-62_94172169",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Flieu-trai-chi-di-p94172163.html%3Fspid%3D94172169",
-   "url": "https://tiki.vn/lieu-trai-chi-di-p94172163.html?spid=94172169",
-   "observed_at": "2027-01-02T15:39:51.452Z"
-  },
-  "at-tiki-62_252878358": {
-   "id": "tiki:62_252878358",
-   "platform": "tiki",
-   "go_link": "/go/at-tiki-62_252878358",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Floved-marketing-cho-san-pham-cong-nghe-dinh-hinh-cach-the-gioi-nghi-ve-ban-p252878357.html%3Fspid%3D252878358",
-   "url": "https://tiki.vn/loved-marketing-cho-san-pham-cong-nghe-dinh-hinh-cach-the-gioi-nghi-ve-ban-p252878357.html?spid=252878358",
-   "observed_at": "2027-01-02T08:47:57.684Z"
-  },
-  "at-tiki-62_252878922": {
-   "id": "tiki:62_252878922",
-   "platform": "tiki",
-   "go_link": "/go/at-tiki-62_252878922",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcoach-khoi-nghiep-doc-lap-bang-ky-nang-khai-van-p252878921.html%3Fspid%3D252878922",
-   "url": "https://tiki.vn/coach-khoi-nghiep-doc-lap-bang-ky-nang-khai-van-p252878921.html?spid=252878922",
-   "observed_at": "2027-01-02T08:47:57.684Z"
-  },
-  "at-tiki-62_253239644": {
-   "id": "tiki:62_253239644",
-   "platform": "tiki",
-   "go_link": "/go/at-tiki-62_253239644",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-von-cho-nguoi-can-von-von-thau-hieu-thuyet-phuc-hop-tac-voi-nha-dau-tu-hieu-qua-p253239643.html%3Fspid%3D253239644",
-   "url": "https://tiki.vn/goi-von-cho-nguoi-can-von-von-thau-hieu-thuyet-phuc-hop-tac-voi-nha-dau-tu-hieu-qua-p253239643.html?spid=253239644",
-   "observed_at": "2027-01-02T08:47:57.684Z"
-  },
-  "at-tiki-62_253420048": {
-   "id": "tiki:62_253420048",
-   "platform": "tiki",
-   "go_link": "/go/at-tiki-62_253420048",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcach-mang-cam-xuc-tu-thuong-hieu-p253420047.html%3Fspid%3D253420048",
-   "url": "https://tiki.vn/cach-mang-cam-xuc-tu-thuong-hieu-p253420047.html?spid=253420048",
-   "observed_at": "2027-01-02T08:47:57.684Z"
-  },
-  "at-tiktokshop-1731333746526292217": {
-   "id": "tiktokshop:1731333746526292217",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1731333746526292217",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731333746526292217%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1731333746526292217?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
   },
   "at-cellphones-3049_57398": {
    "id": "cellphones:3049_57398",
@@ -5455,6 +5455,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fcellphones.com.vn%2Fop-lung-iphone-16e-15-13-14-tgvis-space-explore.html",
    "url": "https://cellphones.com.vn/op-lung-iphone-16e-15-13-14-tgvis-space-explore.html",
    "observed_at": "2027-01-02T13:26:34.758Z"
+  },
+  "at-tiktokshop-1739202267391100589": {
+   "id": "tiktokshop:1739202267391100589",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1739202267391100589",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739202267391100589%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1739202267391100589?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
   "at-cellphones-3049_101942": {
    "id": "cellphones:3049_101942",
@@ -6344,21 +6352,29 @@
    "url": "https://www.lazada.vn/products/sach-nghe-thuat-cang-da-mat-bang-chi-o-nguoi-chau-a-sach-dvd-video-i1343593744-s5522552338.html",
    "observed_at": "2027-01-02T09:49:08.180Z"
   },
-  "at-tiktokshop-1735007504915007127": {
-   "id": "tiktokshop:1735007504915007127",
+  "at-tiktokshop-1734241628300739844": {
+   "id": "tiktokshop:1734241628300739844",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1735007504915007127",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735007504915007127%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1735007504915007127?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1734241628300739844",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734241628300739844%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1734241628300739844?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
-  "at-tiktokshop-1738391383163438151": {
-   "id": "tiktokshop:1738391383163438151",
+  "at-tiktokshop-1734629778736186885": {
+   "id": "tiktokshop:1734629778736186885",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738391383163438151",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738391383163438151%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738391383163438151?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1734629778736186885",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734629778736186885%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1734629778736186885?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
+  },
+  "at-tiktokshop-1738457933583909926": {
+   "id": "tiktokshop:1738457933583909926",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738457933583909926",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738457933583909926%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738457933583909926?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
   "at-lazada-476_2361076260": {
    "id": "lazada:476_2361076260",
@@ -6367,14 +6383,6 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fsach-mun-tham-ro-tai-tao-50ml-i844476407-s2361076260.html",
    "url": "https://www.lazada.vn/products/sach-mun-tham-ro-tai-tao-50ml-i844476407-s2361076260.html",
    "observed_at": "2027-01-02T11:43:25.769Z"
-  },
-  "at-tiktokshop-1729676120473438429": {
-   "id": "tiktokshop:1729676120473438429",
-   "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1729676120473438429",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729676120473438429%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1729676120473438429?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
   },
   "at-lazada-476_5522289575": {
    "id": "lazada:476_5522289575",
@@ -6392,37 +6400,53 @@
    "url": "https://www.lazada.vn/products/sach-gau-nam-ngua-combo-dau-goi-sach-gau-vay-nen-va-tay-te-bao-chet-cho-da-dau-orzen-sach-nam-het-ngua-i1239941967-s4616640881.html",
    "observed_at": "2027-01-02T09:46:48.765Z"
   },
-  "at-tiktokshop-1737679025139582334": {
-   "id": "tiktokshop:1737679025139582334",
+  "at-tiktokshop-1737837960824980575": {
+   "id": "tiktokshop:1737837960824980575",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1737679025139582334",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737679025139582334%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1737679025139582334?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1737837960824980575",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737837960824980575%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1737837960824980575?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
-  "at-tiktokshop-1738981909739112331": {
-   "id": "tiktokshop:1738981909739112331",
+  "at-tiktokshop-1738390825366030266": {
+   "id": "tiktokshop:1738390825366030266",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738981909739112331",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738981909739112331%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738981909739112331?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1738390825366030266",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738390825366030266%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738390825366030266?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
-  "at-tiktokshop-1739223235862299671": {
-   "id": "tiktokshop:1739223235862299671",
+  "at-tiktokshop-1735174095468594249": {
+   "id": "tiktokshop:1735174095468594249",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1739223235862299671",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739223235862299671%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1739223235862299671?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1735174095468594249",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735174095468594249%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1735174095468594249?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   },
-  "at-tiktokshop-1738380228552787789": {
-   "id": "tiktokshop:1738380228552787789",
+  "at-tiktokshop-1737642421764392180": {
+   "id": "tiktokshop:1737642421764392180",
    "platform": "tiktokshop",
-   "go_link": "/go/at-tiktokshop-1738380228552787789",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738380228552787789%3Fregion%3DVN%26local%3Den",
-   "url": "https://shop.tiktok.com/view/product/1738380228552787789?region=VN&local=en",
-   "observed_at": "2027-01-02T15:55:16.063Z"
+   "go_link": "/go/at-tiktokshop-1737642421764392180",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737642421764392180%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1737642421764392180?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
+  },
+  "at-tiktokshop-1738901126061262653": {
+   "id": "tiktokshop:1738901126061262653",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1738901126061262653",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738901126061262653%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1738901126061262653?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
+  },
+  "at-tiktokshop-1737876766081975617": {
+   "id": "tiktokshop:1737876766081975617",
+   "platform": "tiktokshop",
+   "go_link": "/go/at-tiktokshop-1737876766081975617",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737876766081975617%3Fregion%3DVN%26local%3Den",
+   "url": "https://shop.tiktok.com/view/product/1737876766081975617?region=VN&local=en",
+   "observed_at": "2027-01-02T16:54:17.788Z"
   }
  },
  "records": [
@@ -6526,6 +6550,40 @@
     "scan_file": "lazada.vn-b101.json",
     "observed_at": "2027-01-02T15:28:04.173Z",
     "source_updated_at": "2027-01-02T15:28:04.173Z"
+   }
+  },
+  {
+   "id": "lazada:476_5619420163",
+   "product_id": "476_5619420163",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "HỘP 12 MIẾNG DÁN GẢIM ĐAU VAI CỔ GÁY ĐÔNG Y DƯỢC TRUNG HOA Dán lưng vai gáy Tịch Ngãi Đường siu hot ở bên Trung nha các chị em dùng rất thích luôn.Nếu bác nào bị thoái hoá đốt sống cổ đốt sống lưng đa",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 24000,
+   "price_original": 200000,
+   "sale_pct_declared": 88,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 88%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-test-11.slatic.net/p/54d704c8a6e29606cfccecc3b3f04e93.jpg",
+   "url": "https://www.lazada.vn/products/hop-12-mieng-dan-gaim-dau-vai-co-gay-dong-y-duoc-trung-hoa-dan-lung-vai-gay-tich-ngai-duong-siu-hot-o-ben-trung-nha-cac-chi-em-dung-rat-thich-luonneu-bac-nao-bi-thoai-hoa-dot-song-co-dot-song-lung-dau-lung-cac-kieu-thi-nen-chot-di-a-i1359584683-s5619420163.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fhop-12-mieng-dan-gaim-dau-vai-co-gay-dong-y-duoc-trung-hoa-dan-lung-vai-gay-tich-ngai-duong-siu-hot-o-ben-trung-nha-cac-chi-em-dung-rat-thich-luonneu-bac-nao-bi-thoai-hoa-dot-song-co-dot-song-lung-dau-lung-cac-kieu-thi-nen-chot-di-a-i1359584683-s5619420163.html",
+   "go_id": "at-lazada-476_5619420163",
+   "go_link": "/go/at-lazada-476_5619420163",
+   "observed_at": "2027-01-02T16:45:09.060Z",
+   "source_updated_at": "2027-01-02T16:45:09.060Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b107.json",
+    "observed_at": "2027-01-02T16:45:09.060Z",
+    "source_updated_at": "2027-01-02T16:45:09.060Z"
    }
   },
   {
@@ -7580,40 +7638,6 @@
     "scan_file": "lazada.vn-b105.json",
     "observed_at": "2027-01-02T15:46:03.290Z",
     "source_updated_at": "2027-01-02T15:46:03.290Z"
-   }
-  },
-  {
-   "id": "lazada:476_3127622615",
-   "product_id": "476_3127622615",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Son Black Rouge Air Fit Tint Full Màu A01-A37",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 26100,
-   "price_original": 150000,
-   "sale_pct_declared": 82,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 82%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/bf7fbd3190cf97f9de12068fe2107075.jpg",
-   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s3127622615.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s3127622615.html",
-   "go_id": "at-lazada-476_3127622615",
-   "go_link": "/go/at-lazada-476_3127622615",
-   "observed_at": "2027-01-02T06:27:53.141Z",
-   "source_updated_at": "2027-01-02T06:27:53.141Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b48.json",
-    "observed_at": "2027-01-02T06:27:53.141Z",
-    "source_updated_at": "2027-01-02T06:27:53.141Z"
    }
   },
   {
@@ -8875,40 +8899,6 @@
    }
   },
   {
-   "id": "lazada:476_1052258101",
-   "product_id": "476_1052258101",
-   "platform": "lazada",
-   "merchant": "lazada",
-   "domain": "lazada.vn",
-   "title": "Son Black Rouge Air Fit Tint Full Màu A01-A37",
-   "category": "health_and_beauty",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 32000,
-   "price_original": 150000,
-   "sale_pct_declared": 78,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 78%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://vn-live.slatic.net/p/bf7fbd3190cf97f9de12068fe2107075.jpg",
-   "url": "https://www.lazada.vn/products/son-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s1052258101.html",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fson-black-rouge-air-fit-tint-full-mau-a01-a37-i360974153-s1052258101.html",
-   "go_id": "at-lazada-476_1052258101",
-   "go_link": "/go/at-lazada-476_1052258101",
-   "observed_at": "2027-01-02T06:27:53.141Z",
-   "source_updated_at": "2027-01-02T06:27:53.141Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "lazada.vn-b48.json",
-    "observed_at": "2027-01-02T06:27:53.141Z",
-    "source_updated_at": "2027-01-02T06:27:53.141Z"
-   }
-  },
-  {
    "id": "lazada:476_774984981",
    "product_id": "476_774984981",
    "platform": "lazada",
@@ -9170,14 +9160,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fserum-lam-hong-nhu-hoa-va-loai-bo-sam-den-vung-bikini-beppin-body-virgin-white-30g-nhat-ban-i1353816988-s5584403762.html",
    "go_id": "at-lazada-476_5584403762",
    "go_link": "/go/at-lazada-476_5584403762",
-   "observed_at": "2027-01-02T15:47:15.382Z",
-   "source_updated_at": "2027-01-02T15:47:15.382Z",
+   "observed_at": "2027-01-02T16:45:09.060Z",
+   "source_updated_at": "2027-01-02T16:45:09.060Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "lazada.vn-b107.json",
-    "observed_at": "2027-01-02T15:47:15.382Z",
-    "source_updated_at": "2027-01-02T15:47:15.382Z"
+    "observed_at": "2027-01-02T16:45:09.060Z",
+    "source_updated_at": "2027-01-02T16:45:09.060Z"
    }
   },
   {
@@ -9578,14 +9568,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Fkem-no-nguc-upsize-nga-50ml-i1353907594-s5584434677.html",
    "go_id": "at-lazada-476_5584434677",
    "go_link": "/go/at-lazada-476_5584434677",
-   "observed_at": "2027-01-02T15:47:15.382Z",
-   "source_updated_at": "2027-01-02T15:47:15.382Z",
+   "observed_at": "2027-01-02T16:45:09.060Z",
+   "source_updated_at": "2027-01-02T16:45:09.060Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "lazada.vn-b107.json",
-    "observed_at": "2027-01-02T15:47:15.382Z",
-    "source_updated_at": "2027-01-02T15:47:15.382Z"
+    "observed_at": "2027-01-02T16:45:09.060Z",
+    "source_updated_at": "2027-01-02T16:45:09.060Z"
    }
   },
   {
@@ -10666,14 +10656,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2Ftang-kem-bo-chen-co-combo-sieu-trang-da-bot-tra-xanh-cam-gao-yen-mach-dau-do-bot-nghe-moi-goi-50gr-va-100gr-i1359733038-s5619376648.html",
    "go_id": "at-lazada-476_5619376648",
    "go_link": "/go/at-lazada-476_5619376648",
-   "observed_at": "2027-01-02T15:47:15.382Z",
-   "source_updated_at": "2027-01-02T15:47:15.382Z",
+   "observed_at": "2027-01-02T16:45:09.060Z",
+   "source_updated_at": "2027-01-02T16:45:09.060Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "lazada.vn-b107.json",
-    "observed_at": "2027-01-02T15:47:15.382Z",
-    "source_updated_at": "2027-01-02T15:47:15.382Z"
+    "observed_at": "2027-01-02T16:45:09.060Z",
+    "source_updated_at": "2027-01-02T16:45:09.060Z"
    }
   },
   {
@@ -11592,6 +11582,40 @@
     "scan_file": "lazada.vn-b94.json",
     "observed_at": "2027-01-02T14:43:54.384Z",
     "source_updated_at": "2027-01-02T14:43:54.384Z"
+   }
+  },
+  {
+   "id": "lazada:476_5619558087",
+   "product_id": "476_5619558087",
+   "platform": "lazada",
+   "merchant": "lazada",
+   "domain": "lazada.vn",
+   "title": "[ 500 gram ] bột đậu đỏ tắm trắng body - dưỡng da trắng hồng",
+   "category": "health_and_beauty",
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 179748,
+   "price_original": 764000,
+   "sale_pct_declared": 76,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 76%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://vn-live.slatic.net/p/47b5532aab999a9aa4465c0ec64948fc.jpg",
+   "url": "https://www.lazada.vn/products/500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359612717-s5619558087.html",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Fwww.lazada.vn%2Fproducts%2F500-gram-bot-dau-do-tam-trang-body-duong-da-trang-hong-i1359612717-s5619558087.html",
+   "go_id": "at-lazada-476_5619558087",
+   "go_link": "/go/at-lazada-476_5619558087",
+   "observed_at": "2027-01-02T16:50:56.414Z",
+   "source_updated_at": "2027-01-02T16:50:56.414Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "lazada.vn-b109.json",
+    "observed_at": "2027-01-02T16:50:56.414Z",
+    "source_updated_at": "2027-01-02T16:50:56.414Z"
    }
   },
   {
@@ -13420,14 +13444,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-suc-manh-thau-cam-bac-thay-cua-tam-thuc-p263559028.html%3Fspid%3D263559029",
    "go_id": "at-tiki-62_263559029",
    "go_link": "/go/at-tiki-62_263559029",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -13556,14 +13580,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-tim-toi-trong-mot-tinh-cau-khac-p270469916.html%3Fspid%3D270469917",
    "go_id": "at-tiki-62_270469917",
    "go_link": "/go/at-tiki-62_270469917",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -13598,6 +13622,47 @@
     "scan_file": "tiki.vn-b6.json",
     "observed_at": "2027-01-02T15:41:56.086Z",
     "source_updated_at": "2027-01-02T15:41:56.086Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738837518570063076",
+   "product_id": "1738837518570063076",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Ốp Lưng iPhone Đón Tết 2027 Bình An, Xuân Như Ý - iP 7/8/X/XS/XR/11/12/13/14/15/16/17/Plus/Air/Pro/Max",
+   "category": null,
+   "shop_name": "Shin Case - Phụ kiện iphone",
+   "currency": "VND",
+   "price_vnd": 35900,
+   "price_original": 100000,
+   "sale_pct_declared": 64,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 64%",
+   "price_note": "So giá thường 7 ngày JayT theo dõi (2026-12-16 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 100000,
+    "points": 7,
+    "from": "2026-12-16",
+    "to": "2027-01-01",
+    "below_usual_days": 4
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/684cf37093c44fadac96fc00c6a8e179~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738837518570063076?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738837518570063076%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738837518570063076",
+   "go_link": "/go/at-tiktokshop-1738837518570063076",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   },
   {
@@ -13692,14 +13757,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-nuot-nguoc-nuoc-mat-de-truong-thanh-hon-p247858579.html%3Fspid%3D247858580",
    "go_id": "at-tiki-62_247858580",
    "go_link": "/go/at-tiki-62_247858580",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -13794,14 +13859,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcamera-ezviz-h3c-2k-do-phan-giai-3mp-co-mau-ban-dem-den-canh-bao-hang-chinh-hang-p247300807.html%3Fspid%3D247300808",
    "go_id": "at-tiki-62_247300808",
    "go_link": "/go/at-tiki-62_247300808",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -13896,14 +13961,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-diet-slime-suot-300-nam-toi-level-max-luc-nao-chang-hay-tap-12-ban-thuong-p248600658.html%3Fspid%3D248600662",
    "go_id": "at-tiki-62_248600662",
    "go_link": "/go/at-tiki-62_248600662",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -13930,14 +13995,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lanh-chua-vung-dat-khong-cu-dan-loi-cau-nguyen-cua-cap-song-sinh-tap-2-p247858572.html%3Fspid%3D247858573",
    "go_id": "at-tiki-62_247858573",
    "go_link": "/go/at-tiki-62_247858573",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -13964,14 +14029,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lam-ban-than-co-kho-khong-tap-6-ban-thuong-p271317282.html%3Fspid%3D271317284",
    "go_id": "at-tiki-62_271317284",
    "go_link": "/go/at-tiki-62_271317284",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -13998,14 +14063,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-cop-craft-canh-sat-den-tu-hai-the-gioi-tap-4-ban-thuong-p252564163.html%3Fspid%3D252564165",
    "go_id": "at-tiki-62_252564165",
    "go_link": "/go/at-tiki-62_252564165",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -14270,14 +14335,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-cho-toi-buon-not-hom-nay-p270662674.html%3Fspid%3D270662676",
    "go_id": "at-tiki-62_270662676",
    "go_link": "/go/at-tiki-62_270662676",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -14610,14 +14675,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-lam-gi-khi-the-gioi-khien-con-ban-phat-dien-p217336256.html%3Fspid%3D217336258",
    "go_id": "at-tiki-62_217336258",
    "go_link": "/go/at-tiki-62_217336258",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -14644,14 +14709,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-sieu-cao-thu-dau-tu-bai-hoc-tu-20-nha-dau-tu-vi-dai-nhat-the-gioi-p245787189.html%3Fspid%3D245787190",
    "go_id": "at-tiki-62_245787190",
    "go_link": "/go/at-tiki-62_245787190",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -14712,14 +14777,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsach-phia-truoc-la-bau-troi-bia-cung-p253357793.html%3Fspid%3D253357798",
    "go_id": "at-tiki-62_253357798",
    "go_link": "/go/at-tiki-62_253357798",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -14984,14 +15049,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcuoc-song-hoc-duong-tap-4-ban-thuong-id-card-p253642369.html%3Fspid%3D253642371",
    "go_id": "at-tiki-62_253642371",
    "go_link": "/go/at-tiki-62_253642371",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -15018,14 +15083,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcuoc-song-hoc-duong-tap-5-ban-thuong-p263800105.html%3Fspid%3D263800107",
    "go_id": "at-tiki-62_263800107",
    "go_link": "/go/at-tiki-62_263800107",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -15630,14 +15695,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fnew-game-tap-3-ban-thuong-p217535049.html%3Fspid%3D217535052",
    "go_id": "at-tiki-62_217535052",
    "go_link": "/go/at-tiki-62_217535052",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -16072,14 +16137,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-big-hero-chinh-phuc-tieng-anh-theo-chu-de-lop-12345-5-cuon-p242091348.html%3Fspid%3D242091349",
    "go_id": "at-tiki-62_242091349",
    "go_link": "/go/at-tiki-62_242091349",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -16174,14 +16239,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-365-ngay-luyen-ve-the-gioi-dong-vat-va-nhan-vat-manga-4-cuon-p271314627.html%3Fspid%3D271314628",
    "go_id": "at-tiki-62_271314628",
    "go_link": "/go/at-tiki-62_271314628",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -16378,14 +16443,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftu-phu-xet-gia-tap-2-p263436291.html%3Fspid%3D263436292",
    "go_id": "at-tiki-62_263436292",
    "go_link": "/go/at-tiki-62_263436292",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -17466,14 +17531,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fly-nhua-2-lop-daily-essential-locknlock-hap526-ong-hut-cung-mau-nap-day-trong-suot-kem-co-ve-sinh-dung-tich-770ml-mau-nga-p270462666.html%3Fspid%3D270462668",
    "go_id": "at-tiki-62_270462668",
    "go_link": "/go/at-tiki-62_270462668",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -18010,14 +18075,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbalo-laptop-156-runner-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252398599.html%3Fspid%3D252398600",
    "go_id": "at-tiki-62_252398600",
    "go_link": "/go/at-tiki-62_252398600",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -18044,14 +18109,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbalo-laptop-156-swimmer-pro-wenger-thuy-si-ngan-chua-bao-ve-laptop-156-noi-that-to-chuc-phong-phu-tinh-te-tien-dung-p252389384.html%3Fspid%3D252389385",
    "go_id": "at-tiki-62_252389385",
    "go_link": "/go/at-tiki-62_252389385",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -18520,14 +18585,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fmay-tam-nuoc-gia-dinh-h2ofloss-hf9-whisper-phien-ban-cao-cap-voi-dong-co-giam-do-on-hf7-p216158186.html%3Fspid%3D216158188",
    "go_id": "at-tiki-62_216158188",
    "go_link": "/go/at-tiki-62_216158188",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -18800,6 +18865,40 @@
     "scan_file": "cellphones.com.vn-b0.json",
     "observed_at": "2027-01-02T13:26:34.758Z",
     "source_updated_at": "2027-01-02T13:26:34.758Z"
+   }
+  },
+  {
+   "id": "tiki:62_249160437",
+   "product_id": "62_249160437",
+   "platform": "tiki",
+   "merchant": "tiki",
+   "domain": "tiki.vn",
+   "title": "Hộp Cơm Giữ Nhiệt, Ủ Cháo Lock&Lock LHC8053NVY (500ml ) LHC8052NVY (300ml) - Hàng Chính Hãng - 500ml",
+   "category": null,
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 499500,
+   "price_original": 999000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://salt.tikicdn.com/ts/product/8b/a6/ea/72af01c0ae20010159ce0f60ba23e3e3.jpg",
+   "url": "https://tiki.vn/hop-com-giu-nhiet-u-chao-locklock-lhc8053nvy-500ml-lhc8052nvy-300ml-hang-chinh-hang-500ml-p274080704.html?spid=249160437",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fhop-com-giu-nhiet-u-chao-locklock-lhc8053nvy-500ml-lhc8052nvy-300ml-hang-chinh-hang-500ml-p274080704.html%3Fspid%3D249160437",
+   "go_id": "at-tiki-62_249160437",
+   "go_link": "/go/at-tiki-62_249160437",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiki.vn-b8.json",
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -19438,14 +19537,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fca-giu-nhiet-giu-lanh-locklock-chat-lieu-thep-khong-gi-475ml-hang-chinh-hang-p253134541.html%3Fspid%3D253134542",
    "go_id": "at-tiki-62_253134542",
    "go_link": "/go/at-tiki-62_253134542",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -19506,14 +19605,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fbo-3-hop-nhua-classic-locklock-hinh-vuong-chat-lieu-nhua-pp-nap-co-gioang-silicone-dung-duoc-trong-lo-vi-song-hang-chinh-hang-p269966034.html%3Fspid%3D269966035",
    "go_id": "at-tiki-62_269966035",
    "go_link": "/go/at-tiki-62_269966035",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -19608,14 +19707,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-ngu-phap-tieng-trung-co-ban-nang-cao-p270678975.html%3Fspid%3D270678976",
    "go_id": "at-tiki-62_270678976",
    "go_link": "/go/at-tiki-62_270678976",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -19982,14 +20081,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-memory-foam-danh-cho-tre-em-locklock-hlw181blu-35x24x65cm-mau-xanh-duong-p50392152.html%3Fspid%3D253265805",
    "go_id": "at-tiki-62_253265805",
    "go_link": "/go/at-tiki-62_253265805",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -20016,14 +20115,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-memory-foam-danh-cho-tre-em-locklock-hlw181pik-35x24x65cm-mau-hong-p50392152.html%3Fspid%3D253265806",
    "go_id": "at-tiki-62_253265806",
    "go_link": "/go/at-tiki-62_253265806",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -20537,6 +20636,40 @@
    }
   },
   {
+   "id": "tiki:62_250355859",
+   "product_id": "62_250355859",
+   "platform": "tiki",
+   "merchant": "tiki",
+   "domain": "tiki.vn",
+   "title": "TÀO THÁO - Chí Ít Là Một Anh Hùng (Bìa Cứng)",
+   "category": null,
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 234000,
+   "price_original": 468000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://salt.tikicdn.com/ts/product/33/40/d8/bf3455980f51376c57ad9d25d72521fb.jpg",
+   "url": "https://tiki.vn/tao-thao-chi-it-la-mot-anh-hung-bia-cung-p250355858.html?spid=250355859",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftao-thao-chi-it-la-mot-anh-hung-bia-cung-p250355858.html%3Fspid%3D250355859",
+   "go_id": "at-tiki-62_250355859",
+   "go_link": "/go/at-tiki-62_250355859",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiki.vn-b8.json",
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
+   }
+  },
+  {
    "id": "tiki:62_115214904",
    "product_id": "62_115214904",
    "platform": "tiki",
@@ -20670,6 +20803,40 @@
     "scan_file": "tiki.vn-b5.json",
     "observed_at": "2027-01-02T15:41:17.805Z",
     "source_updated_at": "2027-01-02T15:41:17.805Z"
+   }
+  },
+  {
+   "id": "tiki:62_249399029",
+   "product_id": "62_249399029",
+   "platform": "tiki",
+   "merchant": "tiki",
+   "domain": "tiki.vn",
+   "title": "KHỔNG MINH TOÀN TRUYỆN (Bìa cứng)",
+   "category": null,
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 219000,
+   "price_original": 438000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://salt.tikicdn.com/ts/product/9a/96/ac/fa7ddf3d108a700cc8c28b50e6992fcc.jpg",
+   "url": "https://tiki.vn/khong-minh-toan-truyen-bia-cung-p249399028.html?spid=249399029",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fkhong-minh-toan-truyen-bia-cung-p249399028.html%3Fspid%3D249399029",
+   "go_id": "at-tiki-62_249399029",
+   "go_link": "/go/at-tiki-62_249399029",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiki.vn-b8.json",
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -20866,14 +21033,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcombo-30-goi-tinh-chat-tang-cuong-te-bao-goc-chong-lao-hoa-toan-dien-ohui-the-first-symmicro-essence-1ml-p217516479.html%3Fspid%3D217516480",
    "go_id": "at-tiki-62_217516480",
    "go_link": "/go/at-tiki-62_217516480",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -21342,14 +21509,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fngu-phap-tieng-trung-co-ban-moi-p270678249.html%3Fspid%3D270678250",
    "go_id": "at-tiki-62_270678250",
    "go_link": "/go/at-tiki-62_270678250",
-   "observed_at": "2027-01-02T08:48:19.696Z",
-   "source_updated_at": "2027-01-02T08:48:19.696Z",
+   "observed_at": "2027-01-02T16:44:15.609Z",
+   "source_updated_at": "2027-01-02T16:44:15.609Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b10.json",
-    "observed_at": "2027-01-02T08:48:19.696Z",
-    "source_updated_at": "2027-01-02T08:48:19.696Z"
+    "observed_at": "2027-01-02T16:44:15.609Z",
+    "source_updated_at": "2027-01-02T16:44:15.609Z"
    }
   },
   {
@@ -21546,14 +21713,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Ftai-chinh-danh-cho-nguoi-so-so-thuc-su-hieu-ve-tai-chinh-doanh-nghiep-trong-giai-doan-sinh-ton-p216216853.html%3Fspid%3D216216854",
    "go_id": "at-tiki-62_216216854",
    "go_link": "/go/at-tiki-62_216216854",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -21724,6 +21891,74 @@
     "scan_file": "tiki.vn-b2.json",
     "observed_at": "2027-01-02T14:43:10.283Z",
     "source_updated_at": "2027-01-02T14:43:10.283Z"
+   }
+  },
+  {
+   "id": "tiki:62_248989446",
+   "product_id": "62_248989446",
+   "platform": "tiki",
+   "merchant": "tiki",
+   "domain": "tiki.vn",
+   "title": "LÃ THỊ XUÂN THU (Bìa Cứng)",
+   "category": null,
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 164000,
+   "price_original": 328000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://salt.tikicdn.com/ts/product/fb/ea/20/b2d38b8fa7fbc740cf003ebaef84d9df.jpg",
+   "url": "https://tiki.vn/la-thi-xuan-thu-bia-cung-p248989445.html?spid=248989446",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fla-thi-xuan-thu-bia-cung-p248989445.html%3Fspid%3D248989446",
+   "go_id": "at-tiki-62_248989446",
+   "go_link": "/go/at-tiki-62_248989446",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiki.vn-b8.json",
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
+   }
+  },
+  {
+   "id": "tiki:62_251573837",
+   "product_id": "62_251573837",
+   "platform": "tiki",
+   "merchant": "tiki",
+   "domain": "tiki.vn",
+   "title": "SỬ KÝ BẢN KỶ - Tư Mã Thiên",
+   "category": null,
+   "shop_name": null,
+   "currency": "VND",
+   "price_vnd": 164000,
+   "price_original": 328000,
+   "sale_pct_declared": 50,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
+   "is_historical_low": false,
+   "discount_label": "Sàn khai giảm 50%",
+   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
+   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
+   "image": "https://salt.tikicdn.com/ts/product/18/57/45/e1fbceeb6174ce0b852979531f16aa5c.jpg",
+   "url": "https://tiki.vn/su-ky-ban-ky-tu-ma-thien-p251573836.html?spid=251573837",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fsu-ky-ban-ky-tu-ma-thien-p251573836.html%3Fspid%3D251573837",
+   "go_id": "at-tiki-62_251573837",
+   "go_link": "/go/at-tiki-62_251573837",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiki.vn-b8.json",
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -21920,14 +22155,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Finspired-kien-tao-san-pham-cong-nghe-chiem-tron-trai-tim-nguoi-dung-p216216903.html%3Fspid%3D216216904",
    "go_id": "at-tiki-62_216216904",
    "go_link": "/go/at-tiki-62_216216904",
-   "observed_at": "2027-01-02T15:43:02.650Z",
-   "source_updated_at": "2027-01-02T15:43:02.650Z",
+   "observed_at": "2027-01-02T16:43:03.671Z",
+   "source_updated_at": "2027-01-02T16:43:03.671Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b8.json",
-    "observed_at": "2027-01-02T15:43:02.650Z",
-    "source_updated_at": "2027-01-02T15:43:02.650Z"
+    "observed_at": "2027-01-02T16:43:03.671Z",
+    "source_updated_at": "2027-01-02T16:43:03.671Z"
    }
   },
   {
@@ -21954,14 +22189,14 @@
    "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fempowered-khai-phong-tiem-nang-nhan-luc-san-pham-cong-nghe-dot-pha-p252878861.html%3Fspid%3D252878862",
    "go_id": "at-tiki-62_252878862",
    "go_link": "/go/at-tiki-62_252878862",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
+   "observed_at": "2027-01-02T16:43:54.729Z",
+   "source_updated_at": "2027-01-02T16:43:54.729Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
+    "observed_at": "2027-01-02T16:43:54.729Z",
+    "source_updated_at": "2027-01-02T16:43:54.729Z"
    }
   },
   {
@@ -22098,217 +22333,6 @@
     "scan_file": "tiki.vn-b5.json",
     "observed_at": "2027-01-02T15:41:17.805Z",
     "source_updated_at": "2027-01-02T15:41:17.805Z"
-   }
-  },
-  {
-   "id": "tiki:62_94172169",
-   "product_id": "62_94172169",
-   "platform": "tiki",
-   "merchant": "tiki",
-   "domain": "tiki.vn",
-   "title": "LIÊU TRAI CHÍ DỊ",
-   "category": null,
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 144000,
-   "price_original": 288000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://salt.tikicdn.com/ts/product/b8/47/35/3496284300661a79f480f10b68864fec.jpeg",
-   "url": "https://tiki.vn/lieu-trai-chi-di-p94172163.html?spid=94172169",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Flieu-trai-chi-di-p94172163.html%3Fspid%3D94172169",
-   "go_id": "at-tiki-62_94172169",
-   "go_link": "/go/at-tiki-62_94172169",
-   "observed_at": "2027-01-02T15:39:51.452Z",
-   "source_updated_at": "2027-01-02T15:39:51.452Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiki.vn-b3.json",
-    "observed_at": "2027-01-02T15:39:51.452Z",
-    "source_updated_at": "2027-01-02T15:39:51.452Z"
-   }
-  },
-  {
-   "id": "tiki:62_252878358",
-   "product_id": "62_252878358",
-   "platform": "tiki",
-   "merchant": "tiki",
-   "domain": "tiki.vn",
-   "title": "LOVED - Marketing cho sản phẩm công nghệ - Định hình cách thế giới nghĩ về bạn",
-   "category": "book",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 142500,
-   "price_original": 285000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://salt.tikicdn.com/ts/product/fe/f7/5b/840bf978612406d423c5f4fdfa8d912a.jpg",
-   "url": "https://tiki.vn/loved-marketing-cho-san-pham-cong-nghe-dinh-hinh-cach-the-gioi-nghi-ve-ban-p252878357.html?spid=252878358",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Floved-marketing-cho-san-pham-cong-nghe-dinh-hinh-cach-the-gioi-nghi-ve-ban-p252878357.html%3Fspid%3D252878358",
-   "go_id": "at-tiki-62_252878358",
-   "go_link": "/go/at-tiki-62_252878358",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
-   }
-  },
-  {
-   "id": "tiki:62_252878922",
-   "product_id": "62_252878922",
-   "platform": "tiki",
-   "merchant": "tiki",
-   "domain": "tiki.vn",
-   "title": "COACH - Khởi nghiệp độc lập bằng kỹ năng khai vấn",
-   "category": "book",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 142500,
-   "price_original": 285000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://salt.tikicdn.com/ts/product/c7/bd/fc/20321382ae1676c4a9703e21ce2414c3.jpg",
-   "url": "https://tiki.vn/coach-khoi-nghiep-doc-lap-bang-ky-nang-khai-van-p252878921.html?spid=252878922",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcoach-khoi-nghiep-doc-lap-bang-ky-nang-khai-van-p252878921.html%3Fspid%3D252878922",
-   "go_id": "at-tiki-62_252878922",
-   "go_link": "/go/at-tiki-62_252878922",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
-   }
-  },
-  {
-   "id": "tiki:62_253239644",
-   "product_id": "62_253239644",
-   "platform": "tiki",
-   "merchant": "tiki",
-   "domain": "tiki.vn",
-   "title": "GỌI VỐN CHO NGƯỜI CẦN VỐN VỐN - Thấu hiểu, thuyết phục, hợp tác với nhà đầu tư hiệu quả",
-   "category": "book",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 142500,
-   "price_original": 285000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://salt.tikicdn.com/ts/product/3f/71/8f/0e77fdbb9c39debaa31b3cdcf1a88176.jpg",
-   "url": "https://tiki.vn/goi-von-cho-nguoi-can-von-von-thau-hieu-thuyet-phuc-hop-tac-voi-nha-dau-tu-hieu-qua-p253239643.html?spid=253239644",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fgoi-von-cho-nguoi-can-von-von-thau-hieu-thuyet-phuc-hop-tac-voi-nha-dau-tu-hieu-qua-p253239643.html%3Fspid%3D253239644",
-   "go_id": "at-tiki-62_253239644",
-   "go_link": "/go/at-tiki-62_253239644",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
-   }
-  },
-  {
-   "id": "tiki:62_253420048",
-   "product_id": "62_253420048",
-   "platform": "tiki",
-   "merchant": "tiki",
-   "domain": "tiki.vn",
-   "title": "CÁCH MẠNG CẢM XÚC TỪ THƯƠNG HIỆU",
-   "category": "book",
-   "shop_name": null,
-   "currency": "VND",
-   "price_vnd": 142500,
-   "price_original": 285000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_B_DECLARED_ONLY",
-   "is_historical_low": false,
-   "discount_label": "Sàn khai giảm 50%",
-   "price_note": "Giá gốc do sàn tự khai trên nguồn dữ liệu đối tác, chưa có lịch sử giá đối chiếu",
-   "price_scope": "PARTNER_FEED_DECLARED_DISCOUNT",
-   "image": "https://salt.tikicdn.com/ts/product/c3/2f/88/0e6c5102c29655b07698d67a8ae51d59.jpg",
-   "url": "https://tiki.vn/cach-mang-cam-xuc-tu-thuong-hieu-p253420047.html?spid=253420048",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290?url=https%3A%2F%2Ftiki.vn%2Fcach-mang-cam-xuc-tu-thuong-hieu-p253420047.html%3Fspid%3D253420048",
-   "go_id": "at-tiki-62_253420048",
-   "go_link": "/go/at-tiki-62_253420048",
-   "observed_at": "2027-01-02T08:47:57.684Z",
-   "source_updated_at": "2027-01-02T08:47:57.684Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiki.vn-b9.json",
-    "observed_at": "2027-01-02T08:47:57.684Z",
-    "source_updated_at": "2027-01-02T08:47:57.684Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1731333746526292217",
-   "product_id": "1731333746526292217",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Nước rửa tay MEDiCARE kháng khuẩn 500ml",
-   "category": null,
-   "shop_name": "medicare.vn",
-   "currency": "VND",
-   "price_vnd": 33500,
-   "price_original": 67000,
-   "sale_pct_declared": 50,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_A_SELF_HISTORY",
-   "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 50%",
-   "price_note": "So giá thường 9 ngày JayT theo dõi (2026-12-15 đến 2027-01-01)",
-   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
-   "discount_evidence": {
-    "median_vnd": 67000,
-    "points": 9,
-    "from": "2026-12-15",
-    "to": "2027-01-01",
-    "below_usual_days": 6
-   },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2aa1ef60b8914eb890c0ffce5cfb0c51~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1731333746526292217?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1731333746526292217%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1731333746526292217",
-   "go_link": "/go/at-tiktokshop-1731333746526292217",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
    }
   },
   {
@@ -22989,6 +23013,47 @@
     "scan_file": "cellphones.com.vn-b0.json",
     "observed_at": "2027-01-02T13:26:34.758Z",
     "source_updated_at": "2027-01-02T13:26:34.758Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1739202267391100589",
+   "product_id": "1739202267391100589",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Gian hàng chính hãng APIYOO bảo hành 1 năm cho bàn chải điện, cam kết mang lại trải nghiệm hài lòng.",
+   "category": null,
+   "shop_name": "Apiyoo Vietnam",
+   "currency": "VND",
+   "price_vnd": 50000,
+   "price_original": 99999,
+   "sale_pct_declared": 49,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 49%",
+   "price_note": "So giá thường 7 ngày JayT theo dõi (2026-12-21 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 99999,
+    "points": 7,
+    "from": "2026-12-21",
+    "to": "2027-01-01",
+    "below_usual_days": 4
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/8deb2daaad7147e78d514ebda7a51a29~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1739202267391100589?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739202267391100589%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1739202267391100589",
+   "go_link": "/go/at-tiktokshop-1739202267391100589",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   },
   {
@@ -26766,85 +26831,126 @@
    }
   },
   {
-   "id": "tiktokshop:1735007504915007127",
-   "product_id": "1735007504915007127",
+   "id": "tiktokshop:1734241628300739844",
+   "product_id": "1734241628300739844",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Combo 2 Nước Lau Sàn TM CLEAN Hương Lan Rừng Thơm Dịu Sạch Sàn Chai 1 Lít",
+   "title": "Vỏ điện thoại tương thích với iPhone 18, 17, 16, 15, 14, 13, 12, 11 Pro Max, X, XR, Xs Max. Thiết kế đẹp sang trọng, màu trơn đồng bộ với các lỗ lớn dập nổi vân da, chống va đập hiệu quả.",
    "category": null,
-   "shop_name": "TM CLEAN Việt Nam",
+   "shop_name": "CASH COW",
    "currency": "VND",
-   "price_vnd": 51000,
-   "price_original": 88000,
-   "sale_pct_declared": 42,
+   "price_vnd": 11900,
+   "price_original": 19900,
+   "sale_pct_declared": 40,
    "price_tier": "B",
    "price_evidence_tier": "TIER_A_SELF_HISTORY",
    "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 42%",
-   "price_note": "So giá thường 11 ngày JayT theo dõi (2026-12-16 đến 2027-01-01)",
+   "discount_label": "Thấp hơn giá thường 40%",
+   "price_note": "So giá thường 21 ngày JayT theo dõi (2026-12-12 đến 2027-01-01)",
    "price_scope": "SELF_OBSERVED_MEDIAN_30D",
    "discount_evidence": {
-    "median_vnd": 88000,
-    "points": 11,
-    "from": "2026-12-16",
+    "median_vnd": 19900,
+    "points": 21,
+    "from": "2026-12-12",
     "to": "2027-01-01",
-    "below_usual_days": 10
+    "below_usual_days": 13
    },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e2f64e45f9c44658bfab7c0995b36fa4~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1735007504915007127?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735007504915007127%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1735007504915007127",
-   "go_link": "/go/at-tiktokshop-1735007504915007127",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/f5a62b9c40bf438da3582782355445ce~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1734241628300739844?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734241628300739844%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1734241628300739844",
+   "go_link": "/go/at-tiktokshop-1734241628300739844",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   },
   {
-   "id": "tiktokshop:1738391383163438151",
-   "product_id": "1738391383163438151",
+   "id": "tiktokshop:1734629778736186885",
+   "product_id": "1734629778736186885",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "[Combo 12 Ly] mì ly mix vị - lẩu thái tôm và lẩu thái tomyum -sợi mì mềm dai-chuẩn vị - vifon",
+   "title": "Áp dụng cho IPhone 15 18 11 14 17 12 16 13 Pro Max 14 16 15 Plus XR X XSMax ốp lưng điện thoại chất liệu màu trơn nhẹ nhàng",
    "category": null,
-   "shop_name": "PI HÀNG THÁI",
+   "shop_name": "Casely888",
    "currency": "VND",
-   "price_vnd": 95000,
-   "price_original": 162500,
-   "sale_pct_declared": 41,
+   "price_vnd": 17990,
+   "price_original": 29900,
+   "sale_pct_declared": 39,
    "price_tier": "B",
    "price_evidence_tier": "TIER_A_SELF_HISTORY",
    "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 41%",
-   "price_note": "So giá thường 8 ngày JayT theo dõi (2026-12-18 đến 2027-01-01)",
+   "discount_label": "Thấp hơn giá thường 39%",
+   "price_note": "So giá thường 23 ngày JayT theo dõi (2026-12-10 đến 2027-01-01)",
    "price_scope": "SELF_OBSERVED_MEDIAN_30D",
    "discount_evidence": {
-    "median_vnd": 162500,
-    "points": 8,
-    "from": "2026-12-18",
+    "median_vnd": 29900,
+    "points": 23,
+    "from": "2026-12-10",
     "to": "2027-01-01",
-    "below_usual_days": 5
+    "below_usual_days": 20
    },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/e7625248c06b489c8ef06d29d2d99031~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738391383163438151?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738391383163438151%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738391383163438151",
-   "go_link": "/go/at-tiktokshop-1738391383163438151",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/ddc330dce4334e1785f4987e58cb5fcd~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1734629778736186885?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1734629778736186885%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1734629778736186885",
+   "go_link": "/go/at-tiktokshop-1734629778736186885",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738457933583909926",
+   "product_id": "1738457933583909926",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "[ Kaki L1 280Gsm ] Áo Khoác Kaki Cúc Cài CATIMA Unisex Nam Nữ Form Rộng, Cổ Bẻ Basic, Chất Kaki Mềm Mại Dễ Phối Đồ AK91",
+   "category": null,
+   "shop_name": "CATIMA",
+   "currency": "VND",
+   "price_vnd": 269000,
+   "price_original": 439000,
+   "sale_pct_declared": 38,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 38%",
+   "price_note": "So giá thường 23 ngày JayT theo dõi (2026-12-10 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 439000,
+    "points": 23,
+    "from": "2026-12-10",
+    "to": "2027-01-01",
+    "below_usual_days": 21
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/2eca8d78e4624531b11f889f9e326967~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738457933583909926?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738457933583909926%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738457933583909926",
+   "go_link": "/go/at-tiktokshop-1738457933583909926",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   },
   {
@@ -26879,47 +26985,6 @@
     "scan_file": "lazada.vn-b78.json",
     "observed_at": "2027-01-02T11:43:25.769Z",
     "source_updated_at": "2027-01-02T11:43:25.769Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1729676120473438429",
-   "product_id": "1729676120473438429",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "1 Hộp Tẩy Lồng Máy Giặt Cao Cấp Karabi 300Gr giúp làm sạch cặn bẩn hiệu quả, an toàn, sử dụng được cho mọi loại máy giặt - Hộp 300Gr, dạng bột (MS01) vê vệ",
-   "category": null,
-   "shop_name": "TOP.1 MART",
-   "currency": "VND",
-   "price_vnd": 27790,
-   "price_original": 45000,
-   "sale_pct_declared": 38,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_A_SELF_HISTORY",
-   "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 38%",
-   "price_note": "So giá thường 18 ngày JayT theo dõi (2026-12-15 đến 2027-01-01)",
-   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
-   "discount_evidence": {
-    "median_vnd": 45000,
-    "points": 18,
-    "from": "2026-12-15",
-    "to": "2027-01-01",
-    "below_usual_days": 14
-   },
-   "image": "https://p16-oec-va.ibyteimg.com/tos-maliva-i-o3syd03w52-us/9315d4a771c64553b9664d323dd3d5d0~tplv-o3syd03w52-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1729676120473438429?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1729676120473438429%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1729676120473438429",
-   "go_link": "/go/at-tiktokshop-1729676120473438429",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
    }
   },
   {
@@ -26991,167 +27056,249 @@
    }
   },
   {
-   "id": "tiktokshop:1737679025139582334",
-   "product_id": "1737679025139582334",
+   "id": "tiktokshop:1737837960824980575",
+   "product_id": "1737837960824980575",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "Thùng Khăn Ướt SprinGen Baby 80 Tờ Không Mùi, Không Cồn, Không Paraben – Thùng 10 Gói | 800 Tờ",
+   "title": "Ốp Lưng IPhone, Ốp Lưng Trơn Phong Cách Instagram, Tương Thích Với IPhone 17 Air 16 15 14 13 12 11 Pro Xs Max 7 8 Plus Được Làm Bằng TPU Mềm, Thiết Kế Nhám Lì Ốp Điện Thoại Di Động, Có Ốp Lưng Bảo Vệ,",
    "category": null,
-   "shop_name": "Bập Bẹ - Mẹ và Bé",
+   "shop_name": "HiCase1-VN",
    "currency": "VND",
-   "price_vnd": 160000,
-   "price_original": 250000,
-   "sale_pct_declared": 36,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_A_SELF_HISTORY",
-   "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 36%",
-   "price_note": "So giá thường 7 ngày JayT theo dõi (2026-12-19 đến 2027-01-01)",
-   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
-   "discount_evidence": {
-    "median_vnd": 250000,
-    "points": 7,
-    "from": "2026-12-19",
-    "to": "2027-01-01",
-    "below_usual_days": 4
-   },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/de2541394c224227b72b42335fa31394~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1737679025139582334?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737679025139582334%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1737679025139582334",
-   "go_link": "/go/at-tiktokshop-1737679025139582334",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1738981909739112331",
-   "product_id": "1738981909739112331",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Top Gia Bột Giặt Hương Nước Hoa Pháp 2,2kg",
-   "category": null,
-   "shop_name": "Nước Giặt Giá Rẻ 89",
-   "currency": "VND",
-   "price_vnd": 95000,
-   "price_original": 148625,
-   "sale_pct_declared": 36,
-   "price_tier": "B",
-   "price_evidence_tier": "TIER_A_SELF_HISTORY",
-   "is_historical_low": false,
-   "discount_label": "Thấp hơn giá thường 36%",
-   "price_note": "So giá thường 10 ngày JayT theo dõi (2026-12-13 đến 2027-01-01)",
-   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
-   "discount_evidence": {
-    "median_vnd": 148625,
-    "points": 10,
-    "from": "2026-12-13",
-    "to": "2027-01-01",
-    "below_usual_days": 8
-   },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/c0587666d4444f09a1f80c27c7f0dcd0~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738981909739112331?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738981909739112331%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738981909739112331",
-   "go_link": "/go/at-tiktokshop-1738981909739112331",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
-   "source": {
-    "provider": "ACCESSTRADE",
-    "schema": "jayt-at-scan-v1",
-    "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
-   }
-  },
-  {
-   "id": "tiktokshop:1739223235862299671",
-   "product_id": "1739223235862299671",
-   "platform": "tiktokshop",
-   "merchant": "tiktokshop",
-   "domain": "tiktok.com",
-   "title": "Combo Khô Gà Lá Chanh 100Gr & Cơm Cháy Đáy Nồi Mắm Hành 200Gr AN TÂM FOODS Đậm Đà Tiện Lợi, Đồ Ăn Vặt AT24",
-   "category": null,
-   "shop_name": "VNSunnyBuy",
-   "currency": "VND",
-   "price_vnd": 232353,
-   "price_original": 361072,
+   "price_vnd": 10900,
+   "price_original": 16900,
    "sale_pct_declared": 35,
    "price_tier": "B",
    "price_evidence_tier": "TIER_A_SELF_HISTORY",
    "is_historical_low": false,
    "discount_label": "Thấp hơn giá thường 35%",
-   "price_note": "So giá thường 10 ngày JayT theo dõi (2026-12-23 đến 2027-01-01)",
+   "price_note": "So giá thường 9 ngày JayT theo dõi (2026-12-11 đến 2027-01-01)",
    "price_scope": "SELF_OBSERVED_MEDIAN_30D",
    "discount_evidence": {
-    "median_vnd": 361072,
-    "points": 10,
-    "from": "2026-12-23",
+    "median_vnd": 16900,
+    "points": 9,
+    "from": "2026-12-11",
     "to": "2027-01-01",
-    "below_usual_days": 9
+    "below_usual_days": 6
    },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/cb9c0c93450248699bafa211ccdf1568~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1739223235862299671?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1739223235862299671%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1739223235862299671",
-   "go_link": "/go/at-tiktokshop-1739223235862299671",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/6c212aa2b9744570b0afb7884ca7d76a~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1737837960824980575?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737837960824980575%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1737837960824980575",
+   "go_link": "/go/at-tiktokshop-1737837960824980575",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   },
   {
-   "id": "tiktokshop:1738380228552787789",
-   "product_id": "1738380228552787789",
+   "id": "tiktokshop:1738390825366030266",
+   "product_id": "1738390825366030266",
    "platform": "tiktokshop",
    "merchant": "tiktokshop",
    "domain": "tiktok.com",
-   "title": "[MUA 1 TẶNG 1] Combo 2 Chai Nước Giặt Đồ Lót Hương Hoa Anh Đào Topgia 200ml - Khử Mùi, Làm Sạch & Kháng Khuẩn Hiệu Quả bta",
+   "title": "[ WHISTLY MỞ BÁN ] Áo Thun \" WL KIM TUYẾN \" 100% Cotton 2c 260Gsm - Street Wear Unisex | BH 60 Ngày |",
    "category": null,
-   "shop_name": "TOP GIA VIETNAM",
+   "shop_name": "WHISTLY.STU",
    "currency": "VND",
-   "price_vnd": 59000,
-   "price_original": 89000,
+   "price_vnd": 129000,
+   "price_original": 194500,
    "sale_pct_declared": 33,
    "price_tier": "B",
    "price_evidence_tier": "TIER_A_SELF_HISTORY",
    "is_historical_low": false,
    "discount_label": "Thấp hơn giá thường 33%",
-   "price_note": "So giá thường 8 ngày JayT theo dõi (2026-12-18 đến 2027-01-01)",
+   "price_note": "So giá thường 10 ngày JayT theo dõi (2026-12-20 đến 2026-12-30)",
    "price_scope": "SELF_OBSERVED_MEDIAN_30D",
    "discount_evidence": {
-    "median_vnd": 89000,
-    "points": 8,
-    "from": "2026-12-18",
-    "to": "2027-01-01",
-    "below_usual_days": 5
+    "median_vnd": 194500,
+    "points": 10,
+    "from": "2026-12-20",
+    "to": "2026-12-30",
+    "below_usual_days": 10
    },
-   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/0c544d0e31374774bd79820af128f172~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
-   "url": "https://shop.tiktok.com/view/product/1738380228552787789?region=VN&local=en",
-   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738380228552787789%3Fregion%3DVN%26local%3Den",
-   "go_id": "at-tiktokshop-1738380228552787789",
-   "go_link": "/go/at-tiktokshop-1738380228552787789",
-   "observed_at": "2027-01-02T15:55:16.063Z",
-   "source_updated_at": "2027-01-02T15:55:16.063Z",
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d01acb656cbe4bdf89129e8c7530fe6d~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738390825366030266?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738390825366030266%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738390825366030266",
+   "go_link": "/go/at-tiktokshop-1738390825366030266",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
    "source": {
     "provider": "ACCESSTRADE",
     "schema": "jayt-at-scan-v1",
     "scan_file": "tiktok.com.json",
-    "observed_at": "2027-01-02T15:55:16.063Z",
-    "source_updated_at": "2027-01-02T15:55:16.063Z"
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1735174095468594249",
+   "product_id": "1735174095468594249",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Cà Phê Sữa Mê Kông dây 10 Gói - Hương Vị Đặc Biệt Cho Mỗi Ngày",
+   "category": null,
+   "shop_name": "TRÀ RỒNG NHỎ KIM TIỂU LONG",
+   "currency": "VND",
+   "price_vnd": 27900,
+   "price_original": 41000,
+   "sale_pct_declared": 31,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 31%",
+   "price_note": "So giá thường 13 ngày JayT theo dõi (2026-12-08 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 41000,
+    "points": 13,
+    "from": "2026-12-08",
+    "to": "2027-01-01",
+    "below_usual_days": 9
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/96a0bda68821472e8ef1f78b06c2de57~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my3&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1735174095468594249?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1735174095468594249%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1735174095468594249",
+   "go_link": "/go/at-tiktokshop-1735174095468594249",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1737642421764392180",
+   "product_id": "1737642421764392180",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Sky Sea nối màu xanh 88 cho iPhone 17 / 16ProMax vỏ điện thoại di động 15Pro / 14 / 13 chống mài mòn 12 / 11",
+   "category": null,
+   "shop_name": "AIBIBOTUOCASE1",
+   "currency": "VND",
+   "price_vnd": 11760,
+   "price_original": 17220,
+   "sale_pct_declared": 31,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 31%",
+   "price_note": "So giá thường 17 ngày JayT theo dõi (2026-12-11 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 17220,
+    "points": 17,
+    "from": "2026-12-11",
+    "to": "2027-01-01",
+    "below_usual_days": 15
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/d84b48c6c5be4bc5b12dbac4a12a5ba3~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1737642421764392180?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737642421764392180%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1737642421764392180",
+   "go_link": "/go/at-tiktokshop-1737642421764392180",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1738901126061262653",
+   "product_id": "1738901126061262653",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "Hộp Trà Biếu Tặng, Mã Đáo Thành Công Búp Ngọc, Trà Đinh Long Vân Thái Nguyên, Quà Tặng Đối Tác, Khai Trương",
+   "category": null,
+   "shop_name": "TRÀ BÚP NGỌC",
+   "currency": "VND",
+   "price_vnd": 1188000,
+   "price_original": 1720000,
+   "sale_pct_declared": 30,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 30%",
+   "price_note": "So giá thường 12 ngày JayT theo dõi (2026-12-11 đến 2027-01-01)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 1720000,
+    "points": 12,
+    "from": "2026-12-11",
+    "to": "2027-01-01",
+    "below_usual_days": 9
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/9e48a24fbbbb422588c892359b150684~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my2&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1738901126061262653?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1738901126061262653%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1738901126061262653",
+   "go_link": "/go/at-tiktokshop-1738901126061262653",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
+   }
+  },
+  {
+   "id": "tiktokshop:1737876766081975617",
+   "product_id": "1737876766081975617",
+   "platform": "tiktokshop",
+   "merchant": "tiktokshop",
+   "domain": "tiktok.com",
+   "title": "E77_KT(28×16×42) Balo Nam Nữ Nhỏ Gọn Đi Học, Đi Làm - Balo Miti BL22177",
+   "category": null,
+   "shop_name": "Miti Store",
+   "currency": "VND",
+   "price_vnd": 300300,
+   "price_original": 429000,
+   "sale_pct_declared": 30,
+   "price_tier": "B",
+   "price_evidence_tier": "TIER_A_SELF_HISTORY",
+   "is_historical_low": false,
+   "discount_label": "Thấp hơn giá thường 30%",
+   "price_note": "So giá thường 7 ngày JayT theo dõi (2026-12-10 đến 2026-12-29)",
+   "price_scope": "SELF_OBSERVED_MEDIAN_30D",
+   "discount_evidence": {
+    "median_vnd": 429000,
+    "points": 7,
+    "from": "2026-12-10",
+    "to": "2026-12-29",
+    "below_usual_days": 6
+   },
+   "image": "https://p16-oec-sg.ibyteimg.com/tos-alisg-i-aphluv4xwc-sg/a0bd837b078c4c1f9ff79588d0de0972~tplv-aphluv4xwc-resize-jpeg:800:800.jpeg?dr=15584&t=555f072d&ps=933b5bde&shp=2408c917&shcp=78ae5c14&idc=my&from=604555543",
+   "url": "https://shop.tiktok.com/view/product/1737876766081975617?region=VN&local=en",
+   "aff_link": "https://go.isclix.com/deep_link/7056405346456083290/6648523843406889655?url=https%3A%2F%2Fshop.tiktok.com%2Fview%2Fproduct%2F1737876766081975617%3Fregion%3DVN%26local%3Den",
+   "go_id": "at-tiktokshop-1737876766081975617",
+   "go_link": "/go/at-tiktokshop-1737876766081975617",
+   "observed_at": "2027-01-02T16:54:17.788Z",
+   "source_updated_at": "2027-01-02T16:54:17.788Z",
+   "source": {
+    "provider": "ACCESSTRADE",
+    "schema": "jayt-at-scan-v1",
+    "scan_file": "tiktok.com.json",
+    "observed_at": "2027-01-02T16:54:17.788Z",
+    "source_updated_at": "2027-01-02T16:54:17.788Z"
    }
   }
  ]
